@@ -52,54 +52,101 @@ class SettingsActivity : Screen() {
         }
     }
 
-    override fun fill(list: LinearLayout) {
-        list.note(
-            "ALPHA, very experimental. Many features have never been tested on a real phone and may fail or miss messages. " +
-                "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
-                "We accept no responsibility for anything that goes wrong."
-        )
-        drawAlerts(list)
-        drawPeople(list)
-        drawBrowsing(list)
-        drawMessages(list)
+    /** Null is the first page, which lists the others. */
+    private val page by lazy { SettingsPage.entries.find { it.name == intent.getStringExtra(PAGE) } }
 
-        list.heading("Backup")
+    /** Which color schemes are shown. */
+    private var group: Group? = null
+
+    override fun top(): View {
+        val schemes = prefs.themes.filter { it.season == null }.map { it.group }.distinct().sorted()
+        val groups = if (page == SettingsPage.SCHEMES) tabs(schemes.map { it to it.title }, shownGroup(schemes)) {
+            group = it
+            draw(fromTop = true)
+        } else null
+        return titleBar(page?.title ?: getString(R.string.settings), groups)
+    }
+
+    override fun fill(list: LinearLayout) = when (page) {
+        null -> drawFirst(list)
+        SettingsPage.ALERTS -> drawAlerts(list)
+        SettingsPage.WATCH -> drawWatch(list)
+        SettingsPage.SCHEMES -> drawSchemes(list)
+        SettingsPage.THEMES -> drawThemes(list)
+        SettingsPage.ICON -> drawIcons(list)
+        SettingsPage.PEOPLE -> drawPeople(list)
+        SettingsPage.SITE -> drawBrowsing(list)
+        SettingsPage.MESSAGES -> drawMessages(list)
+        SettingsPage.BACKUP -> drawBackup(list)
+        SettingsPage.ABOUT -> drawAbout(list)
+    }
+
+    private fun drawFirst(list: LinearLayout) {
+        list.note("ALPHA, very experimental. Do not rely on this app alone for anything important, and use it at your own risk. More under About.")
+        SettingsPage.entries.groupBy { it.block }.values.forEach { pages ->
+            pages.forEach { page ->
+                list.row(page.title, summary(page), icon = page.icon) {
+                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(PAGE, page.name))
+                }
+            }
+            list.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
+        }
+    }
+
+    /** How things stand, so you often need not open the page at all. */
+    private fun summary(page: SettingsPage): String {
+        fun count(number: Int, one: String, more: String) = if (number == 0) null else "$number ${if (number == 1) one else more}"
+        return when (page) {
+            SettingsPage.ALERTS -> if (!prefs.alertsOn) "Off" else if (prefs.bySchedule) "By the hour. Now: ${speedName(prefs.speed).lowercase()}" else speedName(prefs.speed)
+            SettingsPage.WATCH -> listOfNotNull(
+                count(prefs.followed.size, "person", "people"), count(prefs.searches.size, "search", "searches"), "wishlist prices".takeIf { prefs.watchPrices }
+            ).joinToString(", ").ifEmpty { "New listings, forum posts and lower prices" }
+            SettingsPage.SCHEMES -> prefs.theme.run { if (season == null) name else "Only colors: Amber terminal, Monero, Dracula and more" }
+            SettingsPage.THEMES -> prefs.theme.run { if (season != null) name else "More than colors: Anonymous, Matrix, Christmas and more" }
+            SettingsPage.ICON -> AppIcon.current(this).run { "$set, ${title.lowercase()}" }
+            SettingsPage.PEOPLE -> listOfNotNull(prefs.hidden.size.takeIf { it > 0 }?.let { "$it hidden" }, count(prefs.notes.size, "note", "notes"))
+                .joinToString(", ").ifEmpty { "Hide people, private notes" }
+            SettingsPage.SITE -> "Hide old listings or the banner, drafts, forum search, trollbox"
+            SettingsPage.MESSAGES -> if (prefs.autoReply) "Auto reply is on" else "Saved replies, auto reply, reconnect"
+            SettingsPage.BACKUP -> "Save or restore everything you set up"
+            SettingsPage.ABOUT -> "Version ${version()}, unofficial"
+        }
+    }
+
+    private fun version() = packageManager.getPackageInfo(packageName, 0).versionName
+
+    private fun drawBackup(list: LinearLayout) {
         list.row(
             "Save a backup",
             "One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, because uninstalling the app deletes them. " +
                 "Your login and the messenger's recovery code are not in it.",
         ) { saveBackup.launch("xmrbazaar-shell-backup-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json") }
         list.row("Restore a backup", "Pick a file you saved here before, for example on a new phone.") { openBackup.launch(arrayOf("*/*")) }
+    }
 
-        list.heading("App icon")
-        AppIcon.entries.groupBy { it.set }.forEach { (set, icons) ->
-            list.note(set)
-            icons.chunked(4).forEach { list.addView(iconRow(it)) }
+    private fun drawAbout(list: LinearLayout) {
+        list.note("${getString(R.string.app_name)} ${version()}. Unofficial, not made by or affiliated with XmrBazaar.")
+        list.note(
+            "ALPHA, very experimental. Many features have never been tested on a real phone and may fail or miss messages. " +
+                "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
+                "We accept no responsibility for anything that goes wrong."
+        )
+        list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
+            startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
-
-        val (scenes, schemes) = prefs.themes.partition { it.season != null }
-        list.heading("Color schemes")
-        list.note("Only colors. Tap one to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
-        schemes.groupBy { it.group }.toSortedMap().forEach { (group, items) ->
-            list.heading(group.title)
-            items.chunked(2).forEach { list.addView(themeCards(it)) }
-        }
-        list.heading(Group.SCENE.title)
-        list.note("Colors plus something going on behind and around the page: the Anonymous mask, code rain, falling snow, bats and more. Hold one to choose what shows.")
-        scenes.chunked(2).forEach { list.addView(themeCards(it)) }
-        if (prefs.anyThemeChanged) list.row("Reset all color schemes and themes", "Puts every one back to how it came. Copies you saved stay.") {
-            ask("Reset all of them?", "Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.", "Reset") {
-                prefs.resetAllThemes()
-                draw()
-            }
-        }
-        list.note("${getString(R.string.app_name)} ${packageManager.getPackageInfo(packageName, 0).versionName}. Unofficial, not made by or affiliated with XmrBazaar.")
+        list.heading("Artwork in the themes")
+        list.note(
+            "Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.\n\n" +
+                "Mr. Robot: the logo of the show, a trademark of USA Network.\n\n" +
+                "Silk Road: the camel, traced from a court exhibit of the US government.\n\n" +
+                "Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.\n\n" +
+                "None of them is involved in this app or endorses it."
+        )
     }
 
     // ---- alerts ----------------------------------------------------------------------------------
 
     private fun drawAlerts(list: LinearLayout) {
-        list.heading("Alerts")
         val on = prefs.alertsOn
         list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
             choose("When to check", listOf(false to "Same speed all day", true to "By the hour"), prefs.bySchedule) {
@@ -154,33 +201,6 @@ class SettingsActivity : Screen() {
                 if (quiet == null) "Off. Pick the hours when alerts still arrive, but without a sound. To not check at all in some hours, use By the hour above."
                 else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts still arrive, without a sound.",
             ) { pickQuietHours() }
-            val searches = prefs.searches
-            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them." else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
-            val followed = prefs.followed
-            list.row("People you follow", if (followed.isEmpty()) "Nobody yet. Tap Follow on someone's profile, and you get an alert when they post a new listing." else "Alerts for new listings of: ${followed.joinToString(", ")}") {
-                showPeople("People you follow", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
-            }
-            list.toggle(
-                "Their forum posts too",
-                "Alerts you when someone you follow starts a topic or writes in one. Tap the alert to open that post. Comments on listings are not included.",
-                prefs.followForum,
-            ) {
-                prefs.followForum = it
-                draw()
-            }
-            if (searches.isNotEmpty() || followed.isNotEmpty()) {
-                list.often("How often: new listings", listOf(15, 30, 60, 180, 360, 720, 1440), prefs.listingsEvery, 75) { prefs.listingsEvery = it }
-            }
-            if (prefs.followForum && followed.isNotEmpty()) {
-                list.often("How often: forum posts", listOf(15, 30, 60, 180, 360, 720, 1440), prefs.forumEvery, 16) { prefs.forumEvery = it }
-            }
-            list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) {
-                prefs.watchPrices = it
-                draw()
-            }
-            if (prefs.watchPrices) {
-                list.often("How often: wishlist prices", listOf(60, 180, 360, 720, 1440), prefs.pricesEvery, 30) { prefs.pricesEvery = it }
-            }
             list.toggle(
                 "Tell me when alerts stop",
                 "Some phones quietly stop apps in the background. If no check ran for several hours although one should have, you get an alert about that, with a button that fixes it.",
@@ -192,6 +212,7 @@ class SettingsActivity : Screen() {
             if (!Watchdog.isExempt(this)) {
                 list.row("Allow background use", "Stops Android from pausing the checks to save battery. Tap, then choose Allow.") { startActivity(Watchdog.fix(this)) }
             }
+            list.heading("Try it")
             list.row("Check now", prefs.lastCheck) {
                 lifecycleScope.launch {
                     Alerts.check(applicationContext)
@@ -202,13 +223,40 @@ class SettingsActivity : Screen() {
         list.row("Send a test alert", "Shows whether alerts reach you, without waiting for a real one. Its button reminds you again in an hour, like on every alert.") {
             if (!askForNotifications()) Alerts.test(this)
         }
-        list.row("Sounds and muting", "Opens Android's own settings, where messages, orders, forum and listings each have a switch.") {
+        list.heading("On your phone")
+        list.row("Sounds and muting", "Opens Android's own settings, where messages, orders, forum, listings and people you follow each have a switch.") {
             startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
         }
         list.row("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
         if (on) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
+    }
+
+    /** Things nobody would tell you about otherwise. */
+    private fun drawWatch(list: LinearLayout) {
+        if (!prefs.alertsOn) list.note("Alerts are off, so none of this runs. Turn them on under Alerts.")
+        val rhythms = listOf(15, 30, 60, 180, 360, 720, 1440)
+        val searches = prefs.searches
+        val followed = prefs.followed
+        list.row("People you follow", if (followed.isEmpty()) "Nobody yet. Tap Follow on someone's profile, and you get an alert when they post a new listing." else followed.joinToString(", ")) {
+            showPeople("People you follow", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
+        }
+        list.toggle(
+            "Their forum posts too",
+            "Alerts you when someone you follow starts a topic or writes in one. Tap the alert to open that post. Comments on listings are not included.",
+            prefs.followForum,
+        ) { prefs.followForum = it }
+        list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them." else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
+        list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) { prefs.watchPrices = it }
+
+        val listings = searches.isNotEmpty() || followed.isNotEmpty()
+        val posts = prefs.followForum && followed.isNotEmpty()
+        if (!listings && !prefs.watchPrices) return
+        list.heading("How often to look")
+        if (listings) list.often("New listings", rhythms, prefs.listingsEvery, 75) { prefs.listingsEvery = it }
+        if (posts) list.often("Forum posts", rhythms, prefs.forumEvery, 16) { prefs.forumEvery = it }
+        if (prefs.watchPrices) list.often("Wishlist prices", listOf(60, 180, 360, 720, 1440), prefs.pricesEvery, 30) { prefs.pricesEvery = it }
     }
 
     /** One row for each part of the day. */
@@ -300,8 +348,8 @@ class SettingsActivity : Screen() {
         }
         // It is part of the normal checks, so it cannot be faster than the fastest of them.
         val fastest = prefs.speeds.filter { it != Schedule.OFF }.minOfOrNull { maxOf(it, 1) } ?: 1
-        row(title, if (every >= fastest) "${describe(every)}." else "Every ${minutes(fastest)}, because that is your alert speed above. You picked every ${minutes(every)}.") {
-            choose(title.replaceFirst("How often: ", "").replaceFirstChar(Char::uppercase), options.map { it to describe(it) }, every, save)
+        row(title, if (every >= fastest) "${describe(every)}." else "Every ${minutes(fastest)}, because that is your alert speed. You picked every ${minutes(every)}.") {
+            choose(title, options.map { it to describe(it) }, every, save)
         }
     }
 
@@ -370,7 +418,7 @@ class SettingsActivity : Screen() {
         }
         AlertDialog.Builder(this)
             .setTitle("Watch for new listings")
-            .setMessage("One search per line. All its words must appear, and a word with - in front must not. Looks every 30 minutes at most.")
+            .setMessage("One search per line. All its words must appear, and a word with - in front must not.")
             .setView(padded(input))
             .setPositiveButton("Save") { _, _ ->
                 prefs.searches = input.text.lines().map(String::trim).filter(String::isNotEmpty)
@@ -389,7 +437,6 @@ class SettingsActivity : Screen() {
     // ---- people ------------------------------------------------------------------------------------
 
     private fun drawPeople(list: LinearLayout) {
-        list.heading("People")
         list.toggle(
             "Follow, hide and note on profiles",
             "Puts these buttons and your private note right on people's profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. " +
@@ -466,7 +513,6 @@ class SettingsActivity : Screen() {
     // ---- pages -------------------------------------------------------------------------------------
 
     private fun drawBrowsing(list: LinearLayout) {
-        list.heading("Listings and pages")
         list.toggle("Hide sellers gone for 30 days", "In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll, which uses a little data.", prefs.hideGone) {
             prefs.hideGone = it
         }
@@ -508,7 +554,6 @@ class SettingsActivity : Screen() {
     // ---- chats and orders --------------------------------------------------------------------------
 
     private fun drawMessages(list: LinearLayout) {
-        list.heading("Chats and orders")
         list.toggle("Reconnect chats", "When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) {
             prefs.reconnect = it
         }
@@ -571,6 +616,37 @@ class SettingsActivity : Screen() {
     }
 
     // ---- icons and themes --------------------------------------------------------------------------
+
+    private fun shownGroup(groups: List<Group>) = group?.takeIf { it in groups } ?: prefs.theme.group.takeIf { it in groups } ?: groups.first()
+
+    private fun drawSchemes(list: LinearLayout) {
+        list.note("Only colors. Tap one to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
+        val schemes = prefs.themes.filter { it.season == null }.groupBy { it.group }
+        schemes.getValue(shownGroup(schemes.keys.sorted())).chunked(2).forEach { list.addView(themeCards(it)) }
+        drawReset(list)
+    }
+
+    private fun drawThemes(list: LinearLayout) {
+        list.note("Colors plus something going on behind and around the page: the Anonymous mask, code rain, falling snow, bats and more. Tap one to use it. Hold one to choose what shows.")
+        prefs.themes.filter { it.season != null }.chunked(2).forEach { list.addView(themeCards(it)) }
+        drawReset(list)
+    }
+
+    private fun drawReset(list: LinearLayout) {
+        if (prefs.anyThemeChanged) list.row("Reset all color schemes and themes", "Puts every one back to how it came. Copies you saved stay.") {
+            ask("Reset all of them?", "Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.", "Reset") {
+                prefs.resetAllThemes()
+                draw()
+            }
+        }
+    }
+
+    private fun drawIcons(list: LinearLayout) {
+        AppIcon.entries.groupBy { it.set }.forEach { (set, icons) ->
+            list.note(set)
+            icons.chunked(4).forEach { list.addView(iconRow(it)) }
+        }
+    }
 
     private fun iconRow(icons: List<AppIcon>): View {
         val current = AppIcon.current(this)
@@ -666,5 +742,9 @@ class SettingsActivity : Screen() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         return true
+    }
+
+    private companion object {
+        const val PAGE = "page"
     }
 }

@@ -13,6 +13,12 @@
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
 <img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
 </p>
+<p align="center">
+<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/robot.png" width="19%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
+<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with the camel in the corner">
+<img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
+</p>
 
 ## What's new
 
@@ -21,6 +27,8 @@
 | **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page. Push it with your finger, roll a snowball, or shake your phone. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
+| **[Follow people, also on the forum](FEATURES.md#follow-people)** | An alert when they post a listing, start a topic or write in one. |
+| **[Pick how often each alert looks](FEATURES.md#follow-people)** | New listings, forum posts and wishlist prices each have their own rhythm, up to once a day, with the data use beside it. |
 | **[Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)** | Every 5 minutes at work, every 15 in the evening, off while you sleep. |
 | **[Buttons on alerts](FEATURES.md#buttons-on-alerts)** | Mark as read, or remind me in an hour, right on the notification. |
 | **[A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)** | If your phone quietly stopped the checks, the app tells you. |

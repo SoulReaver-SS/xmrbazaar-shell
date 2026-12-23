@@ -12,12 +12,14 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -64,8 +66,11 @@ abstract class Screen : AppCompatActivity() {
         draw()
     }
 
-    /** Rebuilds the screen, so it always shows the current settings and colors. */
-    protected fun draw() {
+    /**
+     * Rebuilds the screen, so it always shows the current settings and colors.
+     * @param fromTop when something else is shown now, and not the same list again
+     */
+    protected fun draw(fromTop: Boolean = false) {
         theme = look()
         root.setBackgroundColor(theme.bg)
         WindowCompat.getInsetsController(window, root).apply {
@@ -79,7 +84,7 @@ abstract class Screen : AppCompatActivity() {
         fill(list)
         while (root.childCount > 1) root.removeViewAt(0)
         top()?.let { root.addView(it, 0, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
-        val position = scroll.scrollY
+        val position = if (fromTop) 0 else scroll.scrollY
         scroll.removeAllViews()
         scroll.addView(list)
         scroll.post { scroll.scrollTo(0, position) }
@@ -102,8 +107,13 @@ abstract class Screen : AppCompatActivity() {
         setPadding(dp(4), dp(8), dp(4), dp(8))
     })
 
-    /** @param undo adds an arrow that puts this one setting back to how it was */
-    protected fun LinearLayout.row(title: String, detail: String?, extra: View? = null, undo: (() -> Unit)? = null, onClick: () -> Unit) {
+    /**
+     * @param undo adds an arrow that puts this one setting back to how it was
+     * @param icon in front, for rows that lead to a page of their own
+     */
+    protected fun LinearLayout.row(
+        title: String, detail: String?, extra: View? = null, undo: (() -> Unit)? = null, @DrawableRes icon: Int? = null, onClick: () -> Unit
+    ) {
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(TextView(context).apply {
@@ -122,12 +132,58 @@ abstract class Screen : AppCompatActivity() {
             minimumHeight = dp(52)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = box(theme.surface, theme.surface)
+            if (icon != null) addView(image(icon, theme.accent), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(14) })
             addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
             if (undo != null) addView(symbol(R.drawable.ic_undo, theme.text, "Undo: $title") { undo(); draw() })
             if (extra != null) addView(extra)
+            if (icon != null) addView(image(R.drawable.ic_next, ColorUtils.blendARGB(theme.text, theme.surface, 0.4f)), LinearLayout.LayoutParams(dp(18), dp(18)))
             setOnClickListener { onClick() }
         }
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
+    }
+
+    private fun image(@DrawableRes image: Int, tint: Int) = ImageView(this).apply {
+        setImageResource(image)
+        setColorFilter(tint)
+    }
+
+    /** The name of the screen with an arrow that goes back. Stays in place above the list. */
+    protected fun titleBar(title: String, below: View? = null): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(theme.surface)
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(16), dp(4))
+            addView(symbol(R.drawable.ic_back, theme.text, "Back") { finish() })
+            addView(TextView(context).apply {
+                text = title
+                textSize = 20f
+                setTextColor(theme.text)
+                setPadding(dp(6), 0, 0, 0)
+                ViewCompat.setAccessibilityHeading(this, true)
+            })
+        })
+        if (below != null) addView(below)
+        addView(View(context).apply { setBackgroundColor(ColorUtils.blendARGB(theme.surface, theme.text, 0.15f)) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
+    }
+
+    /** Tabs in one line that can be pushed sideways. */
+    protected fun <T> tabs(items: List<Pair<T, String>>, current: T, pick: (T) -> Unit): View = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        val line = LinearLayout(context).apply { setPadding(dp(12), 0, dp(12), dp(10)) }
+        items.forEach { (item, name) ->
+            val on = item == current
+            line.addView(TextView(context).apply {
+                text = name
+                textSize = 14f
+                contentDescription = name + if (on) ", selected" else ""
+                setTextColor(if (on) theme.text else ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
+                background = box(if (on) ColorUtils.blendARGB(theme.surface, theme.accent, 0.3f) else theme.surface, if (on) theme.accent else ColorUtils.blendARGB(theme.surface, theme.text, 0.25f), 1, 18)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { pick(item) }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+        }
+        addView(line)
     }
 
     protected fun symbol(image: Int, tint: Int, label: String, onClick: () -> Unit) = ImageView(this).apply {
