@@ -29,6 +29,7 @@ class FastCheckService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = this
+        Alerts.createChannels(this) // without its channel, Android stops the whole app
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
