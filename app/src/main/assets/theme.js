@@ -81,6 +81,8 @@
       }
       // Dark tinted panels (warnings) stay tinted but follow the theme's card color.
       if (kind === 'bg' && fromDark && k.l < 0.2) return mix(surface, c, 0.5);
+      // Dark mode's blue outlines belong to its navy look, not to a status.
+      if (kind === 'border' && fromDark && k.h >= 205 && k.h <= 245) return role.borderStrong;
       // White on the site's green badges is hard to read, so deepen the green a little.
       return kind === 'bg' && k.h > 80 && k.h < 160 ? until(c, BLACK, holdsLight) : null;
     }
@@ -169,7 +171,7 @@
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#2';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#3';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;
