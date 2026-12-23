@@ -177,6 +177,8 @@
       '!important;color:' + css(text) + '!important}' +
     '.msg-message.msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
       '!important;color:' + css(text) + '!important}' +
+    // See through on the site, which leaves its white text too faint on light pages.
+    '.trollbox.trollbox-hide .trollbox-header.trollbox-header{background:' + css(fill) + '}' +
     // The orange half of the logo is an image: turn its hue to the accent's. Grays are unaffected.
     '.header-logo-img{filter:' + (hsl(accent).s < 0.12 ? 'grayscale(1)'
       : 'hue-rotate(' + Math.round(hsl(accent).h - 22) + 'deg)') + '}' +
@@ -203,7 +205,7 @@
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#8';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#9';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;
