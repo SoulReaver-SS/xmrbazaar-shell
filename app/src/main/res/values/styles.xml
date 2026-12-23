@@ -2,6 +2,9 @@
 <resources>
     <style name="Shell" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/launch</item>
+        <!-- The theme shows through. Android 15 does this by itself, older versions paint these gray. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <color name="launch">#000000</color>
 </resources>

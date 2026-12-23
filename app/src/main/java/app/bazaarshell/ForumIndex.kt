@@ -37,7 +37,7 @@ class ForumIndex(context: Context) : SQLiteOpenHelper(context.applicationContext
         val sql = "SELECT t.title, p.author, snippet(p.posts, '', '', '...', 4, 28), p.topic, p.page, p.post " +
             "FROM posts p JOIN topics t ON t.id = CAST(p.topic AS INTEGER) WHERE p.posts MATCH ? " +
             "ORDER BY t.id DESC, CAST(p.page AS INTEGER) DESC LIMIT 200"
-        return readableDatabase.rawQuery(sql, arrayOf(query)).use { row ->
+        val hits = readableDatabase.rawQuery(sql, arrayOf(query)).use { row ->
             buildList {
                 while (row.moveToNext()) {
                     val author = row.getString(1)
@@ -48,6 +48,9 @@ class ForumIndex(context: Context) : SQLiteOpenHelper(context.applicationContext
                 }
             }
         }
+        // A title on its own only helps when no post of that topic is listed.
+        val listed = hits.filter { it.author.isNotEmpty() }.map { it.title }.toSet()
+        return hits.filter { it.author.isNotEmpty() || it.title !in listed }
     }
 
     /** Fetches what is new, one page at a time with a pause between. Can be stopped at any point and picks up from there. */
