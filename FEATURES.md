@@ -75,7 +75,7 @@ Every message alerts within seconds, with the sender's name.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote. It never opens a chat. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
 - **At first:** Off.
-- **Tested:** With the site's real messenger code and a pretend server. Never against the live site.
+- **Tested:** With the site's real messenger code and a pretend server, never with a real account. On an emulated Android 15 phone the other checks ran 5 minutes apart while it was on.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt)
 
 ### Auto reply
