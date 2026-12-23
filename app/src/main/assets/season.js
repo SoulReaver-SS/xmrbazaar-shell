@@ -245,7 +245,7 @@
     row(h * 0.8, h * 0.19, 112, 66, hills[1]);
     row(h * 1.0, h * 0.25, 150, 18, hills[2]);
     var glow = '<defs>' + COLORS.map(function (c, i) { return '<radialGradient id="bz-w' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; }).join('') + '</defs>';
-    var strong = { light: [0.2, 0.4], heavy: [0.6, 1] }[look.wall] || light ? [0.26, 0.65] : [0.4, 0.75]; // the trees, and their lights
+    var strong = { light: [0.2, 0.4], heavy: [0.6, 1] }[look.wall] || (light ? [0.26, 0.65] : [0.4, 0.75]); // the trees, and their lights
     return add([still].concat(bulbs).map(function (part, i) {
       return '<div style="position:absolute;left:0;top:0;opacity:' + strong[i ? 1 : 0] + '"><svg width="' + w + '" height="' + h + '"' + (i ? ' style="animation:bz-shine 3.600s ease-in-out ' + (i - 1) * -1.8 + 's infinite"' : '') + '>' + (i ? '' : glow) + part + '</svg></div>';
     }).join(''), 'left:0;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden', 'bz-back');
@@ -893,7 +893,7 @@
     var paper;
     function hangPaper() {
       if (paper) paper.remove();
-      if (christmas && !calm && look.wall !== 'off') paper = wallpaper();
+      if (christmas && !calm && look.wall !== false) paper = wallpaper();
     }
     hang();
     hangPaper();
