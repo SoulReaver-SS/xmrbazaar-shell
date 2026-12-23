@@ -48,8 +48,11 @@
   var WHITE = [255, 255, 255], BLACK = [0, 0, 0];
   var bg = hex(theme.bg), surface = hex(theme.surface), text = hex(theme.text), accent = hex(theme.accent);
   var dark = lum(bg) < 0.4;
+  // Text the site paints white. In dark themes that is the theme's own text color.
+  var light = dark ? text : WHITE;
+  function holdsLight(c) { return contrast(c, light) >= 3.2; }
   // The site puts both white and near black text on accent buttons, so keep both readable.
-  var fill = until(accent, BLACK, function (c) { return contrast(c, WHITE) >= 3; });
+  var fill = until(accent, BLACK, holdsLight);
   fill = until(fill, WHITE, function (c) { return contrast(c, WHITE) <= 6.5; });
   var link = until(accent, dark ? WHITE : BLACK, function (c) {
     return contrast(c, bg) >= 4.5 && contrast(c, surface) >= 4.5;
@@ -70,12 +73,16 @@
     var k = hsl(c);
     if (isAccent(k)) {
       if (kind === 'text') return link;
-      var shift = k.l - 0.484; // distance from the site's base orange, keeps hover shades
-      return shift > 0.01 ? mix(fill, WHITE, Math.min(shift, 0.2)) : fill;
+      return k.l > 0.495 ? mix(fill, BLACK, 0.1) : fill; // the site's lighter oranges are hover shades
     }
     if (!isNeutral(k)) {
+      if (kind === 'text') {
+        return until(c, dark ? WHITE : BLACK, function (t) { return contrast(t, surface) >= 4; });
+      }
       // Dark tinted panels (warnings) stay tinted but follow the theme's card color.
-      return kind === 'bg' && fromDark && k.l < 0.2 ? mix(surface, c, 0.5) : null;
+      if (kind === 'bg' && fromDark && k.l < 0.2) return mix(surface, c, 0.5);
+      // White on the site's green badges is hard to read, so deepen the green a little.
+      return kind === 'bg' && k.h > 80 && k.h < 160 ? until(c, BLACK, holdsLight) : null;
     }
     if (separator && kind !== 'text') return role.border;
     if (kind === 'text') {
@@ -104,7 +111,7 @@
   };
 
   function recolor(value, kind, fromDark, separator) {
-    return value.replace(COLOR, function (whole, r, g, b, a) {
+    return value.replace(/\bgoldenrod\b/g, 'rgb(218, 165, 32)').replace(COLOR, function (whole, r, g, b, a) {
       var c = [r, g, b].map(function (v) { return Math.round(+v); });
       var alpha = a === undefined ? 1 : /%$/.test(a) ? parseFloat(a) / 100 : +a;
       var k = hsl(c);
@@ -148,7 +155,13 @@
     '.msg .msg-message.msg-mine .msg-message-body{background-color:' + css(mix(surface, accent, 0.24)) +
       '!important;color:' + css(text) + '!important}' +
     '.msg .msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
-      '!important;color:' + css(text) + '!important}';
+      '!important;color:' + css(text) + '!important}' +
+    // The orange half of the logo is an image: turn its hue to the accent's. Grays are unaffected.
+    '.header-logo-img{filter:hue-rotate(' + Math.round(hsl(accent).h - 22) + 'deg)}' +
+    // The site keeps the banner credit dark in dark mode because its strip stays white there.
+    '.dark-mode .home-banner-artist-name,.dark-mode .home-banner-artist-name a,' +
+    '.dark-mode .home-banner-artist-upload,.dark-mode .home-banner-artist-upload a,' +
+    '.dark-mode .home-banner-artist-tip,.dark-mode .home-banner-artist-tip a{color:' + css(role.muted) + '!important}';
 
   // ---- applying ----------------------------------------------------------------------------
   // Adopted sheets come after the page's own, so equal specificity rules win without hacks.
@@ -156,7 +169,7 @@
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#1';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#2';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;

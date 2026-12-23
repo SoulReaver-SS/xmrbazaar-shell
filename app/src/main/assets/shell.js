@@ -24,6 +24,10 @@
       link.style.cssText = 'display:inline-block;color:inherit;line-height:0';
       item.appendChild(link);
       bar.appendChild(item);
+      // The site sizes these for its own item count; share the row evenly instead.
+      Array.prototype.forEach.call(bar.children, function (li) {
+        li.style.setProperty('width', 'calc(' + 100 / bar.children.length + '% - 4px)', 'important');
+      });
     } else {
       // No bottom bar on this page or layout: float it instead of losing the menu.
       link.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9999;padding:9px;border-radius:50%;' +
