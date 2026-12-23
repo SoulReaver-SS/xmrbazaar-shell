@@ -305,7 +305,7 @@ object Alerts {
         } ?: return 0
         prefs.forumSeen = seen
         // The site itself already told you about replies to you.
-        val told = header?.notifications.orEmpty().mapNotNull { item -> Regex("\\d+").findAll(item.link).lastOrNull()?.value }
+        val told = header?.notifications.orEmpty().filter { it.isForum }.mapNotNull { item -> Regex("\\d+").findAll(item.link).lastOrNull()?.value }
         val wanted = posts.filter { prefs.isFollowed(it.post.author) && it.post.id.removePrefix("post_") !in told }
         // One alert for each person and topic, however much they write.
         wanted.groupBy { it.post.author to it.topic.id }.values.take(8).forEach { group ->
