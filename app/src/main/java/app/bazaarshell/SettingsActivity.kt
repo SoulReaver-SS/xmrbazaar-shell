@@ -76,14 +76,18 @@ class SettingsActivity : Screen() {
             icons.chunked(4).forEach { list.addView(iconRow(it)) }
         }
 
-        list.heading("Themes")
-        list.note("Tap a theme to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
-        prefs.themes.groupBy { it.group }.toSortedMap().forEach { (group, themes) ->
+        val (scenes, schemes) = prefs.themes.partition { it.season != null }
+        list.heading("Color schemes")
+        list.note("Only colors. Tap one to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
+        schemes.groupBy { it.group }.toSortedMap().forEach { (group, items) ->
             list.heading(group.title)
-            themes.chunked(2).forEach { list.addView(themeCards(it)) }
+            items.chunked(2).forEach { list.addView(themeCards(it)) }
         }
-        if (prefs.anyThemeChanged) list.row("Reset all themes", "Puts every theme back to how it came. Copies you saved stay.") {
-            ask("Reset all themes?", "Everything you changed about any theme goes away. Only the copies under Your own stay.", "Reset") {
+        list.heading(Group.SCENE.title)
+        list.note("Colors plus something going on behind and around the page: code rain, falling snow, or bats and ghosts. Hold one to choose what shows.")
+        scenes.chunked(2).forEach { list.addView(themeCards(it)) }
+        if (prefs.anyThemeChanged) list.row("Reset all color schemes and themes", "Puts every one back to how it came. Copies you saved stay.") {
+            ask("Reset all of them?", "Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.", "Reset") {
                 prefs.resetAllThemes()
                 draw()
             }

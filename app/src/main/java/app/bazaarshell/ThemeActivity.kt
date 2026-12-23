@@ -21,6 +21,8 @@ import androidx.core.graphics.ColorUtils
 class ThemeActivity : Screen() {
     private val id by lazy { intent.getStringExtra(THEME) ?: prefs.themeId }
 
+    private val kind get() = if (theme.season == null) "color scheme" else "theme"
+
     override fun look() = prefs.themeOf(id)
 
     private fun set(key: String, value: String?) {
@@ -30,7 +32,7 @@ class ThemeActivity : Screen() {
 
     override fun fill(list: LinearLayout) {
         val own = theme.changes
-        if (prefs.themeId != id) list.row("Use this theme", "You are looking at it without using it yet.") {
+        if (prefs.themeId != id) list.row("Use this $kind", "You are looking at it without using it yet.") {
             prefs.themeId = id
             draw()
         }
@@ -69,15 +71,15 @@ class ThemeActivity : Screen() {
             if (season != null) list.note("Chats, orders and forms always stay clear.")
         }
 
-        list.heading("This theme")
+        list.heading("This $kind")
         if (theme.recolor) list.row("Save as a copy", "Keeps the way it looks now under its own name, so you can have both.") { copy() }
-        if (own.isNotEmpty()) list.row("Reset this theme", if (prefs.isCopy(id)) "Back to the ${prefs.themeOf(theme.base).name} it was copied from." else "Back to exactly how it came.") {
-            ask("Reset ${theme.name}?", "Everything you changed about this theme goes away. Your other themes stay as they are.", "Reset") {
+        if (own.isNotEmpty()) list.row("Reset this $kind", if (prefs.isCopy(id)) "Back to the ${prefs.themeOf(theme.base).name} it was copied from." else "Back to exactly how it came.") {
+            ask("Reset ${theme.name}?", "Everything you changed about this $kind goes away. Your other ones stay as they are.", "Reset") {
                 prefs.resetTheme(id)
                 draw()
             }
         }
-        if (prefs.isCopy(id)) list.row("Delete this copy", "The theme it was copied from stays.") {
+        if (prefs.isCopy(id)) list.row("Delete this copy", "The $kind it was copied from stays.") {
             ask("Delete ${theme.name}?", "This cannot be undone.", "Delete") {
                 prefs.deleteCopy(id)
                 finish()
@@ -97,8 +99,8 @@ class ThemeActivity : Screen() {
             .setTitle("Save as a copy")
             .setView(padded(input))
             .setPositiveButton("Save") { _, _ ->
-                prefs.copyTheme(theme, input.text.toString().trim().ifEmpty { "My theme" })
-                toast("Saved under Your own, and in use now")
+                prefs.copyTheme(theme, input.text.toString().trim().ifEmpty { "My $kind" })
+                toast("Saved, and in use now")
                 finish()
             }
             .setNegativeButton("Cancel", null)

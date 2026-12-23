@@ -365,13 +365,13 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### Themes
 
-58 themes: 14 cypherpunk ones like Matrix, Onion routing and Digital cash, classics like Dracula, Nord and Gruvbox, pitch black, light ones, and four for Christmas and Halloween. Hold any theme to change its colors, text, corners and top bar, save it as a copy, or put it back.
+53 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 5 themes with more than colors: Matrix with its code rain, three for Christmas with falling snow, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
-- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow lands on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. Chats, orders and forms stay calm.
+- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow lands on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
-- **Tested:** All 56 recolored themes were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Matrix rain and the Halloween scene work on an emulated Android 15 phone. Shaking the phone is not tested.
+- **Tested:** All 56 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Matrix rain and the Halloween scene work on an emulated Android 15 phone. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)
 
 ### App icons

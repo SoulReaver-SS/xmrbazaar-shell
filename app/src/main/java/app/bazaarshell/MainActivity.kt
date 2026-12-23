@@ -36,6 +36,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var noteBar: TextView
     private lateinit var pull: PullLayout
+    private lateinit var pages: FrameLayout
     private lateinit var tabs: Tabs
     private lateinit var prefs: Prefs
     private val web: WebView get() = tabs.current.web!!
@@ -87,7 +89,7 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         Alerts.createChannels(this)
 
-        val pages = FrameLayout(this)
+        pages = FrameLayout(this)
         // Pages you came through wait in memory, fewer of them on small phones.
         val keep = if (getSystemService(ActivityManager::class.java).isLowRamDevice) 1 else 2
         tabs = Tabs(pages, keep, ::createWeb, { CookieManager.getInstance().getCookie(Alerts.SITE).orEmpty() }, ::onShown)
@@ -194,7 +196,7 @@ class MainActivity : AppCompatActivity() {
     private fun onShown(tab: Tab) {
         trackMessenger(tab.web?.url)
         showNoteBar()
-        pull.isRefreshing = false
+        uncover()
         if (tab.installed != null && tab.installed != pageScripts()) refreshPeople(tab)
     }
 
@@ -216,6 +218,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---- refreshing --------------------------------------------------------------------------------
+
+    /** The page is there. */
+    private fun uncover() {
+        pages.foreground = null
+        pull.isRefreshing = false
+    }
 
     private fun canPull() = prefs.pullRefresh && !tabs.isEmpty && tabs.current.run { pulls && !full } && web.scrollY == 0 &&
         !web.url.orEmpty().startsWith("${Alerts.SITE}/messenger")
@@ -248,6 +256,9 @@ class MainActivity : AppCompatActivity() {
             colorScreen()
             tabs.dropKept()
             installScripts(tabs.current, web)
+            // The old look goes away at once, not only when the page has loaded again.
+            pages.foreground = prefs.theme.bg.toDrawable()
+            pull.isRefreshing = true
             web.reload()
         }
         resumed = true
@@ -581,7 +592,7 @@ class MainActivity : AppCompatActivity() {
 
         private fun visible() {
             tabs.arrived(tab)
-            if (!tabs.isEmpty && tab === tabs.current) pull.isRefreshing = false
+            if (!tabs.isEmpty && tab === tabs.current) uncover()
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

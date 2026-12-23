@@ -2,7 +2,7 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 58 themes you can make your own, and full control over who and what you see.</p>
+<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 58 looks you can make your own, and full control over who and what you see.</p>
 
 <p align="center"><a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
@@ -19,8 +19,8 @@
 | Feature | What it does |
 |---|---|
 | **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page. Push it with your finger, roll a snowball, or shake your phone. |
-| **[Make any theme your own](FEATURES.md#themes)** | Hold a theme to change its colors, text size, corners and more. Every theme keeps its own changes, and one tap resets it. |
-| **[14 cypherpunk themes](FEATURES.md#themes)** | Matrix with its code rain, Monero, Onion routing, Darknet, Cyberpunk and more. |
+| **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
+| **[53 color schemes, 5 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: code rain in Matrix, snow at Christmas, bats on Halloween. |
 | **[Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)** | Every 5 minutes at work, every 15 in the evening, off while you sleep. |
 | **[Buttons on alerts](FEATURES.md#buttons-on-alerts)** | Mark as read, or remind me in an hour, right on the notification. |
 | **[A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)** | If your phone quietly stopped the checks, the app tells you. |
@@ -91,7 +91,7 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 - [Tap an @mention](FEATURES.md#linked-mentions) in posts, comments, listings or chats to open that profile
 
 **Looks**
-- [58 themes](FEATURES.md#themes): cypherpunk, pitch black, dark, light and seasonal, or start from scratch
+- [53 color schemes](FEATURES.md#themes), dark, black and light, or start from scratch, and 5 themes: Matrix, three for Christmas, and Halloween
 - [14 app icons](FEATURES.md#app-icons) to pick from
 
 <p align="center"><img src="docs/app-icons.png" width="60%" alt="All fourteen app icons"></p>
