@@ -32,7 +32,8 @@
   }
   // From the app: the back button, and "Trollbox" in the menu.
   window.__bazaarShellTrollbox = function (on) {
-    if (!box) return false;
+    // The site only shows it once it is connected.
+    if (!box || on && getComputedStyle(box).display === 'none') return false;
     if (on && !open()) box.querySelector('.trollbox-header').click();
     if (!on) set(false); else setTimeout(function () { if (open()) set(true); }, 60);
     return true;

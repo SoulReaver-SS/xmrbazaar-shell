@@ -495,7 +495,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Over the whole screen, from any page that has it. */
     private fun openTrollbox() = web.evaluateJavascript("!!window.__bazaarShellTrollbox && __bazaarShellTrollbox(true)") {
-        if (it != "true") toast("This page has no trollbox. Try it from the homepage.")
+        if (it != "true") toast("There is no trollbox here, or it is not connected. Try it from the homepage.")
     }
 
     private fun openSettingsIfAsked(intent: Intent) {
