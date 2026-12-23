@@ -115,14 +115,30 @@ class SettingsActivity : AppCompatActivity() {
         list.heading("Alerts")
         val every = prefs.checkEvery
         val speed = when {
-            every == 0 -> "Off"
-            prefs.instant -> "Instant messages, the rest every minute"
-            else -> "Every ${minutes(every)}"
+            every == 0 -> "Off. You only see news when you open the app."
+            prefs.instant -> "Instant messages, the rest every minute. Permanent notification, uses the most battery."
+            prefs.needsService -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
+            else -> "Every ${minutes(every)}, light on battery. Android may run a check a little late."
         }
         list.row("How fast", speed) { pickSpeed() }
+        if (prefs.needsService) {
+            // Android only lets you flip this one yourself, so go straight to its switch.
+            val shown = Alerts.serviceNotificationShown(this)
+            list.row(
+                if (shown) "Hide the permanent notification" else "Show the permanent notification",
+                if (shown) "Turn off the switch on the next screen. The checks keep running."
+                else "It is hidden, and the checks keep running.",
+            ) {
+                startActivity(
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, Alerts.CHANNEL_SERVICE)
+                )
+            }
+        }
         if (every != 0) {
             val remind = prefs.remindEvery
-            list.row("Remind me until I read it", if (remind == 0) "Off" else "Messages and orders, every ${minutes(remind)}") {
+            list.row("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders, every ${minutes(remind)}") {
                 choose("Remind me", listOf(0, 5, 10, 15, 30, 60, 120).map { it to if (it == 0) "Off" else "Every ${minutes(it)}" }, remind) {
                     prefs.remindEvery = it
                 }
@@ -130,12 +146,13 @@ class SettingsActivity : AppCompatActivity() {
             val quiet = prefs.quiet
             list.row(
                 "Quiet hours",
-                if (quiet == null) "Off" else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts arrive without a sound.",
+                if (quiet == null) "Off. Pick the hours when alerts arrive without a sound." else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts arrive without a sound.",
             ) { pickQuietHours() }
+            val feedCost = "Looks every 30 minutes at most, about 4 MB a day."
             val searches = prefs.searches
-            list.row("Watch for new listings", if (searches.isEmpty()) "Off" else searches.joinToString(", ")) { editSearches() }
+            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Alerts you when a new listing has your words in it. $feedCost" else searches.joinToString(", ")) { editSearches() }
             val followed = prefs.followed
-            list.row("Followed sellers", if (followed.isEmpty()) "Nobody. Hold a username on any page to follow them." else followed.joinToString(", ")) {
+            list.row("Followed sellers", if (followed.isEmpty()) "Nobody. Hold a username on any page, and you get an alert when they post a new listing. $feedCost" else followed.joinToString(", ")) {
                 showPeople("Followed sellers", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
             }
             if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) {
@@ -150,7 +167,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
-        list.row("Send a test alert", null) {
+        list.row("Send a test alert", "Shows whether alerts reach you, without waiting for a real one.") {
             if (!askForNotifications()) Alerts.test(this)
         }
         list.row("Sounds and muting", "Messages, orders, forum and listings each have their own switch.") {
@@ -159,7 +176,7 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
         if (every != 0) {
-            list.note("Checks may make you look online on the site, which can hold back its own message alerts. Faster checks use more battery.")
+            list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
         }
     }
 
@@ -169,21 +186,21 @@ class SettingsActivity : AppCompatActivity() {
         list.row("Hidden people", if (hidden.isEmpty()) "Nobody. Hold a username on any page to hide them." else hidden.joinToString(", ")) {
             showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
         }
-        list.toggle("Hide sellers gone for 30 days", "Looks up sellers without an online badge once, while you scroll.", prefs.hideGone) {
+        list.toggle("Hide sellers gone for 30 days", "Listings of sellers not seen for 30 days. Looks up each seller once while you scroll, which uses a little data.", prefs.hideGone) {
             prefs.hideGone = it
         }
-        list.toggle("Hide listings older than 30 days", "Reads the listing dates once, under 1 MB. Boosted listings stay.", prefs.hideOld) {
+        list.toggle("Hide listings older than 30 days", "By the date they were posted. Reads those dates once, under 1 MB. Boosted listings stay.", prefs.hideOld) {
             prefs.hideOld = it
         }
-        list.toggle("Hide comments from flagged people", "Those with the site's warning badge.", prefs.hideFlagged) {
+        list.toggle("Hide comments from flagged people", "People the site itself marks with a warning badge.", prefs.hideFlagged) {
             prefs.hideFlagged = it
         }
-        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top.", prefs.hideBanner) { prefs.hideBanner = it }
-        list.toggle("Hide the featured section", "The boosted listings on the homepage.", prefs.hideFeatured) { prefs.hideFeatured = it }
+        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top, so listings come first.", prefs.hideBanner) { prefs.hideBanner = it }
+        list.toggle("Hide the featured section", "The homepage block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
 
         list.heading("Extras")
-        list.toggle("Reconnect chats", "The messenger and trollbox come back by themselves.", prefs.reconnect) { prefs.reconnect = it }
-        list.toggle("Saved replies button", "Above the message box in a chat.", prefs.showReplies) { prefs.showReplies = it }
+        list.toggle("Reconnect chats", "When the messenger or trollbox drops, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) { prefs.reconnect = it }
+        list.toggle("Saved replies button", "Above the message box in a chat. Fills in a message you wrote before, and you still press send.", prefs.showReplies) { prefs.showReplies = it }
         if (prefs.showReplies) {
             val replies = prefs.replies.size
             list.row("Edit saved replies", if (replies == 0) "None yet" else "$replies saved") { Replies(this, prefs, ::draw).manage() }
@@ -191,10 +208,10 @@ class SettingsActivity : AppCompatActivity() {
         list.toggle("Clear all button", "Under the bell when something is unread. Marks it all as read on the site.", prefs.clearButton) {
             prefs.clearButton = it
         }
-        list.toggle("Copy part of a note", "Off selects the whole order note at once, like the site does.", prefs.partialCopy) {
+        list.toggle("Copy part of a note", "Select just one piece, like an address. Off selects the whole order note at once, like the website.", prefs.partialCopy) {
             prefs.partialCopy = it
         }
-        list.toggle("Link @mentions", "To that person's profile, in forum posts and comments.", prefs.linkMentions) { prefs.linkMentions = it }
+        list.toggle("Link @mentions", "Turns @names in forum posts and comments into links to their profile.", prefs.linkMentions) { prefs.linkMentions = it }
     }
 
     // ---- choices ---------------------------------------------------------------------------------
@@ -205,6 +222,9 @@ class SettingsActivity : AppCompatActivity() {
         value > 60 -> "${value / 60} hours"
         else -> "$value minutes"
     }
+
+    /** One check is about 7 KB. */
+    private fun dailyData(every: Int) = maxOf(1, (24 * 60 / every * 7 + 500) / 1000)
 
     private fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, save: (T) -> Unit) {
         AlertDialog.Builder(this)
@@ -234,13 +254,21 @@ class SettingsActivity : AppCompatActivity() {
                 if (it != 0) askForNotifications()
                 Alerts.applyMode(this)
             }
-            if (it != instant) apply() else AlertDialog.Builder(this)
-                .setTitle("Instant messages")
+            if (it != instant && (it == 0 || it >= 15)) return@choose apply()
+            val permanent = "It puts a permanent notification in your status bar, because Android only allows checks this " +
+                "often while one is there. You can hide it with the option that appears below."
+            AlertDialog.Builder(this)
+                .setTitle(if (it == instant) "Instant messages" else "Every ${minutes(it)}")
                 .setMessage(
-                    "Keeps the site's messenger connected in the background, so every message alerts right away with " +
-                        "the sender's name. Orders and the rest are checked every minute.\n\nYou will look online all the " +
-                        "time, the site will hold back its own message alerts, and it uses the most battery. It needs " +
-                        "your messenger to be set up in this app."
+                    if (it == instant) {
+                        "Keeps the site's messenger connected in the background, so every message alerts right away with " +
+                            "the sender's name. Orders and the rest are checked every minute.\n\n$permanent\n\nIt uses the " +
+                            "most battery. You look online all the time, so the site will hold back its own message " +
+                            "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
+                    } else {
+                        "$permanent\n\nIt uses more battery and about ${dailyData(it)} MB of data a day.\n\n" +
+                            "At 15 minutes or slower there is no permanent notification."
+                    }
                 )
                 .setPositiveButton("Turn on") { _, _ ->
                     apply()

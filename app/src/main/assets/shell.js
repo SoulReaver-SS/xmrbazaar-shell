@@ -57,7 +57,7 @@
     button.style.cssText = 'display:block;margin:0 0 4px auto;padding:8px 10px;background:none;border:0;color:inherit;' +
       'font:inherit;font-size:14px;text-decoration:underline;width:auto;height:auto';
     button.addEventListener('click', function () { window.bazaarShell.postMessage('replies'); });
-    form.insertBefore(button, form.firstChild);
+    form.parentNode.insertBefore(button, form); // not inside, the site pins its send button to the form's top
   }
   window.__bazaarShellReply = function (text) {
     var box = document.getElementById('message_content');

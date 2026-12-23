@@ -261,6 +261,10 @@ object Alerts {
         context.getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 
+    fun serviceNotificationShown(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_SERVICE)
+            ?.importance != NotificationManager.IMPORTANCE_NONE
+
     fun serviceNotification(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_parrot)
