@@ -1,5 +1,6 @@
 // Runs in the hidden page behind "Instant messages": the site's own messenger, sitting on the chat
-// list with no chat open, so nothing is ever marked as read. Reports who wrote, never what.
+// list with no chat open, so nothing is ever marked as read. Reports who wrote, never what, and sends
+// your auto reply when the app asks for it.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellAlive) return;
@@ -36,8 +37,26 @@
     var chat = typeof message_store === 'undefined' ? null : message_store[message.sender];
     var group = String(message.recipient || '').indexOf('group') !== -1;
     var name = !group && chat && /^[A-Za-z0-9_]{1,40}$/.test(chat.username) ? chat.username : '';
-    window.bazaarShell.postMessage('message:' + name);
+    window.bazaarShell.postMessage('message:' + JSON.stringify({ name: name, chat: group || !name ? '' : message.sender }));
   }
+
+  // Sends one message the way the site's own send button does, minus opening the chat, which would
+  // mark it as read. Encrypted here for them and for you, so it shows in your chat like any other.
+  window.__bazaarShellAutoReply = async function (chat, text) {
+    var sent = false;
+    try {
+      var partner = message_store[chat], me = messenger_globals;
+      if (partner && partner.prepared_public_key && me.prepared_private_key && me.prepared_public_key) {
+        var packed = await pgp_prepare_private_message(
+          { sender: me.user_guid, recipient: chat, content: sanitize_utf8(text) },
+          { recipient_pubs: [partner.prepared_public_key, me.prepared_public_key], sender_prv: me.prepared_private_key }
+        );
+        var answer = packed && await websocket_send_message(packed);
+        sent = !!answer && answer.status !== 'error';
+      }
+    } catch (e) { console.warn('Auto reply: ' + e.message); }
+    window.bazaarShell.postMessage((sent ? 'replied:' : 'notreplied:') + chat);
+  };
 
   // The site pings every 50 seconds and gets an answer, so five silent minutes means a dead line.
   window.__bazaarShellAlive = function () {

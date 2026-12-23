@@ -8,8 +8,14 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.RelativeSizeSpan
 import android.util.Base64
+import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.URLUtil
@@ -18,7 +24,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,7 +41,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var root: FrameLayout
+    private lateinit var root: LinearLayout
+    private lateinit var noteBar: TextView
     private lateinit var web: WebView
     private lateinit var prefs: Prefs
     private var scripts: ScriptHandler? = null
@@ -73,8 +81,19 @@ class MainActivity : AppCompatActivity() {
         Alerts.createChannels(this)
 
         web = WebView(this)
-        root = FrameLayout(this).apply {
-            addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        noteBar = TextView(this).apply {
+            val pad = (12 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+            textSize = 14f
+            maxLines = 4
+            ellipsize = TextUtils.TruncateAt.END
+            visibility = View.GONE
+            setOnClickListener { editNote(person) }
+        }
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(noteBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         setContentView(root)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -105,6 +124,8 @@ class MainActivity : AppCompatActivity() {
                     data == "menu" -> showMenu()
                     data == "replies" -> Replies(this, prefs).pick(::insertReply)
                     data.startsWith("person:") -> askAbout(data.removePrefix("person:"))
+                    data == "forum" -> startActivity(Intent(this, ForumSearchActivity::class.java))
+                    data.startsWith("about:") -> showNoteOn(data.removePrefix("about:"))
                     data.startsWith("cleared:") -> cleared(data.removePrefix("cleared:"))
                     data.startsWith("save:") -> saveFile(data.removePrefix("save:"))
                 }
@@ -140,6 +161,7 @@ class MainActivity : AppCompatActivity() {
         }
         resumed = true
         trackMessenger(web.url)
+        showNoteOn(person) // it may have changed in the settings
     }
 
     override fun onPause() {
@@ -167,6 +189,9 @@ class MainActivity : AppCompatActivity() {
         val theme = prefs.theme
         root.setBackgroundColor(theme.bg)
         web.setBackgroundColor(theme.bg)
+        noteBar.setBackgroundColor(theme.surface)
+        noteBar.setTextColor(theme.text)
+        StatusWidget.update(this)
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !theme.isDark
             isAppearanceLightNavigationBars = !theme.isDark
@@ -204,10 +229,14 @@ class MainActivity : AppCompatActivity() {
             .put("mentions", prefs.linkMentions)
             .put("partialCopy", prefs.partialCopy)
             .put("clearButton", prefs.clearButton)
+            .put("forumSearch", prefs.forumSearch)
+            .put("keepPhotos", prefs.keepPhotos)
+            .put("access", prefs.access)
+            .put("screenReader", getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled)
             .put("season", theme.season ?: JSONObject.NULL)
             .put("motion", prefs.motion)
             .put("light", !theme.isDark)
-        val files = listOfNotNull("shell.js", "browse.js", "season.js".takeIf { theme.season != null })
+        val files = listOfNotNull("shell.js", "browse.js", "listing.js", "access.js", "season.js".takeIf { theme.season != null })
         return "window.__bazaarShellPrefs=$values;\n" + theme.script(this) + "\n" +
             files.joinToString("\n") { ShellTheme.asset(this, it) }
     }
@@ -240,22 +269,41 @@ class MainActivity : AppCompatActivity() {
 
     // ---- people ------------------------------------------------------------------------------------
 
-    /** Someone's name was held. */
+    /** Someone's name was held. They are never told about any of this. */
     private fun askAbout(name: String) {
         if (!name.matches(NAME)) return
         val followed = prefs.isFollowed(name)
+        val hidden = prefs.isHidden(name)
+        val choices = listOf<Triple<String, String, () -> Unit>>(
+            Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about their new listings." else "Alerts you when they post a new listing.") {
+                setFollowed(name, !followed)
+            },
+            Triple("Private note", prefs.noteOn(name) ?: "Only you see it, above their profile, listings and chat.") { editNote(name) },
+            Triple(if (hidden) "Stop hiding" else "Hide", if (hidden) "Show them again everywhere." else "Everything from them disappears from this app. They can still see and message you.") {
+                setHidden(name, !hidden)
+            },
+        )
         AlertDialog.Builder(this)
             .setTitle(name)
-            .setMessage(
-                "Hide: their listings, posts, comments, reviews, trollbox messages and chat disappear from this app. " +
-                    "They can still see and message you.\n\nFollow: your phone alerts you when they post a new listing." +
-                    "\n\nThey are not told about either."
-            )
-            .setPositiveButton("Hide") { _, _ -> setHidden(name, true) }
-            .setNeutralButton(if (followed) "Unfollow" else "Follow") { _, _ -> setFollowed(name, !followed) }
+            .setItems(choices.map { (title, detail) -> withDetail(title, detail) }.toTypedArray()) { _, i -> choices[i].third() }
             .setNegativeButton("Cancel", null)
             .show()
     }
+
+    private fun withDetail(title: String, detail: String): CharSequence =
+        SpannableStringBuilder(title).append("\n").append(detail.take(120), RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+    /** Who the open page is about, empty for nobody. */
+    private var person = ""
+
+    private fun showNoteOn(name: String) {
+        person = name.takeIf { it.matches(NAME) }.orEmpty()
+        val note = if (prefs.showNotes) prefs.noteOn(person) else null
+        noteBar.text = note?.let { "Your note on $person: $it" }
+        noteBar.visibility = if (note == null) View.GONE else View.VISIBLE
+    }
+
+    private fun editNote(name: String) = Notes.edit(this, prefs, name) { showNoteOn(person) }
 
     private fun setFollowed(name: String, follow: Boolean) {
         val wasHidden = prefs.isHidden(name)
@@ -288,6 +336,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
             person?.let { (if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it") to { setFollowed(it, !prefs.isFollowed(it)) } },
             person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { setHidden(it, !prefs.isHidden(it)) } },
+            person?.let { (if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it") to { editNote(it) } },
+            getString(R.string.forum_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
             "Clear notifications" to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
             "Reload page" to { web.reload() },
             "Share link" to {

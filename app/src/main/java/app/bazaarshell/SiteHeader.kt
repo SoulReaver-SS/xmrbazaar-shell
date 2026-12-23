@@ -11,6 +11,9 @@ data class SiteHeader(
     val messagesUnread: Boolean,
     val notificationsUnread: Boolean,
     val notifications: List<Item>,
+    /** How many are unread. The list itself can be shorter. */
+    val count: Int = notifications.size,
+    val username: String? = null,
 ) {
     data class Item(val text: String, val link: String) {
         val key: String get() = "$link|$text".hashCode().toString(16)
@@ -20,6 +23,7 @@ data class SiteHeader(
 
     companion object {
         private val COUNT = Regex("(\\d+) unread")
+        private val USER = Regex("^https://xmrbazaar\\.com/user/(\\w+)/?$")
 
         /** Null when the page has no recognizable header, for example an error page or a redesign. */
         fun parse(html: String, baseUrl: String): SiteHeader? {
@@ -46,6 +50,9 @@ data class SiteHeader(
                 messagesUnread = unread("messages"),
                 notificationsUnread = unread("notifications") || count > 0,
                 notifications = items,
+                count = maxOf(count, items.size),
+                // Not from the notifications, those link to other people.
+                username = header.select("a[href*=/user/]").filter { it.closest(".header-notifications") == null }.firstNotNullOfOrNull { USER.find(it.absUrl("href"))?.groupValues?.get(1) },
             )
         }
     }

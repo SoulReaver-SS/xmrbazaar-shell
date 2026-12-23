@@ -77,4 +77,14 @@ class SiteHeaderTest {
         assertFalse(item.mentions(listOf("Bobby", "repl")))
         assertFalse(item.mentions(emptyList()))
     }
+
+    @Test fun `your own name comes from the account menu, not from a notification`() {
+        val items = """<ul><li><a href="https://xmrbazaar.com/user/Stranger/">Stranger reviewed you</a></li></ul>"""
+        val html = loggedIn("icon-read", "icon-unread", items, count = 3)
+            .replace("</ul>\n        <div", """</ul><div class="header-my-account"><a href="https://xmrbazaar.com/user/Me_1/">Profile</a></div><div""")
+        val header = SiteHeader.parse(html, site)!!
+        assertEquals("Me_1", header.username)
+        assertEquals(3, header.count)
+        assertEquals(1, header.notifications.size)
+    }
 }

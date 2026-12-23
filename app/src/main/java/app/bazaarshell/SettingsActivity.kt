@@ -3,6 +3,7 @@ package app.bazaarshell
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.TimePickerDialog
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.InputFilter
 import android.text.InputType
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -155,6 +157,16 @@ class SettingsActivity : AppCompatActivity() {
             list.row("Followed sellers", if (followed.isEmpty()) "Nobody. Hold a username on any page, and you get an alert when they post a new listing. $feedCost" else followed.joinToString(", ")) {
                 showPeople("Followed sellers", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
             }
+            list.toggle("Price drops on my wishlist", "Alerts you when a seller lowers a price. Looks every 6 hours, under 1 MB a day.", prefs.watchPrices) {
+                prefs.watchPrices = it
+            }
+            val auto = when {
+                !prefs.autoReply -> "Off. Answers new messages in your name while you are away. Needs Instant messages."
+                !prefs.instant -> "On, but it only works with Instant messages. Pick that under How fast."
+                else -> "On: ${prefs.autoReplyText}" + if (prefs.lastAutoReply == 0L) "" else
+                    "\nLast sent ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(prefs.lastAutoReply)}"
+            }
+            list.row("Auto reply", auto) { editAutoReply() }
             if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) {
                 list.row("Allow background use", "Stops Android from pausing the checks. Pick this app and choose Don't optimize.") {
                     startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -167,6 +179,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
+        list.row("Home screen widget", "Shows unread messages, orders and the rest as of the last check. Uses no extra data.") { addWidget() }
         list.row("Send a test alert", "Shows whether alerts reach you, without waiting for a real one.") {
             if (!askForNotifications()) Alerts.test(this)
         }
@@ -185,6 +198,20 @@ class SettingsActivity : AppCompatActivity() {
         val hidden = prefs.hidden
         list.row("Hidden people", if (hidden.isEmpty()) "Nobody. Hold a username on any page to hide them." else hidden.joinToString(", ")) {
             showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
+        }
+        list.toggle("Private notes on people", "Shown above their profile, listings and chat. They stay on this phone, the site never sees them, and uninstalling deletes them.", prefs.showNotes) {
+            prefs.showNotes = it
+        }
+        if (prefs.showNotes) {
+            val notes = prefs.notes.values.sortedBy { it.name.lowercase() }
+            list.row("Your notes", if (notes.isEmpty()) "None yet. Hold a username on any page to write one." else notes.joinToString(", ") { it.name }) {
+                if (notes.isEmpty()) return@row
+                AlertDialog.Builder(this)
+                    .setTitle("Your notes")
+                    .setItems(notes.map { "${it.name}: ${it.text}".take(100) }.toTypedArray()) { _, i -> Notes.edit(this, prefs, notes[i].name, ::draw) }
+                    .setNegativeButton("Close", null)
+                    .show()
+            }
         }
         list.toggle("Hide sellers gone for 30 days", "Listings of sellers not seen for 30 days. Looks up each seller once while you scroll, which uses a little data.", prefs.hideGone) {
             prefs.hideGone = it
@@ -210,6 +237,15 @@ class SettingsActivity : AppCompatActivity() {
         }
         list.toggle("Copy part of a note", "Select just one piece, like an address. Off selects the whole order note at once, like the website.", prefs.partialCopy) {
             prefs.partialCopy = it
+        }
+        list.toggle("Keep listing photos", "Tells you what is missing before you publish, and puts your photos back if the site refuses the listing.", prefs.keepPhotos) {
+            prefs.keepPhotos = it
+        }
+        list.toggle("Forum search button", "At the top of forum pages. Search is also in the parrot menu. It downloads the forum once, about 8 MB, and asks before it starts.", prefs.forumSearch) {
+            prefs.forumSearch = it
+        }
+        list.toggle("Names for screen readers", "For TalkBack: names the messenger's buttons, chats and messages. You notice nothing otherwise.", prefs.access) {
+            prefs.access = it
         }
         list.toggle("Link @mentions", "Turns @names in forum posts and comments into links to their profile.", prefs.linkMentions) { prefs.linkMentions = it }
     }
@@ -277,6 +313,41 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("Cancel", null)
                 .show()
         }
+    }
+
+    private fun editAutoReply() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 3
+            hint = "Thanks for your message! I am away and will answer within a day."
+            filters = arrayOf(InputFilter.LengthFilter(2000)) // the site's own limit
+            setText(prefs.autoReplyText)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Auto reply")
+            .setMessage(
+                "The app sends this in your name when someone messages you. Each person gets it once in ${AutoReply.AGAIN_HOURS} hours at most, " +
+                    "and nobody does until ${AutoReply.AFTER_USE_MINUTES} minutes after you last used the messenger here. Groups and hidden people " +
+                    "never get it.\n\nIt needs Instant messages, and your phone has to be on and online."
+            )
+            .setView(padded(input))
+            .setPositiveButton("Turn on") { _, _ ->
+                prefs.autoReplyText = input.text.toString().trim()
+                prefs.autoReply = prefs.autoReplyText.isNotEmpty()
+                draw()
+            }
+            .setNegativeButton("Cancel", null)
+        if (prefs.autoReply) dialog.setNeutralButton("Turn off") { _, _ ->
+            prefs.autoReply = false
+            draw()
+        }
+        dialog.show()
+    }
+
+    private fun addWidget() {
+        val widgets = AppWidgetManager.getInstance(this)
+        if (widgets.isRequestPinAppWidgetSupported && widgets.requestPinAppWidget(StatusWidget.component(this), null, null)) return
+        Toast.makeText(this, "Hold an empty spot on your home screen, tap Widgets and pick Bazaar Shell", Toast.LENGTH_LONG).show()
     }
 
     private fun pickQuietHours() {

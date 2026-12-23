@@ -83,6 +83,7 @@ class FastCheckService : Service() {
             set(value) {
                 if (field == value) return
                 field = value
+                running?.let { if (!value) Prefs(it).lastMessengerUse = System.currentTimeMillis() }
                 running?.let { it.syncListener(Prefs(it)) }
             }
 

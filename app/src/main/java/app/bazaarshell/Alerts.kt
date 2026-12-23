@@ -46,6 +46,7 @@ object Alerts {
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
     private const val FEED_MINUTES = 30
+    private const val WISHLIST_HOURS = 6
     private val lock = Mutex()
 
     fun createChannels(context: Context) {
@@ -55,7 +56,7 @@ object Alerts {
             Triple(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH),
             Triple(CHANNEL_ORDERS, "Orders", NotificationManager.IMPORTANCE_HIGH),
             Triple(CHANNEL_FORUM, "Forum", NotificationManager.IMPORTANCE_DEFAULT),
-            Triple(CHANNEL_LISTINGS, "New listings", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_LISTINGS, "New listings and prices", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(
@@ -95,16 +96,23 @@ object Alerts {
             val account = if (header == null) "page layout not recognized, alerts need an app update"
             else handle(context, prefs, header)
             val listings = checkListings(context, prefs)
-            if (listings > 0) "$account, $listings new listings you watch for" else account
+            val drops = checkWishlist(context, prefs, header?.username)
+            listOfNotNull(
+                account,
+                "$listings new listings you watch for".takeIf { listings > 0 },
+                "$drops cheaper on your wishlist".takeIf { drops > 0 },
+            ).joinToString()
         } catch (e: IOException) {
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
         }
         val line = "${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())}: $result"
         prefs.lastCheck = line
+        StatusWidget.update(context)
         line
     }
 
-    private suspend fun fetch(prefs: Prefs, page: String): String {
+    /** @param signedIn false reads a public page as a stranger, without your session */
+    suspend fun fetch(prefs: Prefs, page: String, signedIn: Boolean = true): String {
         val cookies = withContext(Dispatchers.Main) { CookieManager.getInstance() }
         val connection = URL(page).openConnection() as HttpURLConnection
         try {
@@ -113,10 +121,11 @@ object Alerts {
             connection.useCaches = false
             // A redirect to another host must never receive the session cookie.
             connection.instanceFollowRedirects = false
-            cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
+            if (signedIn) cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
             prefs.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             val html = connection.inputStream.bufferedReader().use { it.readText() }
+            if (!signedIn) return html
             // Keep the session in step if the site renews its cookie.
             connection.headerFields.entries
                 .filter { it.key.equals("Set-Cookie", ignoreCase = true) }
@@ -135,6 +144,7 @@ object Alerts {
                 show(context, CHANNEL_OTHER, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
                 prefs.toldLoggedOut = true
             }
+            prefs.status = null
             return "logged out"
         }
         prefs.toldLoggedOut = false
@@ -156,6 +166,7 @@ object Alerts {
         if (!header.messagesUnread) clearMessages(context)
 
         val orders = header.notifications.filter { it.isOrder }
+        prefs.status = Prefs.Status(header.messagesUnread, orders.size, header.count - orders.size)
         val now = System.currentTimeMillis()
         if (newMessage || fresh.any { it.isOrder }) prefs.lastAlert = now
         else if (prefs.remindEvery > 0 && !isQuiet(prefs) && (header.messagesUnread || orders.isNotEmpty()) &&
@@ -196,13 +207,20 @@ object Alerts {
     private fun clearMessages(context: Context) = clear(context, CHANNEL_MESSAGES)
 
     /** After the site's own notifications were marked as read. Messages are not among them. */
-    fun clearNotifications(context: Context) = clear(context, CHANNEL_ORDERS, CHANNEL_FORUM, CHANNEL_OTHER)
+    fun clearNotifications(context: Context) {
+        clear(context, CHANNEL_ORDERS, CHANNEL_FORUM, CHANNEL_OTHER)
+        val prefs = Prefs(context)
+        prefs.status = prefs.status?.copy(orders = 0, other = 0)
+        StatusWidget.update(context)
+    }
 
     /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
     fun instantMessage(context: Context, from: String) {
         val prefs = Prefs(context)
         // The next check would find it unread and alert a second time.
         prefs.messagesUnread = true
+        prefs.status = (prefs.status ?: Prefs.Status(messages = true, orders = 0, other = 0)).copy(messages = true)
+        StatusWidget.update(context)
         if (prefs.isHidden(from)) return
         prefs.lastAlert = System.currentTimeMillis()
         if (from.isEmpty()) showUnread(context)
@@ -233,6 +251,25 @@ object Alerts {
         prefs.seenListings = listings.map { it.id }.toSet()
         prefs.lastFeed = now
         return found.size
+    }
+
+    /** Looks at your wishlist a few times a day. Returns how many things got cheaper. */
+    private suspend fun checkWishlist(context: Context, prefs: Prefs, username: String?): Int {
+        if (!prefs.watchPrices) {
+            prefs.wishPrices = null // old prices would alert about changes from long ago
+            prefs.lastWishlist = 0
+            return 0
+        }
+        val now = System.currentTimeMillis()
+        if (username == null || now - prefs.lastWishlist < WISHLIST_HOURS * 3_600_000L - 15_000) return 0
+        prefs.lastWishlist = now // first, so a page that fails is not fetched again at every check
+        val items = withContext(Dispatchers.IO) { Wishlist.parse(fetch(prefs, "$SITE/wishlist/$username/"), SITE) } ?: return 0
+        val drops = Wishlist.drops(prefs.wishPrices.orEmpty(), items)
+        drops.take(5).forEach { (item, before) ->
+            show(context, CHANNEL_LISTINGS, "price:${item.id}".hashCode(), "Cheaper: ${item.title}", "Now ${item.price}, was $before.", "$SITE/listing/${item.id}/")
+        }
+        prefs.wishPrices = items.associate { it.id to it.price }
+        return drops.size
     }
 
     private fun isQuiet(prefs: Prefs): Boolean {
@@ -271,7 +308,7 @@ object Alerts {
             .setSilent(true)
             .build()
 
-    private fun openIntent(context: Context, link: String): PendingIntent {
+    fun openIntent(context: Context, link: String): PendingIntent {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), context, MainActivity::class.java)
         return PendingIntent.getActivity(
             context, link.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

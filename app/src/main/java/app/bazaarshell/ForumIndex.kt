@@ -1,0 +1,118 @@
+package app.bazaarshell
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/** The forum's text on this phone, so it can be searched. The site itself has no forum search. */
+class ForumIndex(context: Context) : SQLiteOpenHelper(context.applicationContext, "forum.db", null, 1) {
+    data class Hit(val title: String, val author: String, val text: String, val link: String)
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE topics(id INTEGER PRIMARY KEY, title TEXT NOT NULL, posts INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0)")
+        // The search table keeps types as given and never matches 12 to '12', so everything in it is text.
+        db.execSQL(
+            "CREATE VIRTUAL TABLE posts USING fts4(topic, page, post, author, body, " +
+                "notindexed=topic, notindexed=page, notindexed=post, notindexed=author, tokenize=unicode61)"
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS topics")
+        db.execSQL("DROP TABLE IF EXISTS posts")
+        onCreate(db)
+    }
+
+    fun isEmpty() = count("SELECT count(*) FROM topics") == 0
+    fun unreadTopics() = count("SELECT count(*) FROM topics WHERE read < posts")
+    private fun count(sql: String) = readableDatabase.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) }
+
+    fun search(typed: String, hidden: List<String>): List<Hit> {
+        val query = ForumPages.query(typed) ?: return emptyList()
+        // p.posts is the search table itself. Plain "posts" would also match the column in topics.
+        val sql = "SELECT t.title, p.author, snippet(p.posts, '', '', '...', 4, 28), p.topic, p.page, p.post " +
+            "FROM posts p JOIN topics t ON t.id = CAST(p.topic AS INTEGER) WHERE p.posts MATCH ? " +
+            "ORDER BY t.id DESC, CAST(p.page AS INTEGER) DESC LIMIT 200"
+        return readableDatabase.rawQuery(sql, arrayOf(query)).use { row ->
+            buildList {
+                while (row.moveToNext()) {
+                    val author = row.getString(1)
+                    if (hidden.any { it.equals(author, ignoreCase = true) }) continue
+                    val topic = "${Alerts.SITE}/forum/topic/${row.getString(3)}/"
+                    val link = if (row.getString(4) == TITLE) topic else "${topic}page/${row.getString(4)}/#${row.getString(5)}"
+                    add(Hit(row.getString(0), author, row.getString(2), link))
+                }
+            }
+        }
+    }
+
+    /** Fetches what is new, one page at a time with a pause between. Can be stopped at any point and picks up from there. */
+    suspend fun update(prefs: Prefs, progress: suspend (String) -> Unit) = withContext(Dispatchers.IO) {
+        suspend fun page(path: String): String {
+            delay(PAUSE)
+            return Alerts.fetch(prefs, "${Alerts.SITE}/forum/$path", signedIn = false)
+        }
+        progress("Reading the list of topics...")
+        val known = mutableSetOf<Int>()
+        for (section in ForumPages.sections(page(""), Alerts.SITE)) {
+            var number = 1
+            while (true) {
+                val topics = ForumPages.topics(page(if (number == 1) "$section/" else "$section/page/$number/")).filter { known.add(it.id) }
+                if (topics.isEmpty()) break
+                topics.forEach(::save)
+                number++
+            }
+        }
+        val waiting = readableDatabase.rawQuery("SELECT id, title, posts, read FROM topics WHERE read < posts ORDER BY id DESC", null).use {
+            buildList { while (it.moveToNext()) add(ForumPages.Topic(it.getInt(0), it.getString(1), it.getInt(2)) to it.getInt(3)) }
+        }
+        waiting.forEachIndexed { i, (topic, read) ->
+            progress("Reading topic ${i + 1} of ${waiting.size}. You can search while this runs.")
+            for (number in ForumPages.pagesToRead(read, topic.posts)) {
+                val posts = ForumPages.posts(page("topic/${topic.id}/page/$number/"))
+                store(topic.id, number, posts)
+            }
+            writableDatabase.execSQL("UPDATE topics SET read = posts WHERE id = ?", arrayOf<Any>(topic.id))
+        }
+    }
+
+    private fun save(topic: ForumPages.Topic) {
+        val db = writableDatabase
+        val values = ContentValues().apply { put("title", topic.title); put("posts", topic.posts) }
+        if (db.update("topics", values, "id = ?", arrayOf(topic.id.toString())) > 0) return
+        db.insert("topics", null, values.apply { put("id", topic.id) })
+        // The title is searchable right away, before the topic itself has been read.
+        add(db, topic.id, TITLE.toInt(), ForumPages.Post("", "", topic.title))
+    }
+
+    private fun store(topic: Int, page: Int, posts: List<ForumPages.Post>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("posts", "topic = ? AND page = ?", arrayOf(topic.toString(), page.toString()))
+            posts.forEach { add(db, topic, page, it) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun add(db: SQLiteDatabase, topic: Int, page: Int, post: ForumPages.Post) {
+        db.insert("posts", null, ContentValues().apply {
+            put("topic", topic.toString())
+            put("page", page.toString())
+            put("post", post.id)
+            put("author", post.author)
+            put("body", post.text)
+        })
+    }
+
+    private companion object {
+        const val PAUSE = 350L
+        const val TITLE = "0" // not a page of the topic, but its title
+    }
+}

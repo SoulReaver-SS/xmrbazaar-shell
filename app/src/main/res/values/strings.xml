@@ -2,4 +2,9 @@
 <resources>
     <string name="app_name">Bazaar Shell</string>
     <string name="settings">App settings</string>
+    <string name="forum_search">Search the forum</string>
+    <string name="widget_description">Unread messages, orders and other notifications</string>
+    <string name="widget_messages">Messages</string>
+    <string name="widget_orders">Orders</string>
+    <string name="widget_other">Other</string>
 </resources>

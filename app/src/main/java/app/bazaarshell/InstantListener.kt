@@ -9,6 +9,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 
 /**
  * Keeps the site's messenger connected in a page nobody sees, so every message can alert at once.
@@ -48,6 +49,20 @@ class InstantListener(private val context: Context) {
         }
     }
 
+    private fun arrived(message: JSONObject) {
+        val name = message.optString("name")
+        Alerts.instantMessage(context, name)
+        val chat = message.optString("chat") // empty for groups
+        val prefs = Prefs(context)
+        if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHidden(name)) return
+        val now = System.currentTimeMillis()
+        if (!AutoReply.due(now, prefs.autoReplied[chat], prefs.lastMessengerUse)) return
+        prefs.autoReplied += chat to now // before sending, so two quick messages get one answer
+        web?.evaluateJavascript(
+            "window.__bazaarShellAutoReply && __bazaarShellAutoReply(${JSONObject.quote(chat)}, ${JSONObject.quote(prefs.autoReplyText)})", null
+        )
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun create() = WebView(context).apply {
         settings.javaScriptEnabled = true
@@ -57,7 +72,13 @@ class InstantListener(private val context: Context) {
         settings.blockNetworkImage = true // nobody sees them
         WebViewCompat.addWebMessageListener(this, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, _ ->
             val data = message.data.orEmpty()
-            if (isMainFrame && data.startsWith("message:")) Alerts.instantMessage(context, data.removePrefix("message:"))
+            when {
+                !isMainFrame -> Unit
+                data.startsWith("message:") -> arrived(JSONObject(data.removePrefix("message:")))
+                data.startsWith("replied:") -> Prefs(context).lastAutoReply = System.currentTimeMillis()
+                // Nothing was sent, so the next message may try again.
+                data.startsWith("notreplied:") -> Prefs(context).run { autoReplied = autoReplied - data.removePrefix("notreplied:") }
+            }
         }
         WebViewCompat.addDocumentStartJavaScript(this, ShellTheme.asset(context, "listen.js"), setOf(Alerts.SITE))
         webViewClient = object : WebViewClient() {

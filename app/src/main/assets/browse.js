@@ -3,7 +3,7 @@
 // site, by pressing the site's own button.
 //
 // Expects window.__bazaarShellPrefs = {hidden: [names], gone, old, flagged, banner, featured: booleans,
-// mentions, partialCopy, clearButton: booleans, on unless false}.
+// mentions, partialCopy, clearButton, forumSearch: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
@@ -124,6 +124,38 @@
       window.__bazaarShellClear();
     });
     list.appendChild(button);
+  }
+
+  // ---- who the page is about -------------------------------------------------------------------
+  // The app shows your private note about that person above the page. The note itself never gets in
+  // here, or the site could read it.
+  function watchPerson() {
+    if (!window.bazaarShell) return;
+    var chat = document.getElementById('messages_convo_profile_link'), box = document.getElementById('messenger_main'), last = null;
+    function tell() {
+      var link = chat ? (box && box.offsetParent ? chat : null) : document.querySelector('.view-listing-publisher-username');
+      var path = link ? link.pathname || '' : location.pathname;
+      var name = chat && !link ? '' : (path.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1] || '';
+      if (name !== last) window.bazaarShell.postMessage('about:' + (last = name));
+    }
+    if (chat) new MutationObserver(tell).observe(chat, { attributes: true, attributeFilter: ['href'] });
+    if (chat && box) new MutationObserver(tell).observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { last = null; tell(); } });
+    tell();
+  }
+
+  // ---- forum search ----------------------------------------------------------------------------
+  function addForumSearch() {
+    var main = document.querySelector('.main');
+    if (!main || !window.bazaarShell || location.pathname.indexOf('/forum/') !== 0) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'bazaar-shell-forum';
+    button.textContent = 'Search the forum';
+    button.style.cssText = 'display:block;margin:10px 0 10px auto;padding:9px 14px;background:none;border:1px solid;' +
+      'border-radius:5px;color:inherit;font:inherit;font-size:14px';
+    button.addEventListener('click', function () { window.bazaarShell.postMessage('forum'); });
+    main.insertBefore(button, main.firstChild);
   }
 
   // ---- @mentions -----------------------------------------------------------------------------
@@ -299,6 +331,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (prefs.mentions !== false) linkMentions();
     if (prefs.clearButton !== false) addClearButton();
+    if (prefs.forumSearch !== false) addForumSearch();
+    watchPerson();
     if (!browsing) return;
     if (prefs.old) {
       hideOld(read(AGES));
