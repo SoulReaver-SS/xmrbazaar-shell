@@ -94,7 +94,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** Minutes between checks, 0 for no alerts. */
     var checkEvery: Int
-        get() = if (store.contains("check_every")) store.getInt("check_every", 0)
+        get() = if (store.contains("check_every")) Schedule.allowed(store.getInt("check_every", 0))
         // The first version had two speeds.
         else when (store.getString("alerts", null)) {
             "NORMAL" -> 15
@@ -113,7 +113,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = if (checkEvery != 0 && instant) Schedule.INSTANT else checkEvery
         set(value) {
             instant = value == Schedule.INSTANT
-            checkEvery = if (value == Schedule.INSTANT) 1 else value
+            checkEvery = Schedule.period(value)
         }
 
     /** Use the rows below instead of one speed for the whole day. */

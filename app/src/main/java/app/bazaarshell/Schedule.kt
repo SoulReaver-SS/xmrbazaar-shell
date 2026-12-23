@@ -28,7 +28,7 @@ data class Slot(val from: Int, val to: Int, val days: Days, val speed: Int) {
     fun write(): JSONObject = JSONObject().put("from", from).put("to", to).put("days", days.name).put("speed", speed)
 
     companion object {
-        fun read(it: JSONObject) = Slot(it.getInt("from"), it.getInt("to"), Days.valueOf(it.getString("days")), it.getInt("speed"))
+        fun read(it: JSONObject) = Slot(it.getInt("from"), it.getInt("to"), Days.valueOf(it.getString("days")), Schedule.allowed(it.getInt("speed")))
     }
 }
 
@@ -36,7 +36,9 @@ data class Slot(val from: Int, val to: Int, val days: Days, val speed: Int) {
 object Schedule {
     const val OFF = 0
     const val INSTANT = -1
-    val SPEEDS = listOf(OFF, INSTANT, 1, 2, 3, 5, 10, 15, 30, 60)
+    /** Minutes between two checks at most this often, to go easy on the site's server. Instant messages keep to it as well. */
+    const val FASTEST = 5
+    val SPEEDS = listOf(OFF, INSTANT, FASTEST, 10, 15, 30, 60)
     private const val DAY = 24 * 60
 
     /** What a new schedule starts out with: fast at work, slower in the evening, nothing at night. */
@@ -44,11 +46,17 @@ object Schedule {
         Slot(8 * 60, 17 * 60, Days.EVERY, 5), Slot(17 * 60, 23 * 60, Days.EVERY, 15), Slot(23 * 60, 8 * 60, Days.EVERY, OFF),
     )
 
+    /** Earlier versions also had every 1, 2 and 3 minutes. */
+    fun allowed(speed: Int) = if (speed in 1 until FASTEST) FASTEST else speed
+
+    /** Minutes between two checks at a speed. */
+    fun period(speed: Int) = if (speed == INSTANT) FASTEST else speed
+
     /** Fast speeds need a permanent notification. */
     fun isFast(speed: Int) = speed == INSTANT || speed in 1..14
 
     /** Whether something with a rhythm of its own is due at this check. Checks are never exactly on time, so the nearest one counts. */
-    fun isDue(now: Long, last: Long, every: Int, speed: Int): Boolean = now - last >= every * 60_000L - maxOf(speed, 1) * 30_000L
+    fun isDue(now: Long, last: Long, every: Int, speed: Int): Boolean = now - last >= every * 60_000L - maxOf(period(speed), 1) * 30_000L
 
     fun speedAt(slots: List<Slot>, day: Int, minute: Int): Int = slots.firstOrNull { it.covers(day, minute) }?.speed ?: OFF
 

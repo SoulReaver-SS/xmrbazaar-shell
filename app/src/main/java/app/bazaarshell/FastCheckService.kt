@@ -43,7 +43,8 @@ class FastCheckService : Service() {
             return START_NOT_STICKY
         }
 
-        // An alarm rather than a timer: timers stop while the phone sleeps.
+        // An alarm rather than a timer: timers stop while the phone sleeps. Instant messages wake up every
+        // minute, because the messenger has to say it is still there every 50 seconds to stay connected.
         val alarms = getSystemService(AlarmManager::class.java)
         val at = SystemClock.elapsedRealtime() + (if (speed == Schedule.INSTANT) 1 else speed) * 60_000L
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
@@ -55,6 +56,10 @@ class FastCheckService : Service() {
         syncListener(prefs)
         val wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bazaarshell:check")
+        if (speed == Schedule.INSTANT && System.currentTimeMillis() - prefs.lastRun in 0 until Schedule.FASTEST * 60_000L - 30_000) {
+            wake.acquire(5_000) // only long enough for that, it is not time for a check yet
+            return START_STICKY
+        }
         wake.acquire(60_000)
         scope.launch {
             try {

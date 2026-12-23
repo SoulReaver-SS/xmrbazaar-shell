@@ -75,7 +75,7 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 ## Everything else
 
 **Alerts**
-- [Messages, orders and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications, checked every 1 to 60 minutes, with quiet hours and reminders
+- [Messages, orders and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications, checked every 5 to 60 minutes, with quiet hours and reminders
 - [Instant messages](FEATURES.md#instant-messages-experimental) within seconds, with the sender's name. Experimental.
 - [New listings](FEATURES.md#watch-for-new-listings) that match your words
 - [People you follow](FEATURES.md#follow-people): their new listings and forum posts, looked for as often as you want

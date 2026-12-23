@@ -25,13 +25,13 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 ### Notifications that arrive
 
-Real Android notifications for messages, orders, forum replies and the rest, checked every 1 to 60 minutes. Quiet hours, and an optional reminder until you have read them.
+Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them.
 
 - **Why:** The site's emails come late or not at all, and its own push notifications did not start when this app was made.
 - **Where it came from:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
-- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. It never opens your inbox or the notifications page, so nothing gets marked as read. Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on.
+- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. It never opens your inbox or the notifications page, so nothing gets marked as read. Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
 - **At first:** On.
-- **Tested:** Basic alerts are **confirmed on a real phone**. Checking every minute, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
+- **Tested:** Basic alerts are **confirmed on a real phone**. Fast checks, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
 
 ### Alert speed by the hour
@@ -73,7 +73,7 @@ Every message alerts within seconds, with the sender's name.
 
 - **Why:** The header only says that something is unread, so a second message would stay silent until you have read the first.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote. It never opens a chat. You look online the whole time, and the site holds back its own alerts while the messenger is open.
+- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote. It never opens a chat. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
 - **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server. Never against the live site.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt)

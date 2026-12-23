@@ -160,7 +160,7 @@ class SettingsActivity : Screen() {
             val every = prefs.allDaySpeed
             val detail = when {
                 every == Schedule.OFF -> "Off. You only see news when you open the app."
-                every == Schedule.INSTANT -> "Instant messages, the rest every minute. Permanent notification, uses the most battery."
+                every == Schedule.INSTANT -> "Instant messages, the rest every ${Schedule.FASTEST} minutes. Permanent notification, uses the most battery."
                 Schedule.isFast(every) -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
                 else -> "Every ${minutes(every)}, light on battery. Android may run a check a little late."
             }
@@ -329,7 +329,7 @@ class SettingsActivity : Screen() {
     private fun speeds() = buildList {
         add(Schedule.OFF to speedName(Schedule.OFF))
         if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (experimental)")
-        listOf(1, 2, 3, 5, 10).forEach { add(it to speedName(it)) }
+        listOf(Schedule.FASTEST, 10).forEach { add(it to speedName(it)) }
         add(15 to "Every 15 minutes, light on battery")
         listOf(30, 60).forEach { add(it to speedName(it)) }
     }
@@ -347,7 +347,7 @@ class SettingsActivity : Screen() {
             return "Every ${minutes(value)}, ${if (daily < 1) "under 1" else "about ${daily.roundToInt()}"} MB a day"
         }
         // It is part of the normal checks, so it cannot be faster than the fastest of them.
-        val fastest = prefs.speeds.filter { it != Schedule.OFF }.minOfOrNull { maxOf(it, 1) } ?: 1
+        val fastest = prefs.speeds.filter { it != Schedule.OFF }.minOfOrNull(Schedule::period) ?: Schedule.FASTEST
         row(title, if (every >= fastest) "${describe(every)}." else "Every ${minutes(fastest)}, because that is your alert speed. You picked every ${minutes(every)}.") {
             choose(title, options.map { it to describe(it) }, every, save)
         }
@@ -372,7 +372,7 @@ class SettingsActivity : Screen() {
             speedName(speed),
             if (speed == Schedule.INSTANT) {
                 "Keeps the site's messenger connected in the background, so every message alerts right away with " +
-                    "the sender's name. Orders and the rest are checked every minute.\n\n$permanent\n\nIt uses the " +
+                    "the sender's name. Orders and the rest are checked every ${Schedule.FASTEST} minutes.\n\n$permanent\n\nIt uses the " +
                     "most battery. You look online all the time, so the site will hold back its own message " +
                     "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
             } else {
