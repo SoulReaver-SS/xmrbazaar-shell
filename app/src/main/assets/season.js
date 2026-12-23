@@ -10,8 +10,7 @@
   if (window.top !== window || !prefs.season || window.__bazaarShellSeason) return;
   window.__bazaarShellSeason = true;
   var calm = /^\/(messenger|order|new-|edit-|login|signup|my-|settings|dashboard)/.test(location.pathname);
-  // Android passes on its own "remove animations" switch. Then everything is drawn, but holds still.
-  var moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // These themes move even when Android's own animations are off. Whoever picks snow gets snow.
   var light = !!prefs.light;
   function random(a, b) { return a + Math.random() * (b - a); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
@@ -139,9 +138,9 @@
     '@keyframes bz-fog{to{transform:translateX(600px)}}' +
     '@keyframes bz-drop{from{transform:translateY(-60px)}to{transform:translateY(34vh)}}' +
     '@keyframes bz-witch{0%{transform:translate(calc(100vw + 60px),34vh)}42%,100%{transform:translate(-140px,16vh)}}' +
-    (moving ? '.bz-bulb{animation:bz-twinkle 2.400s infinite}.bz-glow{animation:bz-flicker 2.800s infinite}.bz-bob{animation:bz-bob 1.100s ease-in-out infinite alternate}' +
+    '.bz-bulb{animation:bz-twinkle 2.400s infinite}.bz-glow{animation:bz-flicker 2.800s infinite}.bz-bob{animation:bz-bob 1.100s ease-in-out infinite alternate}' +
       '.bz-night{animation:bz-storm 9s infinite}.bz-hang{animation:bz-sway 2.800s ease-in-out infinite alternate}.bz-eyes,.bz-peek{animation:bz-blink 5s infinite;transform-box:fill-box;transform-origin:center}' +
-      '.bz-fog{animation:bz-fog 40s linear infinite}.bz-fog.bz-slow{animation-duration:70s;animation-direction:reverse}' : '');
+      '.bz-fog{animation:bz-fog 40s linear infinite}.bz-fog.bz-slow{animation-duration:70s;animation-direction:reverse}';
 
   function add(html, css, cls) {
     var el = document.createElement('div');
@@ -492,7 +491,7 @@
     }
     function paint() {
       g.clearRect(0, 0, w, h);
-      if (moving) flakes.forEach(function (f) {
+      flakes.forEach(function (f) {
         g.globalAlpha = f.o;
         if (f.star) {
           g.save(); g.translate(f.x, f.y); g.rotate(f.a * f.turn);
@@ -551,14 +550,12 @@
 
     size();
     if (entry && entry.type === 'reload') { try { localStorage.removeItem(STORE); } catch (e) { /* fine */ } } else load();
-    if (!moving) { start = 0.8; fill(ground, 0.8); fill(box, 0.8); }
     all.clear();
     findEdges();
     paint();
     addEventListener('resize', function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) { size(); paint(); } });
     // Cards inside a sideways list move without the page scrolling, hence capture.
-    document.addEventListener('scroll', function (e) { if (e.target !== document || !moving) { findEdges(); paint(); } }, { passive: true, capture: true });
-    if (!moving) return;
+    document.addEventListener('scroll', function (e) { if (e.target !== document) { findEdges(); paint(); } }, { passive: true, capture: true });
     requestAnimationFrame(frame);
     document.addEventListener('visibilitychange', function () { if (document.hidden) keep(); else requestAnimationFrame(frame); });
     addEventListener('pagehide', keep);
@@ -675,7 +672,6 @@
       });
     }
     size();
-    if (!moving) { for (var i = 0; i < 90; i++) draw(1); return; }
     addEventListener('resize', function () { if (innerWidth !== w || innerHeight !== h) size(); });
     function frame(t) {
       if (document.hidden) return;
@@ -731,7 +727,7 @@
       if (calm) return;
       if (look.figures !== false) stand([add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)]);
       var falling = snow();
-      if (moving && look.santa !== false) {
+      if (look.santa !== false) {
         setTimeout(function () { ride(falling); }, 2500);
         every(24, 42, function () { ride(falling); });
       }
@@ -757,7 +753,6 @@
     if (look.graves !== false) figures.push(add(graves(innerWidth > 700 ? 3 : 1), 'z-index:95;left:0;bottom:' + (innerHeight - floor) + 'px', 'bz-corner'));
     stand(figures);
     if (look.fog !== false) { add('', 'z-index:96;bottom:' + (innerHeight - floor - 34) + 'px', 'bz-fog'); add('', 'z-index:96;bottom:' + (innerHeight - floor - 58) + 'px', 'bz-fog bz-slow'); }
-    if (!moving) return;
     add('<span style="font-size:24px;position:relative">\ud83d\udd77\ufe0f<i style="position:absolute;left:50%;bottom:78%;width:1px;height:100vh;background:rgba(220,220,220,.6)"></i></span>',
       'z-index:95;right:128px;top:' + top + 'px;animation:bz-drop 6s ease-in-out infinite alternate;clip-path:inset(0 -60px -100vh -60px)');
     if (look.witch !== false) add('<span style="font-size:40px;position:relative;filter:brightness(0) drop-shadow(0 0 6px rgba(170,130,255,.85))">\ud83e\uddd9\u200d\u2640\ufe0f<i style="position:absolute;left:-12px;top:17px;font-style:normal">\ud83e\uddf9</i></span>',

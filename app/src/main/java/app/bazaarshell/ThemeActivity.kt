@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -54,11 +53,6 @@ class ThemeActivity : Screen() {
 
         theme.choices.groupBy { it.season }.forEach { (season, choices) ->
             list.heading(if (season == null) "Text and shape" else season.replaceFirstChar(Char::uppercase))
-            if (season == "christmas" && !moving()) list.note(
-                "Animations are turned off on your phone, so the snow lies still. To see it fall, turn them on in Android's settings " +
-                    "under Accessibility, usually called Remove animations or Color and motion."
-            )
-            if (season != null && season != "christmas" && !moving()) list.note("Animations are turned off on your phone, so nothing moves here either.")
             choices.forEach { choice ->
                 val now = theme.chosen(choice)
                 val undo = if (choice.key in own) ({ prefs.change(id, choice.key, null) }) else null
@@ -90,8 +84,6 @@ class ThemeActivity : Screen() {
             }
         }
     }
-
-    private fun moving() = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
     private fun copy() {
         val input = EditText(this).apply {
