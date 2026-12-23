@@ -31,7 +31,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 - **Where it came from:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
 - **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. It never opens your inbox or the notifications page, so nothing gets marked as read. Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on.
 - **At first:** On.
-- **Tested:** Basic alerts are **confirmed on a real phone**. Quiet hours and reminders are not.
+- **Tested:** Basic alerts are **confirmed on a real phone**. Checking every minute, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
 
 ### Instant messages (experimental)
@@ -53,7 +53,7 @@ Answers new messages for you while you are away.
 - **Where it came from:** sepia in [Add Automated Message Reply](https://xmrbazaar.com/forum/topic/150/).
 - **How it works:** Works on top of Instant messages. The site's own code encrypts and sends the text you wrote, without opening the chat, so the message stays unread for you. One person gets it once in 12 hours at most, nobody gets it until 30 minutes after you last used the messenger in the app, and groups and hidden people never do.
 - **At first:** Off.
-- **Tested:** With the site's real messenger code and a pretend server. It has never sent a real message. The timing rules have unit tests.
+- **Tested:** With the site's real messenger code and a pretend server. It has never sent a real message. The timing rules have unit tests, and turning it on works on emulated Android 14 and 15 phones.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt), [AutoReplyTest.kt](app/src/test/java/app/bazaarshell/AutoReplyTest.kt)
 
 ### Watch for new listings
@@ -97,7 +97,7 @@ Unread messages, orders and the rest, without opening the app.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Shows what the last check found, so it uses no data of its own. Tapping the time checks again.
 - **At first:** When you add it.
-- **Tested:** NOT KNOWN
+- **Tested:** Adding it works on an emulated Android 15 phone, logged out. Never with real messages or orders.
 - **Code:** [StatusWidget.kt](app/src/main/java/app/bazaarshell/StatusWidget.kt)
 
 ## Messenger
@@ -167,7 +167,7 @@ Their listings, posts, comments, reviews, trollbox messages and chat disappear. 
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** The note is drawn by the app above the page, never inside it, so the site cannot read it. It stays on the phone and is gone if you uninstall.
 - **At first:** On.
-- **Tested:** NOT KNOWN
+- **Tested:** Writing one and seeing it above a profile works on an emulated Android 14 phone. Not tested in a real chat.
 - **Code:** [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), [browse.js](app/src/main/assets/browse.js)
 
 ### Hide comments from flagged people
@@ -213,7 +213,7 @@ Search every topic and post.
 - **Where it came from:** coffee in [forum search feature](https://xmrbazaar.com/forum/topic/330/).
 - **How it works:** Downloads the public forum once, about 8 MB, one page at a time with a pause between, and only after you say yes. After that only what is new. The search runs on the phone, without a connection, and skips people you hide.
 - **At first:** Button on, download only when you ask.
-- **Tested:** NOT KNOWN
+- **Tested:** Downloading and searching work on an emulated Android 14 phone, with about 70 of 417 topics. The whole download has never been run.
 - **Code:** [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt), [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt), [ForumPages.kt](app/src/main/java/app/bazaarshell/ForumPages.kt), [ForumPagesTest.kt](app/src/test/java/app/bazaarshell/ForumPagesTest.kt)
 
 ### Linked @mentions
@@ -283,7 +283,7 @@ Says what is missing before you publish, and puts your photos back if the site r
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, border, accent. Every theme was checked for unreadable text. The seasonal decorations never take a tap and stay calm in chats.
 - **At first:** Amber terminal.
-- **Tested:** Every theme on copies of the site's pages.
+- **Tested:** Every theme on copies of the site's pages, and a few on emulated phones with the live site.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [season.js](app/src/main/assets/season.js)
 
 ### App icons
@@ -296,7 +296,7 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** One launcher entry per icon, of which one is on.
 - **At first:** The full pirate logo in orange.
-- **Tested:** Switching them is not tested on a phone.
+- **Tested:** Switching works on an emulated Android 15 phone. Other launchers may need a moment, or drop the icon from the home screen.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)
 
 ### Settings button
@@ -307,7 +307,7 @@ The parrot with a gear in the site's header. It opens the settings and what fits
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Added to the site's own row of icons.
 - **At first:** Always.
-- **Tested:** NOT KNOWN
+- **Tested:** The button and its menu work on an emulated Android 14 phone.
 - **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
 
 ## How all of it works
@@ -321,6 +321,6 @@ The app is a browser window for the real site. Before a page's own code runs, th
 
 ## What has been tested
 
-The page scripts were tested against copies of the site's pages and its real messenger code with a pretend server. The parts that read pages have unit tests, linked above. On a real phone only the basic alerts are confirmed so far. Instant messages, auto reply, clearing notifications, photo recovery and screen reader names still need that.
+The page scripts were tested against copies of the site's pages and its real messenger code with a pretend server. The parts that read pages have unit tests, linked above. The app itself was opened and clicked through on emulated Android 14 and 15 phones with the live site, without logging in. On a real phone only the basic alerts are confirmed so far. Everything that needs an account still has to prove itself there: instant messages, auto reply, clearing notifications, photo recovery, price drops and screen reader names.
 
 Everything here depends on the site's page layout. When the site changes, things can break until the app is updated.
