@@ -34,7 +34,10 @@ import java.util.concurrent.TimeUnit
 object Alerts {
     const val SITE = "https://xmrbazaar.com"
     private const val PAGE = "$SITE/about/" // small page, only its header matters
-    private const val CHANNEL_ALERTS = "alerts"
+    private const val CHANNEL_MESSAGES = "messages"
+    private const val CHANNEL_ORDERS = "orders"
+    private const val CHANNEL_FORUM = "forum"
+    private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
     private const val WORK = "alerts"
     private const val ID_MESSAGES = 1
@@ -44,9 +47,13 @@ object Alerts {
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERTS, "Messages, orders and updates", NotificationManager.IMPORTANCE_HIGH)
-        )
+        // Separate channels, so Android's own settings can mute one kind and keep the others.
+        listOf(
+            Triple(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH),
+            Triple(CHANNEL_ORDERS, "Orders", NotificationManager.IMPORTANCE_HIGH),
+            Triple(CHANNEL_FORUM, "Forum", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
+        ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVICE, "Fast checking status", NotificationManager.IMPORTANCE_MIN)
         )
@@ -117,7 +124,7 @@ object Alerts {
     private fun handle(context: Context, prefs: Prefs, header: SiteHeader): String {
         if (!header.loggedIn) {
             if (!prefs.toldLoggedOut) {
-                show(context, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
+                show(context, CHANNEL_OTHER, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
                 prefs.toldLoggedOut = true
             }
             return "logged out"
@@ -129,13 +136,20 @@ object Alerts {
         val current = header.notifications.associateBy { it.key }
         // The first check only learns what is already there, so old items don't all fire at once.
         val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values.toList()
-        fresh.take(8).forEach { show(context, it.key.hashCode(), "XmrBazaar", it.text, it.link) }
+        fresh.take(8).forEach {
+            when (Uri.parse(it.link).pathSegments.firstOrNull()) {
+                "order" -> show(context, CHANNEL_ORDERS, it.key.hashCode(), "Order update", it.text, it.link)
+                "forum" -> show(context, CHANNEL_FORUM, it.key.hashCode(), "Forum", it.text, it.link)
+                else -> show(context, CHANNEL_OTHER, it.key.hashCode(), "XmrBazaar", it.text, it.link)
+            }
+        }
         prefs.seen = current.keys
 
+        // The site never lists messages as notifications. All a page shows is that some are unread,
+        // so this fires once and again only after they have been read.
         val newMessage = header.messagesUnread && !prefs.messagesUnread
-        // A message can also show up as a notification; one alert for it is enough.
-        if (newMessage && fresh.none { it.text.contains("message", ignoreCase = true) }) {
-            show(context, ID_MESSAGES, "New message", "You have unread messages.", SITE)
+        if (newMessage) {
+            show(context, CHANNEL_MESSAGES, ID_MESSAGES, "New message", "You have unread messages.", "$SITE/messenger/")
         }
         prefs.messagesUnread = header.messagesUnread
         if (!header.messagesUnread) NotificationManagerCompat.from(context).cancel(ID_MESSAGES)
@@ -147,13 +161,13 @@ object Alerts {
         }
     }
 
-    fun test(context: Context) = show(context, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
+    fun test(context: Context) = show(context, CHANNEL_MESSAGES, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
 
-    private fun show(context: Context, id: Int, title: String, text: String, link: String) {
+    private fun show(context: Context, channel: String, id: Int, title: String, text: String, link: String) {
         val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
         if (!allowed) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stall)
             .setContentTitle(title)
             .setContentText(text)

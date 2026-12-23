@@ -17,6 +17,8 @@ data class SiteHeader(
     }
 
     companion object {
+        private val COUNT = Regex("(\\d+) unread")
+
         /** Null when the page has no recognizable header, for example an error page or a redesign. */
         fun parse(html: String, baseUrl: String): SiteHeader? {
             val header = Jsoup.parse(html, baseUrl).selectFirst(".header") ?: return null
@@ -27,13 +29,21 @@ data class SiteHeader(
             val hasAccountLinks = header.selectFirst(".header-nav-link-notifications, .header-nav-link-messages") != null
             if (!loggedOut && !hasAccountLinks) return null
 
+            val dropdown = header.selectFirst(".header-notifications")
+            var items = dropdown?.select("li a").orEmpty()
+                .map { Item(it.text().trim(), it.absUrl("href")) }
+                .filter { it.text.isNotEmpty() && it.link.startsWith("https://xmrbazaar.com/") }
+            // "3 unread notifications:" with no readable list still deserves an alert.
+            val count = dropdown?.selectFirst("p")?.text()?.let { COUNT.find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 0
+            if (items.isEmpty() && count > 0) {
+                items = listOf(Item("$count unread notifications", "https://xmrbazaar.com/notifications/"))
+            }
+
             return SiteHeader(
                 loggedIn = !loggedOut,
                 messagesUnread = unread("messages"),
-                notificationsUnread = unread("notifications"),
-                notifications = header.select(".header-notifications li a")
-                    .map { Item(it.text().trim(), it.absUrl("href")) }
-                    .filter { it.text.isNotEmpty() && it.link.startsWith("https://xmrbazaar.com/") },
+                notificationsUnread = unread("notifications") || count > 0,
+                notifications = items,
             )
         }
     }

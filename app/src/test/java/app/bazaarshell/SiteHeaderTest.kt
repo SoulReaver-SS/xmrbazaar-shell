@@ -19,11 +19,15 @@ class SiteHeaderTest {
         "<p> Please login </p>",
     )
 
-    // Built from the class names in the site's stylesheets, not from a real logged in page.
-    private fun loggedIn(messages: String, bell: String, items: String) = page(
-        """<li class="header-nav-link header-nav-link-notifications"><img class="header-nav-link-img $bell"></li>
-           <li class="header-nav-link header-nav-link-messages"><img class="header-nav-link-img $messages"></li>""",
-        "<ul>$items</ul>",
+    // Same layout as the live logged in header (checked Dec 23, 2026). It had nothing unread then,
+    // so the list items follow the site's stylesheet.
+    private fun loggedIn(messages: String, bell: String, items: String, count: Int = 0) = page(
+        """<li class="header-nav-link header-nav-link-notifications"><label class="pointer">
+             <img class="header-nav-link-img $bell"></label></li>
+           <li class="header-nav-link header-nav-link-messages"><a href="/messenger/">
+             <img class="header-nav-link-img $messages"></a></li>""",
+        """<p>$count unread notifications:</p>$items
+           <a class="button outline full-width-button" href="/notifications/">View all notifications</a>""",
     )
 
     @Test fun `logged out page is recognized`() {
@@ -34,7 +38,7 @@ class SiteHeaderTest {
 
     @Test fun `unread state and items are read`() {
         val header = SiteHeader.parse(
-            loggedIn("icon-unread", "icon-read", """<li><a href="/order/1/"> New order </a></li>"""), site
+            loggedIn("icon-unread", "icon-read", """<ul><li><a href="/order/1/"> New order </a></li></ul>"""), site
         )!!
         assertTrue(header.loggedIn)
         assertTrue(header.messagesUnread)
@@ -42,9 +46,22 @@ class SiteHeaderTest {
         assertEquals(listOf(SiteHeader.Item("New order", "https://xmrbazaar.com/order/1/")), header.notifications)
     }
 
+    @Test fun `nothing unread gives no alerts`() {
+        val header = SiteHeader.parse(loggedIn("icon-read", "icon-read", ""), site)!!
+        assertTrue(header.loggedIn)
+        assertFalse(header.messagesUnread)
+        assertFalse(header.notificationsUnread)
+        assertTrue(header.notifications.isEmpty())
+    }
+
+    @Test fun `a count without a readable list still alerts`() {
+        val header = SiteHeader.parse(loggedIn("icon-read", "icon-unread", "", count = 3), site)!!
+        assertEquals("3 unread notifications", header.notifications.single().text)
+    }
+
     @Test fun `links to other sites are ignored`() {
         val header = SiteHeader.parse(
-            loggedIn("icon-read", "icon-unread", """<li><a href="https://example.com/"> Hi </a></li>"""), site
+            loggedIn("icon-read", "icon-unread", """<ul><li><a href="https://example.com/"> Hi </a></li></ul>"""), site
         )!!
         assertTrue(header.notifications.isEmpty())
     }

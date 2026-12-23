@@ -154,9 +154,9 @@
     'html,html.dark-mode,html.light-mode{background-color:' + css(bg) + ';color:' + css(text) + '}' +
     '::selection{background:' + css(fill) + ';color:#fff}' +
     '*{scrollbar-color:' + css(role.borderStrong) + ' transparent}' +
-    '.msg .msg-message.msg-mine .msg-message-body{background-color:' + css(mix(surface, accent, 0.24)) +
+    '.msg-message.msg-message.msg-mine .msg-message-body{background-color:' + css(mix(surface, accent, 0.24)) +
       '!important;color:' + css(text) + '!important}' +
-    '.msg .msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
+    '.msg-message.msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
       '!important;color:' + css(text) + '!important}' +
     // The orange half of the logo is an image: turn its hue to the accent's. Grays are unaffected.
     '.header-logo-img{filter:hue-rotate(' + Math.round(hsl(accent).h - 22) + 'deg)}' +
@@ -171,7 +171,7 @@
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#3';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#4';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;

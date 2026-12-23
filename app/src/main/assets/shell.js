@@ -45,7 +45,7 @@
 
   // ---- messenger reconnect -------------------------------------------------------------------
   // The site closes the messenger socket when the page is hidden or idle and never reopens it.
-  // Watch that socket and reload the page when you come back to a dead one, keeping any draft.
+  // Watch that socket, and when you come back to a dead one load the same chat again, with any draft.
   var Native = window.WebSocket, live = null, dead = false;
   function Tracked(url, protocols) {
     var ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
@@ -60,37 +60,42 @@
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { Tracked[k] = Native[k]; });
   window.WebSocket = Tracked;
 
-  var DRAFTS = '__bazaarShellDrafts', LAST = '__bazaarShellReload';
-  function areas() { return Array.prototype.slice.call(document.querySelectorAll('textarea')); }
-  function keyOf(el, i) { return el.id || el.name || 'textarea' + i; }
+  var DRAFT = '__bazaarShellDraft', LAST = '__bazaarShellReload';
+
+  // Username of the chat on screen, or '' for the chat list, group chats and "Note to self".
+  function openChat() {
+    var title = document.getElementById('messages_convo_username');
+    var state = window.messenger_globals;
+    if (!title || title.offsetParent === null || !state || !state.active_convo) return '';
+    var name = title.textContent.trim();
+    return /^[A-Za-z0-9_]{3,20}$/.test(name) && String(state.active_convo).indexOf('group') === -1 ? name : '';
+  }
 
   function revive() {
     if (!dead || document.hidden || !navigator.onLine) return;
     var now = Date.now();
     if (now - (+sessionStorage.getItem(LAST) || 0) < 20000) return; // never loop on a refusing server
-    var drafts = {};
-    areas().forEach(function (el, i) { if (el.value) drafts[keyOf(el, i)] = el.value; });
     sessionStorage.setItem(LAST, now);
-    sessionStorage.setItem(DRAFTS, JSON.stringify({ path: location.pathname, drafts: drafts }));
-    location.reload();
+    var chat = openChat(), box = document.getElementById('message_content');
+    if (chat && box && box.value) sessionStorage.setItem(DRAFT, JSON.stringify({ chat: chat, text: box.value }));
+    // The site opens this chat by itself when it is in the address.
+    if (chat) location.replace('/messenger/' + chat + '/');
+    else location.reload();
   }
 
-  function restoreDrafts() {
+  function restoreDraft() {
     var saved = null;
-    try { saved = JSON.parse(sessionStorage.getItem(DRAFTS)); } catch (e) { /* nothing usable */ }
-    sessionStorage.removeItem(DRAFTS);
-    if (!saved || saved.path !== location.pathname) return;
+    try { saved = JSON.parse(sessionStorage.getItem(DRAFT)); } catch (e) { /* nothing usable */ }
+    sessionStorage.removeItem(DRAFT);
+    if (!saved) return;
     var tries = 0;
-    (function attempt() { // the messenger builds its text box after load
-      areas().forEach(function (el, i) {
-        var key = keyOf(el, i);
-        if (saved.drafts[key] && !el.value) {
-          el.value = saved.drafts[key];
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          delete saved.drafts[key];
-        }
-      });
-      if (Object.keys(saved.drafts).length && ++tries < 20) setTimeout(attempt, 500);
+    (function attempt() { // chats open a moment after load, once the keys are ready
+      var box = document.getElementById('message_content');
+      // Only ever into the chat it was written for.
+      if (box && !box.value && openChat() === saved.chat) {
+        box.value = saved.text;
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      } else if (++tries < 240) setTimeout(attempt, 500);
     })();
   }
 
@@ -100,5 +105,5 @@
   });
   window.addEventListener('online', function () { setTimeout(revive, 1500); });
   document.addEventListener('pointerdown', revive, true); // closed for being idle: next tap revives
-  window.addEventListener('load', restoreDrafts);
+  window.addEventListener('load', restoreDraft);
 })();
