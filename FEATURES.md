@@ -200,7 +200,7 @@ Their listings, posts, comments, reviews, trollbox messages and chat disappear. 
 - **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/).
 - **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. It is called hide and not block because that is all it does: they can still see and message you.
 - **At first:** On, with an empty list.
-- **Tested:** Hiding someone, and the bar on their profile, work on an emulated Android 15 phone. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
+- **Tested:** Hiding someone, the bar on their profile and showing them again work on emulated Android 15 and 16 phones. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Buttons on profiles
@@ -423,6 +423,7 @@ The app is a browser window for the real site. Before a page's own code runs, th
 - **On a real phone:** only the basic alerts, and links on @names.
 - **On emulated Android 14, 15 and 16 phones, with the live site and without logging in:** everything above that says so.
 - **On copies of the site's pages, and of its messenger with a pretend server:** the page scripts, including reconnecting, drafts and mark as read.
+- **Updating:** installed over version 0.1.16 on an emulated Android 15 phone, it kept the settings, notes, hidden people and the site's own data.
 - **With unit tests:** the parts that read the site's pages, and the alert hours.
 - **On an emulated Android 11 phone with a web view from 2020:** the app opens and its settings work, but themes and everything else on the pages need an up to date Android System WebView. The app says so.
 
