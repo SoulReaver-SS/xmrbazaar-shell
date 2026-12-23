@@ -85,7 +85,7 @@ class SettingsActivity : Screen() {
             items.chunked(2).forEach { list.addView(themeCards(it)) }
         }
         list.heading(Group.SCENE.title)
-        list.note("Colors plus something going on behind and around the page: code rain, falling snow, or bats and ghosts. Hold one to choose what shows.")
+        list.note("Colors plus something going on behind and around the page: the Anonymous mask, code rain, falling snow, bats and more. Hold one to choose what shows.")
         scenes.chunked(2).forEach { list.addView(themeCards(it)) }
         if (prefs.anyThemeChanged) list.row("Reset all color schemes and themes", "Puts every one back to how it came. Copies you saved stay.") {
             ask("Reset all of them?", "Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.", "Reset") {
