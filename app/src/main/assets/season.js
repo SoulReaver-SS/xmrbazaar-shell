@@ -1,9 +1,9 @@
-// Decorations for the seasonal themes and the Matrix rain. Nothing here can be tapped or gets in the
-// way: taps go through, corner figures step aside while you scroll, and chats, orders and forms only
-// keep the still parts.
+// What moves in the themes that are more than colors. Nothing here can be tapped or gets in the way:
+// taps go through, corner figures step aside while you scroll, and chats, orders and forms only keep
+// the still parts.
 //
-// Expects theme, and prefs = {season: 'christmas' | 'halloween' | 'matrix' | null, light: boolean,
-// look: {snow, bats, rain: how much; pile, santa, lights, figures, fog, ghosts, witch, graves, name: false for off}}.
+// Expects theme, ART from the theme's own art file, and prefs = {season: 'christmas' | 'halloween' |
+// 'matrix' | 'anonymous' | 'robot' | 'silkroad' | null, light: boolean, look: see Look.kt, false for off}.
 (function () {
   'use strict';
   var look = prefs.look || {};
@@ -137,6 +137,12 @@
     '@keyframes bz-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}' +
     '@keyframes bz-fog{to{transform:translateX(600px)}}' +
     '@keyframes bz-drop{from{transform:translateY(-60px)}to{transform:translateY(34vh)}}' +
+    '@keyframes bz-haunt{0%,100%{opacity:.12}45%,60%{opacity:1}}' +
+    '@keyframes bz-caret{0%,49%{opacity:1}50%,100%{opacity:0}}' +
+    '@keyframes bz-plod{from{transform:rotate(-1.300deg)}to{transform:translateY(-2px) rotate(1.300deg)}}' +
+    '@keyframes bz-caravan{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}' +
+    '.bz-type{font:13px/19px ui-monospace,monospace;white-space:pre;overflow:hidden}.bz-type::after{content:"\\2588";animation:bz-caret 1.100s infinite}' +
+    '.bz-haunt{animation:bz-haunt 15s ease-in-out infinite}.bz-haunt svg,.bz-figure svg{display:block;width:100%;height:auto}' +
     '@keyframes bz-witch{0%{transform:translate(calc(100vw + 60px),34vh)}42%,100%{transform:translate(-140px,16vh)}}' +
     '.bz-bulb{animation:bz-twinkle 2.400s infinite}.bz-glow{animation:bz-flicker 2.800s infinite}.bz-bob{animation:bz-bob 1.100s ease-in-out infinite alternate}' +
       '.bz-night{animation:bz-storm 9s infinite}.bz-hang{animation:bz-sway 2.800s ease-in-out infinite alternate}.bz-eyes,.bz-peek{animation:bz-blink 5s infinite;transform-box:fill-box;transform-origin:center}' +
@@ -684,6 +690,90 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
   }
 
+  // ---- typing, for anonymous and mr. robot --------------------------------------------------------
+  function type(el, before, text, pace, done) { // one key at a time, and only while someone is looking
+    var i = 0;
+    (function key() {
+      if (document.hidden) { setTimeout(key, 800); return; }
+      el.textContent = before + text.slice(0, i);
+      if (i++ < text.length) setTimeout(key, random(pace * 0.5, pace * 1.6)); else done();
+    })();
+  }
+  function tear(el) { // slices of a picture slip sideways for a moment
+    el.animate([0, 1, 2, 3].map(function (i) {
+      var a = random(0, 70), x = i === 3 ? 0 : random(-14, 14);
+      return { transform: 'translateX(' + x.toFixed(0) + 'px)', clipPath: i === 3 ? 'inset(0)' : 'inset(' + a.toFixed(0) + '% 0 ' + random(0, 60 - a * 0.8).toFixed(0) + '% 0)' };
+    }), { duration: 340, easing: 'steps(1,end)' });
+  }
+
+  // ---- anonymous ------------------------------------------------------------------------------------
+  function anonymous() {
+    var peak = { light: 0.13, heavy: 0.42 }[look.mask] || 0.25, wide = Math.min(innerWidth * 0.72, 340, (floor - top) * 0.55), high = wide * 769 / 556;
+    var y = top + Math.max(10, (floor - top - high) * 0.42);
+    var mask = add('<div class="bz-haunt">' + ART.mask + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + y + 'px;width:' + wide + 'px;opacity:' + peak, 'bz-back');
+    every(7, 15, function () { tear(mask); });
+    if (look.slogan !== false) {
+      var says = ['We are Anonymous.', 'We are Legion.', 'We do not forgive.', 'We do not forget.', 'Expect us.'], n = 0;
+      var line = add('', 'left:0;right:0;text-align:center;top:' + Math.min(floor - 30, y + high + 14) + 'px;color:' + theme.accent, 'bz-back bz-type');
+      (function next() { type(line, '', says[n++ % says.length], 85, function () { setTimeout(next, 3600); }); })();
+    }
+    if (look.emblem !== false) stand([onTrollbox(add(ART.emblem, 'z-index:95;width:66px', 'bz-corner bz-figure'), 34)]);
+  }
+
+  // ---- mr. robot --------------------------------------------------------------------------------------
+  function robot() {
+    var dim = document.querySelector('.forum-post, .listing-description') ? 0.55 : 1; // where there is a lot to read
+    if (look.logo !== false) {
+      var wide = Math.min(innerWidth * 0.84, 460);
+      var logo = add('<div class="bz-haunt">' + ART.logo + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + (top + (floor - top) * 0.44) + 'px;width:' + wide + 'px;opacity:' + 0.42 * dim, 'bz-back');
+      every(6, 13, function () { tear(logo); });
+    }
+    var talk = [['whoami', 'root'], ['uname -a', 'Linux fsociety 3.10.0 x86_64 GNU/Linux'], ['ps aux | grep evil', 'e-corp   1337  99.9  evil --world-wide'],
+      ['ssh root@e-corp', 'Permission denied, please try again.', 'Permission denied, please try again.', 'Welcome to E Corp.'], ['ls', 'fsociety00.dat   readme.txt'], ['cat readme.txt', 'LEAVE ME HERE'],
+      ['ping -c 1 friend', '64 bytes from friend: time=0.42 ms'], ['tor --verify-config', 'Configuration was valid'], ['monero-wallet-cli balance', 'none of your business'], ['./fsociety00.dat', 'loading ...', 'decrypting ...', 'control is an illusion'],
+      ['shred -u ~/.bash_history', ''], ['date', '05/09']];
+    var prompt = 'root@fsociety:~# ', room = Math.floor((floor - top - 24) / 19), old = [], at = Math.floor(random(0, talk.length));
+    var screen = add('', 'left:10px;right:0;top:' + (top + 12) + 'px;height:' + room * 19 + 'px;color:' + theme.text + ';opacity:' + ({ light: 0.12, heavy: 0.42 }[look.terminal] || 0.22) * dim, 'bz-back bz-type');
+    function past() { old = old.slice(1 - room); return old.length ? old.join('\n') + '\n' : ''; }
+    function run(quick) {
+      var said = talk[at++ % talk.length];
+      function answer() { old.push(prompt + said[0]); said.slice(1).forEach(function (l) { if (l) old.push(l); }); }
+      if (quick) { answer(); return; }
+      type(screen, past() + prompt, said[0], 95, function () {
+        setTimeout(function () { answer(); screen.textContent = past() + prompt; setTimeout(run, random(1400, 4200)); }, 420);
+      });
+    }
+    while (old.length < room * 0.7) run(true);
+    run();
+    if (look.glitch !== false) every(12, 26, function () {
+      for (var i = 0; i < 6; i++) {
+        var bar = add('', 'left:0;right:0;z-index:96;top:' + random(top, floor).toFixed(0) + 'px;height:' + random(2, 13).toFixed(0) + 'px;background:' + pick(['rgba(223,45,47,.5)', 'rgba(255,255,255,.16)', 'rgba(0,190,200,.26)']));
+        bar.animate([{ transform: 'translateX(-14%)' }, { transform: 'translateX(9%)' }, { transform: 'translateX(-5%)' }], { duration: random(180, 340), easing: 'steps(3)' }).onfinish = bar.remove.bind(bar);
+      }
+      var name = document.querySelector('.header-logo-img');
+      if (name) tear(name);
+    });
+    if (look.hello !== false && location.pathname === '/') {
+      var hello = add('', 'z-index:96;left:10px;bottom:' + (innerHeight - floor + 12) + 'px;padding:7px 11px;background:' + theme.surface + ';color:' + theme.text + ';border:1px solid ' + theme.accent, 'bz-corner bz-type');
+      setTimeout(function () {
+        type(hello, '', 'hello, friend.', 120, function () { setTimeout(function () { hello.classList.add('bz-away'); setTimeout(function () { hello.remove(); }, 400); }, 5000); });
+      }, 900);
+    }
+  }
+
+  // ---- silk road --------------------------------------------------------------------------------------
+  function silkroad() {
+    if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
+      '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
+    if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:52px', 'bz-corner bz-figure'), 40)]);
+    function caravan() {
+      var one = function (size, i) { return '<div class="bz-figure" style="width:' + size + 'px;margin-right:' + (i < 3 ? 16 : 0) + 'px;transform-origin:50% 100%;animation:bz-plod .8s ease-in-out ' + (-i * 0.35) + 's infinite alternate">' + ART.camel + '</div>'; };
+      var el = add('<div style="display:flex;align-items:flex-end">' + [34, 31, 34, 29].map(one).join('') + '</div>', 'z-index:94;left:0;bottom:' + (innerHeight - floor) + 'px;animation:bz-caravan 34s linear both');
+      el.addEventListener('animationend', function (e) { if (e.target === el) el.remove(); });
+    }
+    if (look.caravan !== false) { setTimeout(caravan, 1500); every(55, 90, caravan); }
+  }
+
   // ---- putting it up ---------------------------------------------------------------------------
   function stand(figures) { // corner figures step aside while you scroll
     var timer;
@@ -711,7 +801,8 @@
     style.textContent = CSS;
     document.head.appendChild(style);
     measure();
-    if (prefs.season === 'matrix') { if (!calm) rain(); return; }
+    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad }[prefs.season];
+    if (scene) { if (!calm) scene(); return; }
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {
       hung.forEach(function (el) { el.remove(); });

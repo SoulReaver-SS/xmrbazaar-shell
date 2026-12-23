@@ -47,6 +47,9 @@ object Schedule {
     /** Fast speeds need a permanent notification. */
     fun isFast(speed: Int) = speed == INSTANT || speed in 1..14
 
+    /** Whether something with a rhythm of its own is due at this check. Checks are never exactly on time, so the nearest one counts. */
+    fun isDue(now: Long, last: Long, every: Int, speed: Int): Boolean = now - last >= every * 60_000L - maxOf(speed, 1) * 30_000L
+
     fun speedAt(slots: List<Slot>, day: Int, minute: Int): Int = slots.firstOrNull { it.covers(day, minute) }?.speed ?: OFF
 
     fun speedAt(slots: List<Slot>, time: Long): Int {

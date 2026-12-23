@@ -357,7 +357,7 @@ class MainActivity : AppCompatActivity() {
             .put("light", !theme.isDark)
         val files = listOfNotNull(
             "theme.js".takeIf { theme.recolor }, "shell.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
-            "season.js".takeIf { theme.season != null },
+            theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.season != null },
         )
         return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
             "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});"
@@ -397,9 +397,10 @@ class MainActivity : AppCompatActivity() {
     /** Someone's name was held. They are never told about any of this. */
     private fun askAbout(name: String) {
         val followed = prefs.isFollowed(name)
+        val forumToo = if (prefs.followForum) " or write on the forum" else ""
         val hidden = prefs.isHidden(name)
         val choices = listOf<Triple<String, String, () -> Unit>>(
-            Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about their new listings." else "Alerts you when they post a new listing.") {
+            Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about what they post." else "Alerts you when they post a new listing$forumToo.") {
                 setFollowed(name, !followed)
             },
             Triple("Private note", prefs.noteOn(name)?.text ?: "Only you can read it. Shows on their profile, listings and chat.") { editNote(name) },
@@ -441,7 +442,8 @@ class MainActivity : AppCompatActivity() {
         toast(
             when {
                 !follow -> "You no longer follow $name"
-                !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear about new listings."
+                !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear from them."
+                prefs.followForum -> "Following $name. You get an alert when they post a new listing or write on the forum."
                 else -> "Following $name. You get an alert when they post a new listing."
             }
         )

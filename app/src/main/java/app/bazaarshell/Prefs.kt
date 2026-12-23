@@ -146,6 +146,17 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getLong("last_success", 0)
         set(value) = store.edit { putLong("last_success", value) }
 
+    var followForum by flag("follow_forum")
+
+    /** What the forum looked like at the last look for posts of people you follow. Null starts fresh. */
+    var forumSeen: ForumFeed.Seen?
+        get() = store.getString("forum_seen", null)?.let(ForumFeed.Seen::load)
+        set(value) = store.edit { putString("forum_seen", value?.save()) }
+
+    var lastForum: Long
+        get() = store.getLong("last_forum", 0)
+        set(value) = store.edit { putLong("last_forum", value) }
+
     /** For the watchdog: when it last spoke up, and whether the phone was online at its last look. */
     var lastWarning: Long
         get() = store.getLong("last_warning", 0)
@@ -200,6 +211,19 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var seenListings: Set<String>?
         get() = store.getStringSet("seen_listings", null)?.toSet()
         set(value) = store.edit { putStringSet("seen_listings", value) }
+
+    /** Minutes between two looks at each of these. They are part of a check, so they never run more often than those. */
+    var listingsEvery: Int
+        get() = store.getInt("listings_every", 30)
+        set(value) = store.edit { putInt("listings_every", value) }
+
+    var forumEvery: Int
+        get() = store.getInt("forum_every", 30)
+        set(value) = store.edit { putInt("forum_every", value) }
+
+    var pricesEvery: Int
+        get() = store.getInt("prices_every", 360)
+        set(value) = store.edit { putInt("prices_every", value) }
 
     var lastFeed: Long
         get() = store.getLong("last_feed", 0)
@@ -417,6 +441,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
                 trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
+            check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 5..1440 })
             check((trial.hidden + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
@@ -426,12 +451,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
         /** On until turned off, see flag(). */
         val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
-            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog",
+            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum",
         )
         val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
-            "replies", "auto_reply_text", "trollbox_full", "forum_daily",
+            "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
         )
     }
 }

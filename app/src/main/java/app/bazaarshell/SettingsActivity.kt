@@ -28,6 +28,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Every text here says what a setting does, where you see it and how to use it. */
 class SettingsActivity : Screen() {
@@ -42,7 +43,7 @@ class SettingsActivity : Screen() {
         val file = Backup.read(this, uri) ?: return@registerForActivityResult toast("This is not a backup from this app")
         ask(
             "Restore this backup?",
-            "It replaces everything set up in the app now: themes, hidden people, followed sellers, notes, saved replies and alerts. " +
+            "It replaces everything set up in the app now: themes, hidden people, people you follow, notes, saved replies and alerts. " +
                 "Your login and messages stay as they are. Auto reply stays off until you turn it on.",
             "Restore",
         ) {
@@ -65,7 +66,7 @@ class SettingsActivity : Screen() {
         list.heading("Backup")
         list.row(
             "Save a backup",
-            "One file with your themes, hidden people, followed sellers, notes, saved replies and alert settings, because uninstalling the app deletes them. " +
+            "One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, because uninstalling the app deletes them. " +
                 "Your login and the messenger's recovery code are not in it.",
         ) { saveBackup.launch("xmrbazaar-shell-backup-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json") }
         list.row("Restore a backup", "Pick a file you saved here before, for example on a new phone.") { openBackup.launch(arrayOf("*/*")) }
@@ -153,15 +154,32 @@ class SettingsActivity : Screen() {
                 if (quiet == null) "Off. Pick the hours when alerts still arrive, but without a sound. To not check at all in some hours, use By the hour above."
                 else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts still arrive, without a sound.",
             ) { pickQuietHours() }
-            val feedCost = "Looks every 30 minutes at most, about 4 MB a day."
             val searches = prefs.searches
-            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them. $feedCost" else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
+            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them." else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
             val followed = prefs.followed
-            list.row("Followed sellers", if (followed.isEmpty()) "Nobody yet. Tap Follow on someone's profile, and you get an alert when they post a new listing. $feedCost" else "Alerts for new listings of: ${followed.joinToString(", ")}") {
-                showPeople("Followed sellers", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
+            list.row("People you follow", if (followed.isEmpty()) "Nobody yet. Tap Follow on someone's profile, and you get an alert when they post a new listing." else "Alerts for new listings of: ${followed.joinToString(", ")}") {
+                showPeople("People you follow", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
             }
-            list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper. Looks every 6 hours, under 1 MB a day.", prefs.watchPrices) {
+            list.toggle(
+                "Their forum posts too",
+                "Alerts you when someone you follow starts a topic or writes in one. Tap the alert to open that post. Comments on listings are not included.",
+                prefs.followForum,
+            ) {
+                prefs.followForum = it
+                draw()
+            }
+            if (searches.isNotEmpty() || followed.isNotEmpty()) {
+                list.often("How often: new listings", listOf(5, 10, 15, 30, 60, 180), prefs.listingsEvery, 75) { prefs.listingsEvery = it }
+            }
+            if (prefs.followForum && followed.isNotEmpty()) {
+                list.often("How often: forum posts", listOf(5, 10, 15, 30, 60, 180), prefs.forumEvery, 16) { prefs.forumEvery = it }
+            }
+            list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) {
                 prefs.watchPrices = it
+                draw()
+            }
+            if (prefs.watchPrices) {
+                list.often("How often: wishlist prices", listOf(30, 60, 180, 360, 720, 1440), prefs.pricesEvery, 30) { prefs.pricesEvery = it }
             }
             list.toggle(
                 "Tell me when alerts stop",
@@ -272,6 +290,19 @@ class SettingsActivity : Screen() {
         Schedule.OFF -> "Off"
         Schedule.INSTANT -> "Instant messages"
         else -> "Every ${minutes(speed)}"
+    }
+
+    /** @param size of one look in KB, measured on the live site in December 2026 */
+    private fun LinearLayout.often(title: String, options: List<Int>, every: Int, size: Int, save: (Int) -> Unit) {
+        fun describe(value: Int): String {
+            val daily = 1440.0 / value * size / 1024
+            return "Every ${minutes(value)}, ${if (daily < 1) "under 1" else "about ${daily.roundToInt()}"} MB a day"
+        }
+        // It is part of the normal checks, so it cannot be faster than the fastest of them.
+        val fastest = prefs.speeds.filter { it != Schedule.OFF }.minOfOrNull { maxOf(it, 1) } ?: 1
+        row(title, if (every >= fastest) "${describe(every)}." else "Every ${minutes(fastest)}, because that is your alert speed above. You picked every ${minutes(every)}.") {
+            choose(title.replaceFirst("How often: ", "").replaceFirstChar(Char::uppercase), options.map { it to describe(it) }, every, save)
+        }
     }
 
     private fun minutes(value: Int) = when {

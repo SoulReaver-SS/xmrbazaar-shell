@@ -8,6 +8,24 @@ import org.junit.Test
 import java.util.Calendar
 
 class ScheduleTest {
+    @Test fun `things with their own rhythm run at the check that is closest to it`() {
+        fun looks(every: Int, speed: Int, hours: Int = 6): Int {
+            var last = 0L
+            var count = 0
+            val start = 1_000_000_000_000L
+            for (i in 0 until hours * 60 / maxOf(speed, 1)) {
+                val now = start + i * maxOf(speed, 1) * 60_000L + (if (i % 2 == 0) -9_000 else 9_000) // a little early, a little late
+                if (Schedule.isDue(now, last, every, speed)) { last = now; count++ }
+            }
+            return count
+        }
+        assertEquals(12, looks(every = 30, speed = 1))
+        assertEquals(12, looks(every = 30, speed = 15))
+        assertEquals(72, looks(every = 5, speed = Schedule.INSTANT))
+        assertEquals("never more often than the checks themselves", 24, looks(every = 5, speed = 15))
+        assertEquals(1, looks(every = 360, speed = 30))
+    }
+
     private val day = Schedule.EXAMPLE
 
     @Test

@@ -50,7 +50,22 @@ enum class Choice(
     NAME("name", "XMRBoozaar", "Changes the name in the logo and the page title. Listings and messages stay as they are.", ON_OFF, ON, "halloween"),
 
     RAIN("rain", "Code rain", "Falls behind the page, never over a card.",
-        listOf("light" to "Light", "normal" to "Normal", "heavy" to "Heavy"), "normal", "matrix");
+        listOf("light" to "Light", "normal" to "Normal", "heavy" to "Heavy"), "normal", "matrix"),
+
+    MASK("mask", "Mask", "Fades in and out behind the page.",
+        listOf("light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "anonymous"),
+    EMBLEM("emblem", "Emblem", "Stands in the corner, and steps aside while you scroll.", ON_OFF, ON, "anonymous"),
+    SLOGAN("slogan", "Slogan", "Types itself behind the page.", ON_OFF, ON, "anonymous"),
+
+    TERMINAL("terminal", "Terminal", "Types behind the page, never over a card.",
+        listOf("light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "robot"),
+    LOGO("logo", "Logo", "Fades in and out behind the page.", ON_OFF, ON, "robot"),
+    GLITCH("glitch", "Glitches", "A short flicker every now and then.", ON_OFF, ON, "robot"),
+    HELLO("hello", "Hello, friend", "A greeting on the homepage.", ON_OFF, ON, "robot"),
+
+    CARAVAN("caravan", "Caravan", "Walks along the bottom now and then.", ON_OFF, ON, "silkroad"),
+    CAMEL("camel", "Camel", "Stands in the corner, and steps aside while you scroll.", ON_OFF, ON, "silkroad"),
+    DUNES("dunes", "Dunes", "Behind the page, along the bottom.", ON_OFF, ON, "silkroad");
 
     val isSwitch get() = options === ON_OFF
 }

@@ -54,7 +54,11 @@ class ThemeActivity : Screen() {
         }
 
         theme.choices.groupBy { it.season }.forEach { (season, choices) ->
-            list.heading(if (season == null) "Text and shape" else season.replaceFirstChar(Char::uppercase))
+            list.heading(if (season == null) "Text and shape" else when (season) {
+                "robot" -> "Mr. Robot"
+                "silkroad" -> "Silk Road"
+                else -> season.replaceFirstChar(Char::uppercase)
+            })
             choices.forEach { choice ->
                 val now = theme.chosen(choice)
                 val undo = if (choice.key in own) ({ prefs.change(id, choice.key, null) }) else null

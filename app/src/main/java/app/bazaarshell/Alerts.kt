@@ -21,6 +21,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -39,6 +40,7 @@ object Alerts {
     private const val CHANNEL_ORDERS = "orders"
     private const val CHANNEL_FORUM = "forum"
     private const val CHANNEL_LISTINGS = "listings"
+    private const val CHANNEL_FOLLOWED = "followed"
     private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
     const val CHANNEL_DOWNLOAD = "download"
@@ -46,8 +48,6 @@ object Alerts {
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
-    private const val FEED_MINUTES = 30
-    private const val WISHLIST_HOURS = 6
     private val lock = Mutex()
 
     fun createChannels(context: Context) {
@@ -58,6 +58,7 @@ object Alerts {
             Triple(CHANNEL_ORDERS, "Orders", NotificationManager.IMPORTANCE_HIGH),
             Triple(CHANNEL_FORUM, "Forum", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_LISTINGS, "New listings and prices", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_FOLLOWED, "Forum posts by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(
@@ -104,10 +105,12 @@ object Alerts {
             else handle(context, prefs, header)
             val listings = checkListings(context, prefs)
             val drops = checkWishlist(context, prefs, header?.username)
+            val posts = checkForum(context, prefs, header)
             listOfNotNull(
                 account,
                 "$listings new listings you watch for".takeIf { listings > 0 },
                 "$drops cheaper on your wishlist".takeIf { drops > 0 },
+                "$posts new forum posts by people you follow".takeIf { posts > 0 },
             ).joinToString()
         } catch (e: IOException) {
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
@@ -248,7 +251,7 @@ object Alerts {
             prefs.lastFeed = 0
             return 0
         }
-        if (now - prefs.lastFeed < FEED_MINUTES * 60_000L - 15_000) return 0
+        if (!Schedule.isDue(now, prefs.lastFeed, prefs.listingsEvery, prefs.speed)) return 0
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
@@ -265,7 +268,7 @@ object Alerts {
         return found.size
     }
 
-    /** Looks at your wishlist a few times a day. Returns how many things got cheaper. */
+    /** Looks for lower prices on your wishlist. Returns how many things got cheaper. */
     private suspend fun checkWishlist(context: Context, prefs: Prefs, username: String?): Int {
         if (!prefs.watchPrices) {
             prefs.wishPrices = null // old prices would alert about changes from long ago
@@ -273,7 +276,7 @@ object Alerts {
             return 0
         }
         val now = System.currentTimeMillis()
-        if (username == null || now - prefs.lastWishlist < WISHLIST_HOURS * 3_600_000L - 15_000) return 0
+        if (username == null || !Schedule.isDue(now, prefs.lastWishlist, prefs.pricesEvery, prefs.speed)) return 0
         prefs.lastWishlist = now // first, so a page that fails is not fetched again at every check
         val items = withContext(Dispatchers.IO) { Wishlist.parse(fetch(prefs, "$SITE/wishlist/$username/"), SITE) } ?: return 0
         val drops = Wishlist.drops(prefs.wishPrices.orEmpty(), items)
@@ -282,6 +285,39 @@ object Alerts {
         }
         prefs.wishPrices = items.associate { it.id to it.price }
         return drops.size
+    }
+
+    /** Looks for forum posts of people you follow. Returns how many there are. */
+    private suspend fun checkForum(context: Context, prefs: Prefs, header: SiteHeader?): Int {
+        if (!prefs.followForum || prefs.followed.isEmpty()) {
+            prefs.forumSeen = null // start fresh next time, instead of alerting about everything since
+            prefs.lastForum = 0
+            return 0
+        }
+        val now = System.currentTimeMillis()
+        if (!Schedule.isDue(now, prefs.lastForum, prefs.forumEvery, prefs.speed)) return 0
+        prefs.lastForum = now // first, so a page that fails is not fetched again at every check
+        val (seen, posts) = withContext(Dispatchers.IO) {
+            ForumFeed.look(prefs.forumSeen) { path ->
+                delay(350)
+                fetch(prefs, "$SITE/forum/$path", signedIn = false)
+            }
+        } ?: return 0
+        prefs.forumSeen = seen
+        // The site itself already told you about replies to you.
+        val told = header?.notifications.orEmpty().mapNotNull { item -> Regex("\\d+").findAll(item.link).lastOrNull()?.value }
+        val wanted = posts.filter { prefs.isFollowed(it.post.author) && it.post.id.removePrefix("post_") !in told }
+        // One alert for each person and topic, however much they write.
+        wanted.groupBy { it.post.author to it.topic.id }.values.take(8).forEach { group ->
+            val one = group.first()
+            show(
+                context, CHANNEL_FOLLOWED, "forum:${one.post.id}".hashCode(),
+                "${one.post.author} ${if (one.first) "started a topic" else "posted on the forum"}",
+                if (group.size == 1) "${one.topic.title}: ${one.post.text.take(300)}" else "${group.size} new posts in ${one.topic.title}",
+                "$SITE/forum/topic/${one.topic.id}/page/${one.page}/#${one.post.id}",
+            )
+        }
+        return wanted.size
     }
 
     private fun isQuiet(prefs: Prefs): Boolean {
