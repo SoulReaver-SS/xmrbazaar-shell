@@ -7,6 +7,8 @@
   if (window.top !== window || window.__bazaarShellAccess) return;
   window.__bazaarShellAccess = true;
   var prefs = window.__bazaarShellPrefs || {};
+  var screenReader = prefs.screenReader;
+  delete prefs.screenReader; // the site has no business knowing
   if (prefs.access === false || !/^\/messenger(\/|$)/.test(location.pathname)) return;
 
   function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
@@ -34,7 +36,7 @@
   }
 
   function focusOn(el) {
-    if (!prefs.screenReader || !el) return; // only a screen reader needs to be taken there
+    if (!screenReader || !el) return; // only a screen reader needs to be taken there
     set(el, 'tabindex', '-1');
     el.focus();
   }
@@ -56,7 +58,10 @@
     var chats = $('#convos_container'), messages = $('#messages_container'), title = $('#messages_convo_username'), at = null;
     if (chats) {
       chats.addEventListener('focusin', function (e) { var c = e.target.closest('.msg-convo'); at = c && c.id; });
-      chats.addEventListener('focusout', function (e) { if (e.target.isConnected) at = null; });
+      chats.addEventListener('focusout', function (e) {
+        // A redraw also takes the focus away. Wait for it, so only you leaving the list counts.
+        setTimeout(function () { if (e.target.isConnected && !chats.contains(document.activeElement)) at = null; });
+      });
       chats.addEventListener('keydown', function (e) {
         if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('msg-convo')) return;
         e.preventDefault();

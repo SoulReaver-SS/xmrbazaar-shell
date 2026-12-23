@@ -17,20 +17,23 @@ android {
         versionName = "0.1.$buildNumber"
     }
 
-    // One fixed key, so a new build installs over the old one and keeps your login.
+    // One fixed key, so a new build installs over the old one and keeps your login. It lives in the
+    // repository's secrets. Without it, as in a fork, the build is signed with a throwaway key.
+    val signingKey = System.getenv("SIGNING_KEY_FILE")
     signingConfigs {
-        create("sideload") {
-            storeFile = file("sideload.keystore")
-            storePassword = "android"
-            keyAlias = "sideload"
-            keyPassword = "android"
+        if (signingKey != null) create("release") {
+            storeFile = file(signingKey)
+            storeType = "PKCS12"
+            storePassword = System.getenv("SIGNING_PASSWORD")
+            keyAlias = "bazaar-shell"
+            keyPassword = System.getenv("SIGNING_PASSWORD")
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("sideload")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

@@ -1,28 +1,28 @@
 # Bazaar Shell
 
-Unofficial Android app for xmrbazaar.com. It wraps the real site and adds what the site lacks on a phone:
+An **unofficial** Android app for [xmrbazaar.com](https://xmrbazaar.com). It opens the real site and adds what the site lacks on a phone: notifications that arrive, chats that reconnect, 44 themes, hiding people, forum search and more.
 
-- **Themes.** `theme.js` reads the site's stylesheets and recolors them by role (page, card, text, border, accent). About 45 presets, accent colors, or four colors of your own. A new preset is one line in `ShellTheme.kt`. The Christmas and Halloween themes also load `season.js` for snow, Santa, bats and so on.
-- **Alerts.** Reads the page header for unread messages and notifications, every 1 to 60 minutes. It never opens the inbox or the notifications page. Quiet hours, reminders until read, and a separate Android channel for messages, orders, forum and new listings. The header only says that some messages are unread, so a second message does not alert again until the first was read.
-- **Instant messages (experimental).** `InstantListener.kt` keeps the site's messenger open in a hidden page on the chat list, so every message alerts with the sender's name. It never opens a chat, so nothing is marked as read.
-- **New listing alerts.** Matches your searches and the sellers you follow against the site's RSS feed, every 30 minutes at most.
-- **Hiding.** `browse.js` hides people everywhere (listings, forum, comments, reviews, trollbox, chat list), sellers gone for 30 days, listings older than 30 days, and comments from flagged people. All of it happens on the phone.
-- **Reconnect.** `shell.js` notices when the messenger or trollbox socket was closed in the background and reconnects in place when you return, keeping the open chat and what you were typing. If that fails it reloads the same chat.
-- **Extras.** Saved replies in chats, saving the messenger's key backup to the phone, selecting part of an order note, linked @mentions, hiding the homepage banner or featured section, and clearing notifications by pressing the site's own "mark as read" button. All but the backup can be switched off in the settings.
-- **App icons.** Eight variants of the pirate parrot, switched through activity aliases in `AppIcon.kt`.
+It is not made by, affiliated with or endorsed by XmrBazaar.
 
-The site's own encrypted messenger runs unchanged inside the app. The app has no server and sends nothing anywhere except to the site.
+**[Every feature: what it does, why, which forum post it came from, and how it works](FEATURES.md)**
+
+It has no server and no tracking. The app itself talks to xmrbazaar.com and to nobody else. The site's own encrypted messenger runs inside it unchanged.
 
 ## Install
 
-Every push to `main` builds an APK: Actions > build > latest run > Artifacts. New builds install over old ones.
+Every push to `main` builds an APK: Actions > build > latest run > Artifacts (GitHub asks you to log in for that). Needs Android 8 or newer. New builds install over old ones and keep your login.
+
+Your messenger keys stay on each device. Have your recovery code from the site's messenger ready before you switch to the app or uninstall it.
+
+## Build it yourself
+
+`gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.
+
+The key for builds from here is in the repository's secrets `SIGNING_KEY` and `SIGNING_PASSWORD`. The keystore in versions before December 23, 2026 is retired. Do not install anything signed with it.
 
 ## If something breaks
 
 - *Page layout not recognized* under Check now: the site changed its header. Fix the selectors in `SiteHeader.kt`.
 - Someone hidden still shows somewhere: add the place to `PLACES` in `browse.js`.
 - A part of the site keeps its old color: adjust `map()` in `theme.js`.
-
-## Before making this repo public
-
-`app/sideload.keystore` is the signing key and its password is in the build file. That is fine for a private repo. Replace it first if the repo ever goes public.
+- A new theme is one line in `ShellTheme.kt`.

@@ -133,7 +133,7 @@
     if (!window.bazaarShell) return;
     var chat = document.getElementById('messages_convo_profile_link'), box = document.getElementById('messenger_main'), last = null;
     function tell() {
-      var link = chat ? (box && box.offsetParent ? chat : null) : document.querySelector('.view-listing-publisher-username');
+      var link = chat ? (box && box.offsetParent ? chat : null) : document.querySelector('.view-listing-publisher-username a');
       var path = link ? link.pathname || '' : location.pathname;
       var name = chat && !link ? '' : (path.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1] || '';
       if (name !== last) window.bazaarShell.postMessage('about:' + (last = name));
@@ -152,7 +152,7 @@
     button.type = 'button';
     button.id = 'bazaar-shell-forum';
     button.textContent = 'Search the forum';
-    button.style.cssText = 'display:block;margin:10px 0 10px auto;padding:9px 14px;background:none;border:1px solid;' +
+    button.style.cssText = 'display:block;margin:10px 10px 10px auto;padding:9px 14px;background:none;border:1px solid;' +
       'border-radius:5px;color:inherit;font:inherit;font-size:14px';
     button.addEventListener('click', function () { window.bazaarShell.postMessage('forum'); });
     main.insertBefore(button, main.firstChild);

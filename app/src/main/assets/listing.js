@@ -10,7 +10,7 @@
   if ((window.__bazaarShellPrefs || {}).keepPhotos === false) return;
   var SENT = 'bazaarShellListingSent', MAX_PHOTO = 2 * 1024 * 1024;
 
-  // Photos wait in this page's own storage on the phone. The site never gets them from here.
+  // Photos wait in the page's storage on this phone, until the listing is through or a new one starts.
   function photos(mode, work) {
     return new Promise(function (resolve, reject) {
       var open = indexedDB.open('bazaar-shell', 1);
@@ -33,6 +33,7 @@
     var file = input.files[0], key = location.pathname + '|' + input.name;
     if (!file) return photos('readwrite', function (s) { s.delete(key); });
     var saved = { name: file.name, type: file.type, data: await file.arrayBuffer() };
+    if (input.files[0] !== file) return; // a big photo reads slowly, and you may have picked another meanwhile
     return photos('readwrite', function (s) { s.put(saved, key); });
   }
 
