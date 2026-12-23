@@ -47,4 +47,22 @@ class ListingFeedTest {
         assertFalse(ListingFeed.matches(listing, "-broken"))
         assertFalse(ListingFeed.matches(listing, "  "))
     }
+
+    private fun by(seller: String, id: String) = listing.copy(id = id, seller = seller)
+
+    private fun wanted(
+        seen: Set<String> = emptySet(), searches: List<String> = emptyList(),
+        followed: List<String> = emptyList(), hidden: List<String> = emptyList(),
+    ) = ListingFeed.wanted(listOf(by("Ann", "a1"), by("Bob", "b1"), by("bobby", "c1")), seen, searches, followed, hidden).map { it.id }
+
+    @Test fun `only new listings of followed sellers alert, whatever the case of the name`() {
+        assertEquals(emptyList<String>(), wanted())
+        assertEquals(listOf("b1"), wanted(followed = listOf("BOB")))
+        assertEquals(emptyList<String>(), wanted(followed = listOf("Bob"), seen = setOf("b1")))
+    }
+
+    @Test fun `followed sellers come before search results, and hidden people never alert`() {
+        assertEquals(listOf("b1", "a1", "c1"), wanted(followed = listOf("Bob"), searches = listOf("thinkpad")))
+        assertEquals(listOf("a1", "c1"), wanted(searches = listOf("thinkpad"), hidden = listOf("bob")))
+    }
 }

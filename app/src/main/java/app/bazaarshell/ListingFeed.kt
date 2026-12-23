@@ -32,4 +32,15 @@ object ListingFeed {
         val text = "${listing.title} ${listing.text}".lowercase()
         return with.isNotEmpty() && with.all { it in text } && without.none { it.drop(1) in text }
     }
+
+    /** What to alert about: unseen, not from someone hidden, and followed or searched for. Followed sellers come first. */
+    fun wanted(
+        listings: List<Listing>, seen: Set<String>, searches: List<String>, followed: List<String>, hidden: List<String>
+    ): List<Listing> {
+        fun List<String>.has(name: String) = any { it.equals(name, ignoreCase = true) }
+        return listings
+            .filter { it.id !in seen && !hidden.has(it.seller) }
+            .filter { listing -> followed.has(listing.seller) || searches.any { matches(listing, it) } }
+            .sortedByDescending { followed.has(it.seller) }
+    }
 }
