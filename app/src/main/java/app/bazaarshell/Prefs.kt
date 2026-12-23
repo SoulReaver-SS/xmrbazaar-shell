@@ -2,6 +2,9 @@ package app.bazaarshell
 
 import android.content.Context
 import androidx.core.content.edit
+import org.json.JSONArray
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 class Prefs(context: Context) {
     private val store = context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE)
@@ -96,6 +99,20 @@ class Prefs(context: Context) {
         get() = store.getString("searches", null).orEmpty().lines().filter { it.isNotBlank() }
         set(value) = store.edit { putString("searches", value.joinToString("\n")) }
 
+    /** Sellers whose new listings alert, in the order they were added. */
+    var followed: List<String>
+        get() = store.getString("followed", null).orEmpty().lines().filter { it.isNotBlank() }
+        private set(value) = store.edit { putString("followed", value.joinToString("\n")) }
+
+    fun isFollowed(name: String) = followed.any { it.equals(name, ignoreCase = true) }
+
+    /** Following someone also stops hiding them. */
+    fun setFollowed(name: String, follow: Boolean) {
+        val others = followed.filterNot { it.equals(name, ignoreCase = true) }
+        followed = if (follow) others + name else others
+        if (follow) setHidden(name, false)
+    }
+
     /** Listings already in the feed at the last look. Null until the first one. */
     var seenListings: Set<String>?
         get() = store.getStringSet("seen_listings", null)?.toSet()
@@ -117,6 +134,7 @@ class Prefs(context: Context) {
     fun setHidden(name: String, hide: Boolean) {
         val others = hidden.filterNot { it.equals(name, ignoreCase = true) }
         hidden = if (hide) others + name else others
+        if (hide) setFollowed(name, false)
     }
 
     var hideGone: Boolean
@@ -130,6 +148,36 @@ class Prefs(context: Context) {
     var hideFlagged: Boolean
         get() = store.getBoolean("hide_flagged", false)
         set(value) = store.edit { putBoolean("hide_flagged", value) }
+
+    /** The artwork and sponsor at the top of the homepage. */
+    var hideBanner: Boolean
+        get() = store.getBoolean("hide_banner", false)
+        set(value) = store.edit { putBoolean("hide_banner", value) }
+
+    /** The homepage section with listings sellers paid to boost. */
+    var hideFeatured: Boolean
+        get() = store.getBoolean("hide_featured", false)
+        set(value) = store.edit { putBoolean("hide_featured", value) }
+
+    // ---- chats ---------------------------------------------------------------------------------
+
+    var replies: List<String>
+        get() = JSONArray(store.getString("replies", null) ?: "[]").let { list -> List(list.length()) { list.getString(it) } }
+        set(value) = store.edit { putString("replies", JSONArray(value).toString()) }
+
+    // ---- extras, each with its own switch ------------------------------------------------------
+
+    var showReplies by flag("show_replies")
+    var reconnect by flag("reconnect")
+    var linkMentions by flag("link_mentions")
+    var partialCopy by flag("partial_copy")
+    var clearButton by flag("clear_button")
+
+    /** A setting that is on until you turn it off. */
+    private fun flag(key: String) = object : ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = store.getBoolean(key, true)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) = store.edit { putBoolean(key, value) }
+    }
 
     // ---- state ---------------------------------------------------------------------------------
 

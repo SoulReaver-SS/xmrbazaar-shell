@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
@@ -52,6 +53,16 @@ class MainActivity : AppCompatActivity() {
         fileCallback = null
     }
 
+    /** Contents waiting for you to choose where the file goes. */
+    private var fileToSave: ByteArray? = null
+    private val saveTo = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val contents = fileToSave
+        fileToSave = null
+        if (uri == null || contents == null) return@registerForActivityResult
+        val saved = runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(contents) } }.isSuccess
+        toast(if (saved) "Saved. Anyone with this file can read your messages, so keep it safe." else "Could not save the file there")
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,7 +100,10 @@ class MainActivity : AppCompatActivity() {
                 when {
                     !isMainFrame -> Unit
                     data == "menu" -> showMenu()
-                    data.startsWith("hide:") -> askToHide(data.removePrefix("hide:"))
+                    data == "replies" -> Replies(this, prefs).pick(::insertReply)
+                    data.startsWith("person:") -> askAbout(data.removePrefix("person:"))
+                    data.startsWith("cleared:") -> cleared(data.removePrefix("cleared:"))
+                    data.startsWith("save:") -> saveFile(data.removePrefix("save:"))
                 }
             }
         }
@@ -180,6 +194,13 @@ class MainActivity : AppCompatActivity() {
             .put("gone", prefs.hideGone)
             .put("old", prefs.hideOld)
             .put("flagged", prefs.hideFlagged)
+            .put("banner", prefs.hideBanner)
+            .put("featured", prefs.hideFeatured)
+            .put("replies", prefs.showReplies)
+            .put("reconnect", prefs.reconnect)
+            .put("mentions", prefs.linkMentions)
+            .put("partialCopy", prefs.partialCopy)
+            .put("clearButton", prefs.clearButton)
             .put("season", theme.season ?: JSONObject.NULL)
             .put("motion", prefs.motion)
             .put("light", !theme.isDark)
@@ -193,35 +214,78 @@ class MainActivity : AppCompatActivity() {
         FastCheckService.messengerOnScreen = resumed && url.orEmpty().startsWith("${Alerts.SITE}/messenger")
     }
 
-    // ---- hiding people ---------------------------------------------------------------------------
+    // ---- messages from the page ------------------------------------------------------------------
 
-    private fun askToHide(name: String) {
+    private fun insertReply(text: String) =
+        web.evaluateJavascript("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})", null)
+
+    private fun cleared(result: String) {
+        if (result == "open") {
+            toast("The app could not clear them. Use the button on this page.")
+            web.loadUrl("${Alerts.SITE}/notifications/")
+            return
+        }
+        Alerts.clearNotifications(this)
+        toast(if (result == "done") "Notifications cleared" else "Nothing to clear")
+    }
+
+    private fun saveFile(message: String) {
+        val file = runCatching { JSONObject(message) }.getOrNull() ?: return
+        fileToSave = runCatching { Base64.decode(file.getString("data"), Base64.DEFAULT) }.getOrNull() ?: return
+        saveTo.launch(file.optString("name").replace(Regex("[^A-Za-z0-9._ -]"), "_").ifBlank { "download.txt" })
+    }
+
+    // ---- people ------------------------------------------------------------------------------------
+
+    /** Someone's name was held. */
+    private fun askAbout(name: String) {
         if (!name.matches(NAME)) return
-        if (prefs.isHidden(name)) return setHidden(name, false)
+        val followed = prefs.isFollowed(name)
         AlertDialog.Builder(this)
-            .setTitle("Hide $name?")
+            .setTitle(name)
             .setMessage(
-                "Their listings, posts, comments, reviews, trollbox messages and chat disappear from this app. " +
-                    "They are not told, and they can still see and message you."
+                "Hide: their listings, posts, comments, reviews, trollbox messages and chat disappear from this app. " +
+                    "They can still see and message you.\n\nFollow: your phone alerts you when they post a new listing." +
+                    "\n\nThey are not told about either."
             )
             .setPositiveButton("Hide") { _, _ -> setHidden(name, true) }
+            .setNeutralButton(if (followed) "Unfollow" else "Follow") { _, _ -> setFollowed(name, !followed) }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
+    private fun setFollowed(name: String, follow: Boolean) {
+        val wasHidden = prefs.isHidden(name)
+        prefs.setFollowed(name, follow)
+        if (follow && wasHidden) applyHidden()
+        toast(
+            when {
+                !follow -> "You no longer follow $name"
+                prefs.checkEvery == 0 -> "Following $name. Turn on alerts in the app settings to hear about new listings."
+                else -> "Following $name. You get an alert when they post a new listing."
+            }
+        )
+    }
+
     private fun setHidden(name: String, hide: Boolean) {
         prefs.setHidden(name, hide)
-        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)})", null)
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) installScripts()
+        applyHidden()
         toast(if (hide) "$name is hidden. Undo it in the app settings." else "$name is visible again")
     }
 
+    private fun applyHidden() {
+        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)})", null)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) installScripts()
+    }
+
     private fun showMenu() {
-        // On someone's profile, the menu also hides them.
+        // On someone's profile, the menu also follows or hides them.
         val person = web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
         val actions = listOfNotNull<Pair<String, () -> Unit>>(
             getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
-            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { askToHide(it) } },
+            person?.let { (if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it") to { setFollowed(it, !prefs.isFollowed(it)) } },
+            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { setHidden(it, !prefs.isHidden(it)) } },
+            "Clear notifications" to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
             "Reload page" to { web.reload() },
             "Share link" to {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)

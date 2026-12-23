@@ -1,7 +1,9 @@
-// Browsing helpers: hides people and stale listings, and links @mentions. All of it happens on
-// this phone, nothing is changed on the site.
+// Browsing helpers: hides people, stale listings and the banner, links @mentions, and lets you copy
+// part of a note. All of it happens on this phone. Only clearNotifications changes something on the
+// site, by pressing the site's own button.
 //
-// Expects window.__bazaarShellPrefs = {hidden: [names], gone, old, flagged: booleans}.
+// Expects window.__bazaarShellPrefs = {hidden: [names], gone, old, flagged, banner, featured: booleans,
+// mentions, partialCopy, clearButton: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
@@ -44,14 +46,85 @@
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 
-  // Holding a username anywhere offers to hide that person.
+  if (prefs.banner) insert(sheet(), '.home-banner');
+  if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
+
+  // Holding a username anywhere offers to hide or follow that person.
   document.addEventListener('contextmenu', function (e) {
     var link = e.target.closest && e.target.closest('a[href*="/user/"]');
     var name = link && (link.pathname.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
     if (!name || !window.bazaarShell) return;
     e.preventDefault();
-    window.bazaarShell.postMessage('hide:' + name);
+    window.bazaarShell.postMessage('person:' + name);
   });
+
+  // ---- copying part of a note ------------------------------------------------------------------
+  // The site selects order notes as one block. Text with several words becomes normal text, while an
+  // address, a code or an encrypted message still selects whole. Decided on touch, because notes can
+  // be decrypted long after the page has loaded.
+  if (prefs.partialCopy !== false) document.addEventListener('pointerdown', function (e) {
+    for (var el = e.target; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).userSelect !== 'all') continue;
+      var text = el.textContent.trim();
+      if (/\s/.test(text) && text.indexOf('-----BEGIN PGP') === -1) el.style.setProperty('user-select', 'text', 'important');
+    }
+  }, true);
+
+  // ---- clearing notifications ------------------------------------------------------------------
+  // Presses the site's own "mark as read" button on the notifications page, then checks that it
+  // worked. Answers 'none', 'done', or 'open' when you have to do it yourself on that page.
+  async function clearNotifications() {
+    function unread(doc) {
+      var line = doc.querySelector('.header-notifications p');
+      return +((line && line.textContent.match(/(\d+) unread/)) || [0, 0])[1];
+    }
+    async function load() {
+      var r = await fetch('/notifications/', { cache: 'no-store' });
+      if (!r.ok || r.url.indexOf('/notifications/') === -1) throw new Error('not available');
+      return new DOMParser().parseFromString(await r.text(), 'text/html');
+    }
+    try {
+      var doc = await load();
+      if (!unread(doc)) return 'none';
+      var form = doc.querySelector('.notifications-heading form');
+      var button = form && form.querySelector('input[type=submit], button');
+      // Never press a button that says something else, for example one that deletes.
+      if (!button || !/\bread\b/i.test(button.value || button.textContent)) return 'open';
+      var target = new URL(form.getAttribute('action') || '/notifications/', location.origin + '/notifications/');
+      if (target.origin !== location.origin) return 'open';
+      await fetch(target.href, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+      return unread(await load()) ? 'open' : 'done';
+    } catch (e) { return 'open'; }
+  }
+  window.__bazaarShellClear = function () {
+    clearNotifications().then(function (result) {
+      if (result !== 'open') {
+        document.querySelectorAll('.header-notifications li').forEach(function (li) { li.remove(); });
+        var line = document.querySelector('.header-notifications p');
+        if (line) line.textContent = line.textContent.replace(/\d+ unread/, '0 unread');
+        document.querySelectorAll('.header-nav-link-notifications .icon-unread').forEach(function (i) {
+          i.classList.replace('icon-unread', 'icon-read');
+        });
+      }
+      window.bazaarShell.postMessage('cleared:' + result);
+    });
+  };
+  function addClearButton() {
+    var list = document.querySelector('.header-notifications');
+    if (!window.bazaarShell || !list || !list.querySelector('li a')) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'bazaar-shell-clear';
+    button.textContent = 'Clear all';
+    button.style.cssText = 'display:block;width:100%;margin:8px 0;padding:10px;background:none;border:1px solid;' +
+      'border-radius:5px;color:inherit;font:inherit;font-size:14px';
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      button.textContent = 'Clearing...';
+      window.__bazaarShellClear();
+    });
+    list.appendChild(button);
+  }
 
   // ---- @mentions -----------------------------------------------------------------------------
   function linkMentions() {
@@ -224,7 +297,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    linkMentions();
+    if (prefs.mentions !== false) linkMentions();
+    if (prefs.clearButton !== false) addClearButton();
     if (!browsing) return;
     if (prefs.old) {
       hideOld(read(AGES));

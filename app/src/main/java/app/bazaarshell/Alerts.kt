@@ -187,11 +187,16 @@ object Alerts {
     private fun showUnread(context: Context) =
         show(context, CHANNEL_MESSAGES, ID_MESSAGES, "New message", "You have unread messages.", "$SITE/messenger/")
 
-    private fun clearMessages(context: Context) {
+    private fun clear(context: Context, vararg channels: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications.filter { it.notification.channelId == CHANNEL_MESSAGES && it.id != ID_TEST }
+        manager.activeNotifications.filter { it.notification.channelId in channels && it.id != ID_TEST }
             .forEach { manager.cancel(it.id) }
     }
+
+    private fun clearMessages(context: Context) = clear(context, CHANNEL_MESSAGES)
+
+    /** After the site's own notifications were marked as read. Messages are not among them. */
+    fun clearNotifications(context: Context) = clear(context, CHANNEL_ORDERS, CHANNEL_FORUM, CHANNEL_OTHER)
 
     /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
     fun instantMessage(context: Context, from: String) {
@@ -208,15 +213,25 @@ object Alerts {
     private suspend fun checkListings(context: Context, prefs: Prefs): Int {
         val now = System.currentTimeMillis()
         val searches = prefs.searches
-        if (searches.isEmpty() || now - prefs.lastFeed < FEED_MINUTES * 60_000L - 15_000) return 0
+        if (searches.isEmpty() && prefs.followed.isEmpty()) {
+            prefs.seenListings = null // start fresh next time, instead of alerting about everything since
+            prefs.lastFeed = 0
+            return 0
+        }
+        if (now - prefs.lastFeed < FEED_MINUTES * 60_000L - 15_000) return 0
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
         val found = if (seen == null) emptyList() else listings.filter { listing ->
-            listing.id !in seen && !prefs.isHidden(listing.seller) && searches.any { ListingFeed.matches(listing, it) }
+            listing.id !in seen && !prefs.isHidden(listing.seller) &&
+                (prefs.isFollowed(listing.seller) || searches.any { ListingFeed.matches(listing, it) })
         }
-        found.take(5).forEach {
-            show(context, CHANNEL_LISTINGS, it.id.hashCode(), it.title, "${it.price}, by ${it.seller}", it.link)
+        found.sortedByDescending { prefs.isFollowed(it.seller) }.take(5).forEach {
+            if (prefs.isFollowed(it.seller)) {
+                show(context, CHANNEL_LISTINGS, it.id.hashCode(), "${it.seller} posted a listing", "${it.title}, ${it.price}", it.link)
+            } else {
+                show(context, CHANNEL_LISTINGS, it.id.hashCode(), it.title, "${it.price}, by ${it.seller}", it.link)
+            }
         }
         prefs.seenListings = listings.map { it.id }.toSet()
         prefs.lastFeed = now

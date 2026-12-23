@@ -1,8 +1,12 @@
-// Page side helpers for the app: the settings button in the header, and chats that reconnect.
+// Page side helpers for the app: the settings button in the header, saved replies, saving files, and
+// chats that reconnect.
+//
+// Expects window.__bazaarShellPrefs = {replies, reconnect: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShell) return;
   window.__bazaarShell = true;
+  var prefs = window.__bazaarShellPrefs || {};
 
   // ---- settings button in the site's header --------------------------------------------------
   // The pirate parrot from the logo, with a gear.
@@ -41,9 +45,46 @@
   }
   document.addEventListener('DOMContentLoaded', addButton);
 
+  // ---- saved replies ---------------------------------------------------------------------------
+  // The app shows the list and calls back with the one you picked. Sending stays up to you.
+  function addReplies() {
+    var form = document.getElementById('send_message_form'), box = document.getElementById('message_content');
+    if (!form || !box || !window.bazaarShell) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'bazaar-shell-replies';
+    button.textContent = 'Saved replies';
+    button.style.cssText = 'display:block;margin:0 0 4px auto;padding:8px 10px;background:none;border:0;color:inherit;' +
+      'font:inherit;font-size:14px;text-decoration:underline;width:auto;height:auto';
+    button.addEventListener('click', function () { window.bazaarShell.postMessage('replies'); });
+    form.insertBefore(button, form.firstChild);
+  }
+  window.__bazaarShellReply = function (text) {
+    var box = document.getElementById('message_content');
+    if (!box) return;
+    box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.focus();
+  };
+  if (prefs.replies !== false) document.addEventListener('DOMContentLoaded', addReplies);
+
+  // ---- saving files ----------------------------------------------------------------------------
+  // The messenger hands its key backup to saveAs(), which a web view cannot save. The app can.
+  function save(blob, name) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      window.bazaarShell.postMessage('save:' + JSON.stringify({ name: String(name || 'download.txt'), data: String(reader.result).split(',')[1] || '' }));
+    };
+    reader.readAsDataURL(blob);
+  }
+  if (window.bazaarShell) {
+    Object.defineProperty(window, 'saveAs', { configurable: true, get: function () { return save; }, set: function () { /* the site's own version */ } });
+  }
+
   // ---- chats that reconnect ------------------------------------------------------------------
   // The site closes the messenger and trollbox sockets when the page is hidden or idle and never
   // reopens them. Watch both, and quietly reconnect when you come back.
+  if (prefs.reconnect === false) return;
   var Native = window.WebSocket;
   function track(path) { return { path: path, ws: null, dead: false, sent: 0, busy: false, tried: 0 }; }
   var chat = track('/ws/msg/'), troll = track('/ws/tb/');
@@ -134,6 +175,7 @@
       var seen = trollbox_globals.backscroll;
       if (await trollbox_websocket_connect()) {
         trollbox_clear_errors();
+        trollbox_inactivity_timer_update(); // or its idle timer hangs up again at the next ping
         await trollbox_action_fetch_messages();
         trollbox_globals.backscroll = seen; // refetching the newest ones is not scrolling back
         keepPinging(troll, function () { trollbox_action_send_ping(); });

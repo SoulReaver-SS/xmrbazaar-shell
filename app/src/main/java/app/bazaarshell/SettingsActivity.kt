@@ -134,6 +134,10 @@ class SettingsActivity : AppCompatActivity() {
             ) { pickQuietHours() }
             val searches = prefs.searches
             list.row("Watch for new listings", if (searches.isEmpty()) "Off" else searches.joinToString(", ")) { editSearches() }
+            val followed = prefs.followed
+            list.row("Followed sellers", if (followed.isEmpty()) "Nobody. Hold a username on any page to follow them." else followed.joinToString(", ")) {
+                showPeople("Followed sellers", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
+            }
             if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) {
                 list.row("Allow background use", "Stops Android from pausing the checks. Pick this app and choose Don't optimize.") {
                     startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -163,7 +167,7 @@ class SettingsActivity : AppCompatActivity() {
         list.heading("Browsing")
         val hidden = prefs.hidden
         list.row("Hidden people", if (hidden.isEmpty()) "Nobody. Hold a username on any page to hide them." else hidden.joinToString(", ")) {
-            showHidden()
+            showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
         }
         list.toggle("Hide sellers gone for 30 days", "Looks up sellers without an online badge once, while you scroll.", prefs.hideGone) {
             prefs.hideGone = it
@@ -174,6 +178,23 @@ class SettingsActivity : AppCompatActivity() {
         list.toggle("Hide comments from flagged people", "Those with the site's warning badge.", prefs.hideFlagged) {
             prefs.hideFlagged = it
         }
+        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top.", prefs.hideBanner) { prefs.hideBanner = it }
+        list.toggle("Hide the featured section", "The boosted listings on the homepage.", prefs.hideFeatured) { prefs.hideFeatured = it }
+
+        list.heading("Extras")
+        list.toggle("Reconnect chats", "The messenger and trollbox come back by themselves.", prefs.reconnect) { prefs.reconnect = it }
+        list.toggle("Saved replies button", "Above the message box in a chat.", prefs.showReplies) { prefs.showReplies = it }
+        if (prefs.showReplies) {
+            val replies = prefs.replies.size
+            list.row("Edit saved replies", if (replies == 0) "None yet" else "$replies saved") { Replies(this, prefs, ::draw).manage() }
+        }
+        list.toggle("Clear all button", "Under the bell when something is unread. Marks it all as read on the site.", prefs.clearButton) {
+            prefs.clearButton = it
+        }
+        list.toggle("Copy part of a note", "Off selects the whole order note at once, like the site does.", prefs.partialCopy) {
+            prefs.partialCopy = it
+        }
+        list.toggle("Link @mentions", "To that person's profile, in forum posts and comments.", prefs.linkMentions) { prefs.linkMentions = it }
     }
 
     // ---- choices ---------------------------------------------------------------------------------
@@ -271,31 +292,34 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showHidden() {
-        val names = prefs.hidden
-        val dialog = AlertDialog.Builder(this).setPositiveButton("Add someone") { _, _ -> addHidden() }.setNegativeButton("Close", null)
-        if (names.isEmpty()) {
-            dialog.setTitle("Hidden people").setMessage("Hold a username on any page to hide that person, or add a name here.")
+    /** A list of people to remove from by tapping, or to add to by name. */
+    private fun showPeople(title: String, undo: String, verb: String, names: () -> List<String>, set: (String, Boolean) -> Unit) {
+        val list = names()
+        val dialog = AlertDialog.Builder(this)
+            .setPositiveButton("Add someone") { _, _ -> addPerson(verb, set) }
+            .setNegativeButton("Close", null)
+        if (list.isEmpty()) {
+            dialog.setTitle(title).setMessage("Hold a username on any page, or add a name here.")
         } else {
-            dialog.setTitle("Tap a name to show them again").setItems(names.toTypedArray()) { _, i ->
-                prefs.setHidden(names[i], false)
+            dialog.setTitle("Tap a name to $undo").setItems(list.toTypedArray()) { _, i ->
+                set(list[i], false)
                 draw()
             }
         }
         dialog.show()
     }
 
-    private fun addHidden() {
+    private fun addPerson(verb: String, set: (String, Boolean) -> Unit) {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             hint = "Username"
         }
         AlertDialog.Builder(this)
-            .setTitle("Hide someone")
+            .setTitle("$verb someone")
             .setView(padded(input))
-            .setPositiveButton("Hide") { _, _ ->
+            .setPositiveButton(verb) { _, _ ->
                 val name = input.text.toString().trim().removePrefix("@")
-                if (name.matches(Regex("[A-Za-z0-9_]{1,40}"))) prefs.setHidden(name, true)
+                if (name.matches(Regex("[A-Za-z0-9_]{1,40}"))) set(name, true)
                 else Toast.makeText(this, "That is not a username", Toast.LENGTH_LONG).show()
                 draw()
             }
