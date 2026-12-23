@@ -295,7 +295,7 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **Why:** Why not.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** One launcher entry per icon, of which one is on.
-- **At first:** Black.
+- **At first:** The full pirate logo in orange.
 - **Tested:** Switching them is not tested on a phone.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)
 

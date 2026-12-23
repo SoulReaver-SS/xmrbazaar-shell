@@ -18,7 +18,7 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
-        android:icon="@mipmap/ic_launcher_black"
+        android:icon="@mipmap/ic_launcher_pirate"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Shell"
@@ -41,7 +41,7 @@
         <!-- One launcher icon each. AppIcon.kt switches between them. -->
         <activity-alias
             android:name=".IconBlack"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_black"
             android:targetActivity=".MainActivity">
@@ -153,7 +153,7 @@
         </activity-alias>
         <activity-alias
             android:name=".IconPirate"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pirate"
             android:targetActivity=".MainActivity">

@@ -43,9 +43,9 @@ enum class AppIcon(val set: String, val title: String, val image: Int) {
         fun current(context: Context): AppIcon = entries.firstOrNull {
             when (context.packageManager.getComponentEnabledSetting(it.component)) {
                 COMPONENT_ENABLED_STATE_ENABLED -> true
-                COMPONENT_ENABLED_STATE_DEFAULT -> it == Black // enabled in the manifest
+                COMPONENT_ENABLED_STATE_DEFAULT -> it == Pirate // enabled in the manifest
                 else -> false
             }
-        } ?: Black
+        } ?: Pirate
     }
 }
