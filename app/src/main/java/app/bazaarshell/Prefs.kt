@@ -26,6 +26,7 @@ class Prefs(context: Context) {
                 store.getInt("custom_surface", base.surface),
                 store.getInt("custom_text", base.text),
                 store.getInt("custom_accent", base.accent),
+                Group.CUSTOM,
             )
         }
         set(value) = store.edit {

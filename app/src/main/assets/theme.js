@@ -119,6 +119,7 @@
       var k = hsl(c);
       if (alpha === 0 || (alpha < 1 && k.l < 0.05)) return whole; // shadows and scrims
       var out = map(kind, c, fromDark, separator);
+      if (kind === 'text' && alpha < 0.85) alpha = 0.85; // see through text gets too faint on some themes
       return out ? css(out, alpha) : whole;
     });
   }
@@ -148,18 +149,22 @@
     }
   }
 
+  // Your own chat bubble: tinted with the accent, but only as far as its timestamp stays readable.
+  var mine = until(mix(surface, accent, 0.24), surface, function (c) { return contrast(role.muted, c) >= 4; });
+
   // Things the generic mapping cannot know.
   var EXTRA =
     ':root{color-scheme:' + (dark ? 'dark' : 'light') + '}' +
     'html,html.dark-mode,html.light-mode{background-color:' + css(bg) + ';color:' + css(text) + '}' +
     '::selection{background:' + css(fill) + ';color:#fff}' +
     '*{scrollbar-color:' + css(role.borderStrong) + ' transparent}' +
-    '.msg-message.msg-message.msg-mine .msg-message-body{background-color:' + css(mix(surface, accent, 0.24)) +
+    '.msg-message.msg-message.msg-mine .msg-message-body{background-color:' + css(mine) +
       '!important;color:' + css(text) + '!important}' +
     '.msg-message.msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
       '!important;color:' + css(text) + '!important}' +
     // The orange half of the logo is an image: turn its hue to the accent's. Grays are unaffected.
-    '.header-logo-img{filter:hue-rotate(' + Math.round(hsl(accent).h - 22) + 'deg)}' +
+    '.header-logo-img{filter:' + (hsl(accent).s < 0.12 ? 'grayscale(1)'
+      : 'hue-rotate(' + Math.round(hsl(accent).h - 22) + 'deg)') + '}' +
     // The site keeps the banner credit dark in dark mode because its strip stays white there.
     '.dark-mode .home-banner-artist-name,.dark-mode .home-banner-artist-name a,' +
     '.dark-mode .home-banner-artist-upload,.dark-mode .home-banner-artist-upload a,' +
@@ -171,7 +176,7 @@
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#4';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#7';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;

@@ -69,24 +69,6 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(32))
         }
 
-        list.heading("Theme")
-        ShellTheme.PRESETS.forEach { preset ->
-            list.themeRow(preset) { prefs.themeId = preset.id }
-        }
-        list.themeRow(prefs.custom) { prefs.themeId = ShellTheme.CUSTOM }
-
-        if (prefs.themeId == ShellTheme.CUSTOM) {
-            val custom = prefs.custom
-            list.heading("Custom colors")
-            list.colorRow("Background", custom.bg) { prefs.custom = prefs.custom.copy(bg = it) }
-            list.colorRow("Cards", custom.surface) { prefs.custom = prefs.custom.copy(surface = it) }
-            list.colorRow("Text", custom.text) { prefs.custom = prefs.custom.copy(text = it) }
-            list.colorRow("Accent", custom.accent) { prefs.custom = prefs.custom.copy(accent = it) }
-        } else if (theme.recolor) {
-            list.heading("Accent color")
-            list.addView(accentPicker())
-        }
-
         list.heading("Alerts")
         list.modeRow(AlertMode.OFF, "Off", null)
         list.modeRow(AlertMode.NORMAL, "Every 15 minutes", "Light on battery. Android may stretch this while the phone sleeps.")
@@ -112,6 +94,23 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
+        }
+
+        if (prefs.themeId == ShellTheme.CUSTOM) {
+            val custom = prefs.custom
+            list.heading("Custom colors")
+            list.colorRow("Background", custom.bg) { prefs.custom = prefs.custom.copy(bg = it) }
+            list.colorRow("Cards", custom.surface) { prefs.custom = prefs.custom.copy(surface = it) }
+            list.colorRow("Text", custom.text) { prefs.custom = prefs.custom.copy(text = it) }
+            list.colorRow("Accent", custom.accent) { prefs.custom = prefs.custom.copy(accent = it) }
+        } else if (theme.recolor) {
+            list.heading("Accent for ${theme.name}")
+            list.addView(accentPicker())
+        }
+
+        (ShellTheme.PRESETS + prefs.custom).groupBy { it.group }.forEach { (group, themes) ->
+            list.heading("Themes: ${group.title}")
+            themes.chunked(2).forEach { list.addView(themeCards(it)) }
         }
         list.note("Bazaar Shell ${packageManager.getPackageInfo(packageName, 0).versionName}. Unofficial, not made by XmrBazaar.")
 
@@ -167,18 +166,42 @@ class SettingsActivity : AppCompatActivity() {
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
     }
 
-    private fun LinearLayout.themeRow(item: ShellTheme, select: () -> Unit) {
-        val swatches = LinearLayout(context)
-        listOf(item.bg, item.surface, item.text, item.accent).forEach { color ->
-            swatches.addView(View(context).apply {
-                background = box(color, ColorUtils.blendARGB(theme.surface, theme.text, 0.3f), 1)
-            }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginStart = dp(4) })
+    /** Up to two theme cards side by side, each drawn in its own colors. */
+    private fun themeCards(items: List<ShellTheme>): View {
+        val line = LinearLayout(this)
+        items.forEachIndexed { i, item ->
+            val selected = prefs.themeId == item.id
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = if (selected) box(item.bg, theme.text, 3)
+                else box(item.bg, ColorUtils.blendARGB(item.bg, item.text, 0.25f), 1)
+                contentDescription = item.name + if (selected) ", selected" else ""
+                addView(TextView(context).apply {
+                    text = item.name
+                    textSize = 15f
+                    setTextColor(item.text)
+                    maxLines = 1
+                })
+                val bar = LinearLayout(context)
+                bar.addView(View(context).apply { background = box(item.surface, item.surface) },
+                    LinearLayout.LayoutParams(0, dp(16), 2f))
+                bar.addView(View(context).apply { background = box(item.accent, item.accent) },
+                    LinearLayout.LayoutParams(0, dp(16), 1f).apply { marginStart = dp(6) })
+                addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+                setOnClickListener {
+                    prefs.themeId = item.id
+                    prefs.accent = null
+                    draw()
+                }
+            }
+            line.addView(card, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                bottomMargin = dp(8)
+                if (i > 0) marginStart = dp(8)
+            })
         }
-        row(item.name, null, selected = prefs.themeId == item.id, extra = swatches) {
-            select()
-            prefs.accent = null
-            draw()
-        }
+        if (items.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+        return line
     }
 
     private fun LinearLayout.modeRow(mode: AlertMode, title: String, detail: String?) =
