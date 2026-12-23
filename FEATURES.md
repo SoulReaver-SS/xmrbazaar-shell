@@ -14,7 +14,7 @@ XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endor
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow sellers](#follow-sellers), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
 - **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
@@ -95,21 +95,21 @@ Alerts for new listings that contain your words.
 
 - **Why:** The site's saved search emails became unreliable.
 - **Where it came from:** SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463).
-- **How it works:** Reads the site's public RSS feed every 30 minutes at most and compares it on the phone. No login involved.
+- **How it works:** Reads the site's public RSS feed as often as you pick, from every 15 minutes to once a day, and compares it on the phone. The feed goes back about three days. No login involved.
 - **At first:** Off until you add words.
 - **Tested:** Unit tests only.
 - **Code:** [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
 
-### Follow sellers
+### Follow people
 
-Alerts when a seller you follow posts something new. Hold a username to follow.
+Alerts when someone you follow posts a new listing or writes on the forum. Follow is on their profile, or hold their name anywhere.
 
-- **Why:** Relevant listings find you, and you decide whose.
+- **Why:** Relevant listings and posts find you, and you decide whose.
 - **Where it came from:** sepia and TernLatch in [Social Media Style Feed System](https://xmrbazaar.com/forum/topic/385/).
-- **How it works:** Same feed as above, compared with your list of sellers. The list stays on the phone, and the sellers are not told.
+- **How it works:** Listings come from the same feed as above. For the forum, the app reads the front page, which says how many posts each section has, and only opens topics that grew. One alert per person and topic, however much they write. Comments on listings are not included. The list stays on the phone, and nobody is told that you follow them. You pick how often it looks, from every 15 minutes to once a day, and forum posts have their own switch.
 - **At first:** Off until you follow someone.
 - **Tested:** Unit tests only.
-- **Code:** [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
+- **Code:** [ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt), [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
 
 ### Price drops on your wishlist
 
@@ -117,7 +117,7 @@ Alerts when a seller you follow posts something new. Hold a username to follow.
 
 - **Why:** The site does not tell you.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** Reads your wishlist page every 6 hours and compares it with the prices from last time. Only a lower price in the same currency counts. It covers the first page of the wishlist.
+- **How it works:** Reads your wishlist page as often as you pick, from every hour to once a day, and compares it with the prices from last time. Only a lower price in the same currency counts. It covers the first page of the wishlist.
 - **At first:** Off.
 - **Tested:** Unit tests only. No real price drop has been seen yet.
 - **Code:** [Wishlist.kt](app/src/main/java/app/bazaarshell/Wishlist.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [WishlistTest.kt](app/src/test/java/app/bazaarshell/WishlistTest.kt)
@@ -365,14 +365,19 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### Themes
 
-53 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 5 themes with more than colors: Matrix with its code rain, three for Christmas with falling snow, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 9 themes with more than colors: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with its camel, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, three for Christmas with falling snow, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow lands on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
-- **Tested:** All 56 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Matrix rain and the Halloween scene work on an emulated Android 15 phone. Shaking the phone is not tested.
+- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Matrix rain and the Halloween scene work on an emulated Android 15 phone. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)
+- **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
+  - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
+  - Mr. Robot: the [logo of the show](https://commons.wikimedia.org/wiki/File:Mr._Robot_Logo.svg), too simple for copyright, but a trademark of USA Network.
+  - Silk Road: the camel, traced from a [court exhibit](https://commons.wikimedia.org/wiki/File:Silk_road_payment.jpg) of the US government.
+  - Onion routing: the [Tor onion](https://commons.wikimedia.org/wiki/File:Tor_Icon_Flat.svg) by The Tor Project, Inc., [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/), a trademark of theirs.
 
 ### App icons
 
@@ -389,7 +394,7 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 
 ### Backup
 
-One file with your themes, hidden people, followed sellers, notes, saved replies and alert settings, and a way to bring it back.
+One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, and a way to bring it back.
 
 - **Why:** Uninstalling the app deletes all of it.
 - **Where it came from:** Our own idea, not from the forum.
@@ -414,7 +419,7 @@ The parrot with a gear in the site's header. It opens the settings, the trollbox
 The app is a browser window for the real site. Before a page's own code runs, the app adds the small scripts linked above. The site's encryption runs unchanged, and its server is not involved in any of these features beyond the pages the app reads.
 
 - **No server, no tracking.** The app itself talks to xmrbazaar.com and to nobody else.
-- **What stays on the phone:** hidden people, followed sellers, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
+- **What stays on the phone:** hidden people, people you follow, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
 - **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out who you hide, because they are missing from the page, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
 - **It is gentle with the site.** One request at a time with pauses, answers are remembered, and features that need more than a few requests are off until you turn them on.
 

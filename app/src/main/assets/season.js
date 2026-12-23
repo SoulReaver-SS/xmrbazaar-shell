@@ -3,7 +3,7 @@
 // the still parts.
 //
 // Expects theme, ART from the theme's own art file, and prefs = {season: 'christmas' | 'halloween' |
-// 'matrix' | 'anonymous' | 'robot' | 'silkroad' | null, light: boolean, look: see Look.kt, false for off}.
+// 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | null, light: boolean, look: see Look.kt, false for off}.
 (function () {
   'use strict';
   var look = prefs.look || {};
@@ -774,6 +774,35 @@
     if (look.caravan !== false) { setTimeout(caravan, 1500); every(55, 90, caravan); }
   }
 
+  // ---- onion routing ------------------------------------------------------------------------------------
+  function onion() {
+    var tall = Math.min((floor - top) * 0.6, 400), wide = tall * 2 / 3;
+    add('<div class="bz-haunt">' + ART.onion + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + (top + (floor - top - tall) * 0.45) + 'px;width:' + wide + 'px;opacity:' +
+      ({ light: 0.16, heavy: 0.55 }[look.onion] || 0.32), 'bz-back');
+    if (look.circuit !== false) circuit();
+  }
+  function circuit() { // from you at the bottom, through three relays, out at the top
+    var w = innerWidth, h = floor - top;
+    var stops = [[w / 2, h - 4], [w * random(0.08, 0.38), h * random(0.64, 0.8)], [w * random(0.62, 0.92), h * random(0.4, 0.55)], [w * random(0.08, 0.38), h * random(0.16, 0.3)], [w * random(0.6, 0.9), 4]];
+    var el = add('<svg width="' + w + '" height="' + h + '" fill="none" stroke="' + theme.accent + '"><polyline stroke-dasharray="2 7" stroke-width="1.5" points="' + stops.join(' ') + '"/>' +
+      stops.slice(1, 4).map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="7" stroke-width="1.5" fill="' + theme.bg + '"/>'; }).join('') +
+      '<g stroke-width="1.5">' + [19, 14, 9, 4].map(function (r) { return '<circle r="' + r + '"' + (r === 4 ? ' fill="' + theme.accent + '"' : '') + '/>'; }).join('') + '</g></svg>',
+      'left:0;top:' + top + 'px;opacity:.75', 'bz-back');
+    var message = el.querySelector('g');
+    function place(i) { return { transform: 'translate(' + stops[i][0] + 'px,' + stops[i][1] + 'px)' }; }
+    el.animate([{ opacity: 0 }, { opacity: 0.75 }], 900);
+    (function hop(i) {
+      message.animate([place(i), place(i + 1)], { duration: 1900, easing: 'ease-in-out', fill: 'forwards' }).onfinish = function () {
+        if (i === 3) {
+          el.animate([{ opacity: 0.75 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).onfinish = function () { el.remove(); setTimeout(circuit, random(2500, 7000)); };
+          return;
+        }
+        var layer = message.firstElementChild;
+        layer.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.8)', opacity: 0 }], 500).onfinish = function () { layer.remove(); hop(i + 1); };
+      };
+    })(0);
+  }
+
   // ---- putting it up ---------------------------------------------------------------------------
   function stand(figures) { // corner figures step aside while you scroll
     var timer;
@@ -801,7 +830,7 @@
     style.textContent = CSS;
     document.head.appendChild(style);
     measure();
-    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad }[prefs.season];
+    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion }[prefs.season];
     if (scene) { if (!calm) scene(); return; }
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {

@@ -2,7 +2,7 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 58 looks you can make your own, and full control over who and what you see.</p>
+<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
 
 <p align="center"><a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
@@ -20,7 +20,7 @@
 |---|---|
 | **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page. Push it with your finger, roll a snowball, or shake your phone. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
-| **[53 color schemes, 5 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: code rain in Matrix, snow at Christmas, bats on Halloween. |
+| **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
 | **[Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)** | Every 5 minutes at work, every 15 in the evening, off while you sleep. |
 | **[Buttons on alerts](FEATURES.md#buttons-on-alerts)** | Mark as read, or remind me in an hour, right on the notification. |
 | **[A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)** | If your phone quietly stopped the checks, the app tells you. |
@@ -68,7 +68,8 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 **Alerts**
 - [Messages, orders and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications, checked every 1 to 60 minutes, with quiet hours and reminders
 - [Instant messages](FEATURES.md#instant-messages-experimental) within seconds, with the sender's name. Experimental.
-- [New listings](FEATURES.md#watch-for-new-listings) that match your words, and [new ones from sellers you follow](FEATURES.md#follow-sellers)
+- [New listings](FEATURES.md#watch-for-new-listings) that match your words
+- [People you follow](FEATURES.md#follow-people): their new listings and forum posts, looked for as often as you want
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
 - [Home screen widget](FEATURES.md#home-screen-widget) with your unread messages and orders
 
@@ -91,7 +92,7 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 - [Tap an @mention](FEATURES.md#linked-mentions) in posts, comments, listings or chats to open that profile
 
 **Looks**
-- [53 color schemes](FEATURES.md#themes), dark, black and light, or start from scratch, and 5 themes: Matrix, three for Christmas, and Halloween
+- [52 color schemes](FEATURES.md#themes), dark, black and light, or start from scratch, and 9 themes: Anonymous, Mr. Robot, Silk Road, Onion routing, Matrix, three for Christmas, and Halloween
 - [14 app icons](FEATURES.md#app-icons) to pick from
 
 <p align="center"><img src="docs/app-icons.png" width="60%" alt="All fourteen app icons"></p>

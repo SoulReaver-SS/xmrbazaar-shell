@@ -169,17 +169,17 @@ class SettingsActivity : Screen() {
                 draw()
             }
             if (searches.isNotEmpty() || followed.isNotEmpty()) {
-                list.often("How often: new listings", listOf(5, 10, 15, 30, 60, 180), prefs.listingsEvery, 75) { prefs.listingsEvery = it }
+                list.often("How often: new listings", listOf(15, 30, 60, 180, 360, 720, 1440), prefs.listingsEvery, 75) { prefs.listingsEvery = it }
             }
             if (prefs.followForum && followed.isNotEmpty()) {
-                list.often("How often: forum posts", listOf(5, 10, 15, 30, 60, 180), prefs.forumEvery, 16) { prefs.forumEvery = it }
+                list.often("How often: forum posts", listOf(15, 30, 60, 180, 360, 720, 1440), prefs.forumEvery, 16) { prefs.forumEvery = it }
             }
             list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) {
                 prefs.watchPrices = it
                 draw()
             }
             if (prefs.watchPrices) {
-                list.often("How often: wishlist prices", listOf(30, 60, 180, 360, 720, 1440), prefs.pricesEvery, 30) { prefs.pricesEvery = it }
+                list.often("How often: wishlist prices", listOf(60, 180, 360, 720, 1440), prefs.pricesEvery, 30) { prefs.pricesEvery = it }
             }
             list.toggle(
                 "Tell me when alerts stop",

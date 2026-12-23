@@ -30,7 +30,7 @@ data class ShellTheme(
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
 
     /** Which decorations season.js puts up, if any. */
-    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad").firstOrNull { base.startsWith(it) }
+    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion").firstOrNull { base.startsWith(it) }
 
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = if (recolor) Choice.entries.filter { it.season == null || it.season == season } else listOf(Choice.SIZE)
@@ -71,7 +71,6 @@ data class ShellTheme(
             theme(Group.DARK, "amber", "Amber terminal", "#0A0600", "#151003", "#FFD58A", "#C98A12"),
             theme(Group.DARK, "terminal", "Green terminal", "#020602", "#0A120A", "#B8F5B8", "#2E9E3F"),
             theme(Group.DARK, "monero", "Monero", "#121212", "#212121", "#F2F2F2", "#FF6600"),
-            theme(Group.DARK, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
             theme(Group.DARK, "cyberpunk", "Cyberpunk", "#0B0B08", "#17170F", "#F7F2C4", "#FCE205"),
             theme(Group.DARK, "neon-noir", "Neon noir", "#0A0812", "#161226", "#E8F6FF", "#00C2E0"),
             theme(Group.DARK, "grid", "The grid", "#02060A", "#08131C", "#D5F3FF", "#1FA8D8"),
@@ -129,6 +128,7 @@ data class ShellTheme(
             theme(Group.SCENE, "anonymous", "Anonymous", "#050505", "#121412", "#EEF2EE", "#1E9E4A"),
             theme(Group.SCENE, "robot", "Mr. Robot", "#080606", "#161111", "#F1ECEA", "#DF2D2F"),
             theme(Group.SCENE, "silkroad", "Silk Road", "#F1F3EF", "#FFFFFF", "#1D231B", "#2F8F0F"),
+            theme(Group.SCENE, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

@@ -441,7 +441,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
                 trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
-            check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 5..1440 })
+            check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
             check((trial.hidden + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()

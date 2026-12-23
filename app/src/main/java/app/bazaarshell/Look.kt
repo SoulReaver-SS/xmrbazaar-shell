@@ -65,7 +65,11 @@ enum class Choice(
 
     CARAVAN("caravan", "Caravan", "Walks along the bottom now and then.", ON_OFF, ON, "silkroad"),
     CAMEL("camel", "Camel", "Stands in the corner, and steps aside while you scroll.", ON_OFF, ON, "silkroad"),
-    DUNES("dunes", "Dunes", "Behind the page, along the bottom.", ON_OFF, ON, "silkroad");
+    DUNES("dunes", "Dunes", "Behind the page, along the bottom.", ON_OFF, ON, "silkroad"),
+
+    ONION("onion", "Onion", "Fades in and out behind the page.",
+        listOf("light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "onion"),
+    CIRCUIT("circuit", "Circuit", "A message travels through three relays and loses a layer at each one.", ON_OFF, ON, "onion");
 
     val isSwitch get() = options === ON_OFF
 }
