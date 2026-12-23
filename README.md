@@ -4,7 +4,7 @@
 
 <p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
 
-<p align="center"><a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
+<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 <p align="center">
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with decorated trees and lights behind the page, and falling snow that piles up">
@@ -111,11 +111,11 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 ## Install
 
 1. Get your recovery code from the site's messenger first. Your messenger keys stay on each device, so you need the code to read your chats in the app.
-2. On GitHub, open Actions > build > the latest run > Artifacts and download the APK. GitHub asks you to log in for that.
-3. Install it on your phone (Android 8 or newer), log in to the site and enter the recovery code.
+2. On your phone, download [xmrbazaar-shell.apk](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell.apk) from the [latest release](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest). You do not need an account for that.
+3. Open it to install it (Android 8 or newer), log in to the site and enter the recovery code.
 4. Tap the parrot at the top right, then App settings and Alerts, and choose how fast you want them.
 
-New builds install over old ones and keep your login.
+New versions install over old ones and keep your login.
 
 ## Build it yourself
 
