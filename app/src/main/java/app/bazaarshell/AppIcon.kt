@@ -16,7 +16,12 @@ enum class AppIcon(val title: String, val image: Int) {
     Terminal("Green terminal", R.mipmap.ic_launcher_terminal),
     Color("Full color", R.mipmap.ic_launcher_color),
     Santa("Christmas", R.mipmap.ic_launcher_santa),
-    Halloween("Halloween", R.mipmap.ic_launcher_halloween);
+    Halloween("Halloween", R.mipmap.ic_launcher_halloween),
+
+    // The site's own logo.
+    Site("XmrBazaar", R.mipmap.ic_launcher_site),
+    SiteBlack("XmrBazaar black", R.mipmap.ic_launcher_site_black),
+    SiteWhite("XmrBazaar white", R.mipmap.ic_launcher_site_white);
 
     private val component get() = ComponentName("app.bazaarshell", "app.bazaarshell.Icon$name")
 
