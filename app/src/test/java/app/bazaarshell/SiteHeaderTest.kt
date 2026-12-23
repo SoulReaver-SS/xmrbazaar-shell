@@ -70,4 +70,11 @@ class SiteHeaderTest {
         assertNull(SiteHeader.parse("<html><body>502 Bad Gateway</body></html>", site))
         assertNull(SiteHeader.parse(page("", ""), site))
     }
+
+    @Test fun `hidden people are matched by whole name`() {
+        val item = SiteHeader.Item("Bob replied to your topic", "https://xmrbazaar.com/forum/topic/1/")
+        assertTrue(item.mentions(listOf("bob")))
+        assertFalse(item.mentions(listOf("Bobby", "repl")))
+        assertFalse(item.mentions(emptyList()))
+    }
 }

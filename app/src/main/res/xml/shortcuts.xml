@@ -2,7 +2,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_stall"
+        android:icon="@mipmap/ic_launcher_black"
         android:shortcutId="settings"
         android:shortcutShortLabel="@string/settings">
         <intent

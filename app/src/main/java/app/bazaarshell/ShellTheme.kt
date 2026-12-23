@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /** Sections of the theme picker. ORIGINAL leaves the site's own colors alone. */
 enum class Group(val title: String) {
-    BLACK("Black"), DARK("Dark"), LIGHT("Light"), ORIGINAL("Original site colors"), CUSTOM("Your own")
+    SEASONAL("Seasonal"), BLACK("Black"), DARK("Dark"), LIGHT("Light"), ORIGINAL("Original site colors"), CUSTOM("Your own")
 }
 
 /** A theme is four colors. theme.js derives everything else from them. */
@@ -22,6 +22,9 @@ data class ShellTheme(
 ) {
     val recolor: Boolean get() = group != Group.ORIGINAL
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
+
+    /** Which decorations season.js puts up, if any. */
+    val season: String? get() = listOf("christmas", "halloween").firstOrNull { id.startsWith(it) }
 
     /** Script to run before any page code: theme values followed by the recolor engine. */
     fun script(context: Context): String {
@@ -42,6 +45,11 @@ data class ShellTheme(
         const val CUSTOM = "custom"
 
         val PRESETS = listOf(
+            theme(Group.SEASONAL, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
+            theme(Group.SEASONAL, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
+            theme(Group.SEASONAL, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),
+            theme(Group.SEASONAL, "halloween", "Halloween", "#0A0608", "#171019", "#F6E9DC", "#E8741A"),
+
             theme(Group.BLACK, "black", "Pitch black", "#000000", "#0E0E10", "#ECECF1", "#8B7CF6"),
             theme(Group.BLACK, "black-mono", "Black and white", "#000000", "#101010", "#F2F2F2", "#9A9A9A"),
             theme(Group.BLACK, "black-ice", "Black ice", "#000000", "#0B0F13", "#E6EEF5", "#3E9BD6"),
@@ -88,6 +96,8 @@ data class ShellTheme(
             theme(Group.ORIGINAL, "site-dark", "Site dark", "#080C24", "#1B2642", "#FFFFFF", "#F25C05"),
             theme(Group.ORIGINAL, "site-light", "Site light", "#F8F9FB", "#FFFFFF", "#04091A", "#F25C05"),
         )
+
+        val DEFAULT = PRESETS.first { it.id == "amber" }
 
         val ACCENTS = listOf(
             "#8B7CF6", "#4C8DFF", "#3F9C9E", "#35996B", "#D1495B", "#C2559D", "#B8862B", "#F25C05",

@@ -28,13 +28,16 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
     private lateinit var prefs: Prefs
     private var scripts: ScriptHandler? = null
-    private var shown: ShellTheme? = null
+    private var installed: String? = null
+    private var resumed = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -82,7 +85,12 @@ class MainActivity : AppCompatActivity() {
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, _ ->
-                if (isMainFrame && message.data == "menu") showMenu()
+                val data = message.data.orEmpty()
+                when {
+                    !isMainFrame -> Unit
+                    data == "menu" -> showMenu()
+                    data.startsWith("hide:") -> askToHide(data.removePrefix("hide:"))
+                }
             }
         }
 
@@ -109,13 +117,17 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
-        if (shown != prefs.theme) {
+        if (pageScripts() != installed) {
             applyTheme()
             web.reload()
         }
+        resumed = true
+        trackMessenger(web.url)
     }
 
     override fun onPause() {
+        resumed = false
+        trackMessenger(web.url)
         web.onPause()
         CookieManager.getInstance().flush()
         super.onPause()
@@ -127,6 +139,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) FastCheckService.messengerOnScreen = false
         root.removeView(web)
         web.destroy()
         super.onDestroy()
@@ -135,7 +148,6 @@ class MainActivity : AppCompatActivity() {
     /** Installs the page scripts for the current theme. Takes effect from the next page load. */
     private fun applyTheme() {
         val theme = prefs.theme
-        shown = theme
         root.setBackgroundColor(theme.bg)
         web.setBackgroundColor(theme.bg)
         WindowCompat.getInsetsController(window, root).apply {
@@ -147,17 +159,69 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setCookie(Alerts.SITE, "dark_mode=$mode; path=/; max-age=31536000; secure")
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            scripts?.remove()
-            val source = theme.script(this) + "\n" + ShellTheme.asset(this, "shell.js")
-            scripts = WebViewCompat.addDocumentStartJavaScript(web, source, setOf(Alerts.SITE))
+            installScripts()
         } else {
+            installed = pageScripts()
             toast("Update Android System WebView to get themes and reconnect")
         }
     }
 
+    private fun installScripts() {
+        val source = pageScripts()
+        scripts?.remove()
+        scripts = WebViewCompat.addDocumentStartJavaScript(web, source, setOf(Alerts.SITE))
+        installed = source
+    }
+
+    private fun pageScripts(): String {
+        val theme = prefs.theme
+        val values = JSONObject()
+            .put("hidden", JSONArray(prefs.hidden))
+            .put("gone", prefs.hideGone)
+            .put("old", prefs.hideOld)
+            .put("flagged", prefs.hideFlagged)
+            .put("season", theme.season ?: JSONObject.NULL)
+            .put("motion", prefs.motion)
+            .put("light", !theme.isDark)
+        val files = listOfNotNull("shell.js", "browse.js", "season.js".takeIf { theme.season != null })
+        return "window.__bazaarShellPrefs=$values;\n" + theme.script(this) + "\n" +
+            files.joinToString("\n") { ShellTheme.asset(this, it) }
+    }
+
+    /** Instant messages: the hidden listener steps aside while the messenger itself is open. */
+    private fun trackMessenger(url: String?) {
+        FastCheckService.messengerOnScreen = resumed && url.orEmpty().startsWith("${Alerts.SITE}/messenger")
+    }
+
+    // ---- hiding people ---------------------------------------------------------------------------
+
+    private fun askToHide(name: String) {
+        if (!name.matches(NAME)) return
+        if (prefs.isHidden(name)) return setHidden(name, false)
+        AlertDialog.Builder(this)
+            .setTitle("Hide $name?")
+            .setMessage(
+                "Their listings, posts, comments, reviews, trollbox messages and chat disappear from this app. " +
+                    "They are not told, and they can still see and message you."
+            )
+            .setPositiveButton("Hide") { _, _ -> setHidden(name, true) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun setHidden(name: String, hide: Boolean) {
+        prefs.setHidden(name, hide)
+        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)})", null)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) installScripts()
+        toast(if (hide) "$name is hidden. Undo it in the app settings." else "$name is visible again")
+    }
+
     private fun showMenu() {
-        val actions = listOf<Pair<String, () -> Unit>>(
+        // On someone's profile, the menu also hides them.
+        val person = web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
+        val actions = listOfNotNull<Pair<String, () -> Unit>>(
             getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
+            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { askToHide(it) } },
             "Reload page" to { web.reload() },
             "Share link" to {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)
@@ -225,6 +289,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = trackMessenger(url)
+
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             recreate()
             return true
@@ -249,6 +315,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
+        val NAME = Regex("[A-Za-z0-9_]{1,40}")
+        val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")
         val BLOCKED = setOf("intent", "file", "content", "javascript", "data", "blob")
     }
 }

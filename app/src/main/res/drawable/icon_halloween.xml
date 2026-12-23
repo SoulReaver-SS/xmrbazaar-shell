@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F28A1E"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_moon" />
+    <path
+        android:fillColor="#DE7710"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_craters" />
+    <path
+        android:fillColor="#160B1F"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_bats" />
+    <path
+        android:fillColor="#160B1F"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_full" />
+</vector>

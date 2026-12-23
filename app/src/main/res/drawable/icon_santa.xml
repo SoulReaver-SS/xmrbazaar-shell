@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#9DB8D2"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_snow" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_bird" />
+    <path
+        android:fillColor="#0C2036"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_santa_gap" />
+    <path
+        android:fillColor="#D8283A"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_santa_cone" />
+    <path
+        android:fillColor="#A81B2B"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_santa_fold" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_santa_brim" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_santa_pom" />
+</vector>

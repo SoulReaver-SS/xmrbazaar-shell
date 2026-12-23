@@ -14,6 +14,8 @@ data class SiteHeader(
 ) {
     data class Item(val text: String, val link: String) {
         val key: String get() = "$link|$text".hashCode().toString(16)
+
+        fun mentions(names: Collection<String>) = names.any { Regex("\\b${Regex.escape(it)}\\b", RegexOption.IGNORE_CASE) in text }
     }
 
     companion object {

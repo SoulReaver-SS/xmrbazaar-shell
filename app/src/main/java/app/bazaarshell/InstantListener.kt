@@ -1,0 +1,79 @@
+package app.bazaarshell
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.SystemClock
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+
+/**
+ * Keeps the site's messenger connected in a page nobody sees, so every message can alert at once.
+ * Lives in FastCheckService, on the main thread, and only while the messenger is not on screen.
+ */
+class InstantListener(private val context: Context) {
+    private var web: WebView? = null
+    private var failures = 0
+    private var retryAt = 0L
+
+    fun start() {
+        if (web != null || !supported()) return
+        retryAt = SystemClock.elapsedRealtime() + 60_000
+        web = create().also { it.loadUrl("${Alerts.SITE}/messenger/") }
+    }
+
+    fun stop() {
+        web?.destroy()
+        web = null
+        failures = 0
+    }
+
+    /** Called with every check: reloads a page that lost its connection, waiting longer each time it fails. */
+    fun verify() {
+        val page = web ?: return start()
+        page.evaluateJavascript("!!window.__bazaarShellAlive && __bazaarShellAlive()") { alive ->
+            val now = SystemClock.elapsedRealtime()
+            when {
+                web !== page -> Unit
+                alive == "true" -> failures = 0
+                now >= retryAt -> {
+                    failures++
+                    retryAt = now + minOf(1 shl minOf(failures, 5), 30) * 60_000L
+                    page.loadUrl("${Alerts.SITE}/messenger/")
+                }
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun create() = WebView(context).apply {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        settings.blockNetworkImage = true // nobody sees them
+        WebViewCompat.addWebMessageListener(this, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, _ ->
+            val data = message.data.orEmpty()
+            if (isMainFrame && data.startsWith("message:")) Alerts.instantMessage(context, data.removePrefix("message:"))
+        }
+        WebViewCompat.addDocumentStartJavaScript(this, ShellTheme.asset(context, "listen.js"), setOf(Alerts.SITE))
+        webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                request.url.host != "xmrbazaar.com"
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (web === view) web = null // the next check starts a new one
+                view.destroy()
+                return true
+            }
+        }
+    }
+
+    companion object {
+        fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    }
+}

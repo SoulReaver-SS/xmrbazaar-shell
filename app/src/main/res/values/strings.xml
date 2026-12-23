@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bazaar Shell</string>
-    <string name="settings">Themes and alerts</string>
+    <string name="settings">App settings</string>
 </resources>

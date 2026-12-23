@@ -28,6 +28,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.DateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -37,12 +38,14 @@ object Alerts {
     private const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_ORDERS = "orders"
     private const val CHANNEL_FORUM = "forum"
+    private const val CHANNEL_LISTINGS = "listings"
     private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
     private const val WORK = "alerts"
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
+    private const val FEED_MINUTES = 30
     private val lock = Mutex()
 
     fun createChannels(context: Context) {
@@ -52,6 +55,7 @@ object Alerts {
             Triple(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH),
             Triple(CHANNEL_ORDERS, "Orders", NotificationManager.IMPORTANCE_HIGH),
             Triple(CHANNEL_FORUM, "Forum", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_LISTINGS, "New listings", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(
@@ -59,22 +63,23 @@ object Alerts {
         )
     }
 
-    /** Starts or stops background checking to match the saved mode. */
+    /** Starts or stops background checking to match the settings. */
     fun applyMode(context: Context) {
         val work = WorkManager.getInstance(context)
-        when (Prefs(context).alertMode) {
-            AlertMode.OFF -> {
+        val prefs = Prefs(context)
+        when {
+            prefs.checkEvery == 0 -> {
                 work.cancelUniqueWork(WORK)
                 FastCheckService.stop(context)
             }
-            AlertMode.NORMAL -> {
+            !prefs.needsService -> {
                 FastCheckService.stop(context)
-                val request = PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES)
+                val request = PeriodicWorkRequestBuilder<AlertWorker>(prefs.checkEvery.toLong(), TimeUnit.MINUTES)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
                 work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
             }
-            AlertMode.FAST -> {
+            else -> {
                 work.cancelUniqueWork(WORK)
                 FastCheckService.start(context)
             }
@@ -85,9 +90,12 @@ object Alerts {
     suspend fun check(context: Context): String = lock.withLock {
         val prefs = Prefs(context)
         val result = try {
-            val html = withContext(Dispatchers.IO) { fetch(prefs) }
+            val html = withContext(Dispatchers.IO) { fetch(prefs, PAGE) }
             val header = SiteHeader.parse(html, SITE)
-            if (header == null) "page layout not recognized, alerts need an app update" else handle(context, prefs, header)
+            val account = if (header == null) "page layout not recognized, alerts need an app update"
+            else handle(context, prefs, header)
+            val listings = checkListings(context, prefs)
+            if (listings > 0) "$account, $listings new listings you watch for" else account
         } catch (e: IOException) {
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
         }
@@ -96,9 +104,9 @@ object Alerts {
         line
     }
 
-    private suspend fun fetch(prefs: Prefs): String {
+    private suspend fun fetch(prefs: Prefs, page: String): String {
         val cookies = withContext(Dispatchers.Main) { CookieManager.getInstance() }
-        val connection = URL(PAGE).openConnection() as HttpURLConnection
+        val connection = URL(page).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 20_000
             connection.readTimeout = 20_000
@@ -135,30 +143,89 @@ object Alerts {
         val seen = prefs.seen
         val current = header.notifications.associateBy { it.key }
         // The first check only learns what is already there, so old items don't all fire at once.
-        val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values.toList()
-        fresh.take(8).forEach {
-            when (Uri.parse(it.link).pathSegments.firstOrNull()) {
-                "order" -> show(context, CHANNEL_ORDERS, it.key.hashCode(), "Order update", it.text, it.link)
-                "forum" -> show(context, CHANNEL_FORUM, it.key.hashCode(), "Forum", it.text, it.link)
-                else -> show(context, CHANNEL_OTHER, it.key.hashCode(), "XmrBazaar", it.text, it.link)
-            }
-        }
+        val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values
+            .filterNot { it.isForum && it.mentions(prefs.hidden) }
+        fresh.take(8).forEach { showItem(context, it) }
         prefs.seen = current.keys
 
         // The site never lists messages as notifications. All a page shows is that some are unread,
         // so this fires once and again only after they have been read.
         val newMessage = header.messagesUnread && !prefs.messagesUnread
-        if (newMessage) {
-            show(context, CHANNEL_MESSAGES, ID_MESSAGES, "New message", "You have unread messages.", "$SITE/messenger/")
-        }
+        if (newMessage) showUnread(context)
         prefs.messagesUnread = header.messagesUnread
-        if (!header.messagesUnread) NotificationManagerCompat.from(context).cancel(ID_MESSAGES)
+        if (!header.messagesUnread) clearMessages(context)
+
+        val orders = header.notifications.filter { it.isOrder }
+        val now = System.currentTimeMillis()
+        if (newMessage || fresh.any { it.isOrder }) prefs.lastAlert = now
+        else if (prefs.remindEvery > 0 && !isQuiet(prefs) && (header.messagesUnread || orders.isNotEmpty()) &&
+            now - prefs.lastAlert >= prefs.remindEvery * 60_000L - 15_000 // checks are never exactly on time
+        ) {
+            if (header.messagesUnread) showUnread(context)
+            orders.take(3).forEach { showItem(context, it) }
+            prefs.lastAlert = now
+            return "reminded you of what is unread"
+        }
 
         return when {
             fresh.isNotEmpty() -> "${fresh.size} new"
             newMessage -> "new message"
             else -> "nothing new"
         }
+    }
+
+    private val SiteHeader.Item.section get() = Uri.parse(link).pathSegments.firstOrNull()
+    private val SiteHeader.Item.isOrder get() = section == "order"
+    private val SiteHeader.Item.isForum get() = section == "forum"
+
+    private fun showItem(context: Context, item: SiteHeader.Item) = when {
+        item.isOrder -> show(context, CHANNEL_ORDERS, item.key.hashCode(), "Order update", item.text, item.link)
+        item.isForum -> show(context, CHANNEL_FORUM, item.key.hashCode(), "Forum", item.text, item.link)
+        else -> show(context, CHANNEL_OTHER, item.key.hashCode(), "XmrBazaar", item.text, item.link)
+    }
+
+    private fun showUnread(context: Context) =
+        show(context, CHANNEL_MESSAGES, ID_MESSAGES, "New message", "You have unread messages.", "$SITE/messenger/")
+
+    private fun clearMessages(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.notification.channelId == CHANNEL_MESSAGES && it.id != ID_TEST }
+            .forEach { manager.cancel(it.id) }
+    }
+
+    /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
+    fun instantMessage(context: Context, from: String) {
+        val prefs = Prefs(context)
+        // The next check would find it unread and alert a second time.
+        prefs.messagesUnread = true
+        if (prefs.isHidden(from)) return
+        prefs.lastAlert = System.currentTimeMillis()
+        if (from.isEmpty()) showUnread(context)
+        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/")
+    }
+
+    /** Looks for new listings that match the saved searches. Returns how many it alerted about. */
+    private suspend fun checkListings(context: Context, prefs: Prefs): Int {
+        val now = System.currentTimeMillis()
+        val searches = prefs.searches
+        if (searches.isEmpty() || now - prefs.lastFeed < FEED_MINUTES * 60_000L - 15_000) return 0
+        val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
+        if (listings.isEmpty()) return 0
+        val seen = prefs.seenListings
+        val found = if (seen == null) emptyList() else listings.filter { listing ->
+            listing.id !in seen && !prefs.isHidden(listing.seller) && searches.any { ListingFeed.matches(listing, it) }
+        }
+        found.take(5).forEach {
+            show(context, CHANNEL_LISTINGS, it.id.hashCode(), it.title, "${it.price}, by ${it.seller}", it.link)
+        }
+        prefs.seenListings = listings.map { it.id }.toSet()
+        prefs.lastFeed = now
+        return found.size
+    }
+
+    private fun isQuiet(prefs: Prefs): Boolean {
+        val time = Calendar.getInstance()
+        return prefs.quiet?.covers(time.get(Calendar.HOUR_OF_DAY) * 60 + time.get(Calendar.MINUTE)) == true
     }
 
     fun test(context: Context) = show(context, CHANNEL_MESSAGES, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
@@ -168,20 +235,21 @@ object Alerts {
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
         if (!allowed) return
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_stall)
+            .setSmallIcon(R.drawable.ic_parrot)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent(context, link))
             .setAutoCancel(true)
+            .setSilent(id != ID_TEST && isQuiet(Prefs(context)))
             .build()
         context.getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 
     fun serviceNotification(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
-            .setSmallIcon(R.drawable.ic_stall)
-            .setContentTitle("Checking for new messages and orders")
+            .setSmallIcon(R.drawable.ic_parrot)
+            .setContentTitle(if (Prefs(context).instant) "Listening for messages" else "Checking for messages and orders")
             .setContentIntent(openIntent(context, SITE))
             .setOngoing(true)
             .setSilent(true)

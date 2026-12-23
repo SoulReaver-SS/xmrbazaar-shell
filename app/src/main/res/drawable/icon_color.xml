@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F26822"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_belly" />
+    <path
+        android:fillColor="#2FA45F"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_body" />
+    <group>
+        <clip-path android:pathData="@string/icon_belly_inner" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="@string/icon_body" />
+    </group>
+    <path
+        android:fillColor="#F7B733"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_beak" />
+    <path
+        android:fillColor="#D98E1B"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_jaw" />
+    <path
+        android:fillColor="#F5F1E6"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_hat" />
+    <path
+        android:fillColor="#14233A"
+        android:fillType="evenOdd"
+        android:pathData="@string/icon_skull" />
+</vector>

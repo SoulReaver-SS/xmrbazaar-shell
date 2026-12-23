@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_black">#000000</color>
+    <color name="icon_orange">#EC6B25</color>
+    <color name="icon_amber">#0A0600</color>
+    <color name="icon_white">#F4F4F4</color>
+    <color name="icon_terminal">#020602</color>
+    <color name="icon_color">#14233A</color>
+    <color name="icon_santa">#0C2036</color>
+    <color name="icon_halloween">#160B1F</color>
+</resources>
