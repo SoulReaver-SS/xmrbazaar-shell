@@ -46,9 +46,10 @@
 ### Your theme, your hours, your notes
 
 <p align="center">
-<img src="docs/theme-settings.png" width="32%" alt="The settings of the Matrix theme, with a live preview at the top">
-<img src="docs/schedule.png" width="32%" alt="Alert speeds by the hour in the app settings">
-<img src="docs/profile.png" width="32%" alt="Follow, Hide and a private note on a profile">
+<img src="docs/settings.png" width="24%" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more">
+<img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
+<img src="docs/schedule.png" width="24%" alt="Alert speeds by the hour in the app settings">
+<img src="docs/profile.png" width="24%" alt="Follow, Hide and a private note on a profile">
 </p>
 
 ### Your homepage, before and after

@@ -108,7 +108,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 - **Where it came from:** sepia and TernLatch in [Social Media Style Feed System](https://xmrbazaar.com/forum/topic/385/).
 - **How it works:** Listings come from the same feed as above. For the forum, the app reads the front page, which says how many posts each section has, and only opens topics that grew. One alert per person and topic, however much they write. Comments on listings are not included. The list stays on the phone, and nobody is told that you follow them. You pick how often it looks, from every 15 minutes to once a day, and forum posts have their own switch.
 - **At first:** Off until you follow someone.
-- **Tested:** Unit tests only.
+- **Tested:** With the live forum on emulated Android 14 and 15 phones: a new post and a new topic each gave one alert, tapping one opened that post, and nothing came twice. New listings by people you follow have unit tests only.
 - **Code:** [ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt), [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
 
 ### Price drops on your wishlist
@@ -371,7 +371,7 @@ Half written forum posts and listings come back when you open the same form agai
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow lands on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
-- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Matrix rain and the Halloween scene work on an emulated Android 15 phone. Shaking the phone is not tested.
+- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
@@ -411,7 +411,7 @@ The parrot with a gear in the site's header. It opens the settings, the trollbox
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Added to the site's own row of icons.
 - **At first:** Always.
-- **Tested:** The button and its menu work on an emulated Android 14 phone.
+- **Tested:** The button and its menu work on an emulated Android 14 phone, and all ten settings pages on an emulated Android 16 phone.
 - **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
 
 ## How all of it works
