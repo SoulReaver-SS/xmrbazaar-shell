@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bazaar Shell</string>
+    <string name="app_name">XmrBazaar Shell++</string>
     <string name="settings">App settings</string>
     <string name="forum_search">Search the forum</string>
     <string name="widget_description">Unread messages, orders and other notifications</string>

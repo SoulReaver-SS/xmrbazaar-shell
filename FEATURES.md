@@ -1,8 +1,14 @@
 # Features
 
-What Bazaar Shell adds to xmrbazaar.com, why, who asked for it, and how it works. The people named here wrote the linked forum posts. They are not involved in this app.
+What XmrBazaar Shell++ adds to xmrbazaar.com, why, who asked for it, and how it works. The people named here wrote the linked forum posts. They are not involved in this app.
 
-Bazaar Shell is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar.
+XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar.
+
+> [!WARNING]
+> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone. Every feature below says what was tested and what was not.
+
+> [!CAUTION]
+> **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 

@@ -39,15 +39,15 @@ jobs:
       - run: gradle --no-daemon testReleaseUnitTest assembleRelease
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-      - run: cp app/build/outputs/apk/release/app-release.apk bazaar-shell.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk xmrbazaar-shell.apk
       - name: Show who signed it
-        run: $(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs bazaar-shell.apk
+        run: $(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs xmrbazaar-shell.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: bazaar-shell
-          path: bazaar-shell.apk
+          name: xmrbazaar-shell
+          path: xmrbazaar-shell.apk
       # On a version tag (v0.1.0 ...), publish the APK as a GitHub Release.
       - if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release create "$GITHUB_REF_NAME" bazaar-shell.apk --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" xmrbazaar-shell.apk --generate-notes --prerelease
         env:
           GH_TOKEN: ${{ github.token }}

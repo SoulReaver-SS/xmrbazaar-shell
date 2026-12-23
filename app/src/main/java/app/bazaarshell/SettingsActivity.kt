@@ -78,6 +78,11 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(32))
         }
 
+        list.note(
+            "ALPHA, very experimental. Many features have never been tested on a real phone and may fail or miss messages. " +
+                "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
+                "We accept no responsibility for anything that goes wrong."
+        )
         drawAlerts(list)
         drawBrowsing(list)
 
@@ -105,7 +110,7 @@ class SettingsActivity : AppCompatActivity() {
             list.heading("Themes: ${group.title}")
             themes.chunked(2).forEach { list.addView(themeCards(it)) }
         }
-        list.note("Bazaar Shell ${packageManager.getPackageInfo(packageName, 0).versionName}. Unofficial, not made by XmrBazaar.")
+        list.note("${getString(R.string.app_name)} ${packageManager.getPackageInfo(packageName, 0).versionName}. Unofficial, not made by or affiliated with XmrBazaar.")
 
         val position = scroll.scrollY
         scroll.removeAllViews()
@@ -347,7 +352,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun addWidget() {
         val widgets = AppWidgetManager.getInstance(this)
         if (widgets.isRequestPinAppWidgetSupported && widgets.requestPinAppWidget(StatusWidget.component(this), null, null)) return
-        Toast.makeText(this, "Hold an empty spot on your home screen, tap Widgets and pick Bazaar Shell", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Hold an empty spot on your home screen, tap Widgets and pick ${getString(R.string.app_name)}", Toast.LENGTH_LONG).show()
     }
 
     private fun pickQuietHours() {

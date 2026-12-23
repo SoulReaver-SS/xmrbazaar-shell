@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "bazaar-shell"
+rootProject.name = "xmrbazaar-shell"
 include(":app")

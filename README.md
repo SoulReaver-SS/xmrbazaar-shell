@@ -1,8 +1,14 @@
-# Bazaar Shell
+# XmrBazaar Shell++
 
 An **unofficial** Android app for [xmrbazaar.com](https://xmrbazaar.com). It opens the real site and adds what the site lacks on a phone: notifications that arrive, chats that reconnect, 44 themes, hiding people, forum search and more.
 
 It is not made by, affiliated with or endorsed by XmrBazaar.
+
+> [!WARNING]
+> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone. So far only the basic alerts are confirmed to work on one. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, feature by feature](FEATURES.md#what-has-been-tested).
+
+> [!CAUTION]
+> **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
 
 **[Every feature: what it does, why, which forum post it came from, and how it works](FEATURES.md)**
 
