@@ -351,6 +351,8 @@ object Alerts {
         val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
         if (!allowed) return
+        // Android drops an alert whose channel is missing. A new one is, when a check runs after an update and before you open the app.
+        createChannels(context)
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_parrot)
             .setContentTitle(title)

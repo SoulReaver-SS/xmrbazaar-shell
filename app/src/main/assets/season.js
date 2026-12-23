@@ -127,6 +127,7 @@
     '.bz-eyes::before{left:0}.bz-eyes::after{right:0}' +
     '.bz-fog{left:-600px;right:-600px;height:130px;background:radial-gradient(ellipse 280px 46px at 50% 72%,rgba(190,175,230,.4),transparent 70%) 0 0/600px 130px repeat-x}' +
     '.bz-night{left:0;top:0;right:0;bottom:0;z-index:95;background:radial-gradient(ellipse at center,transparent 52%,rgba(45,0,70,.5) 100%)}' +
+    '@keyframes bz-shine{0%,100%{opacity:1}50%{opacity:.35}}' +
     '@keyframes bz-twinkle{0%,100%{opacity:1}50%{opacity:.3}}' +
     '@keyframes bz-ride{from{transform:translate(-360px,7vh)}35%{transform:translate(18vw,0)}70%{transform:translate(62vw,4vh)}to{transform:translate(calc(100vw + 20px),-7vh)}}' +
     '@keyframes bz-bob{from{transform:translateY(-5px) rotate(-1.200deg)}to{transform:translateY(5px) rotate(1.200deg)}}' +
@@ -197,6 +198,57 @@
       return '<radialGradient id="bz-g' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".6"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
     }).join('') + '</defs><path d="' + wire + '" fill="none" stroke="' + (light ? '#4b6b52' : '#5f7a66') + '" stroke-width="1.500"/>' + bulbs + '</svg>',
     'left:0;right:0;top:' + top + 'px;overflow:hidden');
+  }
+  function wallpaper() { // decorated trees on snowy hills and strings of lights, behind the page. The same on every page
+    var COLORS = ['#ff4d4d', '#ffd24d', '#4ddb7c', '#5db8ff', '#ff8ad1'], w = innerWidth, h = floor - top, seed = 7, count = 0, still = '', bulbs = ['', ''];
+    var green = light ? ['#5f9c78', '#76b08c'] : ['#174d30', '#226b43'], hills = light ? ['#dbe6f0', '#e6eef6', '#d3e0ec'] : ['#13243a', '#182c45', '#1d3450'];
+    function some(a, b) { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); }
+    function n(v) { return v.toFixed(1); }
+    function bulb(x, y, r) { // two sheets of bulbs take turns, which costs a phone next to nothing
+      var c = count++ % COLORS.length;
+      bulbs[count % 2] += '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r * 3.4) + '" fill="url(#bz-w' + c + ')"/><circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r) + '" fill="' + COLORS[c] + '"/>';
+    }
+    function string(y, swags, sag) {
+      var wide = w / swags, d = 'M0 ' + n(y);
+      for (var s = 0; s < swags; s++) {
+        d += 'q' + n(wide / 2) + ' ' + n(sag * 2) + ' ' + n(wide) + ' 0';
+        for (var t = 0.08; t < 1; t += 24 / wide) bulb((s + t) * wide, y + sag * 4 * t * (1 - t) + 4, 2.7);
+      }
+      still += '<path d="' + d + '" fill="none" stroke="' + (light ? '#7d9a86' : '#4d6b57') + '" stroke-width="1.300"/>';
+    }
+    function tree(x, base, tall) {
+      var k = tall / 150, left = '', chain = '';
+      function X(v) { return n(x + v * k); }
+      function Y(v) { return n(base - tall + v * k); }
+      still += '<path fill="#4a3322" d="M' + X(-5) + ' ' + Y(130) + 'H' + X(5) + 'V' + Y(150) + 'H' + X(-5) + 'Z"/>';
+      for (var i = 4; i >= 0; i--) {
+        var a = 10 + i * 21, b = a + 38, e = 15 + i * 8.5;
+        left += '<path fill="' + green[0] + '" d="M' + X(0) + ' ' + Y(a) + 'Q' + X(e * 0.45) + ' ' + Y(b - 14) + ' ' + X(e) + ' ' + Y(b) + 'Q' + X(0) + ' ' + Y(b + 11) + ' ' + X(-e) + ' ' + Y(b) + 'Q' + X(-e * 0.45) + ' ' + Y(b - 14) + ' ' + X(0) + ' ' + Y(a) + 'Z"/>' +
+          '<path fill="' + green[1] + '" d="M' + X(0) + ' ' + Y(a) + 'Q' + X(-e * 0.45) + ' ' + Y(b - 14) + ' ' + X(-e) + ' ' + Y(b) + 'Q' + X(-e * 0.4) + ' ' + Y(b + 6) + ' ' + X(-e * 0.1) + ' ' + Y(b + 5) + 'Z"/>' +
+          '<path fill="none" stroke="' + (light ? '#fff' : '#dfeaf5') + '" stroke-width="' + n(2.6 * k) + '" stroke-linecap="round" d="M' + X(e) + ' ' + Y(b) + 'Q' + X(e * 0.6) + ' ' + Y(b + 5) + ' ' + X(e * 0.3) + ' ' + Y(b + 5) + 'M' + X(-e) + ' ' + Y(b) + 'Q' + X(-e * 0.6) + ' ' + Y(b + 5) + ' ' + X(-e * 0.3) + ' ' + Y(b + 5) + '"/>';
+        chain += 'M' + X(-e * 0.62) + ' ' + Y(b - 9) + 'Q' + X(0) + ' ' + Y(b + 3) + ' ' + X(e * 0.62) + ' ' + Y(b - 12);
+        for (var t = 0.1, many = 2 + Math.ceil(i / 1.3); t < 1; t += 0.8 / (many - 1)) bulb(x + (t * 2 - 1) * e * 0.62 * k, base - tall + (b - 9 + 24 * t * (1 - t) * 0.95 - 3 * t * t) * k, Math.max(1.2, 2.3 * k));
+      }
+      still += left + '<path d="' + chain + '" fill="none" stroke="#e2c777" stroke-width="' + n(1.3 * k) + '" opacity=".8"/>';
+      var star = '';
+      for (var p = 0; p < 10; p++) { var r = p % 2 ? 3.4 : 8.5, q = p * Math.PI / 5 - Math.PI / 2; star += (p ? 'L' : 'M') + X(Math.cos(q) * r) + ' ' + Y(9 + Math.sin(q) * r); }
+      still += '<circle cx="' + X(0) + '" cy="' + Y(9) + '" r="' + n(20 * k) + '" fill="url(#bz-w1)"/><path fill="#ffd84a" d="' + star + 'Z"/>';
+    }
+    function row(base, tall, gap, shift, hill) { // a hill, and trees standing on it
+      still += '<path fill="' + hill + '" d="M0 ' + n(base - 6) + 'Q' + n(w * 0.25) + ' ' + n(base - 26) + ' ' + n(w * 0.5) + ' ' + n(base - 8) + 'T' + w + ' ' + n(base - 10) + 'V' + h + 'H0Z"/>';
+      for (var x = shift; x < w + gap / 2; x += gap * some(0.88, 1.12)) tree(x, base + some(-4, 8), tall * some(0.82, 1.1));
+    }
+    string(h * 0.1, Math.max(2, Math.round(w / 210)), 26);
+    string(h * 0.25, Math.max(1, Math.round(w / 330)), 40);
+    string(h * 0.38, Math.max(2, Math.round(w / 240)), 24);
+    row(h * 0.63, h * 0.13, 74, 22, hills[0]);
+    row(h * 0.8, h * 0.19, 112, 66, hills[1]);
+    row(h * 1.0, h * 0.25, 150, 18, hills[2]);
+    var glow = '<defs>' + COLORS.map(function (c, i) { return '<radialGradient id="bz-w' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; }).join('') + '</defs>';
+    var strong = { light: [0.2, 0.4], heavy: [0.6, 1] }[look.wall] || [light ? 0.34 : 0.4, 0.75]; // the trees, and their lights
+    return add([still].concat(bulbs).map(function (part, i) {
+      return '<div style="position:absolute;left:0;top:0;opacity:' + strong[i ? 1 : 0] + '"><svg width="' + w + '" height="' + h + '"' + (i ? ' style="animation:bz-shine 3.600s ease-in-out ' + (i - 1) * -1.8 + 's infinite"' : '') + '>' + (i ? '' : glow) + part + '</svg></div>';
+    }).join(''), 'left:0;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden', 'bz-back');
   }
   function hat() {
     var logo = document.querySelector('.header-logo-img');
@@ -838,9 +890,15 @@
       hung = christmas ? [add(frost(), 'left:0;top:' + top + 'px'), add(frost(), 'right:0;top:' + top + 'px;transform:scaleX(-1)')].concat(look.lights === false ? [] : lights())
         : [add(web(), 'left:0;top:' + top + 'px'), add(web(), 'right:0;top:' + top + 'px;transform:scaleX(-1)')];
     }
+    var paper;
+    function hangPaper() {
+      if (paper) paper.remove();
+      if (christmas && !calm && look.wall !== 'off') paper = wallpaper();
+    }
     hang();
+    hangPaper();
     var width = innerWidth;
-    addEventListener('resize', function () { measure(); if (innerWidth !== width) { width = innerWidth; hang(); } });
+    addEventListener('resize', function () { measure(); if (innerWidth !== width) { width = innerWidth; hang(); hangPaper(); } });
 
     if (christmas) {
       hat();

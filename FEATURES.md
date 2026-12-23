@@ -365,7 +365,7 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 9 themes with more than colors: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with its camel, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, three for Christmas with falling snow, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 9 themes with more than colors: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with its camel, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, three for Christmas with falling snow and a wallpaper of decorated trees and lights, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).

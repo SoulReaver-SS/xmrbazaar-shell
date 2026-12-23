@@ -39,6 +39,8 @@ enum class Choice(
         listOf("light" to "Light", "normal" to "Normal", "blizzard" to "Blizzard"), "normal", "christmas"),
     PILE("pile", "Snow piles up", "On cards, buttons and along the bottom. A refresh clears it.", ON_OFF, ON, "christmas"),
     SANTA("santa", "Santa", "Flies by now and then, and loses a present.", ON_OFF, ON, "christmas"),
+    WALL("wall", "Wallpaper", "Decorated trees and strings of lights behind the page.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "christmas"),
     LIGHTS("lights", "String of lights", "Under the top bar.", ON_OFF, ON, "christmas"),
     FIGURES("figures", "Snowman and tree", "They step aside while you scroll.", ON_OFF, ON, "christmas"),
 
