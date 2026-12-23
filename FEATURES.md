@@ -405,14 +405,14 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### Settings button
 
-The parrot with a gear in the site's header. It opens the settings, the trollbox, the forum search and a few more.
+The parrot with a gear in the site's header. It opens the settings, the trollbox, the forum search and a few more. The settings are sorted into pages like Alerts, Themes and People, and the first page shows how each of them stands.
 
 - **Why:** Everything above needs one place.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Added to the site's own row of icons.
 - **At first:** Always.
 - **Tested:** The button and its menu work on an emulated Android 14 phone.
-- **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
+- **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
 
 ## How all of it works
 

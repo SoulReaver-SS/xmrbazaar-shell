@@ -112,7 +112,7 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 1. Get your recovery code from the site's messenger first. Your messenger keys stay on each device, so you need the code to read your chats in the app.
 2. On GitHub, open Actions > build > the latest run > Artifacts and download the APK. GitHub asks you to log in for that.
 3. Install it on your phone (Android 8 or newer), log in to the site and enter the recovery code.
-4. Tap the parrot at the top right, then App settings, and choose how fast you want your alerts.
+4. Tap the parrot at the top right, then App settings and Alerts, and choose how fast you want them.
 
 New builds install over old ones and keep your login.
 
