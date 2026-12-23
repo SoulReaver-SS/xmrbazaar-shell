@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Shell" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/launch</item>
+    </style>
+    <color name="launch">#000000</color>
+    <color name="icon_background">#0E0E10</color>
+</resources>

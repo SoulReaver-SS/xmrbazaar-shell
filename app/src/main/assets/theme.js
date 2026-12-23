@@ -1,0 +1,201 @@
+// Recolors XmrBazaar with the theme picked in the app.
+//
+// The site has no CSS variables, just hundreds of hardcoded colors. So instead of listing
+// selectors, this reads the site's own stylesheets, works out what each color is for
+// (page, card, text, border, accent) and emits the same rules again with theme colors.
+// Status colors (red, green, blue, gold) are left alone.
+//
+// Expects window.__bazaarShellTheme = {id, bg, surface, text, accent}, or null for site colors.
+(function () {
+  'use strict';
+  var theme = window.__bazaarShellTheme;
+  if (window.top !== window || !theme || !document.adoptedStyleSheets) return;
+
+  // ---- color helpers -------------------------------------------------------------------
+  function hex(h) {
+    h = h.replace('#', '');
+    return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); });
+  }
+  function mix(a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); }
+  function css(c, a) {
+    return a === undefined || a >= 1 ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',' + a + ')';
+  }
+  function lum(c) {
+    var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+  }
+  function contrast(a, b) {
+    var x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  function hsl(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2, h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+    }
+    return { h: h * 60, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0, l: l };
+  }
+  // Steps a color toward another one until the test passes.
+  function until(c, toward, test) {
+    for (var t = 0; t <= 1; t += 0.04) { var m = mix(c, toward, t); if (test(m)) return m; }
+    return toward;
+  }
+
+  // ---- theme roles ---------------------------------------------------------------------
+  var WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+  var bg = hex(theme.bg), surface = hex(theme.surface), text = hex(theme.text), accent = hex(theme.accent);
+  var dark = lum(bg) < 0.4;
+  // The site puts both white and near black text on accent buttons, so keep both readable.
+  var fill = until(accent, BLACK, function (c) { return contrast(c, WHITE) >= 3; });
+  fill = until(fill, WHITE, function (c) { return contrast(c, WHITE) <= 6.5; });
+  var link = until(accent, dark ? WHITE : BLACK, function (c) {
+    return contrast(c, bg) >= 4.5 && contrast(c, surface) >= 4.5;
+  });
+  var role = {
+    raised: mix(surface, text, 0.08),
+    muted: until(mix(text, bg, 0.35), text, function (c) { return contrast(c, surface) >= 4.5; }),
+    border: mix(surface, text, 0.16),
+    borderStrong: mix(surface, text, 0.36),
+    onFill: [12, 12, 16]
+  };
+
+  function isAccent(k) { return k.h >= 15 && k.h <= 33 && k.s >= 0.8 && k.l > 0.3 && k.l < 0.75; }
+  function isNeutral(k) { return k.s < 0.12 || (k.h >= 200 && k.h <= 250 && (k.l < 0.25 || k.l > 0.75)); }
+
+  // kind: 'text' | 'bg' | 'border'. fromDark: the rule comes from the site's dark stylesheet.
+  function map(kind, c, fromDark, separator) {
+    var k = hsl(c);
+    if (isAccent(k)) {
+      if (kind === 'text') return link;
+      var shift = k.l - 0.484; // distance from the site's base orange, keeps hover shades
+      return shift > 0.01 ? mix(fill, WHITE, Math.min(shift, 0.2)) : fill;
+    }
+    if (!isNeutral(k)) {
+      // Dark tinted panels (warnings) stay tinted but follow the theme's card color.
+      return kind === 'bg' && fromDark && k.l < 0.2 ? mix(surface, c, 0.5) : null;
+    }
+    if (separator && kind !== 'text') return role.border;
+    if (kind === 'text') {
+      if (fromDark) return k.l > 0.95 ? text : k.l > 0.4 ? role.muted : role.onFill;
+      return k.l > 0.9 ? null : k.l < 0.3 ? text : role.muted; // near white is text on a filled button
+    }
+    if (kind === 'border') {
+      if (fromDark) return k.l < 0.3 ? role.border : role.borderStrong;
+      return k.l > 0.98 ? surface : k.l > 0.6 ? role.border : k.l > 0.3 ? role.borderStrong : text;
+    }
+    if (fromDark) return k.l < 0.11 ? bg : k.l < 0.3 ? surface : null;
+    if (k.l > 0.985) return surface;
+    if (k.l > 0.93) return bg;
+    if (k.l > 0.8) return role.raised;
+    return k.l < 0.3 ? (dark ? role.raised : text) : null; // mid grays are status tags
+  }
+
+  // ---- stylesheet rewriting --------------------------------------------------------------
+  var COLOR = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/g;
+  var KIND = {
+    'color': 'text', '-webkit-text-fill-color': 'text', 'caret-color': 'text', 'text-decoration-color': 'text',
+    'fill': 'text', 'stroke': 'text',
+    'background-color': 'bg', 'background-image': 'bg', 'scrollbar-color': 'bg',
+    'border-top-color': 'border', 'border-right-color': 'border', 'border-bottom-color': 'border',
+    'border-left-color': 'border', 'outline-color': 'border', 'box-shadow': 'border', 'column-rule-color': 'border'
+  };
+
+  function recolor(value, kind, fromDark, separator) {
+    return value.replace(COLOR, function (whole, r, g, b, a) {
+      var c = [r, g, b].map(function (v) { return Math.round(+v); });
+      var alpha = a === undefined ? 1 : /%$/.test(a) ? parseFloat(a) / 100 : +a;
+      var k = hsl(c);
+      if (alpha === 0 || (alpha < 1 && k.l < 0.05)) return whole; // shadows and scrims
+      var out = map(kind, c, fromDark, separator);
+      return out ? css(out, alpha) : whole;
+    });
+  }
+
+  function rewrite(rules, out) {
+    for (var i = 0; i < rules.length; i++) {
+      var rule = rules[i];
+      if (rule.type === CSSRule.STYLE_RULE) {
+        var fromDark = rule.selectorText.indexOf('.dark-mode') !== -1;
+        var separator = /separator|hr\b/.test(rule.selectorText);
+        var body = '';
+        for (var j = 0; j < rule.style.length; j++) {
+          var prop = rule.style[j], kind = KIND[prop];
+          if (!kind) continue;
+          var value = rule.style.getPropertyValue(prop);
+          if (value.indexOf('url(') !== -1) continue;
+          // Unchanged values are emitted too: "background: none" still has to beat earlier rules.
+          body += prop + ':' + recolor(value, kind, fromDark, separator) +
+            (rule.style.getPropertyPriority(prop) ? '!important;' : ';');
+        }
+        if (body) out.push(rule.selectorText + '{' + body + '}');
+      } else if (rule.type === CSSRule.MEDIA_RULE) {
+        var inner = [];
+        rewrite(rule.cssRules, inner);
+        if (inner.length) out.push('@media ' + rule.conditionText + '{' + inner.join('') + '}');
+      }
+    }
+  }
+
+  // Things the generic mapping cannot know.
+  var EXTRA =
+    ':root{color-scheme:' + (dark ? 'dark' : 'light') + '}' +
+    'html,html.dark-mode,html.light-mode{background-color:' + css(bg) + ';color:' + css(text) + '}' +
+    '::selection{background:' + css(fill) + ';color:#fff}' +
+    '*{scrollbar-color:' + css(role.borderStrong) + ' transparent}' +
+    '.msg .msg-message.msg-mine .msg-message-body{background-color:' + css(mix(surface, accent, 0.24)) +
+      '!important;color:' + css(text) + '!important}' +
+    '.msg .msg-message.msg-partner .msg-message-body{background-color:' + css(role.raised) +
+      '!important;color:' + css(text) + '!important}';
+
+  // ---- applying ----------------------------------------------------------------------------
+  // Adopted sheets come after the page's own, so equal specificity rules win without hacks.
+  var sheet = new CSSStyleSheet();
+  document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+
+  // Last page's result is reused right away so pages never flash in the site's colors.
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#1';
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
+  if (cached && cached.stamp !== stamp) cached = null;
+  sheet.replaceSync((cached ? cached.css : '') + EXTRA);
+  var current = cached ? cached.sheets : '';
+
+  function ownSheets() {
+    return Array.prototype.filter.call(document.styleSheets, function (s) {
+      try { return s.cssRules && !s.disabled; } catch (e) { return false; } // other origins
+    });
+  }
+
+  function refresh() {
+    var sheets = ownSheets();
+    var key = sheets.map(function (s) { return s.href || 'inline' + s.cssRules.length; }).join('|');
+    if (sheets.length && key !== current) {
+      var out = [];
+      sheets.forEach(function (s) { rewrite(s.cssRules, out); });
+      var result = out.join('\n');
+      sheet.replaceSync(result + EXTRA);
+      current = key;
+      try { localStorage.setItem(CACHE, JSON.stringify({ stamp: stamp, sheets: key, css: result })); } catch (e) { /* full */ }
+    }
+    inlineStyles();
+  }
+
+  function inlineStyles() {
+    document.querySelectorAll('[style*="#"],[style*="rgb"]').forEach(function (el) {
+      if (el.__bazaarShell) return;
+      el.__bazaarShell = true;
+      for (var i = 0; i < el.style.length; i++) {
+        var prop = el.style[i], kind = KIND[prop], value = el.style.getPropertyValue(prop);
+        if (!kind || value.indexOf('url(') !== -1) continue;
+        var next = recolor(value, kind, false, false);
+        if (next !== value) el.style.setProperty(prop, next, el.style.getPropertyPriority(prop));
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', refresh);
+  window.addEventListener('load', refresh);
+})();

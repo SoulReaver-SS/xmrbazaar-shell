@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_stall"
+        android:shortcutId="settings"
+        android:shortcutShortLabel="@string/settings">
+        <intent
+            android:action="app.bazaarshell.SETTINGS"
+            android:targetClass="app.bazaarshell.MainActivity"
+            android:targetPackage="app.bazaarshell" />
+    </shortcut>
+</shortcuts>

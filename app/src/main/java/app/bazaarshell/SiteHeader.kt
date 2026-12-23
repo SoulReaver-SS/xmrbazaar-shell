@@ -1,0 +1,40 @@
+package app.bazaarshell
+
+import org.jsoup.Jsoup
+
+/**
+ * What the site's page header says about the account. Every page carries it, so alerts can read a
+ * plain page and never open the inbox or the notifications page, which might mark things as read.
+ */
+data class SiteHeader(
+    val loggedIn: Boolean,
+    val messagesUnread: Boolean,
+    val notificationsUnread: Boolean,
+    val notifications: List<Item>,
+) {
+    data class Item(val text: String, val link: String) {
+        val key: String get() = "$link|$text".hashCode().toString(16)
+    }
+
+    companion object {
+        /** Null when the page has no recognizable header, for example an error page or a redesign. */
+        fun parse(html: String, baseUrl: String): SiteHeader? {
+            val header = Jsoup.parse(html, baseUrl).selectFirst(".header") ?: return null
+            fun unread(name: String) =
+                header.selectFirst(".header-nav-link-$name .icon-unread, .header-nav-link-$name .unread-badge") != null
+
+            val loggedOut = header.selectFirst(".header-nav-link-login") != null
+            val hasAccountLinks = header.selectFirst(".header-nav-link-notifications, .header-nav-link-messages") != null
+            if (!loggedOut && !hasAccountLinks) return null
+
+            return SiteHeader(
+                loggedIn = !loggedOut,
+                messagesUnread = unread("messages"),
+                notificationsUnread = unread("notifications"),
+                notifications = header.select(".header-notifications li a")
+                    .map { Item(it.text().trim(), it.absUrl("href")) }
+                    .filter { it.text.isNotEmpty() && it.link.startsWith("https://xmrbazaar.com/") },
+            )
+        }
+    }
+}
