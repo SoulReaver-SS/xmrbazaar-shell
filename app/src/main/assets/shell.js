@@ -17,6 +17,12 @@
     link.href = 'bazaarshell://menu';
     link.setAttribute('aria-label', 'App menu');
     link.innerHTML = ICON;
+    // Message the app rather than navigate: the site closes its sockets on any navigation attempt.
+    link.addEventListener('click', function (e) {
+      if (!window.bazaarShell) return;
+      e.preventDefault();
+      window.bazaarShell.postMessage('menu');
+    });
     var bar = document.querySelector('.secondary-header .header-nav-links');
     if (bar && bar.offsetParent !== null) {
       var item = document.createElement('li');

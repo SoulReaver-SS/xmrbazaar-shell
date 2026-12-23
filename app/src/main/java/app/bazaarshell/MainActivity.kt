@@ -80,6 +80,12 @@ class MainActivity : AppCompatActivity() {
         web.webChromeClient = Chrome()
         web.setDownloadListener { url, _, disposition, mime, _ -> download(url, disposition, mime) }
 
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, _ ->
+                if (isMainFrame && message.data == "menu") showMenu()
+            }
+        }
+
         onBackPressedDispatcher.addCallback(this) {
             if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
         }
