@@ -26,10 +26,12 @@
     if (row && row.offsetParent !== null) {
       var item = document.createElement('li');
       item.className = 'header-nav-link';
-      item.style.cssText = 'margin:0 4px 0 -2px;vertical-align:middle';
+      item.style.cssText = 'margin:0 2px 0 -3px';
       link.style.cssText = 'display:block;color:inherit;padding:4px;margin:-6px 0';
       item.appendChild(link);
       row.appendChild(item);
+      // One line on any screen: what does not fit grows into the gap beside the logo.
+      row.style.cssText += ';display:flex;justify-content:flex-end;align-items:center;column-gap:2px';
     } else {
       // No header on this page: float it instead of losing the settings.
       link.style.cssText = 'position:fixed;right:10px;top:10px;z-index:9999;padding:8px;border-radius:50%;' +

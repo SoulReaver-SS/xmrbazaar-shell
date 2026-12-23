@@ -36,7 +36,7 @@
     '<path d="M2 32Q6 30 9 36L12 42H66Q78 42 82 32Q90 36 86 46Q82 58 68 58H22Q8 56 2 32Z" fill="#8c1c2b"/>' +
     '<path d="M9 40Q14 45 24 45H66Q76 45 82 36" fill="none" stroke="#e6b94f" stroke-width="2"/>' +
     '<path d="M4 68H80Q94 66 90 55M26 58V68M62 58V68" fill="none" stroke="#e6b94f" stroke-width="2.600" stroke-linecap="round"/></svg>';
-  var SNOWMAN = '<svg viewBox="0 0 70 92" width="56" height="74"><g stroke="#b9cbdc" stroke-width="1.200">' +
+  var SNOWMAN = '<svg viewBox="0 0 70 92" width="44" height="58"><g stroke="#b9cbdc" stroke-width="1.200">' +
     '<circle cx="35" cy="70" r="20" fill="#fdfefe"/><circle cx="35" cy="42" r="14.500" fill="#fdfefe"/><circle cx="35" cy="22" r="11" fill="#fdfefe"/></g>' +
     '<path d="M21 42 6 33M10 35.500 7 40M49 42 63 31M59 34 64 36.500" stroke="#6b4a2f" stroke-width="2.200" stroke-linecap="round" fill="none"/>' +
     '<path d="M24 31Q35 38 46 31L46.500 35.500Q35 42 23.500 35.500ZM41 36 47 50 41.500 51.500 37 38Z" fill="#d7263d"/>' +
@@ -46,7 +46,7 @@
   var BAT = '<svg viewBox="0 0 60 26" width="100%"><path d="M30 10C28 6 27 4 26 2L25.500 7C20 5 10 3 1 9C6 10 9 13 10 17C13 14 17 14 19 18C22 15 26 17 30 24' +
     'C34 17 38 15 41 18C43 14 47 14 50 17C51 13 54 10 59 9C50 3 40 5 34.500 7L34 2C33 4 32 6 30 10Z" fill="#4a3560" stroke="#8a6bb0" stroke-width=".7"/>' +
     '<circle cx="28" cy="9.500" r=".9" fill="#ffb347"/><circle cx="32" cy="9.500" r=".9" fill="#ffb347"/></svg>';
-  var PUMPKIN = '<svg viewBox="0 0 80 70" width="64" height="56"><path d="M38 14Q36 5 44 2L48 5Q43 8 44 14Z" fill="#5b7a35"/>' +
+  var PUMPKIN = '<svg viewBox="0 0 80 70" width="50" height="44"><path d="M38 14Q36 5 44 2L48 5Q43 8 44 14Z" fill="#5b7a35"/>' +
     '<ellipse cx="20" cy="41" rx="17" ry="24" fill="#c95f0c"/><ellipse cx="60" cy="41" rx="17" ry="24" fill="#c95f0c"/>' +
     '<ellipse cx="30" cy="41" rx="16" ry="27" fill="#e87413"/><ellipse cx="50" cy="41" rx="16" ry="27" fill="#e87413"/><ellipse cx="40" cy="41" rx="13" ry="28" fill="#f58a26"/>' +
     '<g class="bz-glow" fill="#ffd54a"><path d="M19 36 27 25 34 37ZM46 37 53 25 61 36ZM37 44 40 38 43 44Z"/>' +
@@ -189,7 +189,7 @@
     addEventListener('resize', function () { if (innerWidth !== width) { width = innerWidth; hang(); } });
     if (calm) return;
 
-    var figure = add(christmas ? SNOWMAN : PUMPKIN, 'left:8px;bottom:' + (bottom + (christmas ? 6 : 4)) + 'px', 'bz-corner'), timer;
+    var figure = add(christmas ? SNOWMAN : PUMPKIN, 'left:5px;bottom:' + (bottom + (christmas ? 6 : 4)) + 'px', 'bz-corner'), timer;
     addEventListener('scroll', function () {
       figure.classList.add('bz-away');
       clearTimeout(timer);
