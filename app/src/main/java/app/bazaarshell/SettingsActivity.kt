@@ -87,7 +87,10 @@ class SettingsActivity : AppCompatActivity() {
         drawBrowsing(list)
 
         list.heading("App icon")
-        AppIcon.entries.chunked(4).forEach { list.addView(iconRow(it)) }
+        AppIcon.entries.groupBy { it.set }.forEach { (set, icons) ->
+            list.note(set)
+            icons.chunked(4).forEach { list.addView(iconRow(it)) }
+        }
 
         if (theme.season != null) {
             list.heading("Decorations")
@@ -446,7 +449,7 @@ class SettingsActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(4), dp(10), dp(4), dp(8))
                 background = box(theme.surface, if (selected) theme.accent else theme.surface)
-                contentDescription = icon.title + if (selected) ", selected" else ""
+                contentDescription = "${icon.set}, ${icon.title}" + if (selected) ", selected" else ""
                 addView(ImageView(context).apply { setImageResource(icon.image) }, LinearLayout.LayoutParams(dp(52), dp(52)))
                 addView(TextView(context).apply {
                     text = icon.title

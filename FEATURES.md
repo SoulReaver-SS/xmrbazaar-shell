@@ -288,7 +288,9 @@ Says what is missing before you publish, and puts your photos back if the site r
 
 ### App icons
 
-Eight versions of the pirate parrot, and XmrBazaar's own logo in its colors, on black and on white. The logo belongs to XmrBazaar and does not make this app official.
+Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own logo, both in orange, black and white. XmrBazaar's logo belongs to XmrBazaar and does not make this app official.
+
+![All fourteen app icons](docs/app-icons.png)
 
 - **Why:** Why not.
 - **Where it came from:** Our own idea, not from the forum.

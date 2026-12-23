@@ -7,21 +7,26 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
-/** App icons to pick from. Each is an activity-alias in the manifest, and exactly one is enabled. */
-enum class AppIcon(val title: String, val image: Int) {
-    Black("Black", R.mipmap.ic_launcher_black),
-    Orange("Logo orange", R.mipmap.ic_launcher_orange),
-    Amber("Amber", R.mipmap.ic_launcher_amber),
-    White("White", R.mipmap.ic_launcher_white),
-    Terminal("Green terminal", R.mipmap.ic_launcher_terminal),
-    Color("Full color", R.mipmap.ic_launcher_color),
-    Santa("Christmas", R.mipmap.ic_launcher_santa),
-    Halloween("Halloween", R.mipmap.ic_launcher_halloween),
+private const val PARROT = "Pirate parrot"
+private const val PIRATE = "Pirate logo"
+private const val SITE = "XmrBazaar's own logo"
 
-    // The site's own logo.
-    Site("XmrBazaar", R.mipmap.ic_launcher_site),
-    SiteBlack("XmrBazaar black", R.mipmap.ic_launcher_site_black),
-    SiteWhite("XmrBazaar white", R.mipmap.ic_launcher_site_white);
+/** App icons to pick from. Each is an activity-alias in the manifest, and exactly one is enabled. */
+enum class AppIcon(val set: String, val title: String, val image: Int) {
+    Black(PARROT, "Black", R.mipmap.ic_launcher_black),
+    Orange(PARROT, "Orange", R.mipmap.ic_launcher_orange),
+    Amber(PARROT, "Amber", R.mipmap.ic_launcher_amber),
+    White(PARROT, "White", R.mipmap.ic_launcher_white),
+    Terminal(PARROT, "Green terminal", R.mipmap.ic_launcher_terminal),
+    Color(PARROT, "Full color", R.mipmap.ic_launcher_color),
+    Santa(PARROT, "Christmas", R.mipmap.ic_launcher_santa),
+    Halloween(PARROT, "Halloween", R.mipmap.ic_launcher_halloween),
+    Pirate(PIRATE, "Orange", R.mipmap.ic_launcher_pirate),
+    PirateBlack(PIRATE, "Black", R.mipmap.ic_launcher_pirate_black),
+    PirateWhite(PIRATE, "White", R.mipmap.ic_launcher_pirate_white),
+    Site(SITE, "Orange", R.mipmap.ic_launcher_site),
+    SiteBlack(SITE, "Black", R.mipmap.ic_launcher_site_black),
+    SiteWhite(SITE, "White", R.mipmap.ic_launcher_site_white);
 
     private val component get() = ComponentName("app.bazaarshell", "app.bazaarshell.Icon$name")
 
