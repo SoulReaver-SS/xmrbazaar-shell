@@ -75,23 +75,20 @@ object Alerts {
         val speed = prefs.speed
         Watchdog.plan(context, prefs)
         ScheduleReceiver.plan(context, prefs)
-        when {
-            speed == Schedule.OFF -> {
-                work.cancelUniqueWork(WORK)
-                FastCheckService.stop(context)
-            }
-            !prefs.needsService -> {
-                FastCheckService.stop(context)
-                val request = PeriodicWorkRequestBuilder<AlertWorker>(speed.toLong(), TimeUnit.MINUTES)
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .build()
-                work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
-            }
-            else -> {
-                work.cancelUniqueWork(WORK)
-                return FastCheckService.start(context)
-            }
+        fun checkEvery(minutes: Int) = work.enqueueUniquePeriodicWork(
+            WORK, ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<AlertWorker>(minutes.toLong(), TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
+        if (Schedule.isFast(speed)) {
+            val started = FastCheckService.start(context)
+            // Slower is better than nothing, until the app is opened again.
+            if (started) work.cancelUniqueWork(WORK) else checkEvery(15)
+            return started
         }
+        FastCheckService.stop(context)
+        if (speed == Schedule.OFF) work.cancelUniqueWork(WORK) else checkEvery(speed)
         return true
     }
 
@@ -239,7 +236,7 @@ object Alerts {
         if (prefs.isHidden(from)) return
         prefs.lastAlert = System.currentTimeMillis()
         if (from.isEmpty()) showUnread(context)
-        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/", chat)
+        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/", chat.ifEmpty { null })
     }
 
     /** Looks for new listings that match the saved searches. Returns how many it alerted about. */

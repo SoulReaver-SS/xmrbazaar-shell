@@ -12,7 +12,7 @@
   if (window.top !== window || !app) return;
   var NAME = /^[A-Za-z0-9_]{1,40}$/, paint = prefs.paint || {}, notes = prefs.notes || {};
   var attach = Element.prototype.attachShadow, parse = JSON.parse, query = DocumentFragment.prototype.querySelector;
-  var dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data').get;
+  var property = Object.getOwnPropertyDescriptor, dataOf = property(MessageEvent.prototype, 'data').get;
   var write = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').set;
   var markup = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'innerHTML').set;
 
@@ -86,9 +86,10 @@
     bar.get('button').addEventListener('click', send('show'));
     main.insertBefore(bar.el, main.firstChild);
   }
+  // Android passes a plain object with the data, not a real message event.
   if (app.addEventListener) app.addEventListener('message', function (e) {
     var state = null;
-    try { state = parse(dataOf.call(e)); } catch (x) { return; }
+    try { var data = property(e, 'data'); state = parse(data ? data.value : dataOf.call(e)); } catch (x) { return; }
     if (state && typeof state === 'object') show(state);
   });
 

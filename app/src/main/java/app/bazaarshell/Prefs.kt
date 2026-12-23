@@ -136,7 +136,6 @@ class Prefs private constructor(private val store: SharedPreferences) {
     val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF }
 
     /** Android runs anything more frequent than 15 minutes only with a permanent notification. */
-    val needsService: Boolean get() = Schedule.isFast(speed)
 
     /** When a check last ran, and when one last got an answer it could read. */
     var lastRun: Long
