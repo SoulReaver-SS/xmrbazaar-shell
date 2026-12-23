@@ -7,7 +7,7 @@
 <p align="center"><a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 <p align="center">
-<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with falling snow that piles up, a tree and a snowman">
+<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with decorated trees and lights behind the page, and falling snow that piles up">
 <img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
 <img src="docs/halloween.png" width="19%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
@@ -24,7 +24,7 @@
 
 | Feature | What it does |
 |---|---|
-| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page. Push it with your finger, roll a snowball, or shake your phone. |
+| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page, in front of decorated trees and strings of lights. Push it with your finger, roll a snowball, or shake your phone. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
 | **[Follow people, also on the forum](FEATURES.md#follow-people)** | An alert when they post a listing, start a topic or write in one. |
