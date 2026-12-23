@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -58,9 +59,11 @@ class MainActivity : AppCompatActivity() {
     private val saveTo = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val contents = fileToSave
         fileToSave = null
-        if (uri == null || contents == null) return@registerForActivityResult
-        val saved = runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(contents) } }.isSuccess
-        toast(if (saved) "Saved. Anyone with this file can read your messages, so keep it safe." else "Could not save the file there")
+        if (uri == null) return@registerForActivityResult
+        // The contents are gone if Android restarted the app meanwhile. Never leave an empty backup behind.
+        val saved = runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(contents!!) } }.isSuccess
+        if (!saved) runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+        toast(if (saved) "Saved. Anyone with this file can read your messages, so keep it safe." else "NOT saved. Please try the download again.")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
