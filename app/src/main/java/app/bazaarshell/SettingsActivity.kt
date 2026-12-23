@@ -723,7 +723,8 @@ class SettingsActivity : Screen() {
                 if (i > 0) marginStart = dp(8)
             })
         }
-        if (items.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+        // As tall as the card beside it: a height of its own would decide the height of the row, and hide the card.
+        if (items.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(8) })
         return line
     }
 
