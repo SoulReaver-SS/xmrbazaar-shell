@@ -1,56 +1,94 @@
 package app.bazaarshell
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-class Prefs(context: Context) {
-    private val store = context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE)
+class Prefs private constructor(private val store: SharedPreferences) {
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE))
 
     var themeId: String
         get() = store.getString("theme", null) ?: ShellTheme.DEFAULT.id
         set(value) = store.edit { putString("theme", value) }
 
-    /** Accent picked on top of a preset, or null for the preset's own. */
-    var accent: Int?
-        get() = if (store.contains("accent")) store.getInt("accent", 0) else null
-        set(value) = store.edit { if (value == null) remove("accent") else putInt("accent", value) }
+    /** What you changed about each theme, by theme id. */
+    private var changes: JSONObject
+        get() = JSONObject(store.getString("theme_changes", null) ?: "{}")
+        set(value) = store.edit { putString("theme_changes", value.toString()) }
 
-    var custom: ShellTheme
-        get() {
-            val base = ShellTheme.DEFAULT
-            return ShellTheme(
-                ShellTheme.CUSTOM, "Custom",
-                store.getInt("custom_bg", base.bg),
-                store.getInt("custom_surface", base.surface),
-                store.getInt("custom_text", base.text),
-                store.getInt("custom_accent", base.accent),
-                Group.CUSTOM,
-            )
-        }
-        set(value) = store.edit {
-            putInt("custom_bg", value.bg)
-            putInt("custom_surface", value.surface)
-            putInt("custom_text", value.text)
-            putInt("custom_accent", value.accent)
+    fun changesTo(id: String): Map<String, String> =
+        changes.optJSONObject(id)?.let { one -> one.keys().asSequence().associateWith(one::getString) }.orEmpty()
+
+    /** Null as the value puts that setting back to how the theme came. */
+    fun change(id: String, key: String, value: String?) {
+        val all = changes
+        val one = all.optJSONObject(id) ?: JSONObject()
+        if (value == null) one.remove(key) else one.put(key, value)
+        if (one.length() == 0) all.remove(id) else all.put(id, one)
+        changes = all
+    }
+
+    fun resetTheme(id: String) {
+        changes = changes.apply { remove(id) }
+    }
+
+    /** Your saved copies stay. */
+    fun resetAllThemes() {
+        val copies = copies.map { it.id }
+        changes = changes.apply { keys().asSequence().toList().filter { it !in copies }.forEach(::remove) }
+    }
+
+    val anyThemeChanged: Boolean get() = copies.map { it.id }.let { mine -> changes.keys().asSequence().any { it !in mine } }
+
+    /** Themes you saved under your own name, before their changes. */
+    private val copies: List<ShellTheme>
+        get() = JSONArray(store.getString("theme_copies", null) ?: "[]").let { list -> List(list.length()) { list.getJSONObject(it) } }.map { copy ->
+            val base = (ShellTheme.PRESETS + ShellTheme.BLANK).firstOrNull { it.id == copy.getString("base") } ?: ShellTheme.DEFAULT
+            base.copy(id = copy.getString("id"), name = copy.getString("name"), group = Group.CUSTOM, base = base.id)
         }
 
-    /** The theme to show, with any accent override applied. */
-    val theme: ShellTheme
-        get() {
-            if (themeId == ShellTheme.CUSTOM) return custom
-            val preset = ShellTheme.PRESETS.firstOrNull { it.id == themeId } ?: ShellTheme.DEFAULT
-            val picked = accent
-            return if (preset.recolor && picked != null) preset.copy(accent = picked) else preset
-        }
+    private fun saveCopies(list: List<ShellTheme>) = store.edit {
+        putString("theme_copies", JSONArray(list.map { JSONObject().put("id", it.id).put("name", it.name).put("base", it.base) }).toString())
+    }
 
-    /** Moving parts of the seasonal themes, like snow. */
-    var motion: Boolean
-        get() = store.getBoolean("motion", true)
-        set(value) = store.edit { putBoolean("motion", value) }
+    fun isCopy(id: String) = copies.any { it.id == id }
+
+    /** Saves a theme as it looks now under its own name and selects it. */
+    fun copyTheme(theme: ShellTheme, name: String) {
+        val id = "copy-" + System.currentTimeMillis()
+        saveCopies(copies + theme.copy(id = id, name = name))
+        changes = changes.apply { put(id, JSONObject(theme.changes)) }
+        themeId = id
+    }
+
+    fun deleteCopy(id: String) {
+        val base = copies.firstOrNull { it.id == id }?.base
+        saveCopies(copies.filter { it.id != id })
+        resetTheme(id)
+        if (themeId == id) themeId = base ?: ShellTheme.DEFAULT.id
+    }
+
+    /** Every theme the way it looks now, in the order of the picker. */
+    val themes: List<ShellTheme>
+        get() = (ShellTheme.PRESETS + copies + ShellTheme.BLANK).map { it.withChanges(changesTo(it.id)) }
+
+    fun themeOf(id: String): ShellTheme = (ShellTheme.PRESETS + ShellTheme.BLANK).firstOrNull { it.id == id }.let { it ?: copies.firstOrNull { c -> c.id == id } ?: ShellTheme.DEFAULT }
+        .let { it.withChanges(changesTo(it.id)) }
+
+    val theme: ShellTheme get() = themeOf(themeId)
+
+    init {
+        // Until version 0.1.16 there was one accent for all themes, and the custom theme had its own place.
+        if (store.contains("accent") || store.contains("custom_bg")) {
+            if (store.contains("accent") && themeId != ShellTheme.CUSTOM) change(themeId, Shade.ACCENT.key, ShellTheme.hex(store.getInt("accent", 0)))
+            Shade.entries.filter { store.contains("custom_${it.key}") }.forEach { change(ShellTheme.CUSTOM, it.key, ShellTheme.hex(store.getInt("custom_${it.key}", 0))) }
+            store.edit { (Shade.entries.map { "custom_${it.key}" } + "accent" + "motion").forEach(::remove) }
+        }
+    }
 
     // ---- alerts --------------------------------------------------------------------------------
 
@@ -70,8 +108,53 @@ class Prefs(context: Context) {
         get() = store.getBoolean("instant", false)
         set(value) = store.edit { putBoolean("instant", value) }
 
+    /** The speed for the whole day: minutes between checks, Schedule.OFF or Schedule.INSTANT. */
+    var allDaySpeed: Int
+        get() = if (checkEvery != 0 && instant) Schedule.INSTANT else checkEvery
+        set(value) {
+            instant = value == Schedule.INSTANT
+            checkEvery = if (value == Schedule.INSTANT) 1 else value
+        }
+
+    /** Use the rows below instead of one speed for the whole day. */
+    var bySchedule: Boolean
+        get() = store.getBoolean("by_schedule", false)
+        set(value) = store.edit { putBoolean("by_schedule", value) }
+
+    var schedule: List<Slot>
+        get() = JSONArray(store.getString("schedule", null) ?: "[]").let { list -> List(list.length()) { Slot.read(list.getJSONObject(it)) } }
+        set(value) = store.edit { putString("schedule", JSONArray(value.map { it.write() }).toString()) }
+
+    fun speedAt(time: Long): Int = if (bySchedule) Schedule.speedAt(schedule, time) else allDaySpeed
+
+    /** How often to check right now. */
+    val speed: Int get() = speedAt(System.currentTimeMillis())
+
+    /** Every speed in use at some time of the week. */
+    val speeds: Set<Int> get() = if (bySchedule) schedule.map { it.speed }.toSet() else setOf(allDaySpeed)
+
+    val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF }
+
     /** Android runs anything more frequent than 15 minutes only with a permanent notification. */
-    val needsService: Boolean get() = checkEvery in 1..14
+    val needsService: Boolean get() = Schedule.isFast(speed)
+
+    /** When a check last ran, and when one last got an answer it could read. */
+    var lastRun: Long
+        get() = store.getLong("last_run", 0)
+        set(value) = store.edit { putLong("last_run", value) }
+
+    var lastSuccess: Long
+        get() = store.getLong("last_success", 0)
+        set(value) = store.edit { putLong("last_success", value) }
+
+    /** For the watchdog: when it last spoke up, and whether the phone was online at its last look. */
+    var lastWarning: Long
+        get() = store.getLong("last_warning", 0)
+        set(value) = store.edit { putLong("last_warning", value) }
+
+    var wasOnline: Boolean
+        get() = store.getBoolean("was_online", false)
+        set(value) = store.edit { putBoolean("was_online", value) }
 
     /** Minutes until an unread message or order alerts again, 0 for never. */
     var remindEvery: Int
@@ -179,17 +262,30 @@ class Prefs(context: Context) {
     /** Your notes on people, by lower case name. Only ever shown by the app itself, never inside a page. */
     val notes: Map<String, Note>
         get() = JSONObject(store.getString("notes", null) ?: "{}").let { all ->
-            all.keys().asSequence().associateWith { key -> all.getJSONObject(key).let { Note(it.getString("name"), it.getString("text")) } }
+            all.keys().asSequence().associateWith { key ->
+                all.getJSONObject(key).let { Note(it.getString("name"), it.getString("text"), Note.Kind.of(it.optString("kind")), it.optLong("changed")) }
+            }
         }
 
-    data class Note(val name: String, val text: String)
+    /** @param changed when you last wrote it, 0 for notes from before the app kept track */
+    data class Note(val name: String, val text: String, val kind: Kind = Kind.PLAIN, val changed: Long = 0) {
+        enum class Kind(val key: String, val title: String) {
+            PLAIN("plain", "Just a note"), GOOD("good", "Good"), CAREFUL("careful", "Careful"), AVOID("avoid", "Avoid");
 
-    fun noteOn(name: String): String? = notes[name.lowercase()]?.text
+            companion object {
+                fun of(key: String) = entries.firstOrNull { it.key == key } ?: PLAIN
+            }
+        }
+    }
 
-    fun setNote(name: String, text: String) {
+    fun noteOn(name: String): Note? = notes[name.lowercase()]
+
+    /** Without any text or kind, the note goes away. */
+    fun setNote(name: String, text: String, kind: Note.Kind) {
         val all = JSONObject(store.getString("notes", null) ?: "{}")
-        if (text.isBlank()) all.remove(name.lowercase())
-        else all.put(name.lowercase(), JSONObject().put("name", name).put("text", text.trim()))
+        val words = text.trim().ifEmpty { if (kind == Note.Kind.PLAIN) "" else kind.title }
+        if (words.isEmpty()) all.remove(name.lowercase())
+        else all.put(name.lowercase(), JSONObject().put("name", name).put("text", words).put("kind", kind.key).put("changed", System.currentTimeMillis()))
         store.edit { putString("notes", all.toString()) }
     }
 
@@ -236,6 +332,21 @@ class Prefs(context: Context) {
     var access by flag("access")
     var forumSearch by flag("forum_search")
     var showNotes by flag("show_notes")
+    var showPeople by flag("show_people")
+    var keepDrafts by flag("keep_drafts")
+    var keepPages by flag("keep_pages")
+    var pullRefresh by flag("pull_refresh")
+    var watchdog by flag("watchdog")
+
+    /** The trollbox takes the whole screen as soon as it opens. */
+    var trollboxFull: Boolean
+        get() = store.getBoolean("trollbox_full", false)
+        set(value) = store.edit { putBoolean("trollbox_full", value) }
+
+    /** Fetch new forum posts for the search once a day, on wifi. */
+    var forumDaily: Boolean
+        get() = store.getBoolean("forum_daily", false)
+        set(value) = store.edit { putBoolean("forum_daily", value) }
 
     /** A setting that is on until you turn it off. */
     private fun flag(key: String) = object : ReadWriteProperty<Any?, Boolean> {
@@ -276,4 +387,52 @@ class Prefs(context: Context) {
     var lastCheck: String
         get() = store.getString("last_check", null) ?: "No check yet"
         set(value) = store.edit { putString("last_check", value) }
+
+    // ---- backup --------------------------------------------------------------------------------
+
+    /** Everything you set up yourself. Never the login, the messenger's keys or what the checks remember. */
+    fun export() = JSONObject().also { out -> store.all.filterKeys { it in YOURS }.forEach { (key, value) -> out.put(key, value) } }
+
+    /**
+     * Replaces everything you set up with what a backup holds. Null if the file is not usable, and then nothing changes.
+     * @param scratch an empty store to try the values in first, so a damaged file can never break the app
+     */
+    fun restore(from: JSONObject, scratch: SharedPreferences): Unit? {
+        fun fill(store: SharedPreferences) = store.edit(commit = true) {
+            YOURS.forEach(::remove)
+            YOURS.filter { from.has(it) }.forEach { key ->
+                when (val value = from.get(key)) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is String -> putString(key, value)
+                }
+            }
+            // It would send messages in your name, so turning it on stays up to you.
+            putBoolean("auto_reply", false)
+        }
+        return runCatching {
+            scratch.edit(commit = true) { clear() }
+            fill(scratch)
+            val trial = Prefs(scratch)
+            listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
+                trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
+                trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
+            check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
+            check((trial.hidden + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
+            fill(store)
+        }.also { scratch.edit { clear() } }.getOrNull()
+    }
+
+    private companion object {
+        /** On until turned off, see flag(). */
+        val FLAGS = setOf(
+            "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
+            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog",
+        )
+        val YOURS = FLAGS + setOf(
+            "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
+            "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
+            "replies", "auto_reply_text", "trollbox_full", "forum_daily",
+        )
+    }
 }

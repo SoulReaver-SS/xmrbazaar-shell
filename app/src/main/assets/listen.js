@@ -4,6 +4,8 @@
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellAlive) return;
+  var app = window.bazaarShell; // the page's own code never gets to see it
+  delete window.bazaarShell;
 
   // The site hangs up when its page is hidden. This page has no screen, so it never counts as hidden.
   Object.defineProperty(document, 'hidden', { get: function () { return false; } });
@@ -37,7 +39,7 @@
     var chat = typeof message_store === 'undefined' ? null : message_store[message.sender];
     var group = String(message.recipient || '').indexOf('group') !== -1;
     var name = !group && chat && /^[A-Za-z0-9_]{1,40}$/.test(chat.username) ? chat.username : '';
-    window.bazaarShell.postMessage('message:' + JSON.stringify({ name: name, chat: group || !name ? '' : message.sender }));
+    app.postMessage('message:' + JSON.stringify({ name: name, chat: group || !name ? '' : message.sender }));
   }
 
   // Sends one message the way the site's own send button does, minus opening the chat, which would
@@ -55,7 +57,17 @@
         sent = !!answer && answer.status !== 'error';
       }
     } catch (e) { console.warn('Auto reply: ' + e.message); }
-    window.bazaarShell.postMessage((sent ? 'replied:' : 'notreplied:') + chat);
+    app.postMessage((sent ? 'replied:' : 'notreplied:') + chat);
+  };
+
+  // Tells the site that you have seen a chat, as opening it would.
+  window.__bazaarShellMarkRead = async function (chat) {
+    var me = messenger_globals, before = me.active_convo;
+    if (!message_store[chat] || before) return;
+    try {
+      me.active_convo = chat;
+      if (await action_mark_as_read()) message_store[chat].unread = 0;
+    } catch (e) { console.warn('Mark as read: ' + e.message); } finally { me.active_convo = before; }
   };
 
   // The site pings every 50 seconds and gets an answer, so five silent minutes means a dead line.

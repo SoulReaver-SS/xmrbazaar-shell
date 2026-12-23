@@ -7,10 +7,11 @@ import org.json.JSONObject
 
 /** Sections of the theme picker. ORIGINAL leaves the site's own colors alone. */
 enum class Group(val title: String) {
-    SEASONAL("Seasonal"), BLACK("Black"), DARK("Dark"), LIGHT("Light"), ORIGINAL("Original site colors"), CUSTOM("Your own")
+    CYPHERPUNK("Cypherpunk"), BLACK("Black"), DARK("Dark"), LIGHT("Light"), ORIGINAL("Original site colors"),
+    CUSTOM("Your own"), SEASONAL("Seasonal")
 }
 
-/** A theme is four colors. theme.js derives everything else from them. */
+/** A theme is four colors. theme.js derives everything else from them, plus whatever you changed about it. */
 data class ShellTheme(
     val id: String,
     val name: String,
@@ -19,23 +20,43 @@ data class ShellTheme(
     val text: Int,
     val accent: Int,
     val group: Group,
+    /** The preset a copy was made from. */
+    val base: String = id,
+    /** Links follow the accent unless you gave them their own color. */
+    val link: Int? = null,
+    /** What you changed, see Look.kt. Already part of the colors above. */
+    val changes: Map<String, String> = emptyMap(),
 ) {
     val recolor: Boolean get() = group != Group.ORIGINAL
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
 
     /** Which decorations season.js puts up, if any. */
-    val season: String? get() = listOf("christmas", "halloween").firstOrNull { id.startsWith(it) }
+    val season: String? get() = listOf("christmas", "halloween", "matrix").firstOrNull { base.startsWith(it) }
 
-    /** Script to run before any page code: theme values followed by the recolor engine. */
-    fun script(context: Context): String {
-        if (!recolor) return ""
+    /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
+    val choices: List<Choice> get() = if (recolor) Choice.entries.filter { it.season == null || it.season == season } else listOf(Choice.SIZE)
+
+    fun chosen(choice: Choice) = changes[choice.key] ?: choice.usual
+
+    val textSize: Int get() = chosen(Choice.SIZE).toIntOrNull() ?: 100
+
+    /** For season.js: how much of each decoration, or false for none. */
+    fun look() = JSONObject().also { look ->
+        choices.filter { it.season != null }.forEach { look.put(it.key, if (chosen(it) == "off") false else chosen(it)) }
+    }
+
+    /** What theme.js needs, null for a theme that leaves the site's colors alone. */
+    fun values(): JSONObject? {
+        if (!recolor) return null
         val values = JSONObject()
             .put("id", id)
             .put("bg", hex(bg))
             .put("surface", hex(surface))
             .put("text", hex(text))
             .put("accent", hex(accent))
-        return "window.__bazaarShellTheme=$values;\n" + asset(context, "theme.js")
+        link?.let { values.put("link", hex(it)) }
+        listOf(Choice.CORNERS, Choice.BORDERS, Choice.BAR).filter { chosen(it) != it.usual }.forEach { values.put(it.key, chosen(it)) }
+        return values
     }
 
     companion object {
@@ -44,20 +65,31 @@ data class ShellTheme(
 
         const val CUSTOM = "custom"
 
-        val PRESETS = listOf(
-            theme(Group.SEASONAL, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
-            theme(Group.SEASONAL, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
-            theme(Group.SEASONAL, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),
-            theme(Group.SEASONAL, "halloween", "Halloween", "#0A0608", "#171019", "#F6E9DC", "#E8741A"),
+        /** Starts out like the default, for building your own from nothing. */
+        val BLANK get() = DEFAULT.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
 
-            theme(Group.BLACK, "black", "Pitch black", "#000000", "#0E0E10", "#ECECF1", "#8B7CF6"),
+        val PRESETS = listOf(
+            theme(Group.CYPHERPUNK, "amber", "Amber terminal", "#0A0600", "#151003", "#FFD58A", "#C98A12"),
+            theme(Group.CYPHERPUNK, "terminal", "Green terminal", "#020602", "#0A120A", "#B8F5B8", "#2E9E3F"),
+            theme(Group.CYPHERPUNK, "matrix", "Matrix", "#010A04", "#06170C", "#B6FFC9", "#00B34A"),
+            theme(Group.CYPHERPUNK, "monero", "Monero", "#121212", "#212121", "#F2F2F2", "#FF6600"),
+            theme(Group.CYPHERPUNK, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
+            theme(Group.CYPHERPUNK, "cyberpunk", "Cyberpunk", "#0B0B08", "#17170F", "#F7F2C4", "#FCE205"),
+            theme(Group.CYPHERPUNK, "neon-noir", "Neon noir", "#0A0812", "#161226", "#E8F6FF", "#00C2E0"),
+            theme(Group.CYPHERPUNK, "grid", "The grid", "#02060A", "#08131C", "#D5F3FF", "#1FA8D8"),
+            theme(Group.CYPHERPUNK, "ghost", "Ghost", "#04100E", "#0A1E1B", "#D3FFF4", "#17B890"),
+            theme(Group.CYPHERPUNK, "darknet", "Darknet", "#050505", "#121212", "#D8D8D8", "#B3202E"),
+            theme(Group.CYPHERPUNK, "blackwall", "Black wall", "#0A0204", "#1C080D", "#FFDDE1", "#FF2A4D"),
+            theme(Group.CYPHERPUNK, "acid", "Acid", "#080A04", "#13170A", "#EFF8D8", "#A4DB00"),
+            theme(Group.CYPHERPUNK, "replicant", "Replicant", "#0C0A10", "#1B141A", "#FFE6D2", "#FF6A3D"),
+            theme(Group.CYPHERPUNK, "cash", "Digital cash", "#0A110C", "#142018", "#E6F0E2", "#6FA653"),
+
+            theme(Group.BLACK, "black", "Pitch black", "#000000", "#0E0E10", "#ECECF1", "#FF6600"),
             theme(Group.BLACK, "black-mono", "Black and white", "#000000", "#101010", "#F2F2F2", "#9A9A9A"),
             theme(Group.BLACK, "black-ice", "Black ice", "#000000", "#0B0F13", "#E6EEF5", "#3E9BD6"),
             theme(Group.BLACK, "black-emerald", "Black emerald", "#000000", "#0B110E", "#E6F0EA", "#2FA36F"),
             theme(Group.BLACK, "black-ruby", "Black ruby", "#000000", "#120B0D", "#F3E8EA", "#D43D5A"),
             theme(Group.BLACK, "black-gold", "Black gold", "#000000", "#12100A", "#F3EEDF", "#C79A2B"),
-            theme(Group.BLACK, "terminal", "Green terminal", "#020602", "#0A120A", "#B8F5B8", "#2E9E3F"),
-            theme(Group.BLACK, "amber", "Amber terminal", "#0A0600", "#151003", "#FFD58A", "#C98A12"),
 
             theme(Group.DARK, "charcoal", "Charcoal", "#121212", "#1E1E1E", "#E4E4E4", "#7C9CBF"),
             theme(Group.DARK, "graphite", "Graphite", "#17181A", "#222427", "#E8E8EA", "#3F9C9E"),
@@ -95,13 +127,21 @@ data class ShellTheme(
 
             theme(Group.ORIGINAL, "site-dark", "Site dark", "#080C24", "#1B2642", "#FFFFFF", "#F25C05"),
             theme(Group.ORIGINAL, "site-light", "Site light", "#F8F9FB", "#FFFFFF", "#04091A", "#F25C05"),
+
+            theme(Group.SEASONAL, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
+            theme(Group.SEASONAL, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
+            theme(Group.SEASONAL, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),
+            theme(Group.SEASONAL, "halloween", "Halloween", "#0B0612", "#181024", "#EDE6F5", "#8A4FC7"),
         )
 
         val DEFAULT = PRESETS.first { it.id == "amber" }
 
+        /** Quick picks next to any other color. */
         val ACCENTS = listOf(
-            "#8B7CF6", "#4C8DFF", "#3F9C9E", "#35996B", "#D1495B", "#C2559D", "#B8862B", "#F25C05",
+            "#FF6600", "#C98A12", "#FCE205", "#6FA653", "#00B34A", "#3F9C9E", "#00C2E0", "#4C8DFF", "#8B7CF6", "#C2559D", "#D1495B", "#9A9A9A",
         ).map(Color::parseColor)
+
+        fun color(hex: String): Int? = runCatching { Color.parseColor(hex) }.getOrNull()
 
         fun hex(color: Int): String = String.format("#%06X", color and 0xFFFFFF)
 

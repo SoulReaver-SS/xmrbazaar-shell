@@ -9,8 +9,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** The forum's text on this phone, so it can be searched. The site itself has no forum search. */
-class ForumIndex(context: Context) : SQLiteOpenHelper(context.applicationContext, "forum.db", null, 1) {
+class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(context, "forum.db", null, 1) {
     data class Hit(val title: String, val author: String, val text: String, val link: String)
+
+    init {
+        setWriteAheadLoggingEnabled(true) // searching works while the download writes
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE topics(id INTEGER PRIMARY KEY, title TEXT NOT NULL, posts INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0)")
@@ -114,8 +118,13 @@ class ForumIndex(context: Context) : SQLiteOpenHelper(context.applicationContext
         })
     }
 
-    private companion object {
-        const val PAUSE = 350L
-        const val TITLE = "0" // not a page of the topic, but its title
+    companion object {
+        private const val PAUSE = 350L
+        private const val TITLE = "0" // not a page of the topic, but its title
+        private var one: ForumIndex? = null
+
+        /** The search screen and the download share it. */
+        @Synchronized
+        fun of(context: Context): ForumIndex = one ?: ForumIndex(context.applicationContext).also { one = it }
     }
 }

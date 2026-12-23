@@ -2,12 +2,11 @@
 // part of a note. All of it happens on this phone. Only clearNotifications changes something on the
 // site, by pressing the site's own button.
 //
-// Expects window.__bazaarShellPrefs = {hidden: [names], gone, old, flagged, banner, featured: booleans,
+// Expects app, the channel to the app, and prefs = {hidden: [names], gone, old, flagged, banner, featured: booleans,
 // mentions, partialCopy, clearButton, forumSearch: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
-  var prefs = window.__bazaarShellPrefs || {};
   var NAME = /^[A-Za-z0-9_]{1,40}$/;
   var DAY = 86400000;
 
@@ -53,9 +52,9 @@
   document.addEventListener('contextmenu', function (e) {
     var link = e.target.closest && e.target.closest('a[href*="/user/"]');
     var name = link && (link.pathname.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
-    if (!name || !window.bazaarShell) return;
+    if (!name || !app) return;
     e.preventDefault();
-    window.bazaarShell.postMessage('person:' + name);
+    app.postMessage('person:' + name);
   });
 
   // ---- copying part of a note ------------------------------------------------------------------
@@ -96,7 +95,15 @@
       return unread(await load()) ? 'open' : 'done';
     } catch (e) { return 'open'; }
   }
+  var clearer = null;
+  function showClearer() {
+    var line = document.querySelector('.header-notifications p'), some = !!line && /[1-9]\d* unread/.test(line.textContent);
+    clearer.disabled = !some;
+    clearer.textContent = some ? 'Clear all' : 'All read';
+    clearer.style.opacity = some ? 1 : 0.55;
+  }
   window.__bazaarShellClear = function () {
+    if (clearer) { clearer.disabled = true; clearer.textContent = 'Clearing...'; }
     clearNotifications().then(function (result) {
       if (result !== 'open') {
         document.querySelectorAll('.header-notifications li').forEach(function (li) { li.remove(); });
@@ -105,38 +112,39 @@
         document.querySelectorAll('.header-nav-link-notifications .icon-unread').forEach(function (i) {
           i.classList.replace('icon-unread', 'icon-read');
         });
+        document.querySelectorAll('.header-nav-link-notifications .unread-badge').forEach(function (i) { i.remove(); });
       }
-      window.bazaarShell.postMessage('cleared:' + result);
+      if (clearer) showClearer();
+      app.postMessage('cleared:' + result);
     });
   };
-  function addClearButton() {
-    var list = document.querySelector('.header-notifications');
-    if (!window.bazaarShell || !list || !list.querySelector('li a')) return;
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.id = 'bazaar-shell-clear';
-    button.textContent = 'Clear all';
-    button.style.cssText = 'display:block;width:100%;margin:8px 0;padding:10px;background:none;border:1px solid;' +
-      'border-radius:5px;color:inherit;font:inherit;font-size:14px';
-    button.addEventListener('click', function () {
-      button.disabled = true;
-      button.textContent = 'Clearing...';
-      window.__bazaarShellClear();
-    });
-    list.appendChild(button);
+  function addClearButton() { // beside the "3 unread" line, where you see it as soon as the list opens
+    var line = document.querySelector('.header-notifications p');
+    if (!app || !line || !document.querySelector('.header-nav-link-notifications')) return;
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px';
+    line.before(row);
+    clearer = document.createElement('button');
+    clearer.type = 'button';
+    clearer.id = 'bazaar-shell-clear';
+    clearer.style.cssText = 'flex:none;margin:6px 8px 6px 0;padding:9px 13px;background:none;border:1px solid;' +
+      'border-radius:5px;color:inherit;font:inherit;font-size:14px;line-height:1.2;width:auto;height:auto';
+    clearer.addEventListener('click', function () { window.__bazaarShellClear(); });
+    row.append(line, clearer);
+    showClearer();
   }
 
   // ---- who the page is about -------------------------------------------------------------------
   // The app shows your private note about that person above the page. The note itself never gets in
   // here, or the site could read it.
   function watchPerson() {
-    if (!window.bazaarShell) return;
+    if (!app) return;
     var chat = document.getElementById('messages_convo_profile_link'), box = document.getElementById('messenger_main'), last = null;
     function tell() {
       var link = chat ? (box && box.offsetParent ? chat : null) : document.querySelector('.view-listing-publisher-username a');
       var path = link ? link.pathname || '' : location.pathname;
       var name = chat && !link ? '' : (path.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1] || '';
-      if (name !== last) window.bazaarShell.postMessage('about:' + (last = name));
+      if (name !== last) app.postMessage('about:' + (last = name));
     }
     if (chat) new MutationObserver(tell).observe(chat, { attributes: true, attributeFilter: ['href'] });
     if (chat && box) new MutationObserver(tell).observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
@@ -147,39 +155,69 @@
   // ---- forum search ----------------------------------------------------------------------------
   function addForumSearch() {
     var main = document.querySelector('.main');
-    if (!main || !window.bazaarShell || location.pathname.indexOf('/forum/') !== 0) return;
+    if (!main || !app || location.pathname.indexOf('/forum/') !== 0) return;
     var button = document.createElement('button');
     button.type = 'button';
     button.id = 'bazaar-shell-forum';
     button.textContent = 'Search the forum';
     button.style.cssText = 'display:block;margin:10px 10px 10px auto;padding:9px 14px;background:none;border:1px solid;' +
       'border-radius:5px;color:inherit;font:inherit;font-size:14px';
-    button.addEventListener('click', function () { window.bazaarShell.postMessage('forum'); });
+    button.addEventListener('click', function () { app.postMessage('forum'); });
     main.insertBefore(button, main.firstChild);
   }
 
   // ---- @mentions -----------------------------------------------------------------------------
-  function linkMentions() {
-    document.querySelectorAll('.forum-post-message-content, .comment-content').forEach(function (box) {
-      var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
+  // The site marks some names itself, without making them links. Others are just typed text.
+  var POSTS = '.forum-post-message-content, .comment-content, .review-content';
+  // Here an @name is often someone's Telegram or X handle. Those stay plain, or the link would lead
+  // to a stranger who happens to have the same name on this site.
+  var TEXTS = '.view-listing-description, .view-profile-bio, .msg-message-content';
+  var ELSEWHERE = /telegram|\btg\b|t\.me|twitter|\bx\b|x\.com|signal|session|insta|nostr|discord|simplex|matrix|e-?mail|reddit|github|youtube|tiktok|threema|wickr|mastodon|facebook|whatsapp|handle|channel/i;
+  function me() {
+    var a = document.querySelector('.header-my-account a[href*="/user/"]');
+    return a ? (a.pathname.match(/^\/user\/([A-Za-z0-9_]+)/) || ['', ''])[1].toLowerCase() : '';
+  }
+  function profileLink(name, content) {
+    var a = document.createElement('a');
+    a.href = '/user/' + name + '/';
+    a.className = 'bazaar-shell-mention' + (name.toLowerCase() === mine ? ' bazaar-shell-me' : '');
+    a.append(content);
+    return a;
+  }
+  var mine = '';
+  function linkMentions(root) {
+    root.querySelectorAll('.forum-mention, .comment-mention, .review-mention').forEach(function (span) {
+      var name = span.textContent.trim().replace(/^@/, '');
+      if (NAME.test(name) && !span.closest('a')) { var after = document.createComment(''); span.replaceWith(after); after.replaceWith(profileLink(name, span)); }
+    });
+    root.querySelectorAll(POSTS + ', ' + TEXTS).forEach(function (box) {
+      var strict = box.matches(TEXTS), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
       while (walker.nextNode()) {
         var node = walker.currentNode;
-        if (node.data.indexOf('@') !== -1 && !node.parentElement.closest('a, pre, code')) nodes.push(node);
+        if (node.data.indexOf('@') !== -1 && !node.parentElement.closest('a, pre, code, script, style')) nodes.push(node);
       }
       nodes.forEach(function (node) {
+        if (strict && ELSEWHERE.test(node.data)) return;
         var parts = node.data.split(/(^|[^\w@./])@([A-Za-z0-9_]{3,20})(?![\w@]|\.\w)/), out = document.createDocumentFragment();
         if (parts.length < 4) return;
         for (var i = 0; i < parts.length; i += 3) {
           out.append(parts[i]);
           if (i + 2 >= parts.length) break;
-          var a = document.createElement('a');
-          a.href = '/user/' + parts[i + 2] + '/';
-          a.textContent = '@' + parts[i + 2];
-          out.append(parts[i + 1], a);
+          out.append(parts[i + 1], profileLink(parts[i + 2], '@' + parts[i + 2]));
         }
         node.replaceWith(out);
       });
     });
+  }
+  function startMentions() {
+    mine = me();
+    var tone = (prefs.paint || {}).link || 'inherit';
+    sheet().replaceSync('.bazaar-shell-mention{color:' + tone + '!important;text-decoration:underline!important;font-weight:600}' +
+      '.bazaar-shell-me{background:' + tone + '!important;color:' + ((prefs.paint || {}).onLink || '#000') + '!important;border-radius:4px;padding:0 4px;text-decoration:none!important}');
+    linkMentions(document);
+    // Chat messages arrive later.
+    var chat = document.getElementById('messages_container');
+    if (chat) new MutationObserver(function () { linkMentions(chat); }).observe(chat, { childList: true, subtree: true });
   }
 
   // ---- stale listings ------------------------------------------------------------------------
@@ -329,7 +367,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (prefs.mentions !== false) linkMentions();
+    if (prefs.mentions !== false) startMentions();
     if (prefs.clearButton !== false) addClearButton();
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();

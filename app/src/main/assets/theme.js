@@ -5,10 +5,10 @@
 // (page, card, text, border, accent) and emits the same rules again with theme colors.
 // Status colors (red, green, blue, gold) are left alone.
 //
-// Expects window.__bazaarShellTheme = {id, bg, surface, text, accent}, or null for site colors.
+// Expects theme = {id, bg, surface, text, accent}, or null for site colors. Optional:
+// link: a color, corners: 'square' | 'round', borders: 'off', bar: 'accent'.
 (function () {
   'use strict';
-  var theme = window.__bazaarShellTheme;
   if (window.top !== window || !theme || !document.adoptedStyleSheets) return;
 
   // ---- color helpers -------------------------------------------------------------------
@@ -54,7 +54,7 @@
   // The site puts both white and near black text on accent buttons, so keep both readable.
   var fill = until(accent, BLACK, holdsLight);
   fill = until(fill, WHITE, function (c) { return contrast(c, WHITE) <= 6.5; });
-  var link = until(accent, dark ? WHITE : BLACK, function (c) {
+  var link = until(theme.link ? hex(theme.link) : accent, dark ? WHITE : BLACK, function (c) {
     return contrast(c, bg) >= 4.5 && contrast(c, surface) >= 4.5;
   });
   var role = {
@@ -124,6 +124,17 @@
     });
   }
 
+  // Corners and outlines the theme's own settings can change. Fields keep their outline, or you could
+  // not see where to type. Circles stay circles.
+  var CORNER = /^border-(top|bottom)-(left|right)-radius$/, LINE = /^border-(top|right|bottom|left)-color$/, FIELD = /input|select|textarea|checkbox|radio|button|separator/;
+  function corner(value) {
+    return value.replace(/([\d.]+)px/g, function (whole, n) { return +n >= 40 || +n === 0 ? whole : theme.corners === 'square' ? '0px' : Math.round(+n * 2 + 6) + 'px'; });
+  }
+  function neutralLine(value) {
+    var m = new RegExp(COLOR.source).exec(value);
+    return !!m && isNeutral(hsl([+m[1], +m[2], +m[3]]));
+  }
+
   function rewrite(rules, out) {
     for (var i = 0; i < rules.length; i++) {
       var rule = rules[i];
@@ -132,13 +143,17 @@
         var separator = /separator|hr\b/.test(rule.selectorText);
         var body = '';
         for (var j = 0; j < rule.style.length; j++) {
-          var prop = rule.style[j], kind = KIND[prop];
+          var prop = rule.style[j], kind = KIND[prop], value = rule.style.getPropertyValue(prop);
+          var important = rule.style.getPropertyPriority(prop) ? '!important;' : ';';
+          if (theme.corners && CORNER.test(prop)) body += prop + ':' + corner(value) + important;
           if (!kind) continue;
-          var value = rule.style.getPropertyValue(prop);
+          if (theme.borders === 'off' && LINE.test(prop) && !FIELD.test(rule.selectorText) && neutralLine(value)) {
+            body += prop + ':transparent' + important;
+            continue;
+          }
           if (value.indexOf('url(') !== -1) continue;
           // Unchanged values are emitted too: "background: none" still has to beat earlier rules.
-          body += prop + ':' + recolor(value, kind, fromDark, separator) +
-            (rule.style.getPropertyPriority(prop) ? '!important;' : ';');
+          body += prop + ':' + recolor(value, kind, fromDark, separator) + important;
         }
         if (body) out.push(rule.selectorText + '{' + body + '}');
       } else if (rule.type === CSSRule.MEDIA_RULE) {
@@ -170,13 +185,25 @@
     '.dark-mode .home-banner-artist-upload,.dark-mode .home-banner-artist-upload a,' +
     '.dark-mode .home-banner-artist-tip,.dark-mode .home-banner-artist-tip a{color:' + css(role.muted) + '!important}';
 
+  if (theme.bar === 'accent') {
+    var onBar = contrast(fill, WHITE) >= 3 ? WHITE : role.onFill, flat = 'brightness(0)' + (onBar === WHITE ? ' invert(1)' : '') + '!important';
+    EXTRA += '.header.header,.secondary-header.secondary-header{background-color:' + css(fill) + '!important;border-color:' + css(fill) + '!important}' +
+      '.header .header-nav-links,.header .header-nav-link>a,.header .header-title,.header .header-monero,.secondary-header a{color:' + css(onBar) + '!important}' +
+      '.header .header-logo-img,.header .header-nav-link-img,.secondary-header img{filter:' + flat + '}';
+  }
+
+  // Buttons the app adds to a page look like the site's own.
+  Object.assign(prefs.paint = prefs.paint || {}, {
+    fill: css(fill), onFill: css(light), link: css(link), muted: css(role.muted), border: css(role.borderStrong)
+  });
+
   // ---- applying ----------------------------------------------------------------------------
   // Adopted sheets come after the page's own, so equal specificity rules win without hacks.
   var sheet = new CSSStyleSheet();
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   // Last page's result is reused right away so pages never flash in the site's colors.
-  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#7';
+  var CACHE = '__bazaarShellCss', stamp = JSON.stringify(theme) + '#8';
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE)); } catch (e) { /* storage blocked */ }
   if (cached && cached.stamp !== stamp) cached = null;

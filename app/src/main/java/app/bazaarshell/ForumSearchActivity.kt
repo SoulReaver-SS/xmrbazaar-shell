@@ -1,17 +1,19 @@
 package app.bazaarshell
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
@@ -20,29 +22,31 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CancellationException
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 class ForumSearchActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private lateinit var index: ForumIndex
     private lateinit var input: EditText
     private lateinit var status: TextView
+    private lateinit var scroll: ScrollView
     private lateinit var results: LinearLayout
     private val theme by lazy { prefs.theme }
     private val faint by lazy { ColorUtils.blendARGB(theme.text, theme.bg, 0.3f) }
     private var searching: Job? = null
-    private var updating: Job? = null
+    private var state: WorkInfo.State? = null
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ForumWorker.start(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        index = ForumIndex(this)
+        index = ForumIndex.of(this)
         val pad = dp(16)
         input = EditText(this).apply {
             hint = "Search the forum"
@@ -50,20 +54,26 @@ class ForumSearchActivity : AppCompatActivity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(theme.text)
             setHintTextColor(faint)
-            doAfterTextChanged { search() }
+            setSelectAllOnFocus(true)
+            setText(lastTyped)
+            doAfterTextChanged {
+                lastTyped = it.toString()
+                search(wait = 250) // until you stop typing
+            }
         }
         status = text("", 13f, faint).apply {
             minimumHeight = dp(48)
             setPadding(dp(4), dp(12), dp(4), dp(12))
-            setOnClickListener { if (updating?.isActive != true) update() }
+            setOnClickListener { if (state?.isFinished != false) download() else askToStop() }
         }
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll = ScrollView(this).apply { addView(results) }
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(theme.bg)
             addView(input, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(status, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(ScrollView(context).apply { addView(results) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
         setContentView(page)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -79,52 +89,69 @@ class ForumSearchActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        if (index.isEmpty()) {
-            status.text = "Tap here to download the forum first."
-            AlertDialog.Builder(this)
+        if (lastTyped.isNotBlank()) search(scrollTo = lastScroll)
+        lifecycleScope.launch {
+            WorkManager.getInstance(applicationContext).getWorkInfosForUniqueWorkFlow(ForumWorker.WORK).collect { show(it.firstOrNull()) }
+        }
+        when {
+            !index.isEmpty() -> ForumWorker.start(this)
+            savedInstanceState == null -> AlertDialog.Builder(this)
                 .setTitle("Download the forum?")
                 .setMessage(
                     "The site has no forum search, so the app reads the public forum once and searches it on this phone. " +
-                        "What you search for never leaves the phone.\n\nThe first time takes about 5 minutes and 8 MB, with this " +
-                        "screen open. You can leave and continue later. After that it only fetches what is new."
+                        "What you search for never leaves the phone.\n\nThe first time takes about 5 minutes and 8 MB. It keeps going in the " +
+                        "background, with a notification that shows how far it is. After that it only fetches what is new."
                 )
-                .setPositiveButton("Download") { _, _ -> update() }
+                .setPositiveButton("Download") { _, _ -> download() }
                 .setNegativeButton("Not now", null)
                 .show()
-        } else update()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        updating?.cancel()
-    }
-
-    private fun update() {
-        updating = lifecycleScope.launch {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val result = try {
-                index.update(prefs) { line -> withContext(Dispatchers.Main) { status.text = line } }
-                "Up to date. Tap to check for new posts."
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                "Stopped: could not reach the site. Tap to continue."
-            }
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            status.text = result
-            search()
         }
     }
 
-    private fun search() {
+    override fun onPause() {
+        lastScroll = scroll.scrollY
+        super.onPause()
+    }
+
+    private fun download() {
+        if (Build.VERSION.SDK_INT >= 33 && index.isEmpty()) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else ForumWorker.start(this)
+    }
+
+    private fun askToStop() {
+        AlertDialog.Builder(this)
+            .setTitle("Stop the download?")
+            .setMessage("What it has so far stays, and next time it goes on from there.")
+            .setPositiveButton("Stop") { _, _ -> ForumWorker.stop(this) }
+            .setNegativeButton("Keep going", null)
+            .show()
+    }
+
+    /** How the download is doing. */
+    private fun show(work: WorkInfo?) {
+        val before = state
+        state = work?.state
+        status.text = when (work?.state) {
+            WorkInfo.State.RUNNING -> work?.progress?.getString(ForumWorker.LINE) ?: "Looking for new posts..."
+            WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Waiting for a connection. It goes on by itself."
+            WorkInfo.State.SUCCEEDED -> "Up to date. Tap to check for new posts."
+            WorkInfo.State.FAILED -> "Could not reach the site. Tap to try again."
+            WorkInfo.State.CANCELLED -> "Stopped. Tap to go on."
+            null -> if (index.isEmpty()) "Tap here to download the forum first." else "Tap to check for new posts."
+        }
+        if (work?.state == WorkInfo.State.SUCCEEDED && before == WorkInfo.State.RUNNING) search(scrollTo = scroll.scrollY)
+    }
+
+    private fun search(wait: Long = 0, scrollTo: Int = 0) {
         searching?.cancel()
         searching = lifecycleScope.launch {
-            delay(250) // until you stop typing
+            delay(wait)
             val typed = input.text.toString()
             val hits = withContext(Dispatchers.IO) { index.search(typed, prefs.hidden) }
             results.removeAllViews()
             if (hits.isEmpty() && typed.isNotBlank()) results.addView(text("Nothing found.", 15f, faint))
             hits.forEach { hit -> results.addView(row(hit)) }
+            scroll.post { scroll.scrollTo(0, scrollTo) }
         }
     }
 
@@ -135,7 +162,7 @@ class ForumSearchActivity : AppCompatActivity() {
         addView(text(hit.title, 16f, theme.accent))
         if (hit.author.isNotEmpty()) addView(text("${hit.author}: ${hit.text}", 14f, theme.text))
         setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(hit.link), context, MainActivity::class.java))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(hit.link), context, MainActivity::class.java).putExtra(MainActivity.FROM_SEARCH, true))
         }
     }
 
@@ -146,4 +173,10 @@ class ForumSearchActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    /** Opening a result closes this screen, so going back finds everything as it was. Never written down anywhere. */
+    private companion object {
+        var lastTyped = ""
+        var lastScroll = 0
+    }
 }

@@ -49,10 +49,17 @@ class InstantListener(private val context: Context) {
         }
     }
 
+    /** For the button on an alert. Whether it worked shows with the next check. */
+    fun markRead(chat: String): Boolean {
+        val page = web ?: return false
+        page.evaluateJavascript("window.__bazaarShellMarkRead && __bazaarShellMarkRead(${JSONObject.quote(chat)})", null)
+        return true
+    }
+
     private fun arrived(message: JSONObject) {
         val name = message.optString("name")
-        Alerts.instantMessage(context, name)
         val chat = message.optString("chat") // empty for groups
+        Alerts.instantMessage(context, name, chat)
         val prefs = Prefs(context)
         if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHidden(name)) return
         val now = System.currentTimeMillis()

@@ -1,0 +1,64 @@
+// The trollbox over the whole screen: a button in its header, back shrinks it again.
+//
+// Expects app, the channel to the app, and prefs = {trollboxFull: opens large by itself}.
+(function () {
+  'use strict';
+  if (window.top !== window || window.__bazaarShellTrollbox) return;
+  var FULL = 'bazaar-shell-trollbox-full', GROW = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', SHRINK = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
+  var sheet = new CSSStyleSheet(), box, button;
+  sheet.replaceSync('.' + FULL + ' .trollbox:not(.trollbox-hide){left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;' +
+    'max-width:none!important;max-height:none!important;display:flex!important;flex-direction:column;border-radius:0!important;z-index:300!important;box-sizing:border-box}' +
+    '.' + FULL + ' .trollbox:not(.trollbox-hide)>*{flex:none}' +
+    '.' + FULL + ' .trollbox:not(.trollbox-hide) .trollbox-messages{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0}' +
+    '.' + FULL + '{overflow:hidden}');
+  document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+
+  function open() { return !!box && !box.classList.contains('trollbox-hide'); }
+  function full() { return document.documentElement.classList.contains(FULL); }
+  function set(on) {
+    if (on === full()) return;
+    document.documentElement.classList.toggle(FULL, on);
+    draw();
+    if (app) app.postMessage('full:' + (on ? 1 : 0));
+    // Stay at the newest message while the box changes size.
+    var list = box && box.querySelector('.trollbox-messages');
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+  function draw() {
+    if (!button) return;
+    button.style.display = open() ? 'inline-block' : 'none';
+    button.firstChild.firstChild.setAttribute('d', full() ? SHRINK : GROW);
+    button.setAttribute('aria-label', full() ? 'Make the trollbox small again' : 'Trollbox over the whole screen');
+  }
+  // From the app: the back button, and "Trollbox" in the menu.
+  window.__bazaarShellTrollbox = function (on) {
+    if (!box) return false;
+    if (on && !open()) box.querySelector('.trollbox-header').click();
+    if (!on) set(false); else setTimeout(function () { if (open()) set(true); }, 60);
+    return true;
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    box = document.querySelector('.trollbox');
+    var close = box && box.querySelector('.trollbox-close');
+    if (!close) return;
+    button = document.createElement('span');
+    button.id = 'bazaar-shell-full';
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path/></svg>';
+    button.style.cssText = 'float:right;padding:6px 12px;margin:-6px 4px -6px 0;cursor:pointer;line-height:1';
+    button.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); set(!full()); }, true);
+    close.before(button);
+    var was = open();
+    new MutationObserver(function () {
+      var now = open();
+      if (now === was) return;
+      was = now;
+      if (!now) set(false); else if (prefs.trollboxFull) set(true);
+      draw();
+    }).observe(box, { attributes: true, attributeFilter: ['class'] });
+    if (was && prefs.trollboxFull) set(true);
+    draw();
+  });
+})();

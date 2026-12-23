@@ -2,12 +2,12 @@
 // the "my listing complies" box is not ticked. This names what is missing before you submit, and
 // puts the photos back if the form returns anyway.
 //
-// Expects window.__bazaarShellPrefs = {keepPhotos: boolean, on unless false}.
+// Expects prefs = {keepPhotos: boolean, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellListing) return;
   window.__bazaarShellListing = true;
-  if ((window.__bazaarShellPrefs || {}).keepPhotos === false) return;
+  if (prefs.keepPhotos === false) return;
   var SENT = 'bazaarShellListingSent', MAX_PHOTO = 2 * 1024 * 1024;
 
   // Photos wait in the page's storage on this phone, until the listing is through or a new one starts.
@@ -37,7 +37,7 @@
     return photos('readwrite', function (s) { s.put(saved, key); });
   }
 
-  async function restore(form) {
+  async function restore(form, refused) {
     var back = 0;
     for (var input of form.querySelectorAll('input[type=file]')) {
       if (input.files.length) continue;
@@ -55,7 +55,7 @@
       }
       back++;
     }
-    if (back) say(form, [back === 1 ? 'Your photo is back.' : 'Your ' + back + ' photos are back.'], 'The site refused the listing. Check its message, then publish again.');
+    if (back) say(form, [back === 1 ? 'Your photo is back.' : 'Your ' + back + ' photos are back.'], refused ? 'The site refused the listing. Check its message, then publish again.' : 'They were kept with your draft.');
   }
 
   function labelOf(field) {
@@ -113,7 +113,8 @@
       return;
     }
     var form = input.form, warned = '';
-    quietly(sent === location.pathname ? restore(form) : forget());
+    var draft = prefs.drafts !== false && localStorage.getItem('__bazaarShellDraft:' + location.pathname);
+    quietly(sent === location.pathname || draft ? restore(form, sent === location.pathname) : forget());
     sessionStorage.removeItem(SENT);
 
     form.addEventListener('change', function (e) {

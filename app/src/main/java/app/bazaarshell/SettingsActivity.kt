@@ -1,16 +1,11 @@
 package app.bazaarshell
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
-import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
@@ -20,71 +15,60 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
-class SettingsActivity : AppCompatActivity() {
-    private lateinit var prefs: Prefs
-    private lateinit var scroll: ScrollView
-    private var theme = ShellTheme.DEFAULT
-
+/** Every text here says what a setting does, where you see it and how to use it. */
+class SettingsActivity : Screen() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { draw() }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        prefs = Prefs(this)
-        scroll = ScrollView(this)
-        setContentView(scroll)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) toast(if (Backup.write(this, uri)) "Backup saved. Keep the file private, your notes are in it." else "NOT saved. Please try again.")
+    }
+
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val file = Backup.read(this, uri) ?: return@registerForActivityResult toast("This is not a backup from this app")
+        ask(
+            "Restore this backup?",
+            "It replaces everything set up in the app now: themes, hidden people, followed sellers, notes, saved replies and alerts. " +
+                "Your login and messages stay as they are. Auto reply stays off until you turn it on.",
+            "Restore",
+        ) {
+            toast(if (Backup.restore(this, file)) "Restored" else "This file is damaged, so nothing was changed")
+            draw()
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        draw()
-    }
-
-    /** Rebuilds the screen, so it always previews the selected theme. */
-    private fun draw() {
-        theme = prefs.theme
-        scroll.setBackgroundColor(theme.bg)
-        WindowCompat.getInsetsController(window, scroll).apply {
-            isAppearanceLightStatusBars = !theme.isDark
-            isAppearanceLightNavigationBars = !theme.isDark
-        }
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(32))
-        }
-
+    override fun fill(list: LinearLayout) {
         list.note(
             "ALPHA, very experimental. Many features have never been tested on a real phone and may fail or miss messages. " +
                 "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
                 "We accept no responsibility for anything that goes wrong."
         )
         drawAlerts(list)
+        drawPeople(list)
         drawBrowsing(list)
+        drawMessages(list)
+
+        list.heading("Backup")
+        list.row(
+            "Save a backup",
+            "One file with your themes, hidden people, followed sellers, notes, saved replies and alert settings, because uninstalling the app deletes them. " +
+                "Your login and the messenger's recovery code are not in it.",
+        ) { saveBackup.launch("xmrbazaar-shell-backup-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json") }
+        list.row("Restore a backup", "Pick a file you saved here before, for example on a new phone.") { openBackup.launch(arrayOf("*/*")) }
 
         list.heading("App icon")
         AppIcon.entries.groupBy { it.set }.forEach { (set, icons) ->
@@ -92,51 +76,57 @@ class SettingsActivity : AppCompatActivity() {
             icons.chunked(4).forEach { list.addView(iconRow(it)) }
         }
 
-        if (theme.season != null) {
-            list.heading("Decorations")
-            list.toggle("Moving decorations", "Chats, orders and forms always stay calm.", prefs.motion) { prefs.motion = it }
-        }
-
-        if (prefs.themeId == ShellTheme.CUSTOM) {
-            val custom = prefs.custom
-            list.heading("Custom colors")
-            list.colorRow("Background", custom.bg) { prefs.custom = prefs.custom.copy(bg = it) }
-            list.colorRow("Cards", custom.surface) { prefs.custom = prefs.custom.copy(surface = it) }
-            list.colorRow("Text", custom.text) { prefs.custom = prefs.custom.copy(text = it) }
-            list.colorRow("Accent", custom.accent) { prefs.custom = prefs.custom.copy(accent = it) }
-        } else if (theme.recolor) {
-            list.heading("Accent for ${theme.name}")
-            list.addView(accentPicker())
-        }
-
-        (ShellTheme.PRESETS + prefs.custom).groupBy { it.group }.forEach { (group, themes) ->
-            list.heading("Themes: ${group.title}")
+        list.heading("Themes")
+        list.note("Tap a theme to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
+        prefs.themes.groupBy { it.group }.toSortedMap().forEach { (group, themes) ->
+            list.heading(group.title)
             themes.chunked(2).forEach { list.addView(themeCards(it)) }
         }
+        if (prefs.anyThemeChanged) list.row("Reset all themes", "Puts every theme back to how it came. Copies you saved stay.") {
+            ask("Reset all themes?", "Everything you changed about any theme goes away. Only the copies under Your own stay.", "Reset") {
+                prefs.resetAllThemes()
+                draw()
+            }
+        }
         list.note("${getString(R.string.app_name)} ${packageManager.getPackageInfo(packageName, 0).versionName}. Unofficial, not made by or affiliated with XmrBazaar.")
-
-        val position = scroll.scrollY
-        scroll.removeAllViews()
-        scroll.addView(list)
-        scroll.post { scroll.scrollTo(0, position) }
     }
+
+    // ---- alerts ----------------------------------------------------------------------------------
 
     private fun drawAlerts(list: LinearLayout) {
         list.heading("Alerts")
-        val every = prefs.checkEvery
-        val speed = when {
-            every == 0 -> "Off. You only see news when you open the app."
-            prefs.instant -> "Instant messages, the rest every minute. Permanent notification, uses the most battery."
-            prefs.needsService -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
-            else -> "Every ${minutes(every)}, light on battery. Android may run a check a little late."
+        val on = prefs.alertsOn
+        list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
+            choose("When to check", listOf(false to "Same speed all day", true to "By the hour"), prefs.bySchedule) {
+                if (it && prefs.schedule.isEmpty()) prefs.schedule = Schedule.EXAMPLE
+                prefs.bySchedule = it
+                speedChanged()
+                if (it && prefs.speeds.any(Schedule::isFast)) explain(prefs.speeds.first(Schedule::isFast)) {}
+            }
         }
-        list.row("How fast", speed) { pickSpeed() }
-        if (prefs.needsService) {
+        if (prefs.bySchedule) drawSchedule(list) else {
+            val every = prefs.allDaySpeed
+            val detail = when {
+                every == Schedule.OFF -> "Off. You only see news when you open the app."
+                every == Schedule.INSTANT -> "Instant messages, the rest every minute. Permanent notification, uses the most battery."
+                Schedule.isFast(every) -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
+                else -> "Every ${minutes(every)}, light on battery. Android may run a check a little late."
+            }
+            list.row("How fast", detail) {
+                choose("How fast", speeds(), every) { picked ->
+                    explain(picked) {
+                        prefs.allDaySpeed = picked
+                        speedChanged()
+                    }
+                }
+            }
+        }
+        if (prefs.speeds.any(Schedule::isFast)) {
             // Android only lets you flip this one yourself, so go straight to its switch.
             val shown = Alerts.serviceNotificationShown(this)
             list.row(
                 if (shown) "Hide the permanent notification" else "Show the permanent notification",
-                if (shown) "Turn off the switch on the next screen. The checks keep running."
+                if (shown) "It is there while the app checks more often than every 15 minutes. Turn off the switch on the next screen, and the checks keep running."
                 else "It is hidden, and the checks keep running.",
             ) {
                 startActivity(
@@ -146,9 +136,9 @@ class SettingsActivity : AppCompatActivity() {
                 )
             }
         }
-        if (every != 0) {
+        if (on) {
             val remind = prefs.remindEvery
-            list.row("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders, every ${minutes(remind)}") {
+            list.row("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders you have not read alert again every ${minutes(remind)}.") {
                 choose("Remind me", listOf(0, 5, 10, 15, 30, 60, 120).map { it to if (it == 0) "Off" else "Every ${minutes(it)}" }, remind) {
                     prefs.remindEvery = it
                 }
@@ -156,29 +146,29 @@ class SettingsActivity : AppCompatActivity() {
             val quiet = prefs.quiet
             list.row(
                 "Quiet hours",
-                if (quiet == null) "Off. Pick the hours when alerts arrive without a sound." else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts arrive without a sound.",
+                if (quiet == null) "Off. Pick the hours when alerts still arrive, but without a sound. To not check at all in some hours, use By the hour above."
+                else "${QuietHours.clock(quiet.from)} to ${QuietHours.clock(quiet.to)}. Alerts still arrive, without a sound.",
             ) { pickQuietHours() }
             val feedCost = "Looks every 30 minutes at most, about 4 MB a day."
             val searches = prefs.searches
-            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Alerts you when a new listing has your words in it. $feedCost" else searches.joinToString(", ")) { editSearches() }
+            list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them. $feedCost" else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
             val followed = prefs.followed
-            list.row("Followed sellers", if (followed.isEmpty()) "Nobody. Hold a username on any page, and you get an alert when they post a new listing. $feedCost" else followed.joinToString(", ")) {
+            list.row("Followed sellers", if (followed.isEmpty()) "Nobody yet. Tap Follow on someone's profile, and you get an alert when they post a new listing. $feedCost" else "Alerts for new listings of: ${followed.joinToString(", ")}") {
                 showPeople("Followed sellers", "unfollow them", "Follow", { prefs.followed }, prefs::setFollowed)
             }
-            list.toggle("Price drops on my wishlist", "Alerts you when a seller lowers a price. Looks every 6 hours, under 1 MB a day.", prefs.watchPrices) {
+            list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper. Looks every 6 hours, under 1 MB a day.", prefs.watchPrices) {
                 prefs.watchPrices = it
             }
-            val auto = when {
-                !prefs.autoReply -> "Off. Answers new messages in your name while you are away. Needs Instant messages."
-                !prefs.instant -> "On, but it only works with Instant messages. Pick that under How fast."
-                else -> "On: ${prefs.autoReplyText}" + if (prefs.lastAutoReply == 0L) "" else
-                    "\nLast sent ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(prefs.lastAutoReply)}"
+            list.toggle(
+                "Tell me when alerts stop",
+                "Some phones quietly stop apps in the background. If no check ran for several hours although one should have, you get an alert about that, with a button that fixes it.",
+                prefs.watchdog,
+            ) {
+                prefs.watchdog = it
+                Alerts.applyMode(this)
             }
-            list.row("Auto reply", auto) { editAutoReply() }
-            if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) {
-                list.row("Allow background use", "Stops Android from pausing the checks. Pick this app and choose Don't optimize.") {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }
+            if (!Watchdog.isExempt(this)) {
+                list.row("Allow background use", "Stops Android from pausing the checks to save battery. Tap, then choose Allow.") { startActivity(Watchdog.fix(this)) }
             }
             list.row("Check now", prefs.lastCheck) {
                 lifecycleScope.launch {
@@ -187,78 +177,98 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
-        list.row("Home screen widget", "Shows unread messages, orders and the rest as of the last check. Uses no extra data.") { addWidget() }
-        list.row("Send a test alert", "Shows whether alerts reach you, without waiting for a real one.") {
+        list.row("Send a test alert", "Shows whether alerts reach you, without waiting for a real one. Its button reminds you again in an hour, like on every alert.") {
             if (!askForNotifications()) Alerts.test(this)
         }
-        list.row("Sounds and muting", "Messages, orders, forum and listings each have their own switch.") {
+        list.row("Sounds and muting", "Opens Android's own settings, where messages, orders, forum and listings each have a switch.") {
             startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
         }
-        if (every != 0) {
-            list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
-        }
+        list.row("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
+        if (on) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
     }
 
-    private fun drawBrowsing(list: LinearLayout) {
-        list.heading("Browsing")
-        val hidden = prefs.hidden
-        list.row("Hidden people", if (hidden.isEmpty()) "Nobody. Hold a username on any page to hide them." else hidden.joinToString(", ")) {
-            showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
+    /** One row for each part of the day. */
+    private fun drawSchedule(list: LinearLayout) {
+        val slots = prefs.schedule
+        slots.forEachIndexed { i, slot ->
+            list.row("${hours(slot)}, ${slot.days.title.lowercase()}", speedName(slot.speed)) { editSlot(slot, i) }
         }
-        list.toggle("Private notes on people", "Shown above their profile, listings and chat. They stay on this phone, the site never sees them, and uninstalling deletes them.", prefs.showNotes) {
-            prefs.showNotes = it
+        list.row("Add hours", "Where two rows overlap, the upper one counts.") { editSlot(Slot(9 * 60, 17 * 60, Days.EVERY, 15), null) }
+        fun gaps(day: Int) = Schedule.gaps(slots, day).joinToString(", ") { (from, to) -> "${QuietHours.clock(from)} to ${QuietHours.clock(to)}" }
+        val week = gaps(Calendar.WEDNESDAY)
+        val weekend = gaps(Calendar.SUNDAY)
+        val open = when {
+            week.isEmpty() && weekend.isEmpty() -> ""
+            week == weekend -> "No row covers $week, so nothing is checked then. "
+            else -> "Nothing is checked in hours without a row" + (if (week.isEmpty()) "" else ", on weekdays $week") + (if (weekend.isEmpty()) "" else ", on weekends $weekend") + ". "
         }
-        if (prefs.showNotes) {
-            val notes = prefs.notes.values.sortedBy { it.name.lowercase() }
-            list.row("Your notes", if (notes.isEmpty()) "None yet. Hold a username on any page to write one." else notes.joinToString(", ") { it.name }) {
-                if (notes.isEmpty()) return@row
-                AlertDialog.Builder(this)
-                    .setTitle("Your notes")
-                    .setItems(notes.map { "${it.name}: ${it.text}".take(100) }.toTypedArray()) { _, i -> Notes.edit(this, prefs, notes[i].name, ::draw) }
-                    .setNegativeButton("Close", null)
-                    .show()
+        val auto = if (prefs.autoReply) "Auto reply only works during hours with Instant messages. " else ""
+        list.note("Now: ${speedName(prefs.speed)}. ${open}${auto}What came in while it was off alerts you when the next hours begin.")
+    }
+
+    private fun hours(slot: Slot) = if (slot.from == slot.to) "All day" else "${QuietHours.clock(slot.from)} to ${QuietHours.clock(slot.to)}"
+
+    /** @param index null for a new row */
+    private fun editSlot(slot: Slot, index: Int?) {
+        fun again(changed: Slot) = editSlot(changed, index)
+        fun save(list: List<Slot>) {
+            prefs.schedule = list
+            speedChanged()
+            draw()
+        }
+        val items = arrayOf("From ${QuietHours.clock(slot.from)}", "To ${QuietHours.clock(slot.to)}", slot.days.title, speedName(slot.speed))
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (index == null) "New hours" else "Change these hours")
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> pickTime("From", slot.from) { again(slot.copy(from = it)) }
+                    1 -> pickTime("To", slot.to) { again(slot.copy(to = it)) }
+                    2 -> pick("Days", Days.entries.map { it to it.title }, slot.days, { again(slot) }) { again(slot.copy(days = it)) }
+                    3 -> pick("How fast", speeds(), slot.speed, { again(slot) }) { again(slot.copy(speed = it)) }
+                }
             }
-        }
-        list.toggle("Hide sellers gone for 30 days", "Listings of sellers not seen for 30 days. Looks up each seller once while you scroll, which uses a little data.", prefs.hideGone) {
-            prefs.hideGone = it
-        }
-        list.toggle("Hide listings older than 30 days", "By the date they were posted. Reads those dates once, under 1 MB. Boosted listings stay.", prefs.hideOld) {
-            prefs.hideOld = it
-        }
-        list.toggle("Hide comments from flagged people", "People the site itself marks with a warning badge.", prefs.hideFlagged) {
-            prefs.hideFlagged = it
-        }
-        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top, so listings come first.", prefs.hideBanner) { prefs.hideBanner = it }
-        list.toggle("Hide the featured section", "The homepage block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
-
-        list.heading("Extras")
-        list.toggle("Reconnect chats", "When the messenger or trollbox drops, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) { prefs.reconnect = it }
-        list.toggle("Saved replies button", "Above the message box in a chat. Fills in a message you wrote before, and you still press send.", prefs.showReplies) { prefs.showReplies = it }
-        if (prefs.showReplies) {
-            val replies = prefs.replies.size
-            list.row("Edit saved replies", if (replies == 0) "None yet" else "$replies saved") { Replies(this, prefs, ::draw).manage() }
-        }
-        list.toggle("Clear all button", "Under the bell when something is unread. Marks it all as read on the site.", prefs.clearButton) {
-            prefs.clearButton = it
-        }
-        list.toggle("Copy part of a note", "Select just one piece, like an address. Off selects the whole order note at once, like the website.", prefs.partialCopy) {
-            prefs.partialCopy = it
-        }
-        list.toggle("Keep listing photos", "Tells you what is missing before you publish, and puts your photos back if the site refuses the listing.", prefs.keepPhotos) {
-            prefs.keepPhotos = it
-        }
-        list.toggle("Forum search button", "At the top of forum pages. Search is also in the parrot menu. It downloads the forum once, about 8 MB, and asks before it starts.", prefs.forumSearch) {
-            prefs.forumSearch = it
-        }
-        list.toggle("Names for screen readers", "For TalkBack: names the messenger's buttons, chats and messages. You notice nothing otherwise.", prefs.access) {
-            prefs.access = it
-        }
-        list.toggle("Link @mentions", "Turns @names in forum posts and comments into links to their profile.", prefs.linkMentions) { prefs.linkMentions = it }
+            .setPositiveButton("Save") { _, _ ->
+                val known = index?.let { prefs.schedule[it].speed }
+                val keep = { save(if (index == null) prefs.schedule + slot else prefs.schedule.toMutableList().also { it[index] = slot }) }
+                if (slot.speed == known) keep() else explain(slot.speed, keep)
+            }
+            .setNegativeButton("Cancel", null)
+        if (index != null) dialog.setNeutralButton("Delete") { _, _ -> save(prefs.schedule.filterIndexed { i, _ -> i != index }) }
+        dialog.show()
     }
 
-    // ---- choices ---------------------------------------------------------------------------------
+    /** Like choose(), for steps on the way to something else. */
+    private fun <T> pick(title: String, options: List<Pair<T, String>>, current: T, cancelled: () -> Unit, done: (T) -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { dialog, i ->
+                dialog.dismiss()
+                done(options[i].first)
+            }
+            .setNegativeButton("Cancel") { _, _ -> cancelled() }
+            .show()
+    }
+
+    private fun speedChanged() {
+        if (prefs.alertsOn) askForNotifications()
+        Alerts.applyMode(this)
+    }
+
+    private fun speeds() = buildList {
+        add(Schedule.OFF to speedName(Schedule.OFF))
+        if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (experimental)")
+        listOf(1, 2, 3, 5, 10).forEach { add(it to speedName(it)) }
+        add(15 to "Every 15 minutes, light on battery")
+        listOf(30, 60).forEach { add(it to speedName(it)) }
+    }
+
+    private fun speedName(speed: Int) = when (speed) {
+        Schedule.OFF -> "Off"
+        Schedule.INSTANT -> "Instant messages"
+        else -> "Every ${minutes(speed)}"
+    }
 
     private fun minutes(value: Int) = when {
         value == 1 -> "minute"
@@ -270,101 +280,37 @@ class SettingsActivity : AppCompatActivity() {
     /** One check is about 7 KB. */
     private fun dailyData(every: Int) = maxOf(1, (24 * 60 / every * 7 + 500) / 1000)
 
-    private fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, save: (T) -> Unit) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { dialog, i ->
-                save(options[i].first)
-                dialog.dismiss()
-                draw()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun pickSpeed() {
-        val instant = -1
-        val options = buildList {
-            add(0 to "Off")
-            if (InstantListener.supported()) add(instant to "Instant messages (experimental)")
-            listOf(1, 2, 3, 5, 10).forEach { add(it to "Every ${minutes(it)}") }
-            add(15 to "Every 15 minutes, light on battery")
-            listOf(30, 60).forEach { add(it to "Every ${minutes(it)}") }
-        }
-        choose("How fast", options, if (prefs.instant && prefs.checkEvery != 0) instant else prefs.checkEvery) {
-            val apply = {
-                prefs.instant = it == instant
-                prefs.checkEvery = if (it == instant) 1 else it
-                if (it != 0) askForNotifications()
-                Alerts.applyMode(this)
-            }
-            if (it != instant && (it == 0 || it >= 15)) return@choose apply()
-            val permanent = "It puts a permanent notification in your status bar, because Android only allows checks this " +
-                "often while one is there. You can hide it with the option that appears below."
-            AlertDialog.Builder(this)
-                .setTitle(if (it == instant) "Instant messages" else "Every ${minutes(it)}")
-                .setMessage(
-                    if (it == instant) {
-                        "Keeps the site's messenger connected in the background, so every message alerts right away with " +
-                            "the sender's name. Orders and the rest are checked every minute.\n\n$permanent\n\nIt uses the " +
-                            "most battery. You look online all the time, so the site will hold back its own message " +
-                            "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
-                    } else {
-                        "$permanent\n\nIt uses more battery and about ${dailyData(it)} MB of data a day.\n\n" +
-                            "At 15 minutes or slower there is no permanent notification."
-                    }
-                )
-                .setPositiveButton("Turn on") { _, _ ->
-                    apply()
-                    draw()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-    }
-
-    private fun editAutoReply() {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            minLines = 3
-            hint = "Thanks for your message! I am away and will answer within a day."
-            filters = arrayOf(InputFilter.LengthFilter(2000)) // the site's own limit
-            setText(prefs.autoReplyText)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Auto reply")
-            .setMessage(
-                "The app sends this in your name when someone messages you. Each person gets it once in ${AutoReply.AGAIN_HOURS} hours at most, " +
-                    "and nobody does until ${AutoReply.AFTER_USE_MINUTES} minutes after you last used the messenger here. Groups and hidden people " +
-                    "never get it.\n\nIt needs Instant messages, and your phone has to be on and online."
-            )
-            .setView(padded(input))
-            .setPositiveButton("Turn on") { _, _ ->
-                prefs.autoReplyText = input.text.toString().trim()
-                prefs.autoReply = prefs.autoReplyText.isNotEmpty()
-                draw()
-            }
-            .setNegativeButton("Cancel", null)
-        if (prefs.autoReply) dialog.setNeutralButton("Turn off") { _, _ ->
-            prefs.autoReply = false
+    /** What a fast speed costs, before you turn it on. Slow ones need no question. */
+    private fun explain(speed: Int, apply: () -> Unit) {
+        if (!Schedule.isFast(speed)) return apply()
+        val permanent = "It puts a permanent notification in your status bar, because Android only allows checks this often while one is there. " +
+            (if (prefs.bySchedule) "It goes away in the slower hours. " else "") + "You can hide it with the option that appears below."
+        ask(
+            speedName(speed),
+            if (speed == Schedule.INSTANT) {
+                "Keeps the site's messenger connected in the background, so every message alerts right away with " +
+                    "the sender's name. Orders and the rest are checked every minute.\n\n$permanent\n\nIt uses the " +
+                    "most battery. You look online all the time, so the site will hold back its own message " +
+                    "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
+            } else {
+                "$permanent\n\nIt uses more battery, and about ${dailyData(speed)} MB of data if it runs all day.\n\n" +
+                    "At 15 minutes or slower there is no permanent notification."
+            },
+            "Turn on",
+        ) {
+            apply()
             draw()
         }
-        dialog.show()
     }
 
-    private fun addWidget() {
-        val widgets = AppWidgetManager.getInstance(this)
-        if (widgets.isRequestPinAppWidgetSupported && widgets.requestPinAppWidget(StatusWidget.component(this), null, null)) return
-        Toast.makeText(this, "Hold an empty spot on your home screen, tap Widgets and pick ${getString(R.string.app_name)}", Toast.LENGTH_LONG).show()
-    }
+    private fun pickTime(title: String, start: Int, done: (Int) -> Unit) = TimePickerDialog(
+        this, { _, hour, minute -> done(hour * 60 + minute) }, start / 60, start % 60, DateFormat.is24HourFormat(this)
+    ).apply { setTitle(title) }.show()
 
     private fun pickQuietHours() {
         val current = prefs.quiet
-        fun time(title: String, start: Int, done: (Int) -> Unit) = TimePickerDialog(
-            this, { _, hour, minute -> done(hour * 60 + minute) }, start / 60, start % 60, DateFormat.is24HourFormat(this)
-        ).apply { setTitle(title) }.show()
-        fun ask() = time("Quiet from", current?.from ?: (23 * 60)) { from ->
-            time("Quiet until", current?.to ?: (8 * 60)) { to ->
+        fun ask() = pickTime("Quiet from", current?.from ?: (23 * 60)) { from ->
+            pickTime("Quiet until", current?.to ?: (8 * 60)) { to ->
                 prefs.quiet = if (from == to) null else QuietHours(from, to)
                 draw()
             }
@@ -399,6 +345,55 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun addWidget() {
+        val widgets = AppWidgetManager.getInstance(this)
+        if (widgets.isRequestPinAppWidgetSupported && widgets.requestPinAppWidget(StatusWidget.component(this), null, null)) return
+        toast("Hold an empty spot on your home screen, tap Widgets and pick ${getString(R.string.app_name)}")
+    }
+
+    // ---- people ------------------------------------------------------------------------------------
+
+    private fun drawPeople(list: LinearLayout) {
+        list.heading("People")
+        list.toggle(
+            "Follow, hide and note on profiles",
+            "Puts these buttons and your private note right on people's profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. " +
+                "Off: they are in the parrot menu and when you hold a username.",
+            prefs.showPeople,
+        ) { prefs.showPeople = it }
+        list.toggle(
+            "Private notes on people",
+            "A memo about someone that only you can read, like \"paid late\". Write it on their profile. A small icon next to their name on listings, in the forum " +
+                "and the trollbox reminds you: a check for good, an exclamation mark for careful, a cross for avoid. Tap the icon to read the note.",
+            prefs.showNotes,
+        ) { prefs.showNotes = it }
+        if (prefs.showNotes) {
+            val notes = prefs.notes.values.sortedBy { it.name.lowercase() }
+            list.row("Your notes", if (notes.isEmpty()) "None yet." else notes.joinToString(", ") { it.name }) {
+                if (notes.isEmpty()) return@row
+                AlertDialog.Builder(this)
+                    .setTitle("Your notes")
+                    .setItems(notes.map { "${it.name}: ${it.text}".take(100) }.toTypedArray()) { _, i -> Notes.edit(this, prefs, notes[i].name, ::draw) }
+                    .setNegativeButton("Close", null)
+                    .show()
+            }
+        }
+        val hidden = prefs.hidden
+        list.row(
+            "Hidden people",
+            if (hidden.isEmpty()) "Nobody. Tap Hide on someone's profile, and their messages in the trollbox, listings, posts, comments and chats disappear from this app. They are not told."
+            else "${hidden.joinToString(", ")}. Tap to show someone again.",
+        ) {
+            showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
+        }
+        list.toggle(
+            "Link @names", "Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.", prefs.linkMentions
+        ) { prefs.linkMentions = it }
+        list.toggle("Hide comments from flagged people", "On listings: comments by people the site itself marks with a warning badge.", prefs.hideFlagged) {
+            prefs.hideFlagged = it
+        }
+    }
+
     /** A list of people to remove from by tapping, or to add to by name. */
     private fun showPeople(title: String, undo: String, verb: String, names: () -> List<String>, set: (String, Boolean) -> Unit) {
         val list = names()
@@ -406,7 +401,7 @@ class SettingsActivity : AppCompatActivity() {
             .setPositiveButton("Add someone") { _, _ -> addPerson(verb, set) }
             .setNegativeButton("Close", null)
         if (list.isEmpty()) {
-            dialog.setTitle(title).setMessage("Hold a username on any page, or add a name here.")
+            dialog.setTitle(title).setMessage("Tap $verb on someone's profile, hold a username on any page, or add a name here.")
         } else {
             dialog.setTitle("Tap a name to $undo").setItems(list.toTypedArray()) { _, i ->
                 set(list[i], false)
@@ -426,18 +421,121 @@ class SettingsActivity : AppCompatActivity() {
             .setView(padded(input))
             .setPositiveButton(verb) { _, _ ->
                 val name = input.text.toString().trim().removePrefix("@")
-                if (name.matches(Regex("[A-Za-z0-9_]{1,40}"))) set(name, true)
-                else Toast.makeText(this, "That is not a username", Toast.LENGTH_LONG).show()
+                if (name.matches(Regex("[A-Za-z0-9_]{1,40}"))) set(name, true) else toast("That is not a username")
                 draw()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun padded(view: View) = FrameLayout(this).apply {
-        setPadding(dp(20), dp(4), dp(20), 0)
-        addView(view)
+    // ---- pages -------------------------------------------------------------------------------------
+
+    private fun drawBrowsing(list: LinearLayout) {
+        list.heading("Listings and pages")
+        list.toggle("Hide sellers gone for 30 days", "In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll, which uses a little data.", prefs.hideGone) {
+            prefs.hideGone = it
+        }
+        list.toggle("Hide listings older than 30 days", "In lists and search, by the date they were posted. Reads those dates once, under 1 MB. Boosted listings stay.", prefs.hideOld) {
+            prefs.hideOld = it
+        }
+        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top of the homepage, so listings come first.", prefs.hideBanner) { prefs.hideBanner = it }
+        list.toggle("Hide the featured section", "The homepage block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
+        list.toggle(
+            "Instant back", "Keeps the last pages you came from ready, so going back shows them at once, right where you were. Uses more memory. Off loads them again, like the website.", prefs.keepPages
+        ) { prefs.keepPages = it }
+        list.toggle("Pull down to refresh", "At the top of any page, drag down and let go to load it again. Not in chats, where dragging down shows older messages.", prefs.pullRefresh) {
+            prefs.pullRefresh = it
+        }
+
+        list.heading("Writing")
+        list.toggle(
+            "Keep drafts", "Half written forum posts and listings come back when you open the same form again, even after closing the app. They stay on this phone for two weeks at most.", prefs.keepDrafts
+        ) { prefs.keepDrafts = it }
+        list.toggle(
+            "Keep listing photos", "When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.", prefs.keepPhotos
+        ) { prefs.keepPhotos = it }
+
+        list.heading("Forum")
+        list.toggle(
+            "Forum search button", "At the top of forum pages. The search is also in the parrot menu. It downloads the forum once, about 8 MB, and asks before it starts.", prefs.forumSearch
+        ) { prefs.forumSearch = it }
+        list.toggle("Update the forum search daily", "Gets new posts once a day on wifi, so the search is ready when you open it. Off gets them when you open the search.", prefs.forumDaily) {
+            prefs.forumDaily = it
+            ForumWorker.planDaily(this, it)
+        }
+
+        list.heading("Trollbox")
+        list.toggle(
+            "Open the trollbox fullscreen", "As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the screen. Back makes it small again.", prefs.trollboxFull
+        ) { prefs.trollboxFull = it }
     }
+
+    // ---- chats and orders --------------------------------------------------------------------------
+
+    private fun drawMessages(list: LinearLayout) {
+        list.heading("Chats and orders")
+        list.toggle("Reconnect chats", "When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) {
+            prefs.reconnect = it
+        }
+        list.toggle("Saved replies button", "Above the message box in a chat. Tap it to fill in a message you wrote before. You still press send yourself.", prefs.showReplies) {
+            prefs.showReplies = it
+        }
+        if (prefs.showReplies) {
+            val replies = prefs.replies.size
+            list.row("Edit saved replies", if (replies == 0) "None yet. For example: Yes, still available. Ships within 2 days." else "$replies saved") { Replies(this, prefs, ::draw).manage() }
+        }
+        val instant = Schedule.INSTANT in prefs.speeds
+        val auto = when {
+            !prefs.autoReply -> "Off. Answers new messages in your name while you are away, with a text you write. Needs Instant messages."
+            !instant -> "On, but it only works with Instant messages. Pick that speed under Alerts."
+            else -> "On" + (if (prefs.bySchedule) ", during hours with Instant messages" else "") + ": ${prefs.autoReplyText}" + if (prefs.lastAutoReply == 0L) "" else
+                "\nLast sent ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(prefs.lastAutoReply)}"
+        }
+        list.row("Auto reply", auto) { editAutoReply() }
+        list.toggle("Clear all button", "At the top of the list that opens when you tap the bell. Marks everything in it as read on the site.", prefs.clearButton) {
+            prefs.clearButton = it
+        }
+        list.toggle(
+            "Copy part of an order note",
+            "When someone leaves a note on an order, the website always copies all of it. With this on, hold a word, like a tracking number, and copy only that. " +
+                "Addresses and codes that stand alone, and encrypted messages, are still copied whole.",
+            prefs.partialCopy,
+        ) { prefs.partialCopy = it }
+        list.toggle("Names for screen readers", "If you use TalkBack: it reads out the messenger's buttons, chats and messages by name. You notice nothing otherwise.", prefs.access) {
+            prefs.access = it
+        }
+    }
+
+    private fun editAutoReply() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 3
+            hint = "Thanks for your message! I am away and will answer within a day."
+            filters = arrayOf(InputFilter.LengthFilter(2000)) // the site's own limit
+            setText(prefs.autoReplyText)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Auto reply")
+            .setMessage(
+                "The app sends this in your name when someone messages you. Each person gets it once in ${AutoReply.AGAIN_HOURS} hours at most, " +
+                    "and nobody does until ${AutoReply.AFTER_USE_MINUTES} minutes after you last used the messenger here. Groups and hidden people " +
+                    "never get it.\n\nIt needs Instant messages, and your phone has to be on and online."
+            )
+            .setView(padded(input))
+            .setPositiveButton("Turn on") { _, _ ->
+                prefs.autoReplyText = input.text.toString().trim()
+                prefs.autoReply = prefs.autoReplyText.isNotEmpty()
+                draw()
+            }
+            .setNegativeButton("Cancel", null)
+        if (prefs.autoReply) dialog.setNeutralButton("Turn off") { _, _ ->
+            prefs.autoReply = false
+            draw()
+        }
+        dialog.show()
+    }
+
+    // ---- icons and themes --------------------------------------------------------------------------
 
     private fun iconRow(icons: List<AppIcon>): View {
         val current = AppIcon.current(this)
@@ -461,7 +559,7 @@ class SettingsActivity : AppCompatActivity() {
                 setOnClickListener {
                     if (selected) return@setOnClickListener
                     icon.use(this@SettingsActivity)
-                    Toast.makeText(context, "Your home screen may take a few seconds to show the new icon", Toast.LENGTH_LONG).show()
+                    toast("Your home screen may take a few seconds to show the new icon")
                     draw()
                 }
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
@@ -473,65 +571,21 @@ class SettingsActivity : AppCompatActivity() {
         return line
     }
 
-    // ---- rows ------------------------------------------------------------------------------------
-
-    private fun LinearLayout.heading(text: String) = addView(TextView(context).apply {
-        this.text = text
-        textSize = 14f
-        setTextColor(ColorUtils.blendARGB(theme.text, theme.bg, 0.3f))
-        setPadding(dp(4), dp(20), dp(4), dp(8))
-        ViewCompat.setAccessibilityHeading(this, true)
-    })
-
-    private fun LinearLayout.note(text: String) = addView(TextView(context).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(ColorUtils.blendARGB(theme.text, theme.bg, 0.3f))
-        setPadding(dp(4), dp(8), dp(4), dp(8))
-    })
-
-    private fun LinearLayout.row(
-        title: String, detail: String?, selected: Boolean = false, extra: View? = null, onClick: () -> Unit
-    ) {
-        val texts = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply {
-                text = title
-                textSize = 16f
-                setTextColor(theme.text)
-            })
-            if (detail != null) addView(TextView(context).apply {
-                text = detail
-                textSize = 13f
-                setTextColor(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
-            })
-        }
-        val row = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = box(theme.surface, if (selected) theme.accent else theme.surface)
-            isSelected = selected
-            addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            if (extra != null) addView(extra)
-            setOnClickListener { onClick() }
-        }
-        addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
-    }
-
     /** Up to two theme cards side by side, each drawn in its own colors. */
     private fun themeCards(items: List<ShellTheme>): View {
         val line = LinearLayout(this)
         items.forEachIndexed { i, item ->
             val selected = prefs.themeId == item.id
+            val changed = item.changes.isNotEmpty() && !prefs.isCopy(item.id)
             val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(10), if (selected) dp(2) else dp(12), dp(10))
                 background = if (selected) box(item.bg, theme.text, 3)
                 else box(item.bg, ColorUtils.blendARGB(item.bg, item.text, 0.25f), 1)
-                contentDescription = item.name + if (selected) ", selected" else ""
-                addView(TextView(context).apply {
-                    text = item.name
+                contentDescription = item.name + (if (selected) ", selected" else "") + if (changed) ", changed by you" else ""
+                val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+                texts.addView(TextView(context).apply {
+                    text = if (changed) "${item.name}  •" else item.name
                     textSize = 15f
                     setTextColor(item.text)
                     maxLines = 1
@@ -541,14 +595,19 @@ class SettingsActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams(0, dp(16), 2f))
                 bar.addView(View(context).apply { background = box(item.accent, item.accent) },
                     LinearLayout.LayoutParams(0, dp(16), 1f).apply { marginStart = dp(6) })
-                addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+                texts.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+                addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                if (selected) addView(symbol(R.drawable.ic_gear, item.text, "Change ${item.name}") { ThemeActivity.open(context, item.id) })
                 setOnClickListener {
                     prefs.themeId = item.id
-                    prefs.accent = null
                     draw()
                 }
+                setOnLongClickListener {
+                    ThemeActivity.open(context, item.id)
+                    true
+                }
             }
-            line.addView(card, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+            line.addView(card, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply {
                 bottomMargin = dp(8)
                 if (i > 0) marginStart = dp(8)
             })
@@ -557,126 +616,12 @@ class SettingsActivity : AppCompatActivity() {
         return line
     }
 
-    private fun LinearLayout.toggle(title: String, detail: String, on: Boolean, save: (Boolean) -> Unit) {
-        val switch = SwitchCompat(context).apply {
-            isChecked = on
-            isClickable = false // the whole row is the button
-            isFocusable = false
-            thumbTintList = ColorStateList.valueOf(if (on) theme.accent else ColorUtils.blendARGB(theme.text, theme.surface, 0.4f))
-            trackTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(if (on) theme.accent else theme.text, 90))
-        }
-        row(title, detail, extra = switch) {
-            save(!on)
-            draw()
-        }
-    }
-
-    private fun LinearLayout.colorRow(title: String, color: Int, save: (Int) -> Unit) {
-        val swatch = View(context).apply { background = box(color, ColorUtils.blendARGB(theme.surface, theme.text, 0.3f), 1) }
-        swatch.layoutParams = LinearLayout.LayoutParams(dp(40), dp(28))
-        row(title, ShellTheme.hex(color), extra = swatch) {
-            pickColor(title, color) {
-                save(it)
-                draw()
-            }
-        }
-    }
-
-    private fun accentPicker(): View {
-        val row = LinearLayout(this)
-        ShellTheme.ACCENTS.forEach { color ->
-            val selected = theme.accent == color
-            row.addView(View(this).apply {
-                background = box(color, if (selected) theme.text else color, 3)
-                contentDescription = "Accent ${ShellTheme.hex(color)}" + if (selected) ", selected" else ""
-                setOnClickListener {
-                    prefs.accent = color
-                    draw()
-                }
-            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
-        }
-        return row
-    }
-
-    // ---- color picker ------------------------------------------------------------------------------
-
-    @SuppressLint("SetTextI18n")
-    private fun pickColor(title: String, start: Int, done: (Int) -> Unit) {
-        val hsv = FloatArray(3).also { Color.colorToHSV(start, it) }
-        var color = start
-        var syncing = false
-        val preview = View(this)
-        val code = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hint = "#RRGGBB"
-        }
-        val bars = listOf("Hue" to 360, "Saturation" to 100, "Brightness" to 100).map { (name, max) ->
-            name to SeekBar(this).apply {
-                this.max = max
-                contentDescription = name
-            }
-        }
-
-        fun show(fromText: Boolean) {
-            syncing = true
-            preview.background = box(color, Color.GRAY, 1)
-            bars[0].second.progress = hsv[0].toInt()
-            bars[1].second.progress = (hsv[1] * 100).toInt()
-            bars[2].second.progress = (hsv[2] * 100).toInt()
-            if (!fromText) code.setText(ShellTheme.hex(color))
-            syncing = false
-        }
-
-        val listener = object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                if (!fromUser || syncing) return
-                hsv[0] = bars[0].second.progress.toFloat()
-                hsv[1] = bars[1].second.progress / 100f
-                hsv[2] = bars[2].second.progress / 100f
-                color = Color.HSVToColor(hsv)
-                show(fromText = false)
-            }
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        }
-        bars.forEach { it.second.setOnSeekBarChangeListener(listener) }
-        code.doAfterTextChanged {
-            val typed = it.toString().trim().removePrefix("#")
-            if (!syncing && typed.matches(Regex("[0-9a-fA-F]{6}"))) {
-                color = Color.parseColor("#$typed")
-                Color.colorToHSV(color, hsv)
-                show(fromText = true)
-            }
-        }
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(12), dp(24), 0)
-            addView(preview, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
-            bars.forEach { (name, bar) ->
-                addView(TextView(context).apply {
-                    text = name
-                    setPadding(0, dp(12), 0, dp(4))
-                })
-                addView(bar)
-            }
-            addView(code)
-        }
-        show(fromText = false)
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(ScrollView(this).apply { addView(content) })
-            .setPositiveButton("Use color") { _, _ -> done(color) }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
     // ---- helpers -------------------------------------------------------------------------------------
 
     /** True if the permission dialog had to be shown. */
     private fun askForNotifications(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
         if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
             // Denied before: Android may not ask again, so go to the switch itself.
             startActivity(
@@ -687,12 +632,4 @@ class SettingsActivity : AppCompatActivity() {
         }
         return true
     }
-
-    private fun box(fill: Int, stroke: Int, width: Int = 2) = GradientDrawable().apply {
-        cornerRadius = dp(8).toFloat()
-        setColor(fill)
-        setStroke(dp(width), stroke)
-    }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

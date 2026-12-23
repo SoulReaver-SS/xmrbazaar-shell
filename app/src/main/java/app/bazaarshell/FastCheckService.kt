@@ -36,14 +36,16 @@ class FastCheckService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIFICATION, Alerts.serviceNotification(this), type)
         val prefs = Prefs(this)
-        if (!prefs.needsService) {
+        val speed = prefs.speed
+        if (!Schedule.isFast(speed)) {
+            Alerts.applyMode(this) // slower hours began
             stopSelf()
             return START_NOT_STICKY
         }
 
         // An alarm rather than a timer: timers stop while the phone sleeps.
         val alarms = getSystemService(AlarmManager::class.java)
-        val at = SystemClock.elapsedRealtime() + prefs.checkEvery * 60_000L
+        val at = SystemClock.elapsedRealtime() + (if (speed == Schedule.INSTANT) 1 else speed) * 60_000L
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, tick(this))
         } else {
@@ -65,7 +67,7 @@ class FastCheckService : Service() {
     }
 
     private fun syncListener(prefs: Prefs) {
-        if (prefs.instant && !messengerOnScreen) listener.verify() else listener.stop()
+        if (prefs.speed == Schedule.INSTANT && !messengerOnScreen) listener.verify() else listener.stop()
     }
 
     override fun onDestroy() {
@@ -92,8 +94,19 @@ class FastCheckService : Service() {
             context, 0, Intent(context, FastCheckService::class.java), PendingIntent.FLAG_IMMUTABLE
         )
 
-        fun start(context: Context) =
+        /** False when Android does not let the app start it from the background right now. */
+        fun start(context: Context): Boolean = try {
             ContextCompat.startForegroundService(context, Intent(context, FastCheckService::class.java))
+            true
+        } catch (e: IllegalStateException) {
+            false
+        }
+
+        /** Marks a chat as read over the open connection. False when there is none. */
+        fun markRead(chat: String): Boolean {
+            val service = running ?: return false
+            return service.listener.markRead(chat)
+        }
 
         fun stop(context: Context) {
             context.getSystemService(AlarmManager::class.java).cancel(tick(context))
@@ -105,6 +118,25 @@ class FastCheckService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alerts.createChannels(context)
-        if (Prefs(context).needsService) FastCheckService.start(context)
+        Alerts.applyMode(context) // alarms do not survive a restart, and a new clock moves the hours
+    }
+}
+
+/** Switches to another speed when the next hours of your schedule begin. */
+class ScheduleReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Alerts.applyMode(context)
+    }
+
+    companion object {
+        fun plan(context: Context, prefs: Prefs) {
+            val alarms = context.getSystemService(AlarmManager::class.java)
+            val change = PendingIntent.getBroadcast(context, 0, Intent(context, ScheduleReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+            alarms.cancel(change)
+            if (!prefs.bySchedule) return
+            val at = Schedule.nextChange(prefs.schedule, System.currentTimeMillis()) ?: return
+            if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, change)
+            else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, change)
+        }
     }
 }

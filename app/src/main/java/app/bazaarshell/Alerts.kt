@@ -41,6 +41,7 @@ object Alerts {
     private const val CHANNEL_LISTINGS = "listings"
     private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
+    const val CHANNEL_DOWNLOAD = "download"
     private const val WORK = "alerts"
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
@@ -62,37 +63,46 @@ object Alerts {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVICE, "Fast checking status", NotificationManager.IMPORTANCE_MIN)
         )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_DOWNLOAD, "Forum search download", NotificationManager.IMPORTANCE_LOW)
+        )
     }
 
-    /** Starts or stops background checking to match the settings. */
-    fun applyMode(context: Context) {
+    /** Starts or stops background checking to match the settings and the time of day. False if Android did not allow it now. */
+    fun applyMode(context: Context): Boolean {
         val work = WorkManager.getInstance(context)
         val prefs = Prefs(context)
+        val speed = prefs.speed
+        Watchdog.plan(context, prefs)
+        ScheduleReceiver.plan(context, prefs)
         when {
-            prefs.checkEvery == 0 -> {
+            speed == Schedule.OFF -> {
                 work.cancelUniqueWork(WORK)
                 FastCheckService.stop(context)
             }
             !prefs.needsService -> {
                 FastCheckService.stop(context)
-                val request = PeriodicWorkRequestBuilder<AlertWorker>(prefs.checkEvery.toLong(), TimeUnit.MINUTES)
+                val request = PeriodicWorkRequestBuilder<AlertWorker>(speed.toLong(), TimeUnit.MINUTES)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
                 work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
             }
             else -> {
                 work.cancelUniqueWork(WORK)
-                FastCheckService.start(context)
+                return FastCheckService.start(context)
             }
         }
+        return true
     }
 
     /** Checks the account once and shows whatever is new. Returns a line for the settings screen. */
     suspend fun check(context: Context): String = lock.withLock {
         val prefs = Prefs(context)
+        prefs.lastRun = System.currentTimeMillis()
         val result = try {
             val html = withContext(Dispatchers.IO) { fetch(prefs, PAGE) }
             val header = SiteHeader.parse(html, SITE)
+            if (header != null) prefs.lastSuccess = System.currentTimeMillis()
             val account = if (header == null) "page layout not recognized, alerts need an app update"
             else handle(context, prefs, header)
             val listings = checkListings(context, prefs)
@@ -112,7 +122,7 @@ object Alerts {
     }
 
     /** @param signedIn false reads a public page as a stranger, without your session */
-    suspend fun fetch(prefs: Prefs, page: String, signedIn: Boolean = true): String {
+    suspend fun fetch(prefs: Prefs, page: String, signedIn: Boolean = true, redirects: Int = 0): String {
         val cookies = withContext(Dispatchers.Main) { CookieManager.getInstance() }
         val connection = URL(page).openConnection() as HttpURLConnection
         try {
@@ -123,6 +133,11 @@ object Alerts {
             connection.instanceFollowRedirects = false
             if (signedIn) cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
             prefs.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
+            if (connection.responseCode in 301..308 && redirects > 0) {
+                val target = URL(URL(page), connection.getHeaderField("Location") ?: throw IOException("Redirect to nowhere"))
+                if (target.protocol != "https" || target.host != URL(SITE).host) throw IOException("Redirect to another site")
+                return fetch(prefs, target.toString(), signedIn, redirects - 1)
+            }
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             val html = connection.inputStream.bufferedReader().use { it.readText() }
             if (!signedIn) return html
@@ -190,9 +205,9 @@ object Alerts {
     private val SiteHeader.Item.isForum get() = section == "forum"
 
     private fun showItem(context: Context, item: SiteHeader.Item) = when {
-        item.isOrder -> show(context, CHANNEL_ORDERS, item.key.hashCode(), "Order update", item.text, item.link)
-        item.isForum -> show(context, CHANNEL_FORUM, item.key.hashCode(), "Forum", item.text, item.link)
-        else -> show(context, CHANNEL_OTHER, item.key.hashCode(), "XmrBazaar", item.text, item.link)
+        item.isOrder -> show(context, CHANNEL_ORDERS, item.key.hashCode(), "Order update", item.text, item.link, item.key)
+        item.isForum -> show(context, CHANNEL_FORUM, item.key.hashCode(), "Forum", item.text, item.link, item.key)
+        else -> show(context, CHANNEL_OTHER, item.key.hashCode(), "XmrBazaar", item.text, item.link, item.key)
     }
 
     private fun showUnread(context: Context) =
@@ -215,7 +230,7 @@ object Alerts {
     }
 
     /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
-    fun instantMessage(context: Context, from: String) {
+    fun instantMessage(context: Context, from: String, chat: String) {
         val prefs = Prefs(context)
         // The next check would find it unread and alert a second time.
         prefs.messagesUnread = true
@@ -224,7 +239,7 @@ object Alerts {
         if (prefs.isHidden(from)) return
         prefs.lastAlert = System.currentTimeMillis()
         if (from.isEmpty()) showUnread(context)
-        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/")
+        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/", chat)
     }
 
     /** Looks for new listings that match the saved searches. Returns how many it alerted about. */
@@ -279,7 +294,27 @@ object Alerts {
 
     fun test(context: Context) = show(context, CHANNEL_MESSAGES, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
 
-    private fun show(context: Context, channel: String, id: Int, title: String, text: String, link: String) {
+    /** Whether a chat, or something the site listed as unread, still is as of the last check. Listings never change that way. */
+    fun stillUnread(prefs: Prefs, alert: Alert) = when {
+        alert.id == ID_TEST -> true
+        alert.channel == CHANNEL_MESSAGES -> prefs.messagesUnread
+        alert.unread != null -> alert.unread in prefs.seen.orEmpty()
+        else -> true
+    }
+
+    fun isMessage(channel: String) = channel == CHANNEL_MESSAGES
+
+    /** For news about the alerts themselves. */
+    fun tell(context: Context, id: Int, title: String, text: String, button: NotificationCompat.Action?) =
+        show(context, CHANNEL_OTHER, id, title, text, SITE, own = button)
+
+    /**
+     * @param unread what can be marked as read: the key of something the site lists, or the chat of a message
+     * @param own replaces the usual buttons
+     */
+    fun show(
+        context: Context, channel: String, id: Int, title: String, text: String, link: String, unread: String? = null, own: NotificationCompat.Action? = null
+    ) {
         val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
         if (!allowed) return
@@ -291,8 +326,16 @@ object Alerts {
             .setContentIntent(openIntent(context, link))
             .setAutoCancel(true)
             .setSilent(id != ID_TEST && isQuiet(Prefs(context)))
-            .build()
-        context.getSystemService(NotificationManager::class.java).notify(id, notification)
+        val alert = Alert(channel, id, title, text, link, unread)
+        when {
+            own != null -> notification.addAction(own)
+            id == ID_SESSION || channel == CHANNEL_OTHER && unread == null -> Unit
+            else -> {
+                if (unread != null) notification.addAction(alert.button(context, Alert.READ, "Mark as read"))
+                notification.addAction(alert.button(context, Alert.LATER, "Remind me in an hour"))
+            }
+        }
+        context.getSystemService(NotificationManager::class.java).notify(id, notification.build())
     }
 
     fun serviceNotificationShown(context: Context): Boolean =
@@ -302,7 +345,7 @@ object Alerts {
     fun serviceNotification(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_parrot)
-            .setContentTitle(if (Prefs(context).instant) "Listening for messages" else "Checking for messages and orders")
+            .setContentTitle(if (Prefs(context).speed == Schedule.INSTANT) "Listening for messages" else "Checking for messages and orders")
             .setContentIntent(openIntent(context, SITE))
             .setOngoing(true)
             .setSilent(true)

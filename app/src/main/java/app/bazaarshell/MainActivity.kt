@@ -1,9 +1,12 @@
 package app.bazaarshell
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.DownloadManager
+import android.content.ComponentCallbacks2
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -21,9 +24,11 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -34,19 +39,22 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.webkit.ScriptHandler
+import androidx.lifecycle.lifecycleScope
+import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var noteBar: TextView
-    private lateinit var web: WebView
+    private lateinit var pull: PullLayout
+    private lateinit var tabs: Tabs
     private lateinit var prefs: Prefs
-    private var scripts: ScriptHandler? = null
-    private var installed: String? = null
+    private val web: WebView get() = tabs.current.web!!
     private var resumed = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
@@ -74,13 +82,20 @@ class MainActivity : AppCompatActivity() {
         toast(if (saved) "Saved. Anyone with this file can read your messages, so keep it safe." else "NOT saved. Please try the download again.")
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         Alerts.createChannels(this)
 
-        web = WebView(this)
+        val pages = FrameLayout(this)
+        // Pages you came through wait in memory, fewer of them on small phones.
+        val keep = if (getSystemService(ActivityManager::class.java).isLowRamDevice) 1 else 2
+        tabs = Tabs(pages, keep, ::createWeb, { CookieManager.getInstance().getCookie(Alerts.SITE).orEmpty() }, ::onShown)
+        pull = PullLayout(this).apply {
+            addView(pages, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            setOnChildScrollUpCallback { _, _ -> !canPull() }
+            setOnRefreshListener { refresh() }
+        }
         noteBar = TextView(this).apply {
             val pad = (12 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
@@ -88,12 +103,12 @@ class MainActivity : AppCompatActivity() {
             maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
             visibility = View.GONE
-            setOnClickListener { editNote(person) }
+            setOnClickListener { editNote(tabs.current.person) }
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(noteBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pull, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         setContentView(root)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -105,63 +120,139 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        web.settings.apply {
+        onBackPressedDispatcher.addCallback(this) { goBack() }
+
+        colorScreen()
+        Alerts.applyMode(this)
+        lifecycleScope.launch { Watchdog.look(applicationContext) }
+        val target = ownLink(intent)
+        tabs.start(savedInstanceState?.getStringArrayList(TRAIL).orEmpty()) { first ->
+            when {
+                target != null -> first.loadUrl(target)
+                savedInstanceState == null || first.restoreState(savedInstanceState) == null -> first.loadUrl(Alerts.SITE)
+            }
+        }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            toast("Update Android System WebView to get themes and the app's other features")
+        }
+        openSettingsIfAsked(intent)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWeb(tab: Tab) = WebView(this).apply {
+        settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true // the messenger keeps its keys in page storage
             allowFileAccess = false
             allowContentAccess = false
         }
-        prefs.userAgent = web.settings.userAgentString
-        web.webViewClient = Client()
-        web.webChromeClient = Chrome()
-        web.setDownloadListener { url, _, disposition, mime, _ -> download(url, disposition, mime) }
-
+        prefs.userAgent = settings.userAgentString
+        webViewClient = Client(tab)
+        webChromeClient = Chrome()
+        setDownloadListener { url, _, disposition, mime, _ ->
+            tabs.discard(tab)
+            download(url, disposition, mime)
+        }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(web, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, _ ->
-                val data = message.data.orEmpty()
-                when {
-                    !isMainFrame -> Unit
-                    data == "menu" -> showMenu()
-                    data == "replies" -> Replies(this, prefs).pick(::insertReply)
-                    data.startsWith("person:") -> askAbout(data.removePrefix("person:"))
-                    data == "forum" -> startActivity(Intent(this, ForumSearchActivity::class.java))
-                    data.startsWith("about:") -> showNoteOn(data.removePrefix("about:"))
-                    data.startsWith("cleared:") -> cleared(data.removePrefix("cleared:"))
-                    data.startsWith("save:") -> saveFile(data.removePrefix("save:"))
-                }
+            WebViewCompat.addWebMessageListener(this, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, line ->
+                if (isMainFrame) heard(tab, message.data.orEmpty(), line)
             }
         }
+        setBackgroundColor(prefs.theme.bg)
+        installScripts(tab, this)
+    }
 
-        onBackPressedDispatcher.addCallback(this) {
-            if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
+    /** Something from the app's own code in a page. The page itself has no way to send these. */
+    private fun heard(tab: Tab, data: String, line: JavaScriptReplyProxy) {
+        tab.line = line
+        val name = data.substringAfter(':').takeIf { it.matches(NAME) }.orEmpty()
+        when (data.substringBefore(':')) {
+            "menu" -> showMenu()
+            "replies" -> Replies(this, prefs).pick(::insertReply)
+            "forum" -> startActivity(Intent(this, ForumSearchActivity::class.java))
+            "about" -> {
+                tab.person = name
+                showNoteBar()
+            }
+            "pull" -> tab.pulls = data.endsWith("1")
+            "full" -> tab.full = data.endsWith("1")
+            "cleared" -> cleared(data.removePrefix("cleared:"))
+            "save" -> saveFile(data.removePrefix("save:"))
         }
+        if (name.isNotEmpty()) when (data.substringBefore(':')) {
+            "who" -> tell(tab, name)
+            "person" -> askAbout(name)
+            "follow" -> setFollowed(name, !prefs.isFollowed(name))
+            "show" -> setHidden(name, false)
+            "hide" -> if (prefs.isHidden(name)) setHidden(name, false) else askToHide(name)
+            "edit" -> editNote(name)
+            "note" -> Notes.read(this, prefs, name, ::peopleChanged)
+        }
+    }
 
-        applyTheme()
-        Alerts.applyMode(this)
-        val target = ownLink(intent)
+    /** Another page is on screen now: a new one, or one you went back to. */
+    private fun onShown(tab: Tab) {
+        trackMessenger(tab.web?.url)
+        showNoteBar()
+        pull.isRefreshing = false
+        if (tab.installed != null && tab.installed != pageScripts()) refreshPeople(tab)
+    }
+
+    private fun goBack() {
+        val tab = tabs.current
         when {
-            target != null -> web.loadUrl(target)
-            savedInstanceState == null || web.restoreState(savedInstanceState) == null -> web.loadUrl(Alerts.SITE)
+            tab.full -> web.evaluateJavascript("window.__bazaarShellTrollbox && __bazaarShellTrollbox(false)", null)
+            tab.fromSearch && !web.canGoBack() -> {
+                tabs.back()
+                startActivity(Intent(this, ForumSearchActivity::class.java))
+            }
+            !tabs.back() -> moveTaskToBack(true)
         }
-        openSettingsIfAsked(intent)
+    }
+
+    /** Opens a link that came from outside the page, for example an alert. */
+    private fun openLink(url: String, fromSearch: Boolean = false) {
+        if (fromSearch || prefs.keepPages && Tabs.canKeep(web.url)) tabs.open(url, null, fromSearch) else web.loadUrl(url)
+    }
+
+    // ---- refreshing --------------------------------------------------------------------------------
+
+    private fun canPull() = prefs.pullRefresh && !tabs.isEmpty && tabs.current.run { pulls && !full } && web.scrollY == 0 &&
+        !web.url.orEmpty().startsWith("${Alerts.SITE}/messenger")
+
+    private fun refresh() = web.evaluateJavascript("!!window.__bazaarShellTyped && __bazaarShellTyped()") { typed ->
+        if (typed != "true") return@evaluateJavascript web.reload()
+        pull.isRefreshing = false
+        AlertDialog.Builder(this)
+            .setTitle("Refresh this page?")
+            .setMessage(
+                if (prefs.keepDrafts) "You have typed something here. Forum posts and listings come back as a draft, anything else is lost."
+                else "You have typed something here, and it will be lost."
+            )
+            .setPositiveButton("Refresh") { _, _ -> web.reload() }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        ownLink(intent)?.let(web::loadUrl)
+        ownLink(intent)?.let { openLink(it, intent.getBooleanExtra(FROM_SEARCH, false)) }
         openSettingsIfAsked(intent)
     }
 
     override fun onResume() {
         super.onResume()
         web.onResume()
-        if (pageScripts() != installed) {
-            applyTheme()
+        val scripts = pageScripts()
+        if (tabs.current.installed != null && tabs.current.installed != scripts || textZoom() != web.settings.textZoom) {
+            colorScreen()
+            tabs.dropKept()
+            installScripts(tabs.current, web)
             web.reload()
         }
         resumed = true
         trackMessenger(web.url)
-        showNoteOn(person) // it may have changed in the settings
+        showNoteBar() // it may have changed in the settings
     }
 
     override fun onPause() {
@@ -175,22 +266,31 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
+        outState.putStringArrayList(TRAIL, ArrayList(tabs.trail.takeLast(20)))
     }
 
     override fun onDestroy() {
         if (isFinishing) FastCheckService.messengerOnScreen = false
-        root.removeView(web)
-        web.destroy()
+        tabs.close()
         super.onDestroy()
     }
 
-    /** Installs the page scripts for the current theme. Takes effect from the next page load. */
-    private fun applyTheme() {
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        ) tabs.dropKept()
+    }
+
+    /** Everything around the page follows the theme too. */
+    private fun colorScreen() {
         val theme = prefs.theme
         root.setBackgroundColor(theme.bg)
-        web.setBackgroundColor(theme.bg)
         noteBar.setBackgroundColor(theme.surface)
         noteBar.setTextColor(theme.text)
+        pull.setColorSchemeColors(theme.accent)
+        pull.setProgressBackgroundColorSchemeColor(theme.surface)
         StatusWidget.update(this)
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !theme.isDark
@@ -199,26 +299,32 @@ class MainActivity : AppCompatActivity() {
         // The site picks its light or dark stylesheet, and matching icons, from this cookie.
         val mode = if (theme.isDark) "dark" else "light"
         CookieManager.getInstance().setCookie(Alerts.SITE, "dark_mode=$mode; path=/; max-age=31536000; secure")
-
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            installScripts()
-        } else {
-            installed = pageScripts()
-            toast("Update Android System WebView to get themes and reconnect")
-        }
     }
 
-    private fun installScripts() {
+    private fun textZoom() = (100 * resources.configuration.fontScale * prefs.theme.textSize / 100).roundToInt()
+
+    /** Puts the app's code into a page. Takes effect from its next load. */
+    private fun installScripts(tab: Tab, web: WebView) {
+        web.settings.textZoom = textZoom()
+        web.setBackgroundColor(prefs.theme.bg)
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val source = pageScripts()
-        scripts?.remove()
-        scripts = WebViewCompat.addDocumentStartJavaScript(web, source, setOf(Alerts.SITE))
-        installed = source
+        tab.scripts?.remove()
+        tab.scripts = WebViewCompat.addDocumentStartJavaScript(web, source, setOf(Alerts.SITE))
+        tab.installed = source
     }
 
+    /**
+     * One closure around all of the app's code. The channel to the app and everything it knows, like who
+     * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
+     */
     private fun pageScripts(): String {
         val theme = prefs.theme
         val values = JSONObject()
             .put("hidden", JSONArray(prefs.hidden))
+            .put("notes", marks())
+            .put("paint", theme.paint())
+            .put("people", prefs.showPeople)
             .put("gone", prefs.hideGone)
             .put("old", prefs.hideOld)
             .put("flagged", prefs.hideFlagged)
@@ -231,15 +337,23 @@ class MainActivity : AppCompatActivity() {
             .put("clearButton", prefs.clearButton)
             .put("forumSearch", prefs.forumSearch)
             .put("keepPhotos", prefs.keepPhotos)
+            .put("drafts", prefs.keepDrafts)
+            .put("trollboxFull", prefs.trollboxFull)
             .put("access", prefs.access)
             .put("screenReader", getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled)
             .put("season", theme.season ?: JSONObject.NULL)
-            .put("motion", prefs.motion)
+            .put("look", theme.look())
             .put("light", !theme.isDark)
-        val files = listOfNotNull("shell.js", "browse.js", "listing.js", "access.js", "season.js".takeIf { theme.season != null })
-        return "window.__bazaarShellPrefs=$values;\n" + theme.script(this) + "\n" +
-            files.joinToString("\n") { ShellTheme.asset(this, it) }
+        val files = listOfNotNull(
+            "theme.js".takeIf { theme.recolor }, "shell.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
+            "season.js".takeIf { theme.season != null },
+        )
+        return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
+            "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});"
     }
+
+    /** Names you wrote a note about, for the small icons. The page's own code sees that there is one, not what it says. */
+    private fun marks() = JSONObject().also { all -> if (prefs.showNotes) prefs.notes.forEach { (name, note) -> all.put(name, note.kind.key) } }
 
     /** Instant messages: the hidden listener steps aside while the messenger itself is open. */
     private fun trackMessenger(url: String?) {
@@ -271,17 +385,14 @@ class MainActivity : AppCompatActivity() {
 
     /** Someone's name was held. They are never told about any of this. */
     private fun askAbout(name: String) {
-        if (!name.matches(NAME)) return
         val followed = prefs.isFollowed(name)
         val hidden = prefs.isHidden(name)
         val choices = listOf<Triple<String, String, () -> Unit>>(
             Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about their new listings." else "Alerts you when they post a new listing.") {
                 setFollowed(name, !followed)
             },
-            Triple("Private note", prefs.noteOn(name) ?: "Only you see it, above their profile, listings and chat.") { editNote(name) },
-            Triple(if (hidden) "Stop hiding" else "Hide", if (hidden) "Show them again everywhere." else "Everything from them disappears from this app. They can still see and message you.") {
-                setHidden(name, !hidden)
-            },
+            Triple("Private note", prefs.noteOn(name)?.text ?: "Only you can read it. Shows on their profile, listings and chat.") { editNote(name) },
+            Triple(if (hidden) "Stop hiding" else "Hide", if (hidden) "Show them again everywhere." else HIDING) { setHidden(name, !hidden) },
         )
         AlertDialog.Builder(this)
             .setTitle(name)
@@ -293,26 +404,33 @@ class MainActivity : AppCompatActivity() {
     private fun withDetail(title: String, detail: String): CharSequence =
         SpannableStringBuilder(title).append("\n").append(detail.take(120), RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
-    /** Who the open page is about, empty for nobody. */
-    private var person = ""
+    private fun askToHide(name: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Hide $name?")
+            .setMessage(HIDING)
+            .setPositiveButton("Hide") { _, _ -> setHidden(name, true) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
-    private fun showNoteOn(name: String) {
-        person = name.takeIf { it.matches(NAME) }.orEmpty()
-        val note = if (prefs.showNotes) prefs.noteOn(person) else null
-        noteBar.text = note?.let { "Your note on $person: $it" }
+    /** Profiles and listings show the note in the page. In a chat it goes above the messages. */
+    private fun showNoteBar() {
+        val name = tabs.current.person
+        val inPage = prefs.showPeople && !web.url.orEmpty().startsWith("${Alerts.SITE}/messenger")
+        val note = if (prefs.showNotes && !inPage) prefs.noteOn(name) else null
+        noteBar.text = note?.let { "Your note on $name: ${it.text}" }
         noteBar.visibility = if (note == null) View.GONE else View.VISIBLE
     }
 
-    private fun editNote(name: String) = Notes.edit(this, prefs, name) { showNoteOn(person) }
+    private fun editNote(name: String) = Notes.edit(this, prefs, name, ::peopleChanged)
 
     private fun setFollowed(name: String, follow: Boolean) {
-        val wasHidden = prefs.isHidden(name)
         prefs.setFollowed(name, follow)
-        if (follow && wasHidden) applyHidden()
+        peopleChanged()
         toast(
             when {
                 !follow -> "You no longer follow $name"
-                prefs.checkEvery == 0 -> "Following $name. Turn on alerts in the app settings to hear about new listings."
+                !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear about new listings."
                 else -> "Following $name. You get an alert when they post a new listing."
             }
         )
@@ -320,23 +438,48 @@ class MainActivity : AppCompatActivity() {
 
     private fun setHidden(name: String, hide: Boolean) {
         prefs.setHidden(name, hide)
-        applyHidden()
-        toast(if (hide) "$name is hidden. Undo it in the app settings." else "$name is visible again")
+        peopleChanged()
+        toast(if (hide) "$name is hidden. Undo it on their profile or in the app settings." else "$name is visible again")
     }
 
-    private fun applyHidden() {
+    private fun peopleChanged() {
+        refreshPeople(tabs.current)
+        showNoteBar()
+    }
+
+    /** Brings an open page up to date with who you hide, follow or wrote about, without loading it again. */
+    private fun refreshPeople(tab: Tab) {
+        val web = tab.web ?: return
         web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)})", null)
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) installScripts()
+        installScripts(tab, web)
+        send(tab, JSONObject().put("marks", marks()))
+        if (tab.person.isNotEmpty()) tell(tab, tab.person)
+    }
+
+    /** What the page may show about someone, for the box on their profile. */
+    private fun tell(tab: Tab, name: String) {
+        val note = if (prefs.showNotes) prefs.noteOn(name) else null
+        send(
+            tab,
+            JSONObject().put("name", name).put("followed", prefs.isFollowed(name)).put("hidden", prefs.isHidden(name)).put("notes", prefs.showNotes)
+                .put("note", note?.text).put("kind", note?.kind?.key).put("changed", note?.let(Notes::date)),
+        )
+    }
+
+    private fun send(tab: Tab, message: JSONObject) {
+        // The page may be gone by now.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) runCatching { tab.line?.postMessage(message.toString()) }
     }
 
     private fun showMenu() {
-        // On someone's profile, the menu also follows or hides them.
-        val person = web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
+        // These three are buttons on the profile itself, unless you turned that off.
+        val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
         val actions = listOfNotNull<Pair<String, () -> Unit>>(
             getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
             person?.let { (if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it") to { setFollowed(it, !prefs.isFollowed(it)) } },
             person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { setHidden(it, !prefs.isHidden(it)) } },
             person?.let { (if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it") to { editNote(it) } },
+            "Trollbox" to ::openTrollbox,
             getString(R.string.forum_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
             "Clear notifications" to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
             "Reload page" to { web.reload() },
@@ -348,6 +491,11 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setItems(actions.map { it.first }.toTypedArray()) { _, i -> actions[i].second() }
             .show()
+    }
+
+    /** Over the whole screen, from any page that has it. */
+    private fun openTrollbox() = web.evaluateJavascript("!!window.__bazaarShellTrollbox && __bazaarShellTrollbox(true)") {
+        if (it != "true") toast("This page has no trollbox. Try it from the homepage.")
     }
 
     private fun openSettingsIfAsked(intent: Intent) {
@@ -385,11 +533,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
-    private inner class Client : WebViewClient() {
+    private inner class Client(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
             return when {
-                !request.isForMainFrame || isOwn(uri) -> false
+                !request.isForMainFrame -> false
+                isOwn(uri) -> {
+                    val apart = prefs.keepPages && !tabs.isEmpty && tab === tabs.current && request.hasGesture() && !request.isRedirect &&
+                        Tabs.canKeep(view.url) && Tabs.canOpen(uri.toString())
+                    if (apart) tabs.open(uri.toString(), view.url)
+                    apart
+                }
                 uri.scheme == "http" && uri.host == "xmrbazaar.com" -> {
                     view.loadUrl(uri.buildUpon().scheme("https").build().toString())
                     true
@@ -406,7 +560,29 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = trackMessenger(url)
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            if (!tabs.isEmpty && tab === tabs.current) trackMessenger(url)
+        }
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            tab.person = ""
+            tab.pulls = true
+            tab.full = false
+            if (!tabs.isEmpty && tab === tabs.current) showNoteBar()
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String?) = visible()
+
+        override fun onPageFinished(view: WebView, url: String?) = visible()
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) visible()
+        }
+
+        private fun visible() {
+            tabs.arrived(tab)
+            if (!tabs.isEmpty && tab === tabs.current) pull.isRefreshing = false
+        }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             recreate()
@@ -431,9 +607,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        val NAME = Regex("[A-Za-z0-9_]{1,40}")
-        val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")
-        val BLOCKED = setOf("intent", "file", "content", "javascript", "data", "blob")
+    companion object {
+        /** The link comes from the forum search, and Back should lead there again. */
+        const val FROM_SEARCH = "from_search"
+        private const val TRAIL = "trail"
+        private const val HIDING = "Everything from them disappears from this app. They are not told, and they can still see and message you."
+        private val NAME = Regex("[A-Za-z0-9_]{1,40}")
+        private val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")
+        private val BLOCKED = setOf("intent", "file", "content", "javascript", "data", "blob")
     }
 }

@@ -1,12 +1,11 @@
 // Page side helpers for the app: the settings button in the header, saved replies, saving files, and
 // chats that reconnect.
 //
-// Expects window.__bazaarShellPrefs = {replies, reconnect: booleans, on unless false}.
+// Expects app, the channel to the app, and prefs = {replies, reconnect: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShell) return;
   window.__bazaarShell = true;
-  var prefs = window.__bazaarShellPrefs || {};
 
   // ---- settings button in the site's header --------------------------------------------------
   // The pirate parrot from the logo, with a gear.
@@ -22,9 +21,9 @@
     link.firstChild.style.cssText = 'width:26px;height:26px;display:block';
     // Message the app rather than navigate: the site closes its sockets on any navigation attempt.
     link.addEventListener('click', function (e) {
-      if (!window.bazaarShell) return;
+      if (!app) return;
       e.preventDefault();
-      window.bazaarShell.postMessage('menu');
+      app.postMessage('menu');
     });
     var row = document.querySelector('.header .header-nav-links');
     if (row && row.offsetParent !== null) {
@@ -49,14 +48,14 @@
   // The app shows the list and calls back with the one you picked. Sending stays up to you.
   function addReplies() {
     var form = document.getElementById('send_message_form'), box = document.getElementById('message_content');
-    if (!form || !box || !window.bazaarShell) return;
+    if (!form || !box || !app) return;
     var button = document.createElement('button');
     button.type = 'button';
     button.id = 'bazaar-shell-replies';
     button.textContent = 'Saved replies';
     button.style.cssText = 'display:block;margin:0 0 4px auto;padding:8px 10px;background:none;border:0;color:inherit;' +
       'font:inherit;font-size:14px;text-decoration:underline;width:auto;height:auto';
-    button.addEventListener('click', function () { window.bazaarShell.postMessage('replies'); });
+    button.addEventListener('click', function () { app.postMessage('replies'); });
     form.parentNode.insertBefore(button, form); // not inside, the site pins its send button to the form's top
   }
   window.__bazaarShellReply = function (text) {
@@ -68,16 +67,35 @@
   };
   if (prefs.replies !== false) document.addEventListener('DOMContentLoaded', addReplies);
 
+  // ---- pull down to refresh ------------------------------------------------------------------
+  // The app does the pulling. It only has to know whether this touch belongs to something that
+  // scrolls by itself, like the trollbox or an open menu.
+  var pulls = true;
+  if (app) document.addEventListener('touchstart', function (e) {
+    var free = e.touches.length === 1;
+    for (var el = e.target; free && el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
+      if (el.matches('.trollbox:not(.trollbox-hide), .header, textarea, select')) free = false;
+      else if (el.scrollTop > 0 && /auto|scroll/.test(getComputedStyle(el).overflowY)) free = false;
+    }
+    if (free !== pulls) app.postMessage('pull:' + ((pulls = free) ? 1 : 0));
+  }, { passive: true, capture: true });
+  // Whether a refresh would lose something you typed.
+  window.__bazaarShellTyped = function () {
+    return Array.prototype.some.call(document.querySelectorAll('.main textarea, .main input[type=text], #message_content'), function (f) {
+      return f.offsetParent && f.value.trim() && f.value !== f.defaultValue && !f.closest('.search-page-search-form');
+    });
+  };
+
   // ---- saving files ----------------------------------------------------------------------------
   // The messenger hands its key backup to saveAs(), which a web view cannot save. The app can.
   function save(blob, name) {
     var reader = new FileReader();
     reader.onload = function () {
-      window.bazaarShell.postMessage('save:' + JSON.stringify({ name: String(name || 'download.txt'), data: String(reader.result).split(',')[1] || '' }));
+      app.postMessage('save:' + JSON.stringify({ name: String(name || 'download.txt'), data: String(reader.result).split(',')[1] || '' }));
     };
     reader.readAsDataURL(blob);
   }
-  if (window.bazaarShell) {
+  if (app) {
     Object.defineProperty(window, 'saveAs', { configurable: true, get: function () { return save; }, set: function () { /* the site's own version */ } });
   }
 

@@ -1,14 +1,12 @@
 // Names the messenger's buttons, chats and messages for screen readers such as TalkBack, and makes
 // chats open from a keyboard. Nothing looks different.
 //
-// Expects window.__bazaarShellPrefs = {access: on unless false, screenReader: whether one is running}.
+// Expects prefs = {access: on unless false, screenReader: whether one is running}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellAccess) return;
   window.__bazaarShellAccess = true;
-  var prefs = window.__bazaarShellPrefs || {};
   var screenReader = prefs.screenReader;
-  delete prefs.screenReader; // the site has no business knowing
   if (prefs.access === false || !/^\/messenger(\/|$)/.test(location.pathname)) return;
 
   function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
