@@ -18,6 +18,10 @@
 
 | Feature | What it does |
 |---|---|
+| **[Hide the homepage banner](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The artwork and sponsor at the top are gone, so listings come first. |
+| **[Hide the featured section](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The block of boosted listings on the homepage is gone. They still show among the other listings. |
+| **[Hide anyone everywhere](FEATURES.md#hide-people)** | Their listings, forum posts, comments and trollbox messages disappear. |
+| **[Hide old listings](FEATURES.md#hide-listings-older-than-30-days)** | Skip listings older than 30 days, and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days). |
 | **[Price drop alerts](FEATURES.md#price-drops-on-your-wishlist)** | Your phone tells you when something on your wishlist gets cheaper. |
 | **[Follow sellers](FEATURES.md#follow-sellers)** | Get an alert when a seller you like posts a new listing. |
 | **[Forum search](FEATURES.md#forum-search)** | Search every forum post from inside the app, even offline. |
@@ -27,6 +31,21 @@
 | **[Home screen widget](FEATURES.md#home-screen-widget)** | Unread messages and orders without opening the app. |
 | **[Names for screen readers](FEATURES.md#names-for-screen-readers)** | Names the messenger's buttons and chats for blind users. |
 | **[14 app icons](FEATURES.md#app-icons)** | The pirate parrot, the full pirate logo or XmrBazaar's own logo. |
+
+### Your homepage, before and after
+
+<table>
+<tr><th>As the site shows it</th><th>Banner and featured section hidden</th><th>The switches</th></tr>
+<tr>
+<td><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
+<td><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
+<td><img src="docs/switches.png" width="270" alt="The hide switches in the app settings"></td>
+</tr>
+</table>
+
+These switches are off until you turn them on. Sellers and the sponsor are blurred here, not in the app.
+
+### More from the app
 
 <p align="center">
 <img src="docs/menu.png" width="32%" alt="The menu behind the parrot button">
@@ -47,15 +66,12 @@
 - [Saves your key backup](FEATURES.md#save-the-key-backup) to the phone
 
 **People**
-- [Hide anyone everywhere](FEATURES.md#hide-people): listings, forum, comments and the trollbox
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
 **Browsing**
-- Hide [listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days) and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Clear all notifications](FEATURES.md#clear-notifications) in one tap
 - [Copy just part of an order note](FEATURES.md#copy-part-of-an-order-note)
 - [Tap an @mention](FEATURES.md#linked-mentions) to open that profile
-- [Hide the homepage banner or the featured section](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)
 
 **Looks**
 - [44 themes](FEATURES.md#themes), from Dracula, Nord and Gruvbox to a snowy Christmas and a haunted Halloween, or your own colors

@@ -257,7 +257,7 @@ The homepage starts with what you want to see.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Two style rules.
 - **At first:** Off.
-- **Tested:** On copies of the site's pages.
+- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#your-homepage-before-and-after).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ## Selling
