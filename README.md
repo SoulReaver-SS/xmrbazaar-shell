@@ -2,35 +2,46 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts that arrive, chats that reconnect, 44 themes, and full control over who and what you see.</p>
+<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 58 themes you can make your own, and full control over who and what you see.</p>
 
 <p align="center"><a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 <p align="center">
+<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with falling snow that piles up, a tree and a snowman">
+<img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
+<img src="docs/halloween.png" width="19%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
 <img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
-<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with snow and a snowman">
-<img src="docs/halloween.png" width="19%" alt="Homepage in Halloween">
-<img src="docs/nord-light.png" width="19%" alt="Homepage in Nord light">
 </p>
 
 ## What's new
 
 | Feature | What it does |
 |---|---|
+| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page. Push it with your finger, roll a snowball, or shake your phone. |
+| **[Make any theme your own](FEATURES.md#themes)** | Hold a theme to change its colors, text size, corners and more. Every theme keeps its own changes, and one tap resets it. |
+| **[14 cypherpunk themes](FEATURES.md#themes)** | Matrix with its code rain, Monero, Onion routing, Darknet, Cyberpunk and more. |
+| **[Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)** | Every 5 minutes at work, every 15 in the evening, off while you sleep. |
+| **[Buttons on alerts](FEATURES.md#buttons-on-alerts)** | Mark as read, or remind me in an hour, right on the notification. |
+| **[A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)** | If your phone quietly stopped the checks, the app tells you. |
+| **[Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles)** | Right under the person's name, like LocalMonero had. |
+| **[Private notes](FEATURES.md#private-notes)** | Write "paid late" or "good buyer" on anyone. A small icon beside their name reminds you. Only you see it. |
+| **[Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)** | One tap, and the chat fills the screen. |
+| **[Instant back](FEATURES.md#instant-back)** | Going back shows the page as you left it, without loading it again. |
+| **[Pull down to refresh](FEATURES.md#pull-down-to-refresh)** | Like in every other app. |
+| **[Drafts](FEATURES.md#drafts)** | Half written forum posts and listings survive closing the app. |
+| **[Backup](FEATURES.md#backup)** | Themes, notes, hidden people and alert settings in one file. |
 | **[Hide the homepage banner](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The artwork and sponsor at the top are gone, so listings come first. |
 | **[Hide the featured section](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The block of boosted listings on the homepage is gone. They still show among the other listings. |
 | **[Hide anyone everywhere](FEATURES.md#hide-people)** | Their listings, forum posts, comments and trollbox messages disappear. |
-| **[Hide old listings](FEATURES.md#hide-listings-older-than-30-days)** | Skip listings older than 30 days, and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days). |
-| **[Price drop alerts](FEATURES.md#price-drops-on-your-wishlist)** | Your phone tells you when something on your wishlist gets cheaper. |
-| **[Follow sellers](FEATURES.md#follow-sellers)** | Get an alert when a seller you like posts a new listing. |
-| **[Forum search](FEATURES.md#forum-search)** | Search every forum post from inside the app, even offline. |
-| **[Private notes](FEATURES.md#private-notes)** | Write "paid late" or "good buyer" on anyone. Only you see it. |
-| **[Keep listing photos](FEATURES.md#keep-listing-photos)** | A missed checkbox no longer wipes the photos of your new listing. |
-| **[Auto reply](FEATURES.md#auto-reply)** | Answers messages for you while you are away. Experimental. |
-| **[Home screen widget](FEATURES.md#home-screen-widget)** | Unread messages and orders without opening the app. |
-| **[Names for screen readers](FEATURES.md#names-for-screen-readers)** | Names the messenger's buttons and chats for blind users. |
-| **[14 app icons](FEATURES.md#app-icons)** | The pirate parrot, the full pirate logo or XmrBazaar's own logo. |
+
+### Your theme, your hours, your notes
+
+<p align="center">
+<img src="docs/theme-settings.png" width="32%" alt="The settings of the Matrix theme, with a live preview at the top">
+<img src="docs/schedule.png" width="32%" alt="Alert speeds by the hour in the app settings">
+<img src="docs/profile.png" width="32%" alt="Follow, Hide and a private note on a profile">
+</p>
 
 ### Your homepage, before and after
 
@@ -45,11 +56,10 @@
 
 These switches are off until you turn them on. Sellers and the sponsor are blurred here, not in the app.
 
-### More from the app
+### Forum search and the menu
 
 <p align="center">
 <img src="docs/menu.png" width="32%" alt="The menu behind the parrot button">
-<img src="docs/speeds.png" width="32%" alt="Alert speeds from instant messages to every hour">
 <img src="docs/search.png" width="32%" alt="Forum search results for the word notifications">
 </p>
 
@@ -58,23 +68,30 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 **Alerts**
 - [Messages, orders and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications, checked every 1 to 60 minutes, with quiet hours and reminders
 - [Instant messages](FEATURES.md#instant-messages-experimental) within seconds, with the sender's name. Experimental.
-- [New listings](FEATURES.md#watch-for-new-listings) that match your words
+- [New listings](FEATURES.md#watch-for-new-listings) that match your words, and [new ones from sellers you follow](FEATURES.md#follow-sellers)
+- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
+- [Home screen widget](FEATURES.md#home-screen-widget) with your unread messages and orders
 
 **Messenger**
 - [Reconnects by itself](FEATURES.md#reconnect) and keeps your half typed message
 - [Saved replies](FEATURES.md#saved-replies) for the questions you get every day
+- [Auto reply](FEATURES.md#auto-reply) while you are away. Experimental.
+- [Names for screen readers](FEATURES.md#names-for-screen-readers), so blind users can tell the buttons and chats apart
 - [Saves your key backup](FEATURES.md#save-the-key-backup) to the phone
 
 **People**
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
-**Browsing**
-- [Clear all notifications](FEATURES.md#clear-notifications) in one tap
+**Browsing and selling**
+- [Forum search](FEATURES.md#forum-search) through every post, even offline. It keeps loading in the background.
+- [Hide old listings](FEATURES.md#hide-listings-older-than-30-days) and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
+- [Keep listing photos](FEATURES.md#keep-listing-photos) when a missed checkbox would wipe them
+- [Clear all notifications](FEATURES.md#clear-notifications) in one tap, at the top of the bell list
 - [Copy just part of an order note](FEATURES.md#copy-part-of-an-order-note)
-- [Tap an @mention](FEATURES.md#linked-mentions) to open that profile
+- [Tap an @mention](FEATURES.md#linked-mentions) in posts, comments, listings or chats to open that profile
 
 **Looks**
-- [44 themes](FEATURES.md#themes), from Dracula, Nord and Gruvbox to a snowy Christmas and a haunted Halloween, or your own colors
+- [58 themes](FEATURES.md#themes): cypherpunk, pitch black, dark, light and seasonal, or start from scratch
 - [14 app icons](FEATURES.md#app-icons) to pick from
 
 <p align="center"><img src="docs/app-icons.png" width="60%" alt="All fourteen app icons"></p>
