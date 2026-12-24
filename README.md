@@ -6,6 +6,9 @@
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
+> [!TIP]
+> **You don't need to trust us. Read the code and build it yourself: 100% reproducible.** [Here is how](#check-that-a-release-is-this-code). Only the app's signature differs, because nobody else has our key.
+
 ## Tired of missing a buyer because the email came late, or never?
 
 **Get a real alert that tells you everything**, on your phone and on your PC. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
@@ -171,7 +174,7 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 
 ### Check that a release is this code
 
-You do not have to take our word for it. From version 0.1.51 on, the same code always gives the same files, byte for byte. Only the signature of the app differs, because nobody else has our key. So build it and compare:
+**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signature of the app differs, because nobody else has our key. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
 git clone --branch v0.1.51-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
@@ -223,7 +226,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
-**Not tested at all:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
+**Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
 
 [Every feature](FEATURES.md) has its own line about this, and the scripts are [here to run yourself](tests). If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
 
