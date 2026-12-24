@@ -2,11 +2,11 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>Love <a href="https://xmrbazaar.com">XmrBazaar</a>, but tired of the spam, the stale listings and the messages you notice too late?</b><br>This fixes them from your side: an Android app, and an extension for Brave and Chrome on your PC.</p>
+<p align="center"><b>Love <a href="https://xmrbazaar.com">XmrBazaar</a>, but not the spam, the stale listings and the messages you notice too late?</b><br>This fixes them from your side: an Android app, and an extension for Brave and Chrome on your PC.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
-## Tired of missing a buyer because the email came late, or never?
+## Ever missed a buyer because the email came late, or never?
 
 **Get a real alert that tells you everything**, on your phone and on your PC. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
 
@@ -17,9 +17,9 @@
 <td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
 </tr>
 <tr>
-<td valign="top"><b>Tired of "new message" and nothing else?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">See who wrote, and what.</a> One alert for each person with the message itself, decrypted on your phone. Reviews and forum replies with their text.</td>
-<td valign="top"><b>Tired of opening an order just to see what it is?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">Orders come with all their details.</a> Buyer, item, price, status, payment and order note, without opening the app. You choose how much alerts show.</td>
-<td valign="top"><b>Tired of alerts in the middle of the night?</b><br><a href="FEATURES.md#alert-speed-by-the-hour">Set the hours yourself.</a> Every 5 minutes at work, every 15 in the evening, off while you sleep. Or <a href="FEATURES.md#instant-messages-experimental">instant messages</a>.</td>
+<td valign="top"><b>"New message", but from whom?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">See who wrote, and what.</a> One alert for each person with the message itself, decrypted on your phone. Reviews and forum replies with their text.</td>
+<td valign="top"><b>Opening an order just to see what it is?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">Orders come with all their details.</a> Buyer, item, price, status, payment and order note, without opening the app. You choose how much alerts show.</td>
+<td valign="top"><b>Alerts in the middle of the night?</b><br><a href="FEATURES.md#alert-speed-by-the-hour">Set the hours yourself.</a> Every 5 minutes at work, every 15 in the evening, off while you sleep. Or <a href="FEATURES.md#instant-messages-experimental">instant messages</a>.</td>
 </tr>
 </table>
 
@@ -36,9 +36,9 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 <td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 </tr>
 <tr>
-<td valign="top"><b>Tired of a shady spammer showering the site with junk listings?</b><br><a href="FEATURES.md#hide-people">Now you can hide them!</a> All their listings disappear, and their trollbox messages, posts and comments too. Or keep the listings of someone who only spams the trollbox.</td>
+<td valign="top"><b>A shady spammer showering the site with junk listings?</b><br><a href="FEATURES.md#hide-people">Now you can hide them!</a> All their listings disappear, and their trollbox messages, posts and comments too. Or keep the listings of someone who only spams the trollbox.</td>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Changed your mind?</a></b><br>Everyone you hide is on one page, with a switch for their listings and a button to show them again.</td>
-<td valign="top"><b>Tired of forgetting how the last deal went?</b><br><a href="FEATURES.md#private-notes">Write a private note</a> like "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. <a href="FEATURES.md#follow-people">Follow</a> the good ones to hear about their new listings and forum posts.</td>
+<td valign="top"><b>Can't remember how the last deal went?</b><br><a href="FEATURES.md#private-notes">Write a private note</a> like "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. <a href="FEATURES.md#follow-people">Follow</a> the good ones to hear about their new listings and forum posts.</td>
 </tr>
 </table>
 
@@ -59,7 +59,7 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 </tr>
 </table>
 
-## Tired of digging through page after page of the forum for that one post?
+## Digging through page after page of the forum for that one post?
 
 **[Search all of it](FEATURES.md#forum-search)**, every topic and every post. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
 
@@ -71,8 +71,8 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 </tr>
 <tr>
 <td valign="top"><b><a href="FEATURES.md#forum-search">Found in an instant</a></b><br>It searches a copy on your phone, even offline. What you type never leaves it.</td>
-<td valign="top"><b>Tired of a notification list that only ever grows?</b> <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup><br><a href="FEATURES.md#clear-notifications">Clear all of it</a> from the menu behind the parrot. The fullscreen trollbox and the forum search are there too.</td>
-<td valign="top"><b>Not tired of something?</b><br>Leave it as it is. Nearly everything has its own switch. They are sorted into short pages that say what each one does.</td>
+<td valign="top"><b>Your notification list only ever grows?</b> <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup><br><a href="FEATURES.md#clear-notifications">Clear all of it</a> from the menu behind the parrot. The fullscreen trollbox and the forum search are there too.</td>
+<td valign="top"><b>Happy with something as it is?</b><br>Leave it alone. Nearly everything has its own switch. They are sorted into short pages that say what each one does.</td>
 </tr>
 </table>
 
@@ -127,7 +127,7 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 
 Nearly every extra has its own switch. Many of them started as a post on the XmrBazaar forum, which is where the small links lead: [each feature's page](FEATURES.md) says who asked for it, links to the post and explains how it works.
 
-## Tired of the colors?
+## Can't stand the colors?
 
 **[Change them all.](FEATURES.md#themes)**
 
