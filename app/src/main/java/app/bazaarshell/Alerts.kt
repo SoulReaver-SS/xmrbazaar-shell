@@ -50,6 +50,7 @@ object Alerts {
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
     private const val ID_VERSION = 4
+    private const val STACK = "stack:" // marks the alert that stands for a whole stack
     private const val LONGEST = 2500 // characters, more would not fit anyway
     private const val LOOK_AGAIN = 15 * 60_000L - 30_000 // checks are never exactly on time
     private val lock = Mutex()
@@ -273,7 +274,7 @@ object Alerts {
         val told = prefs.toldChats
         prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
         val news = chats.filter { (again || it.at > (told[it.id] ?: 0)) && !prefs.isHidden(it.name) }
-        if (news.isNotEmpty()) context.getSystemService(NotificationManager::class.java).cancel(ID_MESSAGES)
+        if (news.isNotEmpty()) cancel(context, ID_MESSAGES)
         news.reversed().forEach { showChat(context, it) } // the newest ends up on top
         return news.isNotEmpty()
     }
@@ -291,10 +292,20 @@ object Alerts {
         "$SITE/messenger/",
     )
 
+    /** Takes one alert away, and its stack when nothing else is in it. Android leaves the empty stack behind otherwise. */
+    fun cancel(context: Context, id: Int) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shown = manager.activeNotifications
+        manager.cancel(id)
+        val channel = shown.find { it.id == id && it.tag == null }?.notification?.channelId ?: return
+        // The one just taken away can still be listed for a moment.
+        if (shown.none { it.notification.channelId == channel && it.notification.group != null && it.tag == null && it.id != id }) manager.cancel(STACK + channel, 0)
+    }
+
     private fun clear(context: Context, vararg channels: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { it.notification.channelId in channels && it.id != ID_TEST && it.id != ID_VERSION }
-            .forEach { manager.cancel(it.id) }
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 
     private fun clearMessages(context: Context) {
@@ -457,6 +468,9 @@ object Alerts {
                     .setContentTitle(if (channel == CHANNEL_ORDERS) "Order update" else "New message").build()
             )
         }
+        // News about the app itself stays on its own. Everything else stacks up with its kind.
+        val stack = stackLink(channel).takeIf { id != ID_TEST && (channel != CHANNEL_OTHER || unread != null) }
+        if (stack != null) notification.setGroup(channel)
         val alert = Alert(channel, id, title, text.take(LONGEST), link, unread)
         when {
             own != null -> notification.addAction(own)
@@ -466,7 +480,32 @@ object Alerts {
                 notification.addAction(alert.button(context, Alert.LATER, "Remind me in an hour"))
             }
         }
-        context.getSystemService(NotificationManager::class.java).notify(id, notification.build())
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.notify(id, notification.build())
+        if (stack != null) manager.notify(STACK + channel, 0, stack(context, channel, stack))
+    }
+
+    /** Where a tap on several alerts of one kind goes: to the page that lists them all. */
+    fun stackLink(channel: String) = when (channel) {
+        CHANNEL_MESSAGES -> "$SITE/messenger/"
+        CHANNEL_LISTINGS -> "$SITE/whats-new/"
+        CHANNEL_FOLLOWED -> "$SITE/forum/"
+        else -> "$SITE/notifications/"
+    }
+
+    /** Android shows this instead of the single alerts while they are stacked. With only one alert it stays hidden. */
+    private fun stack(context: Context, channel: String, link: String): Notification {
+        val name = context.getSystemService(NotificationManager::class.java).getNotificationChannel(channel)?.name
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_parrot)
+            .setContentTitle(name)
+            .setContentText("Tap to see them all.")
+            .setContentIntent(openIntent(context, link))
+            .setAutoCancel(true)
+            .setGroup(channel)
+            .setGroupSummary(true)
+            .setSilent(true) // the single alerts make the sound
+            .build()
     }
 
     fun serviceNotificationShown(context: Context): Boolean =

@@ -1,7 +1,6 @@
 package app.bazaarshell
 
 import android.app.AlarmManager
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -62,14 +61,13 @@ data class Alert(val channel: String, val id: Int, val title: String, val text: 
 class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val alert = Alert.from(intent) ?: return
-        val notifications = context.getSystemService(NotificationManager::class.java)
         when (intent.action) {
             Alert.READ -> {
-                notifications.cancel(alert.id)
+                Alerts.cancel(context, alert.id)
                 ReadWorker.start(context, alert)
             }
             Alert.LATER -> {
-                notifications.cancel(alert.id)
+                Alerts.cancel(context, alert.id)
                 val alarms = context.getSystemService(AlarmManager::class.java)
                 val at = SystemClock.elapsedRealtime() + 60 * 60_000L
                 val again = alert.pending(context, Alert.AGAIN)
