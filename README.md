@@ -6,9 +6,6 @@
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
-> [!TIP]
-> **You don't need to trust us. Read the code and build it yourself: 100% reproducible.** [Here is how](#check-that-a-release-is-this-code). Only the app's signature differs, because nobody else has our key.
-
 ## Tired of missing a buyer because the email came late, or never?
 
 **Get a real alert that tells you everything**, on your phone and on your PC. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
@@ -165,6 +162,8 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 4. Reload xmrbazaar.com, click the parrot at the top right, then **Settings**.
 
 To update later, click the parrot on the site, then **Check for updates**, and follow the three steps there. By hand it works too: replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
+
+You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the app's signature differs, because nobody else has our key.
 
 ## Build it yourself
 
