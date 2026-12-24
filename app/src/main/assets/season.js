@@ -1061,14 +1061,19 @@
     }
     document.addEventListener('focusin', look);
     document.addEventListener('focusout', function () { setTimeout(look, 60); });
-    return 'html.bz-chat .msg-page .msg-box.msg-box{background-color:' + thin(theme.surface, 0.25) + '!important}' +
+    // Not a style element: the theme engine recolors those, and these are the theme's own colors already.
+    var sheet = new CSSStyleSheet();
+    sheet.replaceSync('html.bz-chat .msg-page .msg-box.msg-box{background-color:' + thin(theme.surface, 0.25) + '!important}' +
       'html.bz-chat .msg-page .msg-chatbox.msg-chatbox{background-color:' + thin(theme.bg, 0.25) + '!important}' +
+      'html.bz-chat #messenger_sidebar .msg-convo.msg-convo{background-color:' + thin(theme.bg, 0.78) + '!important}' + // names in the list have nothing else behind them
       'html.bz-chat body>.bz:not(.bz-corner){z-index:-1!important}' + // even Santa flies behind what someone wrote
-      '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}';
+      '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}');
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
   }
   function start() {
     var style = document.createElement('style');
-    style.textContent = CSS + (chat ? openChat() : '');
+    style.textContent = CSS;
+    if (chat) openChat();
     document.head.appendChild(style);
     measure();
     var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion }[prefs.season];
