@@ -66,11 +66,7 @@ class AlertReceiver : BroadcastReceiver() {
         when (intent.action) {
             Alert.READ -> {
                 notifications.cancel(alert.id)
-                if (!Alerts.isMessage(alert.channel)) ReadWorker.start(context, alert)
-                else if (!FastCheckService.markRead(alert.unread.orEmpty())) {
-                    // The connection it needs is only there while Instant messages is running.
-                    alert.copy(text = "Could not mark it as read, because the messenger is not connected right now. Tap to open the chat.", unread = null).show(context)
-                }
+                ReadWorker.start(context, alert)
             }
             Alert.LATER -> {
                 notifications.cancel(alert.id)
@@ -87,11 +83,19 @@ class AlertReceiver : BroadcastReceiver() {
     }
 }
 
-/** Opens what an alert is about without showing it, which is what makes the site count it as read, then looks whether it did. */
+/**
+ * Marks something as read. For a message the site's messenger has a command. Anything else gets opened without
+ * showing it, which is what makes the site count it as read. Then looks whether that worked.
+ */
 class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val alert = Alert.from(inputData)
         val prefs = Prefs(applicationContext)
+        if (Alerts.isMessage(alert.channel)) {
+            if (InstantListener.markRead(applicationContext, alert.unread.orEmpty())) Alerts.check(applicationContext)
+            else alert.copy(text = "${alert.text}\n\nCould not mark it as read. Tap to open the chat.", unread = null).show(applicationContext)
+            return Result.success()
+        }
         try {
             withContext(Dispatchers.IO) { Alerts.fetch(prefs, alert.link, redirects = 3) }
         } catch (e: IOException) {

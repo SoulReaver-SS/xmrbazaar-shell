@@ -171,6 +171,34 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getInt("remind_every", 0)
         set(value) = store.edit { putInt("remind_every", value) }
 
+    /** How much a message alert says, see the constants. */
+    var messageDetail: Int
+        get() = store.getInt("message_detail", WHAT)
+        set(value) = store.edit { putInt("message_detail", value) }
+
+    /** Order, review and forum alerts with everything the site has on them. */
+    var fullAlerts by flag("full_alerts")
+
+    /** The people whose unread messages already alerted, and when each last wrote, by the site's clock in seconds. */
+    var toldChats: Map<String, Long>
+        get() = JSONObject(store.getString("told_chats", null) ?: "{}").let { all -> all.keys().asSequence().associateWith(all::getLong) }
+        set(value) = store.edit { putString("told_chats", JSONObject(value).toString()) }
+
+    /** When the messenger was last asked who wrote. */
+    var lastLook: Long
+        get() = store.getLong("last_look", 0)
+        set(value) = store.edit { putLong("last_look", value) }
+
+    /** Whether the site counts a message as read when its text is fetched. Null until that was seen once. */
+    var textMarksRead: Boolean?
+        get() = if (store.contains("text_marks_read")) store.getBoolean("text_marks_read", false) else null
+        set(value) = store.edit { if (value == null) remove("text_marks_read") else putBoolean("text_marks_read", value) }
+
+    /** The same for the page of an order. */
+    var orderMarksRead: Boolean?
+        get() = if (store.contains("order_marks_read")) store.getBoolean("order_marks_read", false) else null
+        set(value) = store.edit { if (value == null) remove("order_marks_read") else putBoolean("order_marks_read", value) }
+
     var lastAlert: Long
         get() = store.getLong("last_alert", 0)
         set(value) = store.edit { putLong("last_alert", value) }
@@ -450,21 +478,28 @@ class Prefs private constructor(private val store: SharedPreferences) {
                 trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
+            check(trial.messageDetail in THAT..WHAT)
             check((trial.hidden + trial.listingsShown + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
     }
 
-    private companion object {
+    companion object {
+        /** For messageDetail: only that something is new, also who wrote, also what. */
+        const val THAT = 0
+        const val WHO = 1
+        const val WHAT = 2
+
         /** On until turned off, see flag(). */
-        val FLAGS = setOf(
+        private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
-            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum",
+            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts",
         )
-        val YOURS = FLAGS + setOf(
+        private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "listings_shown", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
+            "message_detail",
         )
     }
 }

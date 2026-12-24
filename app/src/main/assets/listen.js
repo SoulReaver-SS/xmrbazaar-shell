@@ -1,6 +1,6 @@
-// Runs in the hidden page behind "Instant messages": the site's own messenger, sitting on the chat
-// list with no chat open, so nothing is ever marked as read. Reports who wrote, never what, and sends
-// your auto reply when the app asks for it.
+// Runs in a page nobody sees: the site's own messenger, sitting on the chat list with no chat open, so
+// nothing is marked as read by itself. It tells the app who wrote and what, decrypted right here with
+// the key the site keeps on this phone, and sends your auto reply when the app asks for it.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellAlive) return;
@@ -33,14 +33,95 @@
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { Listening[k] = Native[k]; });
   window.WebSocket = Listening;
 
-  function report(message) {
+  var LONGEST = 600; // characters of one message, an alert has no room for more
+
+  // Opens one encrypted message, on a copy, so the page itself does not notice. Empty when it cannot.
+  async function open(message) {
+    try {
+      var clear = await pgp_decrypt_private_message(
+        { id: message.id, sender: message.sender, recipient: message.recipient, content: message.content, date: message.date },
+        { recipient_prv: messenger_globals.prepared_private_key }
+      );
+      return clear ? String(clear.content).trim().slice(0, LONGEST) : '';
+    } catch (e) { return ''; }
+  }
+
+  function nameOf(username) { return /^[A-Za-z0-9_]{1,40}$/.test(username) ? username : ''; }
+
+  async function report(message) {
     var me = typeof messenger_globals === 'undefined' ? null : messenger_globals.user_guid;
     if (message.sender === me) return; // sent from another device of yours
     var chat = typeof message_store === 'undefined' ? null : message_store[message.sender];
     var group = String(message.recipient || '').indexOf('group') !== -1;
-    var name = !group && chat && /^[A-Za-z0-9_]{1,40}$/.test(chat.username) ? chat.username : '';
-    app.postMessage('message:' + JSON.stringify({ name: name, chat: group || !name ? '' : message.sender }));
+    var name = !group && chat ? nameOf(chat.username) : '';
+    app.postMessage('message:' + JSON.stringify({ name: name, chat: group || !name ? '' : message.sender, text: name ? await open(message) : '' }));
   }
+
+  function sleep(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+
+  // Waits until the page has your key and a connection. 'setup' when it asks for the recovery code instead.
+  async function ready() {
+    for (var i = 0; i < 100; i++) {
+      var me = typeof messenger_globals === 'undefined' ? null : messenger_globals;
+      if (me && me.prepared_private_key && socket && socket.readyState === 1) return 'yes';
+      var asks = ['login', 'register', 'switch_login', 'switch_register'].some(function (id) {
+        var page = document.getElementById(id);
+        return page && page.style.display === 'block';
+      });
+      if (asks) return 'setup';
+      await sleep(250);
+    }
+    return 'no';
+  }
+
+  // One signed question to the site's messenger server, as its own page asks it. Null when it fails.
+  async function ask(command) {
+    var me = messenger_globals;
+    var packed = await pgp_prepare_server_message({ sender: me.user_guid, recipient: 'server', content: command }, { sender_prv: me.prepared_private_key });
+    var answer = packed && await Promise.race([websocket_send_message(packed), sleep(15000)]);
+    if (!answer || answer.status !== 'success') return null;
+    var list = answer.message && answer.message.content;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function unread(chat) { return chat.unread === true ? 1 : parseInt(chat.unread, 10) || 0; }
+
+  // The last unread messages of one chat. Only opening a chat tells the site that you have read it, and
+  // that is a separate command which is not sent here.
+  async function read(chat, count) {
+    var list = (await ask('fetch_messages ' + chat + ' 10 0') || []).filter(function (m) { return m && m.sender === chat; });
+    list.sort(function (a, b) { return a.id - b.id; });
+    var marked = list.filter(function (m) { return m.status === 'unread'; });
+    var texts = [], news = (marked.length ? marked : list).slice(-Math.min(count, 5));
+    for (var i = 0; i < news.length; i++) texts.push(await open(news[i]));
+    return texts;
+  }
+
+  // Who wrote. With texts, also what. With check, whether reading the text made the site count it as read.
+  window.__bazaarShellLook = async function (id, texts, check) {
+    var result = { id: id, state: 'no', chats: null, marks: null };
+    try {
+      result.state = await ready();
+      var list = result.state === 'yes' ? await ask('fetch_convos_list') : null;
+      if (list) {
+        var found = list.filter(function (c) {
+          return c && unread(c) > 0 && nameOf(c.username) && c.partner !== messenger_globals.user_guid;
+        }).sort(function (a, b) { return b.last_updated - a.last_updated; }).slice(0, 8);
+        result.chats = found.map(function (c) {
+          return { name: c.username, chat: c.partner, count: unread(c), at: parseInt(c.last_updated, 10) || 0, texts: [] };
+        });
+        for (var i = 0; texts && i < found.length; i++) {
+          result.chats[i].texts = await read(found[i].partner, unread(found[i]));
+          if (i > 0 || !check || !result.chats[0].texts.length) continue;
+          var after = await ask('fetch_convos_list');
+          var same = after && after.filter(function (c) { return c.partner === found[0].partner; })[0];
+          if (same) result.marks = unread(same) === 0;
+          if (result.marks) texts = false; // leave the others alone
+        }
+      }
+    } catch (e) { console.warn('Look: ' + e.message); }
+    app.postMessage('answer:' + JSON.stringify(result));
+  };
 
   // Sends one message the way the site's own send button does, minus opening the chat, which would
   // mark it as read. Encrypted here for them and for you, so it shows in your chat like any other.
@@ -60,18 +141,24 @@
     app.postMessage((sent ? 'replied:' : 'notreplied:') + chat);
   };
 
-  // Tells the site that you have seen a chat, as opening it would.
-  window.__bazaarShellMarkRead = async function (chat) {
-    var me = messenger_globals, before = me.active_convo;
-    if (!message_store[chat] || before) return;
+  // Tells the site that you have seen a chat, as opening it would, and looks whether that worked.
+  window.__bazaarShellMarkRead = async function (id, chat) {
+    var ok = false;
     try {
-      me.active_convo = chat;
-      if (await action_mark_as_read()) message_store[chat].unread = 0;
-    } catch (e) { console.warn('Mark as read: ' + e.message); } finally { me.active_convo = before; }
+      if (await ready() === 'yes') {
+        await ask('mark_as_read ' + chat);
+        var list = await ask('fetch_convos_list');
+        ok = !!list && !list.some(function (c) { return c.partner === chat && unread(c) > 0; });
+        if (ok && message_store[chat]) message_store[chat].unread = 0;
+      }
+    } catch (e) { console.warn('Mark as read: ' + e.message); }
+    app.postMessage('answer:' + JSON.stringify({ id: id, ok: ok }));
   };
 
   // The site pings every 50 seconds and gets an answer, so five silent minutes means a dead line.
   window.__bazaarShellAlive = function () {
     return !!socket && socket.readyState === 1 && Date.now() - heard < 300000;
   };
+
+  app.postMessage('here'); // from now on the app can ask
 })();

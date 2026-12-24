@@ -60,7 +60,7 @@ class FastCheckService : Service() {
             wake.acquire(5_000) // only long enough for that, it is not time for a check yet
             return START_STICKY
         }
-        wake.acquire(60_000)
+        wake.acquire(120_000) // looking up who wrote can take a moment
         scope.launch {
             try {
                 Alerts.check(applicationContext)
@@ -107,11 +107,8 @@ class FastCheckService : Service() {
             false
         }
 
-        /** Marks a chat as read over the open connection. False when there is none. */
-        fun markRead(chat: String): Boolean {
-            val service = running ?: return false
-            return service.listener.markRead(chat)
-        }
+        /** The messenger that is kept connected for instant messages, if it is. */
+        fun openListener(): InstantListener? = running?.listener?.takeIf { it.open }
 
         fun stop(context: Context) {
             context.getSystemService(AlarmManager::class.java).cancel(tick(context))

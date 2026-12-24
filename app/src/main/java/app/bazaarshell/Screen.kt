@@ -186,6 +186,19 @@ abstract class Screen : AppCompatActivity() {
         addView(line)
     }
 
+    /** A small button at the end of a row. */
+    protected fun button(text: String, label: String, onClick: () -> Unit): View = TextView(this).apply {
+        this.text = text
+        textSize = 14f
+        contentDescription = label
+        setTextColor(theme.text)
+        gravity = Gravity.CENTER
+        minHeight = dp(44)
+        background = box(ColorUtils.blendARGB(theme.surface, theme.accent, 0.2f), theme.accent)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setOnClickListener { onClick() }
+    }
+
     protected fun symbol(image: Int, tint: Int, label: String, onClick: () -> Unit) = ImageView(this).apply {
         setImageResource(image)
         setColorFilter(tint)

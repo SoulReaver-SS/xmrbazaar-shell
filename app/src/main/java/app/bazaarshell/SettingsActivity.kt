@@ -79,19 +79,18 @@ class SettingsActivity : Screen() {
         SettingsPage.MESSAGES -> drawMessages(list)
         SettingsPage.BACKUP -> drawBackup(list)
         SettingsPage.ABOUT -> drawAbout(list)
+        SettingsPage.HIDDEN -> drawHidden(list)
     }
 
     private fun drawFirst(list: LinearLayout) {
         list.note("ALPHA, very experimental. Do not rely on this app alone for anything important, and use it at your own risk. More under About.")
-        SettingsPage.entries.groupBy { it.block }.values.forEach { pages ->
-            pages.forEach { page ->
-                list.row(page.title, summary(page), icon = page.icon) {
-                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(PAGE, page.name))
-                }
-            }
+        SettingsPage.entries.filter { it.block > 0 }.groupBy { it.block }.values.forEach { pages ->
+            pages.forEach { page -> list.row(page.title, summary(page), icon = page.icon) { open(page) } }
             list.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
         }
     }
+
+    private fun open(page: SettingsPage) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(PAGE, page.name))
 
     /** How things stand, so you often need not open the page at all. */
     private fun summary(page: SettingsPage): String {
@@ -110,6 +109,7 @@ class SettingsActivity : Screen() {
             SettingsPage.MESSAGES -> if (prefs.autoReply) "Auto reply is on" else "Saved replies, auto reply, reconnect"
             SettingsPage.BACKUP -> "Save or restore everything you set up"
             SettingsPage.ABOUT -> "Version ${version()}, unofficial"
+            SettingsPage.HIDDEN -> if (prefs.hidden.isEmpty()) "Nobody. Hide someone here or on their profile." else prefs.hidden.joinToString(", ")
         }
     }
 
@@ -189,6 +189,27 @@ class SettingsActivity : Screen() {
             }
         }
         if (on) {
+            list.heading("What alerts say")
+            val detail = prefs.messageDetail
+            val blocked = detail == Prefs.WHAT && prefs.textMarksRead == true
+            list.row(
+                "Messages",
+                when {
+                    blocked -> "Who wrote. The site counts a message as read when its text is fetched, so the text stays out."
+                    detail == Prefs.WHAT -> "Who wrote and what. The app opens the site's messenger for a few seconds when something is new, and the text gets decrypted on this phone. Your chats stay unread."
+                    detail == Prefs.WHO -> "Who wrote, not what."
+                    else -> "Only that you have a new message."
+                } + if (detail == Prefs.THAT) "" else " Needs your messenger to be set up in this app.",
+            ) {
+                choose("Message alerts say", listOf(Prefs.WHAT to "Who wrote and what", Prefs.WHO to "Only who wrote", Prefs.THAT to "Only that something is new"), detail) { prefs.messageDetail = it }
+            }
+            list.toggle(
+                "Full details",
+                "Order alerts with the person, item, price, status, payment and order note. Review alerts with the stars and text. Forum alerts with the post itself.",
+                prefs.fullAlerts,
+            ) { prefs.fullAlerts = it }
+            list.note("Anyone who sees your phone can read them, also while it is locked. To change that, look for sensitive notifications on the lock screen in Android's settings.")
+            list.heading("When alerts come")
             val remind = prefs.remindEvery
             list.row("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders you have not read alert again every ${minutes(remind)}.") {
                 choose("Remind me", listOf(0, 5, 10, 15, 30, 60, 120).map { it to if (it == 0) "Off" else "Every ${minutes(it)}" }, remind) {
@@ -460,14 +481,7 @@ class SettingsActivity : Screen() {
                     .show()
             }
         }
-        val hidden = prefs.hidden
-        list.row(
-            "Hidden people",
-            if (hidden.isEmpty()) "Nobody. Tap Hide on someone's profile, and their messages in the trollbox, listings, posts, comments and chats disappear from this app. You can keep their listings. They are not told."
-            else "${hidden.joinToString(", ") { if (prefs.keepsListings(it)) "$it (listings show)" else it }}. Tap to change it or show someone again.",
-        ) {
-            if (prefs.hidden.isEmpty()) showPeople("Hidden people", "", "Hide", { prefs.hidden }) { name, hide -> prefs.setHidden(name, hide) } else showHidden()
-        }
+        list.row("Hidden people", summary(SettingsPage.HIDDEN), icon = R.drawable.ic_person) { open(SettingsPage.HIDDEN) }
         list.toggle(
             "Link @names", "Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.", prefs.linkMentions
         ) { prefs.linkMentions = it }
@@ -493,24 +507,43 @@ class SettingsActivity : Screen() {
         dialog.show()
     }
 
-    private fun showHidden() {
-        val names = prefs.hidden
+    private fun drawHidden(list: LinearLayout) {
+        list.note(
+            "Their messages in the trollbox, posts, comments and chats disappear from this app. They are not told. " +
+                "Turn on \"Show their listings\" for someone who only bothers you elsewhere and still sells useful things."
+        )
+        prefs.hidden.sortedBy { it.lowercase() }.forEach { name ->
+            val keeps = prefs.keepsListings(name)
+            list.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = box(theme.surface, theme.surface)
+                setPadding(0, dp(4), 0, 0)
+                row(name, null, extra = button("Show again", "Show $name again everywhere") { showAgain(name) }) { open(name) }
+                toggle("Show their listings", if (keeps) "You see what they sell, and nothing else of them." else "Off. Everything of them is hidden.", keeps) { prefs.setHidden(name, true, it) }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
+        }
+        list.row("Hide someone", "Type a username, then pick whether their listings stay.") { addHidden() }
+    }
+
+    private fun showAgain(name: String) {
+        prefs.setHidden(name, false)
+        toast("$name shows again")
+        draw()
+    }
+
+    /** Their profile, in the app. */
+    private fun open(name: String) = startActivity(
+        Intent(Intent.ACTION_VIEW, "${Alerts.SITE}/user/$name/".toUri(), this, MainActivity::class.java)
+    )
+
+    private fun addHidden() = addPerson("Hide") { name, _ ->
         AlertDialog.Builder(this)
-            .setTitle("Hidden people")
-            .setItems(names.map { if (prefs.keepsListings(it)) "$it (listings show)" else it }.toTypedArray()) { _, i ->
-                val name = names[i]
-                val keeps = prefs.keepsListings(name)
-                AlertDialog.Builder(this)
-                    .setTitle(name)
-                    .setItems(arrayOf("Show again everywhere", if (keeps) "Hide their listings too" else "Show only their listings")) { _, what ->
-                        if (what == 0) prefs.setHidden(name, false) else prefs.setHidden(name, true, !keeps)
-                        draw()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+            .setTitle("Hide $name?")
+            .setItems(arrayOf("Hide everything", "Hide, but keep their listings")) { _, i ->
+                prefs.setHidden(name, true, keepListings = i == 1)
+                draw()
             }
-            .setPositiveButton("Add someone") { _, _ -> addPerson("Hide") { name, hide -> prefs.setHidden(name, hide) } }
-            .setNegativeButton("Close", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 

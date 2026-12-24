@@ -31,6 +31,7 @@ import java.net.URL
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object Alerts {
@@ -48,7 +49,12 @@ object Alerts {
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
+    private const val LONGEST = 2500 // characters, more would not fit anyway
+    private const val LOOK_AGAIN = 15 * 60_000L - 30_000 // checks are never exactly on time
     private val lock = Mutex()
+
+    /** What arrived in each chat since its alert was last away, so a second message does not replace the first. */
+    private val arrived = ConcurrentHashMap<String, List<String>>()
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -153,7 +159,7 @@ object Alerts {
         }
     }
 
-    private fun handle(context: Context, prefs: Prefs, header: SiteHeader): String {
+    private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader): String {
         if (!header.loggedIn) {
             if (!prefs.toldLoggedOut) {
                 show(context, CHANNEL_OTHER, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
@@ -170,25 +176,26 @@ object Alerts {
         // The first check only learns what is already there, so old items don't all fire at once.
         val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values
             .filterNot { it.isForum && it.mentions(prefs.hidden) }
-        fresh.take(8).forEach { showItem(context, it) }
+        fresh.take(8).forEachIndexed { i, item -> showItem(context, prefs, item, header.username, full = i < 4) }
         prefs.seen = current.keys
 
-        // The site never lists messages as notifications. All a page shows is that some are unread,
-        // so this fires once and again only after they have been read.
-        val newMessage = header.messagesUnread && !prefs.messagesUnread
-        if (newMessage) showUnread(context)
-        prefs.messagesUnread = header.messagesUnread
+        // The site never lists messages as notifications. All a page shows is that some are unread. Who wrote is
+        // only in the messenger, so that gets asked, and again now and then in case someone else wrote as well.
+        val now = System.currentTimeMillis()
+        val nothingBefore = !prefs.messagesUnread
+        var newMessage = false
         if (!header.messagesUnread) clearMessages(context)
+        else if (nothingBefore || prefs.messageDetail != Prefs.THAT && now - prefs.lastLook >= LOOK_AGAIN) newMessage = tellChats(context, prefs, first = nothingBefore)
+        prefs.messagesUnread = header.messagesUnread // only now, so a check that Android stops halfway starts over
 
         val orders = header.notifications.filter { it.isOrder }
         prefs.status = Prefs.Status(header.messagesUnread, orders.size, header.count - orders.size)
-        val now = System.currentTimeMillis()
         if (newMessage || fresh.any { it.isOrder }) prefs.lastAlert = now
         else if (prefs.remindEvery > 0 && !isQuiet(prefs) && (header.messagesUnread || orders.isNotEmpty()) &&
             now - prefs.lastAlert >= prefs.remindEvery * 60_000L - 15_000 // checks are never exactly on time
         ) {
-            if (header.messagesUnread) showUnread(context)
-            orders.take(3).forEach { showItem(context, it) }
+            if (header.messagesUnread) tellChats(context, prefs, first = true, again = true)
+            orders.take(3).forEach { showItem(context, prefs, it, header.username, full = true) }
             prefs.lastAlert = now
             return "reminded you of what is unread"
         }
@@ -204,14 +211,83 @@ object Alerts {
     private val SiteHeader.Item.isOrder get() = section == "order"
     private val SiteHeader.Item.isForum get() = section == "forum"
 
-    private fun showItem(context: Context, item: SiteHeader.Item) = when {
-        item.isOrder -> show(context, CHANNEL_ORDERS, item.key.hashCode(), "Order update", item.text, item.link, item.key)
-        item.isForum -> show(context, CHANNEL_FORUM, item.key.hashCode(), "Forum", item.text, item.link, item.key)
-        else -> show(context, CHANNEL_OTHER, item.key.hashCode(), "XmrBazaar", item.text, item.link, item.key)
+    /** @param full with everything the site has on it, which takes a page or two */
+    private suspend fun showItem(context: Context, prefs: Prefs, item: SiteHeader.Item, me: String?, full: Boolean) {
+        val words = try {
+            withContext(Dispatchers.IO) { words(prefs, item, me, full && prefs.fullAlerts) }
+        } catch (e: IOException) {
+            words(prefs, item, me, full = false)
+        }
+        val channel = if (item.isOrder) CHANNEL_ORDERS else if (item.isForum) CHANNEL_FORUM else CHANNEL_OTHER
+        show(context, channel, item.key.hashCode(), words.title, words.text, item.link, item.key, short = words.short)
     }
 
-    private fun showUnread(context: Context) =
-        show(context, CHANNEL_MESSAGES, ID_MESSAGES, "New message", "You have unread messages.", "$SITE/messenger/")
+    private suspend fun words(prefs: Prefs, item: SiteHeader.Item, me: String?, full: Boolean): Words = when {
+        item.isOrder && News.reviewer(item.text) != null ->
+            News.review(item.text, if (full && me != null) fetch(prefs, "$SITE/user/$me/", signedIn = false) else "")
+        item.isOrder -> News.order(item.text, if (full) order(prefs, item.link) else null)
+        item.isForum -> {
+            // As a stranger, so the site does not count it as read.
+            val post = News.post(item.link)?.takeIf { full }
+            News.forum(item.text, post?.let { id -> ForumPages.posts(fetch(prefs, item.link, signedIn = false)).find { it.id == "post_$id" }?.text?.take(1200) })
+        }
+        else -> Words("XmrBazaar", item.text)
+    }
+
+    /**
+     * The order's own page has the most, but opening it may make the site count the notification as read. So the first
+     * time this looks whether it did. If so, the lists of your sales and purchases have to do from then on.
+     */
+    private suspend fun order(prefs: Prefs, link: String): Order? {
+        if (prefs.orderMarksRead != true) {
+            val order = Order.page(fetch(prefs, link, redirects = 1))
+            if (order != null && prefs.orderMarksRead == null) {
+                val after = SiteHeader.parse(fetch(prefs, PAGE), SITE)
+                if (after?.loggedIn == true) prefs.orderMarksRead = after.notifications.none { it.link == link }
+            }
+            return order
+        }
+        for (list in listOf("my-sales", "my-purchases")) Order.row(fetch(prefs, "$SITE/$list/"), SITE, link)?.let { return it }
+        return null
+    }
+
+    /**
+     * One alert for each person who wrote.
+     * @param first nothing was unread before, so there has to be an alert even if nobody can tell who it was
+     * @param again also for those you were told about already
+     * @return whether there was anything to tell
+     */
+    private suspend fun tellChats(context: Context, prefs: Prefs, first: Boolean, again: Boolean = false): Boolean {
+        prefs.lastLook = System.currentTimeMillis()
+        // While you have the messenger open yourself, it stays the only one.
+        val possible = prefs.messageDetail != Prefs.THAT && !FastCheckService.messengerOnScreen && InstantListener.supported()
+        val look = if (possible) InstantListener.look(context, prefs.messageDetail == Prefs.WHAT && prefs.textMarksRead != true, prefs.textMarksRead == null) else null
+        look?.marks?.let { prefs.textMarksRead = it }
+        val chats = look?.chats
+        if (chats.isNullOrEmpty()) {
+            if (first) showUnread(context, look?.needsSetup == true)
+            return first
+        }
+        val told = prefs.toldChats
+        prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
+        val news = chats.filter { (again || it.at > (told[it.id] ?: 0)) && !prefs.isHidden(it.name) }
+        if (news.isNotEmpty()) context.getSystemService(NotificationManager::class.java).cancel(ID_MESSAGES)
+        news.reversed().forEach { showChat(context, it) } // the newest ends up on top
+        return news.isNotEmpty()
+    }
+
+    private fun showChat(context: Context, chat: Chat) {
+        val words = chat.words()
+        show(context, CHANNEL_MESSAGES, chatId(chat.name), words.title, words.text, "$SITE/messenger/${chat.name}/", chat.id, short = words.short)
+    }
+
+    private fun chatId(name: String) = "message:$name".hashCode()
+
+    private fun showUnread(context: Context, needsSetup: Boolean = false) = show(
+        context, CHANNEL_MESSAGES, ID_MESSAGES, "New message",
+        "You have unread messages." + if (needsSetup) " Open the messenger in this app once and enter your recovery code, then alerts can say who wrote and what." else "",
+        "$SITE/messenger/",
+    )
 
     private fun clear(context: Context, vararg channels: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -219,7 +295,10 @@ object Alerts {
             .forEach { manager.cancel(it.id) }
     }
 
-    private fun clearMessages(context: Context) = clear(context, CHANNEL_MESSAGES)
+    private fun clearMessages(context: Context) {
+        arrived.clear()
+        clear(context, CHANNEL_MESSAGES)
+    }
 
     /** After the site's own notifications were marked as read. Messages are not among them. */
     fun clearNotifications(context: Context) {
@@ -230,16 +309,22 @@ object Alerts {
     }
 
     /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
-    fun instantMessage(context: Context, from: String, chat: String) {
+    fun instantMessage(context: Context, from: String, chat: String, text: String) {
         val prefs = Prefs(context)
         // The next check would find it unread and alert a second time.
         prefs.messagesUnread = true
         prefs.status = (prefs.status ?: Prefs.Status(messages = true, orders = 0, other = 0)).copy(messages = true)
         StatusWidget.update(context)
+        val now = System.currentTimeMillis()
+        // A little ahead, because the site's clock may differ from this phone's.
+        if (chat.isNotEmpty()) prefs.toldChats += chat to now / 1000 + 30
         if (prefs.isHidden(from)) return
-        prefs.lastAlert = System.currentTimeMillis()
-        if (from.isEmpty()) showUnread(context)
-        else show(context, CHANNEL_MESSAGES, "message:$from".hashCode(), "Message from $from", "Tap to read it.", "$SITE/messenger/$from/", chat.ifEmpty { null })
+        prefs.lastAlert = now
+        if (from.isEmpty() || prefs.messageDetail == Prefs.THAT) return showUnread(context)
+        val shown = context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == chatId(from) }
+        val all = (if (shown) arrived[chat].orEmpty() else emptyList()) + text
+        arrived[chat] = all
+        showChat(context, Chat(from, chat, all.size, now / 1000, if (prefs.messageDetail == Prefs.WHAT) all.takeLast(5) else emptyList()))
     }
 
     /** Looks for new listings that match the saved searches. Returns how many it alerted about. */
@@ -344,9 +429,11 @@ object Alerts {
     /**
      * @param unread what can be marked as read: the key of something the site lists, or the chat of a message
      * @param own replaces the usual buttons
+     * @param short for the one line that shows until you open the alert up
      */
     fun show(
-        context: Context, channel: String, id: Int, title: String, text: String, link: String, unread: String? = null, own: NotificationCompat.Action? = null
+        context: Context, channel: String, id: Int, title: String, text: String, link: String, unread: String? = null, own: NotificationCompat.Action? = null,
+        short: String = text,
     ) {
         val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
@@ -356,12 +443,19 @@ object Alerts {
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_parrot)
             .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(short)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(LONGEST)))
             .setContentIntent(openIntent(context, link))
             .setAutoCancel(true)
             .setSilent(id != ID_TEST && isQuiet(Prefs(context)))
-        val alert = Alert(channel, id, title, text, link, unread)
+        if (channel == CHANNEL_MESSAGES || channel == CHANNEL_ORDERS) {
+            // What a locked phone shows when you told Android to hide sensitive content there.
+            notification.setPublicVersion(
+                NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_parrot)
+                    .setContentTitle(if (channel == CHANNEL_ORDERS) "Order update" else "New message").build()
+            )
+        }
+        val alert = Alert(channel, id, title, text.take(LONGEST), link, unread)
         when {
             own != null -> notification.addAction(own)
             id == ID_SESSION || channel == CHANNEL_OTHER && unread == null -> Unit

@@ -9,16 +9,28 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /**
- * Keeps the site's messenger connected in a page nobody sees, so every message can alert at once.
- * Lives in FastCheckService, on the main thread, and only while the messenger is not on screen.
+ * The site's messenger in a page nobody sees. FastCheckService keeps one connected for instant messages,
+ * so every message can alert at once. The slower checks open one for a few seconds, only to see who wrote.
+ * Lives on the main thread, and only while the messenger is not on screen.
+ *
+ * @param brief for one question only: no alerts of its own and no auto reply
  */
-class InstantListener(private val context: Context) {
+class InstantListener(private val context: Context, private val brief: Boolean = false) {
     private var web: WebView? = null
     private var failures = 0
     private var retryAt = 0L
+    private var here = CompletableDeferred<Unit>()
+    private val waiting = mutableMapOf<Int, CompletableDeferred<JSONObject>>()
+    private var questions = 0
+
+    val open get() = web != null
 
     fun start() {
         if (web != null || !supported()) return
@@ -29,6 +41,7 @@ class InstantListener(private val context: Context) {
     fun stop() {
         web?.destroy()
         web = null
+        here = CompletableDeferred()
         failures = 0
     }
 
@@ -43,23 +56,34 @@ class InstantListener(private val context: Context) {
                 now >= retryAt -> {
                     failures++
                     retryAt = now + minOf(1 shl minOf(failures, 5), 30) * 60_000L
+                    here = CompletableDeferred()
                     page.loadUrl("${Alerts.SITE}/messenger/")
                 }
             }
         }
     }
 
-    /** For the button on an alert. Whether it worked shows with the next check. */
-    fun markRead(chat: String): Boolean {
-        val page = web ?: return false
-        page.evaluateJavascript("window.__bazaarShellMarkRead && __bazaarShellMarkRead(${JSONObject.quote(chat)})", null)
-        return true
+    /** Runs one of the page's own functions, which answers with a message. Null when it takes too long. */
+    private suspend fun ask(function: String, vararg values: Any): JSONObject? {
+        val id = ++questions
+        val answer = CompletableDeferred<JSONObject>()
+        waiting[id] = answer
+        return try {
+            withTimeoutOrNull(LONGEST) {
+                here.await()
+                val list = values.joinToString("") { ", " + if (it is String) JSONObject.quote(it) else it.toString() }
+                web?.evaluateJavascript("$function($id$list)", null)
+                answer.await()
+            }
+        } finally {
+            waiting -= id
+        }
     }
 
     private fun arrived(message: JSONObject) {
         val name = message.optString("name")
         val chat = message.optString("chat") // empty for groups
-        Alerts.instantMessage(context, name, chat)
+        Alerts.instantMessage(context, name, chat, message.optString("text"))
         val prefs = Prefs(context)
         if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHidden(name)) return
         val now = System.currentTimeMillis()
@@ -81,6 +105,9 @@ class InstantListener(private val context: Context) {
             val data = message.data.orEmpty()
             when {
                 !isMainFrame -> Unit
+                data == "here" -> here.complete(Unit)
+                data.startsWith("answer:") -> JSONObject(data.removePrefix("answer:")).let { waiting[it.optInt("id")]?.complete(it) }
+                brief -> Unit
                 data.startsWith("message:") -> arrived(JSONObject(data.removePrefix("message:")))
                 data.startsWith("replied:") -> Prefs(context).lastAutoReply = System.currentTimeMillis()
                 // Nothing was sent, so the next message may try again.
@@ -93,15 +120,55 @@ class InstantListener(private val context: Context) {
                 request.url.host != "xmrbazaar.com"
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                if (web === view) web = null // the next check starts a new one
-                view.destroy()
+                if (web === view) stop() // the next check starts a new one
+                else view.destroy()
                 return true
             }
         }
     }
 
+    /** What a look into the messenger found. */
+    class Look(
+        /** Null when it could not be read. */
+        val chats: List<Chat>?,
+        /** The messenger wants the recovery code first. */
+        val needsSetup: Boolean,
+        /** Whether fetching the text made the site count it as read. Null when that was not checked. */
+        val marks: Boolean?,
+    )
+
     companion object {
+        private const val LONGEST = 50_000L
+
         fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+
+        /** Over the open connection if there is one, or a new page that is gone again right after. */
+        private suspend fun <T> use(context: Context, action: suspend InstantListener.() -> T): T = withContext(Dispatchers.Main) {
+            FastCheckService.openListener()?.let { return@withContext it.action() }
+            val page = InstantListener(context.applicationContext, brief = true)
+            try {
+                page.start()
+                page.action()
+            } finally {
+                page.stop()
+            }
+        }
+
+        /** Who has written, and with texts also what. @param check whether that made the site count it as read */
+        suspend fun look(context: Context, texts: Boolean, check: Boolean): Look? = use(context) {
+            ask("__bazaarShellLook", texts, check)?.let { answer ->
+                val chats = answer.optJSONArray("chats")?.let { all ->
+                    (0 until all.length()).map(all::getJSONObject).map { chat ->
+                        val lines = chat.getJSONArray("texts")
+                        Chat(chat.getString("name"), chat.getString("chat"), chat.getInt("count"), chat.getLong("at"), (0 until lines.length()).map(lines::getString))
+                    }
+                }
+                Look(chats, answer.optString("state") == "setup", if (answer.isNull("marks")) null else answer.optBoolean("marks"))
+            }
+        }
+
+        /** Tells the site that you have seen a chat. False if it still counts it as unread. */
+        suspend fun markRead(context: Context, chat: String): Boolean = use(context) { ask("__bazaarShellMarkRead", chat)?.optBoolean("ok") == true }
     }
 }
