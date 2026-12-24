@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -56,8 +55,7 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     private fun notification(line: String): Notification {
         val open = Intent(applicationContext, ForumSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return NotificationCompat.Builder(applicationContext, Alerts.CHANNEL_DOWNLOAD)
-            .setSmallIcon(R.drawable.ic_parrot)
+        return Alerts.builder(applicationContext, Alerts.CHANNEL_DOWNLOAD)
             .setContentTitle("Getting the forum ready to search")
             .setContentText(line)
             .setContentIntent(PendingIntent.getActivity(applicationContext, 1, open, PendingIntent.FLAG_IMMUTABLE))

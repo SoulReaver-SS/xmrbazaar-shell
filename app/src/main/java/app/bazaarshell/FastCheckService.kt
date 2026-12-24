@@ -1,6 +1,7 @@
 package app.bazaarshell
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -105,6 +106,11 @@ class FastCheckService : Service() {
             true
         } catch (e: IllegalStateException) {
             false
+        }
+
+        /** Draws the lasting notification again, after you picked another app icon. */
+        fun redraw() {
+            running?.let { it.getSystemService(NotificationManager::class.java).notify(NOTIFICATION, Alerts.serviceNotification(it)) }
         }
 
         /** The messenger that is kept connected for instant messages, if it is. */

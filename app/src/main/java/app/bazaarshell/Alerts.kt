@@ -453,8 +453,7 @@ object Alerts {
         if (!allowed) return
         // Android drops an alert whose channel is missing. A new one is, when a check runs after an update and before you open the app.
         createChannels(context)
-        val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_parrot)
+        val notification = builder(context, channel)
             .setContentTitle(title)
             .setContentText(short)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(LONGEST)))
@@ -464,7 +463,7 @@ object Alerts {
         if (channel == CHANNEL_MESSAGES || channel == CHANNEL_ORDERS) {
             // What a locked phone shows when you told Android to hide sensitive content there.
             notification.setPublicVersion(
-                NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_parrot)
+                builder(context, channel)
                     .setContentTitle(if (channel == CHANNEL_ORDERS) "Order update" else "New message").build()
             )
         }
@@ -485,6 +484,16 @@ object Alerts {
         if (stack != null) manager.notify(STACK + channel, 0, stack(context, channel, stack))
     }
 
+    /** Everything the app puts among your notifications starts here, so all of it carries the app icon you picked. */
+    fun builder(context: Context, channel: String): NotificationCompat.Builder {
+        val icon = AppIcon.current(context)
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(icon.outline)
+            .setColor(icon.color)
+            // Some phones put the icon of the app itself on an alert, and that one cannot change. So yours goes beside it.
+            .apply { if (icon != AppIcon.Pirate) setLargeIcon(icon.picture(context)) }
+    }
+
     /** Where a tap on several alerts of one kind goes: to the page that lists them all. */
     fun stackLink(channel: String) = when (channel) {
         CHANNEL_MESSAGES -> "$SITE/messenger/"
@@ -496,8 +505,7 @@ object Alerts {
     /** Android shows this instead of the single alerts while they are stacked. With only one alert it stays hidden. */
     private fun stack(context: Context, channel: String, link: String): Notification {
         val name = context.getSystemService(NotificationManager::class.java).getNotificationChannel(channel)?.name
-        return NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_parrot)
+        return builder(context, channel)
             .setContentTitle(name)
             .setContentText("Tap to see them all.")
             .setContentIntent(openIntent(context, link))
@@ -513,8 +521,7 @@ object Alerts {
             ?.importance != NotificationManager.IMPORTANCE_NONE
 
     fun serviceNotification(context: Context): Notification =
-        NotificationCompat.Builder(context, CHANNEL_SERVICE)
-            .setSmallIcon(R.drawable.ic_parrot)
+        builder(context, CHANNEL_SERVICE)
             .setContentTitle(if (Prefs(context).speed == Schedule.INSTANT) "Listening for messages" else "Checking for messages and orders")
             .setContentIntent(openIntent(context, SITE))
             .setOngoing(true)

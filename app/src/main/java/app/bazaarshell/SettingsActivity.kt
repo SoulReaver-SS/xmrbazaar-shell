@@ -715,6 +715,7 @@ class SettingsActivity : Screen() {
             list.note(set)
             icons.chunked(4).forEach { list.addView(iconRow(it)) }
         }
+        list.note("New alerts use the icon you pick. Some phones also show the app's first icon on them, the orange pirate logo, as Android does in its own settings. No app can change that one.")
     }
 
     private fun iconRow(icons: List<AppIcon>): View {
