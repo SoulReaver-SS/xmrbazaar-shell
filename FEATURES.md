@@ -1,16 +1,6 @@
 # Features
 
-What XmrBazaar Shell++ adds to xmrbazaar.com, why, who asked for it, and how it works. The people named here wrote the linked forum posts. Being named here does not mean that they know or endorse this app.
-
-XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar.
-
-> [!WARNING]
-> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone. Every feature below says what was tested and what was not.
-
-> [!CAUTION]
-> **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
-
-**Made by AI.** All of the code, tests and documentation here was written by Claude Opus 5.6, an AI model by Anthropic, at extra effort. The owner of this repository had the idea, chose the features and directed the work. Nobody has independently reviewed the code.
+What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, who asked for it, and how it works. The people named here wrote the linked forum posts. [Please read this before you use it](#please-read-before-you-use-it).
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
@@ -533,3 +523,15 @@ The app is a browser window for the real site. Before a page's own code runs, th
 Everything that needs an account still has to prove itself on a real phone: instant messages, auto reply, mark as read, clearing notifications, drafts, photo recovery, price drops and screen reader names.
 
 Everything here depends on the site's page layout. When the site changes, things can break until the app is updated.
+
+## Please read before you use it
+
+XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar. Being named on this page does not mean that someone knows or endorses this app.
+
+> [!WARNING]
+> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone. Every feature above says what was tested and what was not.
+
+> [!CAUTION]
+> **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
+
+**Made by AI.** All of the code, tests and documentation here was written by Claude Opus 5.6, an AI model by Anthropic, at extra effort. The owner of this repository had the idea, chose the features and directed the work. Nobody has independently reviewed the code.
