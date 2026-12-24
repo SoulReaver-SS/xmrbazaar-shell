@@ -37,7 +37,7 @@ enum class Choice(
 
     SNOW("snow", "Snow", "Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.",
         listOf("light" to "Mild", "normal" to "Mid", "high" to "High", "blizzard" to "Blizzard", "tornado" to "Tornado"), "normal", "christmas"),
-    PILE("pile", "Snow piles up", "On cards, buttons and along the bottom. A refresh clears it.", ON_OFF, ON, "christmas"),
+    PILE("pile", "Snow piles up", "On cards, buttons and along the bottom, deeper the longer a page stays open. A refresh clears it.", ON_OFF, ON, "christmas"),
     SANTA("santa", "Santa", "Flies by now and then, and loses a present.", ON_OFF, ON, "christmas"),
     WALL("wall", "Wallpaper", "Snowy hills with a few trees, a cabin, candy canes and strings of lights behind the page.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "light", "christmas"),

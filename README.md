@@ -25,7 +25,7 @@
 | Feature | What it does |
 |---|---|
 | **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding, alerts and forum search on your PC. One backup file moves your settings between the two. |
-| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow settles on the page. Push it with your finger, roll a snowball, or shake your phone. Five strengths, from a few flakes to a blizzard and a tornado. |
+| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow settles on the page and gets deeper the longer you stay. Push it with your finger, roll a snowball, or shake your phone. Five strengths, from a few flakes to a blizzard and a tornado. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
 | **[Follow people, also on the forum](FEATURES.md#follow-people)** | An alert when they post a listing, start a topic or write in one. |

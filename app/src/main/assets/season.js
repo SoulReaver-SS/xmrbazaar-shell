@@ -105,7 +105,7 @@
 
   // ---- styles --------------------------------------------------------------------------------
   var CSS = '.bz{position:fixed;pointer-events:none;z-index:97;line-height:0;user-select:none}' +
-    '.bz-corner{transition:opacity .3s}.bz-away{opacity:0}.bz-back{z-index:-1}.bz span{display:inline-block;line-height:1}' +
+    '.bz-corner{transition:opacity .3s,translate 2s linear}.bz-away{opacity:0}.bz-back{z-index:-1}.bz span{display:inline-block;line-height:1}' +
     '.bz-moon{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 64% 58%,rgba(140,130,100,.4) 0 9%,transparent 10%),' +
       'radial-gradient(circle at 34% 66%,rgba(140,130,100,.32) 0 6%,transparent 7%),radial-gradient(circle at 54% 26%,rgba(140,130,100,.28) 0 5%,transparent 6%),' +
       'radial-gradient(circle at 38% 35%,#fbf7e4,#d6cfb0 62%,#b3ab8c);box-shadow:0 0 44px 10px rgba(235,228,200,.25),0 0 130px 44px rgba(140,100,220,.22)}' +
@@ -329,19 +329,30 @@
     var w = 0, h = 0, from = 0, tall = 0;
 
     // ---- settled snow
-    var all = new Map(), near = [], ground = ledge(null, 32), box = ledge(null, 13);
-    function ledge(el, max) { return { el: el, max: max, x: 0, y: 0, w: 0, d: new Float32Array(0), cap: new Float32Array(0), dirty: true, fixed: !el, on: false }; }
+    var all = new Map(), near = [], ground = ledge(null, 32, 90), box = ledge(null, 13, 22);
+    // Snow gets as thick as max quickly, and then slowly deeper for as long as the page stays open, up to deep.
+    function ledge(el, max, deep) {
+      var none = new Float32Array(0);
+      return { el: el, max: max, deep: deep, x: 0, y: 0, w: 0, d: none, cap: none, far: none, waited: 0, wave: random(0, 9), dirty: true, fixed: !el, on: false };
+    }
+    /** What someone reads stays free: posts and comments only get a thin layer on the one above them. */
+    function depthFor(el, width, height) {
+      return el.matches('.forum-topic, .forum-post, .comment, .review') ? 14 : Math.min(el.matches('input') ? 44 : 40, width < 130 ? 18 : 60, Math.max(18, height * 0.9));
+    }
     function widen(l, width) { // keeps what already lies there
       var n = Math.ceil(width / COL) + 1;
       l.w = width;
       if (n === l.d.length) return;
-      var d = new Float32Array(n), cap = new Float32Array(n), a = random(0, 9), b = random(0, 9);
+      var d = new Float32Array(n), cap = new Float32Array(n), far = new Float32Array(n), a = random(0, 9), b = random(0, 9);
       for (var i = 0; i < n; i++) {
         var x = i * COL, side = l === ground ? 1 : Math.min(1, x / 13, (width - x) / 13);
         d[i] = l.d[i] || 0;
         cap[i] = l.max * Math.sqrt(Math.max(0, side)) * (0.8 + 0.13 * Math.sin(x / 58 + a) + 0.07 * Math.sin(x / 23 + b));
+        var bend = 1 - Math.min(1, Math.min(x, width - x) / (l.deep * 0.55)); // round at both ends
+        far[i] = l === ground ? l.deep * (0.66 + 0.24 * Math.sin(x / 170 + a) + 0.1 * Math.sin(x / 61 + b))
+          : Math.max(cap[i], l.deep * Math.sqrt(Math.max(0, 1 - bend * bend)) * (0.86 + 0.09 * Math.sin(x / 74 + b) + 0.05 * Math.sin(x / 31 + a)));
       }
-      l.d = d; l.cap = cap; l.dirty = true;
+      l.d = d; l.cap = cap; l.far = far; l.dirty = true;
     }
     function fill(l, part) { for (var i = 0; i < l.d.length; i++) l.d[i] = Math.max(l.d[i], l.cap[i] * part); l.dirty = true; }
     function filled(l) { var sum = 0, room = 0; for (var i = 0; i < l.d.length; i++) { sum += l.d[i]; room += l.cap[i]; } return room ? Math.min(1, sum / room) : 0; }
@@ -350,15 +361,17 @@
       var i = Math.round((x - l.x) / COL);
       [[0, 0.44], [-1, 0.2], [1, 0.2], [-2, 0.08], [2, 0.08]].forEach(function (p) {
         var k = i + p[0];
-        if (k >= 0 && k < l.d.length) l.d[k] = Math.max(l.d[k], Math.min(l.cap[k] * (over || 1), l.d[k] + amount * p[1]));
+        if (k >= 0 && k < l.d.length) l.d[k] = Math.max(l.d[k], Math.min(Math.max(l.cap[k] * (over || 1), l.far[k]), l.d[k] + amount * p[1]));
       });
       l.dirty = true;
     }
     function grow(l, time) { // an even blanket that gets thicker everywhere, not a heap under each flake
-      var part = time / level.full / (l === ground ? 2.2 : 1), more = false;
+      var part = time / level.full / (l === ground ? 2.2 : 1), more = false, slow = 0;
+      l.waited += time;
+      if (l.waited > 2.5) { slow = l.waited / level.full / 11; l.waited = 0; } // too slow to see, so there is no need to draw it often
       for (var i = 0; i < l.d.length; i++) {
-        var room = l.cap[i] - l.d[i];
-        if (room > 0.05) { l.d[i] += Math.min(room, l.cap[i] * part); more = true; } else if (room < -0.3) { l.d[i] += room * 0.03; more = true; }
+        var room = l.cap[i] - l.d[i], over = l.d[i] - l.far[i];
+        if (room > 0.05) { l.d[i] += Math.min(room, l.cap[i] * part); more = true; } else if (over > 0.3) { l.d[i] -= over * 0.03; more = true; } else if (slow && over < -0.05) { l.d[i] += Math.min(-over, (l.far[i] - l.cap[i]) * slow); more = true; }
       }
       if (!more) return;
       for (i = 1; i + 1 < l.d.length; i++) l.d[i] += 0.22 * ((l.d[i - 1] + l.d[i + 1]) / 2 - l.d[i]);
@@ -367,7 +380,7 @@
     function settle(l) { // steep edges slide
       for (var i = 0; i + 1 < l.d.length; i++) {
         var diff = l.d[i] - l.d[i + 1];
-        if (Math.abs(diff) > 2.2) { diff *= 0.22; l.d[i] -= diff; l.d[i + 1] += diff; }
+        if (Math.abs(diff) > 2.2 + 0.1 * Math.max(l.d[i], l.d[i + 1])) { diff *= 0.22; l.d[i] -= diff; l.d[i + 1] += diff; }
       }
     }
     function topOf(l) { return l.fixed ? l.y : l.y - scrollY; }
@@ -375,15 +388,17 @@
       var n = l.d.length, any = false, i;
       for (i = 0; i < n; i++) if (l.d[i] > 0.5) { any = true; break; }
       if (!any) return;
+      // Deep snow bulges out at the sides and hangs over the front edge a little.
+      var out = l === ground ? 0 : Math.min(3.5, l.d[n >> 1] * 0.1), wide = (l.w + 2 * out) / l.w;
+      function at(k) { return l.x - out + Math.min(l.w, k * COL) * wide; }
+      function under(k) { return y + Math.min(1.5, l.d[k]) + (l === ground ? 0 : Math.min(6, Math.max(0, l.d[k] - 8) * 0.2) * (0.7 + 0.3 * Math.sin(k / 9 + l.wave))); }
       c.beginPath();
-      c.moveTo(l.x, y + 1.5);
-      c.lineTo(l.x, y - l.d[0]);
-      for (i = 0; i + 1 < n; i++) {
-        var x = l.x + i * COL, x2 = Math.min(l.x + l.w, x + COL);
-        c.quadraticCurveTo(x, y - l.d[i], (x + x2) / 2, y - (l.d[i] + l.d[i + 1]) / 2);
-      }
-      c.lineTo(l.x + l.w, y - l.d[n - 1]);
-      c.lineTo(l.x + l.w, y + 1.5);
+      c.moveTo(at(0), under(0));
+      c.lineTo(at(0), y - l.d[0]);
+      for (i = 0; i + 1 < n; i++) c.quadraticCurveTo(at(i), y - l.d[i], (at(i) + at(i + 1)) / 2, y - (l.d[i] + l.d[i + 1]) / 2);
+      c.lineTo(at(n - 1), y - l.d[n - 1]);
+      for (i = n - 1; i >= 0; i -= 3) c.lineTo(at(i), under(i));
+      c.lineTo(at(0), under(0));
       c.closePath();
       c.fillStyle = white;
       c.fill();
@@ -395,7 +410,7 @@
       var t = trollbox();
       box.on = !!t && piling;
       if (t) { box.x = t.left; box.y = t.top; widen(box, t.width); }
-      ground.on = piling; ground.x = 0; ground.y = floor; widen(ground, w);
+      ground.on = piling; ground.x = 0; ground.y = floor; ground.deep = Math.max(44, Math.min(100, (floor - top) * 0.13)); widen(ground, w);
       near = [];
       if (!piling) return;
       Array.prototype.forEach.call(document.querySelectorAll(LEDGES), function (el) {
@@ -404,7 +419,7 @@
         if (el.parentElement.closest('.header, .trollbox, .secondary-header')) return;
         var l = all.get(el);
         if (!l) {
-          all.set(el, l = ledge(el, r.width < 130 ? 7 : 11));
+          all.set(el, l = ledge(el, r.width < 130 ? 7 : 11, depthFor(el, r.width, r.height)));
           l.fresh = true;
         }
         if (l.x !== r.left || l.y !== r.top + scrollY) { l.x = r.left; l.y = r.top + scrollY; l.dirty = true; redraw = true; }
@@ -414,7 +429,7 @@
         near.push(l);
       });
     }
-    var redraw = true;
+    var redraw = true, drawn = 0;
     function drawStill() {
       var y0 = Math.max(0, scrollY - h * 0.5), end = Math.max(document.body.offsetHeight, h);
       if (redraw || scrollY < from + 1 && from > 0 || scrollY + h > from + tall - 1 && from + tall < end - 1) {
@@ -426,12 +441,10 @@
         near.forEach(function (l) { l.dirty = true; });
         redraw = false;
       }
-      near.forEach(function (l) {
-        if (!l.dirty) return;
-        l.dirty = false;
-        s.clearRect(l.x - 1, l.y - from - l.max * 1.5 - 1, l.w + 2, l.max * 1.5 + 4);
-        draw(s, l, l.y - from);
-      });
+      if (!near.some(function (l) { return l.dirty; }) && near.length === drawn) return;
+      drawn = near.length;
+      s.clearRect(0, 0, w, tall); // deep snow can reach the box above, so all of it is drawn again
+      near.forEach(function (l) { l.dirty = false; draw(s, l, l.y - from); });
     }
 
     // ---- flakes
@@ -508,7 +521,7 @@
 
     // ---- balls and spray
     var balls = [], bits = [];
-    function radius(b) { return Math.min(30, Math.sqrt(b.snow * COL / 3.1)); }
+    function radius(b) { return Math.min(42, Math.sqrt(b.snow * COL / 3.1)); }
     function spray(x, y, n, dir, force) {
       for (var i = 0; i < n && bits.length < 90; i++) bits.push({ x: x, y: y, vx: dir * random(10, 150) * force + random(-50, 50), vy: -random(30, 170) * force, r: random(0.8, 2.6), snow: random(0.4, 1.6) });
     }
@@ -540,7 +553,7 @@
       });
       edges().forEach(function (l) {
         var t = topOf(l);
-        if (y < t - l.max - 24 || y > t + 24 || b < l.x || a > l.x + l.w) return;
+        if (y < t - Math.max(l.max, heightAt(l, x1), heightAt(l, x0)) - 24 || y > t + 24 || b < l.x || a > l.x + l.w) return;
         var got = scoop(l, a, b, 0.88);
         if (got < 0.6) return;
         for (var ahead = 0; ahead < 5; ahead++) put(l, x1 + dir * (16 + ahead * 6), got * 0.07, 1.9); // it heaps up in front
@@ -566,7 +579,7 @@
     function burst(b) {
       var width = Math.max(10, b.r * 2.2);
       for (var x = -width; x <= width; x += COL) put(ground, b.x + x, b.snow * COL / (width * 2) * (1.4 - Math.abs(x) / width), 1.45);
-      spray(b.x, floor - ground.max * 0.5, Math.min(26, 6 + Math.round(b.r)), 0, 0.8 + b.r / 40);
+      spray(b.x, floor - heightAt(ground, b.x) * 0.7 - 6, Math.min(26, 6 + Math.round(b.r)), 0, 0.8 + b.r / 40);
       balls.splice(balls.indexOf(b), 1);
     }
     function roll(b, dt) {
@@ -625,7 +638,7 @@
       try {
         var kept = JSON.parse(localStorage.getItem(STORE));
         if (kept && Date.now() - kept.t < 30 * 60000) {
-          for (var i = 0; i < ground.d.length; i++) ground.d[i] = Math.min(ground.cap[i] * 1.2, (kept.d[Math.floor(i * kept.d.length / ground.d.length)] || 0) / 2);
+          for (var i = 0; i < ground.d.length; i++) ground.d[i] = Math.min(ground.cap[i] * 1.5, (kept.d[Math.floor(i * kept.d.length / ground.d.length)] || 0) / 2);
           settle(ground); settle(ground);
         }
       } catch (e) { /* starts bare */ }
@@ -745,7 +758,7 @@
       jolted = now;
       if (jolts >= 4 && now - awake > 1500) { jolts = 0; shake(); }
     });
-    return { puff: function (x) { spray(x, floor - ground.max * 0.6, 12, 0, 0.9); }, depth: function (x) { return ground.on ? heightAt(ground, x) : 0; } };
+    return { puff: function (x) { spray(x, floor - heightAt(ground, x) - 4, 12, 0, 0.9); }, depth: function (x) { return ground.on ? heightAt(ground, x) : 0; } };
   }
 
   // ---- christmas: santa ---------------------------------------------------------------------------
@@ -1016,8 +1029,12 @@
     if (christmas) {
       hat();
       if (calm) return;
-      if (look.figures !== false) stand([add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner bz-left'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)]);
+      var figures = look.figures === false ? [] : [add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner bz-left'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)];
+      stand(figures);
       var falling = snow();
+      setInterval(function () { // they stand on the snow instead of drowning in it
+        if (!document.hidden) figures.forEach(function (el, i) { el.style.translate = '0 ' + (i && trollbox() ? 0 : -Math.max(0, falling.depth(i ? innerWidth - 66 : 32) - 22)).toFixed(0) + 'px'; });
+      }, 2000);
       if (look.santa !== false) {
         setTimeout(function () { ride(falling); }, 2500);
         every(24, 42, function () { ride(falling); });
