@@ -493,6 +493,19 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 - **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. The detailed alerts and the unread count with a pretend site that runs the real messenger's code: two people writing, a third one later, orders, a review, a forum post, hidden people, less detail, and a messenger that is not set up. Nothing was marked as read. The forum search with a stand-in forum made of 1,403 real posts, including stopping it, going on after a restart, a site that does not answer and deleted topics. **Not tested with a real account**, and not in Chrome.
 - **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [news.js](extension/news.js), [messenger.js](extension/messenger.js), [settings.js](extension/settings.js), [forum.js](extension/forum.js), [copy.js](extension/copy.js)
 
+### In Firefox
+
+The same extension for Firefox 140 or newer. Not signed by Mozilla yet, so for now you can only [try it](README.md#in-firefox).
+
+- **Why:** Someone asked for it.
+- **How it works:** `build.py` makes both from the same files. Firefox has no unseen page for an extension to read the site with, but its background part is a page itself, so the work happens there. Firefox puts that part to sleep after half a minute. A long task, like loading the forum, keeps it awake, and the clock wakes it for the next check.
+- **Alerts that say who and what:** Every installation has an address of its own in Firefox, so the script in the messenger can't know it. A second one in the extension's own world checks who is asking and answers only this extension.
+- **What is different:** Firefox has no alerts without a sound. In quiet hours they wait instead, and come when the hours are over, if it is still unread then. There is no Remind me in an hour on alerts, because it has no buttons on them either. Once signed, new versions install themselves. Pages you have open then load again when you look at them, except where you typed something.
+- **What it talks to:** xmrbazaar.com. Firefox itself asks GitHub about once a day for a new version, which you can turn off for each add-on. GitHub sees your internet address then, but nothing about you or your account.
+- **Good to know:** Alerts use the login of normal tabs. If you are only logged in to the site in a container tab, they don't see it.
+- **Tested:** In Firefox 161 on Windows with a throwaway profile, on the same pretend site and copies of pages as in Brave: detailed alerts, the unread count, quiet hours, hiding, notes, following, saved replies, drafts, reconnecting, the trollbox, your own picture, the eight themes with a scene, loading the forum for longer than half a minute, and a check after Firefox had put the background part to sleep. Mozilla's own checker found no errors. **Not tested:** a real account, real notifications on the screen, installing a signed version, updating to a newer one, and Firefox on Android.
+- **Code:** [build.py](extension/build.py), [frame.js](extension/frame.js), [firefox-updates.json](extension/firefox-updates.json), [the workflow that gets it signed](.github/workflows/firefox.yml)
+
 <p align="center">
 <img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with snow, a cabin, a few decorated trees and a snowman">
 <img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">

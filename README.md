@@ -83,7 +83,7 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has the hiding, following, private notes, saved replies, drafts, alerts, forum search and themes of the app, and [the same backup file](FEATURES.md#backup). Its alerts say who wrote and what too, and the parrot at the top of your browser shows how much is unread. Instant messages, auto reply and marking things as read from the alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
+The extension has the hiding, following, private notes, saved replies, drafts, alerts, forum search and themes of the app, and [the same backup file](FEATURES.md#backup). Its alerts say who wrote and what too, and the parrot at the top of your browser shows how much is unread. Instant messages, auto reply and marking things as read from the alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc). [Firefox](#in-firefox) is next.
 
 ## Everything it does
 
@@ -175,11 +175,21 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 
 To update later, click the parrot on the site, then **Check for updates**, and follow the three steps there. By hand it works too: replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
 
+#### In Firefox
+
+The extension runs in Firefox 140 or newer too, but Firefox only installs what Mozilla has signed. That is still to come, so there is no download yet. Until then you can try it, and it is gone again when you close Firefox:
+
+1. Get the code from here and run `python extension/build.py`.
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
+3. Pick `build/xmrbazaar-shell-firefox.zip`.
+
+[What is different there](FEATURES.md#in-firefox).
+
 You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the app's signatures differ, because nobody else has our key.
 
 ## Build it yourself
 
-The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the result in `build/extension`.
+The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the results in `build/extension` for Brave and Chrome, and `build/firefox`.
 
 The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.
 
@@ -234,6 +244,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
+| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, except installing a signed version and updating to a newer one |
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 

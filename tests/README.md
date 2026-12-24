@@ -10,7 +10,7 @@ In [app/src/test](../app/src/test/java/app/bazaarshell). They run in every build
 
     gradle testReleaseUnitTest
 
-## The extension, in Brave
+## The extension, in Brave and Firefox
 
 You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. The tests start their own Brave without a window and with an empty profile, so yours is left alone.
 
@@ -24,6 +24,8 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 - On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
 - `BROWSER` is the program file of the browser, if it is not found by itself.
+
+The same tests run in Firefox 140 or newer, also with an empty profile of their own: `BROWSER=firefox python alerts.py`, with `FIREFOX` for its program file. `version.py` and `update.py` are only for Brave. `version_firefox.py`, `sleep.py forum` and `sleep.py alarm` are only for Firefox.
 
 ## The app, on emulated phones
 
