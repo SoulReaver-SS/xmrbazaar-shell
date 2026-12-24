@@ -77,8 +77,10 @@ def press(js,wait=6):
     if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(wait)
 def switch(name,scroll=14): tap('^'+name+'$',scroll)
 def prefs(): return sh('cat /data/data/app.bazaarshell/shared_prefs/shell.xml')
-def pref(k): return (re.search(rf'name="{k}"(?: value="([^"]*)"|>([^<]*)<)',prefs()) or [0,None,None])
-def fresh(): sh('am force-stop app.bazaarshell'); time.sleep(1)
+def pref(k):
+    m=re.search(rf'name="{k}"(?: value="([^"]*)"|>([^<]*)<)',prefs()); return [m[0],m[1],m[2]] if m else [0,None,None]
+def fresh(): # a slow phone takes the app's alerts away a while after the stop, new ones included, so wait for that
+    sh('am force-stop app.bazaarshell; timeout 25 am wait-for-broadcast-idle'); time.sleep(1)
 adb('root'); time.sleep(4); adb('wait-for-device')
 say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
 say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))

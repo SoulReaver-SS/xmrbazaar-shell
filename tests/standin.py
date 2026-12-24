@@ -58,8 +58,8 @@ CHAT="""<div id="messenger" class="msg-page"><div id="messenger_main" class="thr
 <div class="msg-messenger-container"><div class="msg-chatbox"><div id="messages_container">"""+"".join(f'<div class="msg-message msg-{who}"><div class="msg-message-body"><div class="msg-message-content">{text}</div><div class="msg-message-meta">Dec 23, 10:0{i%10}</div></div></div>' for i,(who,text) in enumerate([("partner","Hi, is the laptop still available?"),("mine","Yes, ships tomorrow"),("partner","Great, do you ship to Canada?"),("mine","Sure, tracked and insured")]*5))+"""</div></div>
 <form class="msg-send-message" onsubmit="return false"><textarea class="msg-enter-message" placeholder="Type a message"></textarea></form></div></div></div></div>"""
 LIST='<div id="messenger" class="msg-page"><div id="messenger_sidebar" class="quarter msg-mobile-show"><div class="msg-search-username"><input class="msg-search-username-input" placeholder="Username"></div><div class="convos-container">'+''.join(f'<button class="msg-convo {"msg-convo-unread" if i==1 else ""}" style="display:block"><span class="msg-convo-user-info"><span class="msg-convo-username">{n}</span><span class="msg-convo-date">Dec 23</span></span></button>' for i,n in enumerate(['Alice','Bob','Carol','Dave','Erin','Frank','Grace','Heidi']))+'</div></div></div>'
-def looks(order,names=False):
-    b=urllib.request.urlopen(urllib.request.Request(LIVE+'/about/',headers={'User-Agent':'Mozilla/5.0','Cookie':'dark_mode=dark'}),timeout=25).read().decode()
+def looks(order,names=False,mode='dark'): # the site has a light and a dark version, and the app asks for the one that fits the theme
+    b=urllib.request.urlopen(urllib.request.Request(LIVE+'/about/',headers={'User-Agent':'Mozilla/5.0','Cookie':'dark_mode='+mode}),timeout=25).read().decode()
     i=b.index('class="main"'); i=b.index('>',i)+1; j=b.index('class="footer',i) if 'class="footer' in b[i:] else b.index('</body>',i); j=b.rindex('<',0,j)
     return (b[:i]+f'<link rel="stylesheet" href="{LIVE}/css/messenger.css">'+(LIST if names else CHAT)+'</div>'+b[j:]).replace(LIVE+'/css/',SITE+'/css/')
 class R(http.server.BaseHTTPRequestHandler):
@@ -126,7 +126,7 @@ class R(http.server.BaseHTTPRequestHandler):
             return self.send(200,open(f,'rb').read().replace(b'"https://xmrbazaar.com/ws/',f'"ws://localhost:{PORT}/ws/'.encode()).replace(LIVE.encode(),SITE.encode()),'text/javascript')
         S['log'].append('GET '+p+('' if self.headers.get('Cookie') else ' guest'))
         w=lambda b:self.send(200,'<!doctype html><html><head><meta name="viewport" content="width=device-width"><title>Stand-in</title></head><body>'+b+'</body></html>')
-        if p in ('/messenger/look/','/messenger/list/','/order/look/'): return self.send(200,looks(p.startswith('/order'),'list' in p))
+        if p in ('/messenger/look/','/messenger/list/','/order/look/'): return self.send(200,looks(p.startswith('/order'),'list' in p,'light' if 'dark_mode=light' in self.headers.get('Cookie','') else 'dark'))
         if p.startswith('/messenger/'): return w(messenger())
         if p=='/my-sales/': return w(header()+sales())
         if p=='/my-purchases/': return w(header()+'<table></table>')

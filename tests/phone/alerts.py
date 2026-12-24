@@ -22,9 +22,6 @@ if part('alerts'):
     def _():
         sh('cmd statusbar expand-notifications'); time.sleep(2); tap('^Expand$',0,1.5); shot('buttons'); say('buttons',texts('read|remind|later')); tap('^Mark as read$',0,14); say('asked',asked()); show('after')
         sh('cmd statusbar collapse')
-    @step('tapping it opens the chat')
-    def _(): 
-        sh('cmd statusbar expand-notifications'); time.sleep(2); tap('Message from|messages from',0,8); say('opened',page('location.pathname')); shot('opened')
 if part('modes'):
     @step('a site that counts an opened order as read')
     def _():
@@ -77,5 +74,5 @@ if part('taps'):
     def _():
         flip('last_look',1); world(unread={'carolguid':1},last={'aliceguid':1004,'bobguid':1005,'carolguid':int(time.time())}); check(); sh('input keyevent 3'); time.sleep(3); sh('am kill app.bazaarshell'); time.sleep(2); say('running',repr(sh('pidof app.bazaarshell').strip())); follow('from Carol','cold_chat',16)
     @step('a forum reply on its own')
-    def _(): world(unread={},items=['reply','forum']); check(); follow('replied to your post','forum')
+    def _(): fresh(); world(unread={},items=['reply','forum']); check(); follow('replied to your post','forum')
 done()

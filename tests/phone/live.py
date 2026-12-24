@@ -11,7 +11,7 @@ if part('people'):
         tap('^Follow$',2); say(texts('^Follow')); tap('Nothing yet|Your private note',1); sh("input text 'Paid%slate'"); time.sleep(1); shot('note_edit'); say(texts())
         tap('Careful'); tap('^Save$',wait=2); shot('note_saved'); say(texts('Paid|Nothing'))
         say('note readable by the page:',page('document.documentElement.outerHTML.includes("Paid late")||JSON.stringify({...localStorage}).includes("Paid late")'))
-        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide everything$',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Show again$',wait=2); say('after:',texts('hiding|^Hide'))
+        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide everything',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Show again$',wait=2); say('after:',texts('hiding|^Hide'))
     @step('names')
     def _():
         view('/forum/topic/29/',12); say('mention links:',page('[...document.querySelectorAll(".bazaar-shell-mention")].length'),'marks',page('document.querySelectorAll("[aria-label^=\'Your note on\']").length'))

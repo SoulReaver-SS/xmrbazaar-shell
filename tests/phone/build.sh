@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../.."
 OUT=app/build/outputs/apk/release/app-release.apk
 make() { GITHUB_RUN_NUMBER=$1 gradle --no-daemon assembleRelease; cp $OUT "apks/$2.apk"; }
 mkdir -p apks
-make "${GITHUB_RUN_NUMBER:-1}" app
+make 9999 app # newer than any release, so it does not ask for updates
 
 cd app/src/main
 sed -i 's#uri.scheme == "http" \&\& uri.host#uri.scheme == "nope" \&\& uri.host#' java/app/bazaarshell/MainActivity.kt
