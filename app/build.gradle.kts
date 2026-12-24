@@ -1,3 +1,9 @@
+import com.android.apksig.ApkSigner
+import com.android.build.api.artifact.SingleArtifact
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -50,6 +56,60 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+/** Makes a small signed piece for every app icon, which goes into the app. What they do: buildSrc/src/main/java/IconPieces.java */
+abstract class IconPiecesTask : DefaultTask() {
+    @get:InputFile
+    abstract val symbols: RegularFileProperty
+
+    @get:Input
+    abstract val app: Property<String>
+
+    @get:Input
+    abstract val version: Property<Int>
+
+    // The same key as the app itself.
+    @get:Internal
+    var key: com.android.build.api.dsl.ApkSigningConfig? = null
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun make() {
+        val key = key!!
+        val store = KeyStore.getInstance(key.storeFile!!, key.storePassword!!.toCharArray())
+        val signer = ApkSigner.SignerConfig.Builder(
+            "icons",
+            store.getKey(key.keyAlias, key.keyPassword!!.toCharArray()) as PrivateKey,
+            store.getCertificateChain(key.keyAlias).map { it as X509Certificate },
+        ).build()
+        val folder = output.get().asFile.resolve("icons").apply { deleteRecursively(); mkdirs() }
+        val pieces = IconPieces.all(symbols.get().asFile.readLines(), app.get(), version.get())
+        pieces.forEach { (name, piece) ->
+            val plain = temporaryDir.resolve("$name.zip").apply { writeBytes(piece) }
+            ApkSigner.Builder(listOf(signer)).setInputApk(plain).setOutputApk(folder.resolve("$name.apk"))
+                .setMinSdkVersion(26).setV1SigningEnabled(false).setV2SigningEnabled(true).setV3SigningEnabled(false).setV4SigningEnabled(false)
+                .build().sign()
+        }
+        logger.lifecycle("${pieces.size} icons: ${pieces.keys.joinToString()}")
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val pieces = tasks.register<IconPiecesTask>("make${name}IconPieces") {
+            symbols = variant.artifacts.get(SingleArtifact.RUNTIME_SYMBOL_LIST)
+            app = "app.bazaarshell"
+            version = buildNumber
+            key = android.buildTypes.getByName(variant.buildType!!).signingConfig
+            outputs.upToDateWhen { false } // the key may be another one
+            dependsOn("validateSigning$name") // makes the throwaway key if there is none yet
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(pieces, IconPiecesTask::output)
     }
 }
 

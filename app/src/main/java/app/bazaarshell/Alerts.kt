@@ -484,14 +484,15 @@ object Alerts {
         if (stack != null) manager.notify(STACK + channel, 0, stack(context, channel, stack))
     }
 
-    /** Everything the app puts among your notifications starts here, so all of it carries the app icon you picked. */
+    /**
+     * Everything the app puts among your notifications starts here, so all of it carries the app icon you picked. Newer phones
+     * show the icon Android has for the app instead, see [BuiltInIcon].
+     */
     fun builder(context: Context, channel: String): NotificationCompat.Builder {
         val icon = AppIcon.current(context)
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(icon.outline)
             .setColor(icon.color)
-            // Some phones put the icon of the app itself on an alert, and that one cannot change. So yours goes beside it.
-            .apply { if (icon != AppIcon.Pirate) setLargeIcon(icon.picture(context)) }
     }
 
     /** Where a tap on several alerts of one kind goes: to the page that lists them all. */
@@ -537,6 +538,9 @@ object Alerts {
         context.getSystemService(NotificationManager::class.java).cancel(ID_VERSION)
         show(context, CHANNEL_OTHER, ID_VERSION, "Updated to version ${Updates.mine(context)}", "Tap to open the app again.", SITE)
     }
+
+    fun iconChanged(context: Context) =
+        show(context, CHANNEL_OTHER, ID_VERSION, "Your icon is on alerts now", "If the app closed, tap to open it again.", SITE)
 
     fun openIntent(context: Context, link: String): PendingIntent {
         val own = link == SITE || link.startsWith("$SITE/")

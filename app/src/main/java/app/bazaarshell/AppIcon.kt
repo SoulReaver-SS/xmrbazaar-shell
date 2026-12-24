@@ -6,9 +6,6 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-import android.graphics.Bitmap
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 
 private const val PARROT = "Pirate parrot"
 private const val PIRATE = "Pirate logo"
@@ -39,12 +36,6 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
         PIRATE -> R.drawable.ic_pirate
         SITE -> R.drawable.ic_site
         else -> R.drawable.ic_parrot
-    }
-
-    /** The whole icon, as big as it gets on an alert. */
-    fun picture(context: Context): Bitmap {
-        val size = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
-        return ContextCompat.getDrawable(context, image)!!.toBitmap(size, size)
     }
 
     private val component get() = ComponentName("app.bazaarshell", "app.bazaarshell.Icon$name")

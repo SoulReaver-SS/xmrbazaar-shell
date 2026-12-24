@@ -44,6 +44,7 @@ object Updates {
     // Goes on when you leave the screen.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    val busy get() = job?.isActive == true || step.value is Step.Installing
 
     /** The number in a version's name, as in v0.1.46-alpha. */
     fun number(name: String): String? = NUMBER.find(name)?.value
@@ -159,9 +160,10 @@ object Updates {
                         }
                         session.fsync(out)
                     }
+                    BuiltInIcon.addTo(session, "app.apk", context)
                     step.value = Step.Installing
                     Prefs(context).updating = true
-                    session.commit(answerTo(context, id).intentSender)
+                    session.commit(answerTo(context, id, UpdateReceiver::class.java).intentSender)
                 }
             } catch (e: Exception) {
                 runCatching { installer.abandonSession(id) }
@@ -173,10 +175,17 @@ object Updates {
     }
 
     // Android fills in how it went, so it has to be allowed to change this one.
-    private fun answerTo(context: Context, id: Int) = PendingIntent.getBroadcast(
-        context, id, Intent(context, UpdateReceiver::class.java),
+    fun answerTo(context: Context, id: Int, receiver: Class<out BroadcastReceiver>) = PendingIntent.getBroadcast(
+        context, id, Intent(context, receiver),
         PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
     )
+
+    fun why(status: Int, answer: Intent) = when (status) {
+        PackageInstaller.STATUS_FAILURE_ABORTED -> "it was canceled"
+        PackageInstaller.STATUS_FAILURE_STORAGE -> "your phone has no space left"
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> "your phone blocked it"
+        else -> answer.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Android did not say why"
+    }
 }
 
 /** Android says how the installation goes. When it works, the app is closed before this could tell. */
@@ -191,12 +200,9 @@ class UpdateReceiver : BroadcastReceiver() {
         Prefs(context).updating = false
         Updates.step.value = Updates.Step.Failed(
             when (status) {
-                PackageInstaller.STATUS_FAILURE_ABORTED -> "it was canceled"
-                PackageInstaller.STATUS_FAILURE_STORAGE -> "your phone has no space left"
-                PackageInstaller.STATUS_FAILURE_BLOCKED -> "your phone blocked it"
                 PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
                     "the new version does not fit this one. That happens when you built the app yourself"
-                else -> intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Android did not say why"
+                else -> Updates.why(status, intent)
             }
         )
     }

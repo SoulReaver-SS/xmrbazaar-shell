@@ -300,6 +300,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".IconReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".ScheduleReceiver"
             android:exported="false" />
 

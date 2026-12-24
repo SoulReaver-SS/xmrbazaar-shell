@@ -3,9 +3,11 @@ package app.bazaarshell
 import android.Manifest
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
@@ -22,7 +24,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -715,7 +719,72 @@ class SettingsActivity : Screen() {
             list.note(set)
             icons.chunked(4).forEach { list.addView(iconRow(it)) }
         }
-        list.note("New alerts use the icon you pick. Some phones also show the app's first icon on them, the orange pirate logo, as Android does in its own settings. No app can change that one.")
+        if (BuiltInIcon.possible) drawBuiltIn(list) else list.note("Alerts use the shape and color of the icon you pick.")
+    }
+
+    /** Older phones only take the shape and color of the picked icon for alerts. Newer ones use the icon they have for the app. */
+    private fun drawBuiltIn(list: LinearLayout) {
+        val now = BuiltInIcon.current(this).run { "${set.replaceFirstChar(Char::lowercase)}, ${title.lowercase()}" }
+        list.toggle(
+            "Use it on alerts too",
+            "Newer phones, from about Android 16 on, put the icon that is built into the app on alerts. This changes that one too, and the one in Android's settings. " +
+                "For that, Android installs a tiny piece of this app again. It is in the app already, so nothing is downloaded. " +
+                "It takes a few seconds, and the app may close. An alert tells you when it is done. Your settings and login stay.",
+            prefs.iconOnAlerts,
+        ) {
+            prefs.iconOnAlerts = it
+            if (it) builtIn()
+        }
+        val step = BuiltInIcon.step.value
+        when {
+            step is BuiltInIcon.Step.Working || step is BuiltInIcon.Step.Confirm -> list.row("Changing the icon on alerts", "The app may close. If nothing happens for a minute, tap here to start over.") { builtIn() }
+            BuiltInIcon.late(this) -> list.row(
+                "Alerts still use another one: $now",
+                (if (step is BuiltInIcon.Step.Failed) "It did not work: ${step.why}. " else "") + "Tap to change it.",
+            ) { builtIn() }
+            !prefs.iconOnAlerts -> list.note("On newer phones, alerts now use: $now.")
+        }
+    }
+
+    private val allowInstall = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (packageManager.canRequestPackageInstalls()) builtIn() else draw()
+    }
+
+    /** Gives Android the picked icon, if it does not have it yet. */
+    private fun builtIn() {
+        if (!BuiltInIcon.late(this)) return draw()
+        if (packageManager.canRequestPackageInstalls()) {
+            lifecycleScope.launch { BuiltInIcon.change(applicationContext) }
+            return
+        }
+        ask(
+            "Use it on alerts too",
+            "Android asks you to allow this once. On the next page turn on the switch for ${getString(R.string.app_name)}, then go back. The icon changes by itself. " +
+                "It is the same permission that updates need.",
+            "Go there",
+        ) {
+            try {
+                allowInstall.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
+            } catch (e: ActivityNotFoundException) {
+                toast("Your phone has no page to allow it")
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (page != SettingsPage.ICON) return
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                BuiltInIcon.step.collect { step ->
+                    if (step is BuiltInIcon.Step.Confirm) {
+                        BuiltInIcon.step.value = BuiltInIcon.Step.Working // asked once
+                        startActivity(step.question)
+                    }
+                    draw()
+                }
+            }
+        }
     }
 
     private fun iconRow(icons: List<AppIcon>): View {
@@ -742,6 +811,7 @@ class SettingsActivity : Screen() {
                     icon.use(this@SettingsActivity)
                     toast("Your home screen may take a few seconds to show the new icon")
                     draw()
+                    builtIn()
                 }
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(3)

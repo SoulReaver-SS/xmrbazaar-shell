@@ -2,6 +2,7 @@ package app.bazaarshell
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
@@ -463,6 +464,16 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("updating", false)
         set(value) = store.edit(commit = true) { putBoolean("updating", value) }
 
+    /** Phones from Android 15 on show the icon Android has for the app on alerts, or may do so. See [BuiltInIcon]. */
+    var iconOnAlerts: Boolean
+        get() = store.getBoolean("icon_on_alerts", Build.VERSION.SDK_INT >= 35)
+        set(value) = store.edit { putBoolean("icon_on_alerts", value) }
+
+    /** From handing Android another icon until it has it. The app may get closed right after. */
+    var changingIcon: Boolean
+        get() = store.getBoolean("changing_icon", false)
+        set(value) = store.edit(commit = true) { putBoolean("changing_icon", value) }
+
     var lastCheck: String
         get() = store.getString("last_check", null) ?: "No check yet"
         set(value) = store.edit { putString("last_check", value) }
@@ -519,7 +530,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "listings_shown", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
-            "message_detail",
+            "message_detail", "icon_on_alerts",
         )
     }
 }

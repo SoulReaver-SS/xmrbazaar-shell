@@ -35,6 +35,7 @@ object Backup {
         val scratch = context.getSharedPreferences("restore", Context.MODE_PRIVATE)
         Prefs(context).restore(file.getJSONObject("settings"), scratch) ?: return false
         AppIcon.entries.firstOrNull { it.name == file.optString("icon") }?.let { if (it != AppIcon.current(context)) it.use(context) }
+        BuiltInIcon.follow(context)
         Alerts.applyMode(context)
         ForumWorker.planDaily(context, Prefs(context).forumDaily)
         return true
