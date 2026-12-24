@@ -127,7 +127,7 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 
 Nearly every extra has its own switch. Many of them started as a post on the XmrBazaar forum, which is where the small links lead: [each feature's page](FEATURES.md) says who asked for it, links to the post and explains how it works.
 
-## Can't stand the colors?
+## Wanna switch up the colors or the theme?
 
 **[Change them all.](FEATURES.md#themes)**
 
