@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow, picture."""
 from phone import *
 
 if part('people'):
@@ -165,7 +165,7 @@ if part('pages'):
         for t in ('silkroad','christmas','dracula'): put(S('theme',t)); go('SettingsActivity'); time.sleep(2); shot('look_'+t)
 if part('scenes'):
     scale(0)
-    for t in ('anonymous','robot','silkroad','onion'):
+    for t in ('anonymous','robot','silkroad','onion','lich'):
         @step(t)
         def _():
             put(S('theme',t)); view('/',10); shot(t+'1'); say(page("[matchMedia('(prefers-reduced-motion: reduce)').matches,[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | '),document.getAnimations().filter(a=>a.playState==='running').length]"))
@@ -198,4 +198,19 @@ if part('follow'):
         put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('WATCH'); shot('often'); say(texts('^Every|forum posts too|How often|People you|listings|posts')); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 24 hours',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
         tap('Their forum posts too',4,1.5); shot('off'); say('switch',pref('follow_forum'),'row gone',not find('^Forum posts$'))
         go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/user/SoulReaver/'); time.sleep(11); shot('profile')
+if part('picture'):
+    BACK="[...document.querySelectorAll('div.bz-back')].map(e=>[e.style.backgroundImage.slice(0,60),e.style.opacity,e.offsetWidth,e.offsetHeight].join(' '))"
+    @step('choosing a background')
+    def _():
+        adb('push','docs/christmas.png','/sdcard/Download/background.png'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/background.png')
+        put(S('theme','lich')); view('/',14); shot('drawn'); say(page(BACK)); go('ThemeActivity','--es theme lich'); time.sleep(3); tap('^Choose a picture$',8,5); shot('picker'); say(texts())
+        if not find('background.png|^background$'): tap('Show roots',0,2); tap('^Downloads$',0,3); shot('downloads')
+        tap('background.png|^background$',0,5); shot('chosen'); say(texts('picture')); say(sh('ls -la /data/data/app.bazaarshell/files/picture.jpg'))
+    @step('on the pages')
+    def _():
+        view('/',14); say(page(BACK)); shot('home'); say('loads',page("fetch(getComputedStyle(document.querySelector('div.bz-back')).backgroundImage.slice(5,-2)).then(r=>r.status+' '+r.headers.get('content-type'))"))
+        view('/forum/topic/29/',12); say(page(BACK)); shot('topic'); view('/login/',8); say('calm page',page(BACK))
+    @step('and gone again')
+    def _():
+        go('ThemeActivity','--es theme lich'); time.sleep(3); tap('^Remove your picture$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files').strip())); view('/',12); say(page(BACK))
 done()

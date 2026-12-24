@@ -113,6 +113,18 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     await Shell.save({ theme_copies: JSON.stringify(s.copies.filter((c) => c.id !== id)), theme_changes: JSON.stringify(changes), ...(s.themeId === id && copy ? { theme: copy.base } : {}) });
   };
 
+  // ---- your own background -------------------------------------------------------------------------
+  // On its own, so the settings stay small. {data: the picture itself, at: when you picked it}
+  /** Only the pixels are kept, in a sensible size. Where and when a photo was taken is not. */
+  Shell.savePicture = async (file) => {
+    const from = await createImageBitmap(file), scale = Math.min(1, 2200 / Math.max(from.width, from.height)), canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(from.width * scale));
+    canvas.height = Math.max(1, Math.round(from.height * scale));
+    canvas.getContext('2d').drawImage(from, 0, 0, canvas.width, canvas.height);
+    await chrome.storage.local.set({ picture: { data: canvas.toDataURL('image/jpeg', 0.88), at: Date.now() } });
+  };
+  Shell.removePicture = () => chrome.storage.local.remove('picture');
+
   // ---- backup ----------------------------------------------------------------------------------
   /** Everything you set up yourself. Never the login, the messenger's keys or what the checks remember. */
   Shell.backup = (s) => ({ app: 'xmrbazaar-shell', format: 1, settings: Object.fromEntries(YOURS.filter((k) => k in s.raw).map((k) => [k, s.raw[k]])), icon: s.raw.icon });

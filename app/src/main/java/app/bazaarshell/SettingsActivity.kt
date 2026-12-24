@@ -152,6 +152,7 @@ class SettingsActivity : Screen() {
                 "Mr. Robot: the logo of the show, a trademark of USA Network.\n\n" +
                 "Silk Road: the camel, traced from a court exhibit of the US government.\n\n" +
                 "Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.\n\n" +
+                "Lich Witch: drawn for this app, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.\n\n" +
                 "None of them is involved in this app or endorses it."
         )
     }

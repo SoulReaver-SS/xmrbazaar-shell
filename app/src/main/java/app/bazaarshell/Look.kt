@@ -71,7 +71,14 @@ enum class Choice(
 
     ONION("onion", "Onion", "Fades in and out behind the page.",
         listOf("light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "onion"),
-    CIRCUIT("circuit", "Circuit", "A message travels through three relays and loses a layer at each one.", ON_OFF, ON, "onion");
+    CIRCUIT("circuit", "Circuit", "A message travels through three relays and loses a layer at each one.", ON_OFF, ON, "onion"),
+
+    BACKDROP("backdrop", "Background", "Your picture, or a ruined tower in a storm. Where there is a lot to read it stays darker.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "lich"),
+    STORM("storm", "Rain", "Falls behind the page, never over a card.",
+        listOf("off" to "Off", "light" to "Light", "normal" to "Normal", "heavy" to "Heavy"), "normal", "lich"),
+    MAGIC("magic", "Magic", "A violet strand winds across the page now and then.", ON_OFF, ON, "lich"),
+    GLASS("glass", "See-through cards", "Lets the background shine through a little.", ON_OFF, ON, "lich");
 
     val isSwitch get() = options === ON_OFF
 }

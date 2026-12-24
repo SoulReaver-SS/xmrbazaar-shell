@@ -26,6 +26,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -358,6 +359,7 @@ class MainActivity : AppCompatActivity() {
             .put("season", theme.season ?: JSONObject.NULL)
             .put("look", theme.look())
             .put("light", !theme.isDark)
+            .put("picture", if (theme.season == "lich") OwnPicture.address(this) else null)
         val files = listOfNotNull(
             "theme.js".takeIf { theme.recolor }, "shell.js", "reconnect.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.season != null },
@@ -567,6 +569,9 @@ class MainActivity : AppCompatActivity() {
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     private inner class Client(private val tab: Tab) : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            if (isOwn(request.url)) OwnPicture.answer(this@MainActivity, request.url) else null
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
             return when {

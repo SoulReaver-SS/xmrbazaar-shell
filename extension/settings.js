@@ -153,6 +153,15 @@
   function themes() {
     return [el('p', {}, 'Colors plus something going on behind and around the page. Click one to use it, and its gear to choose what shows. In your messages it stays behind the text. Orders and forms always stay clear.'), cards(s.themes.filter((t) => t.season)), resetAll()];
   }
+  function ownPicture() {
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+      if (!file.files[0]) return;
+      try { await Shell.savePicture(file.files[0]); toast('This is your background now'); } catch { toast('That picture could not be opened'); }
+    } });
+    const own = !!s.raw.picture;
+    return row('Your picture', 'Any picture from this computer as the background, art of the game for example. A copy of it stays in this browser and is not part of a backup.',
+      own && button('Remove', Shell.removePicture), button(own ? 'Change' : 'Choose a picture', () => file.click()), file);
+  }
   function editTheme(id) {
     const t = s.themeOf(id), kind = t.season ? 'theme' : 'color scheme', change = (key, value) => Shell.changeTheme(t.id, key, value);
     const undo = (key) => key in t.changes && el('button.link', { type: 'button', onclick: (e) => { e.preventDefault(); change(key, null); } }, 'Undo');
@@ -175,7 +184,7 @@
       el('p', {}, el('a', { href: t.season ? '#themes' : '#schemes' }, `All ${kind}s`)),
       el('h1', {}, t.name), preview,
       t.id !== s.themeId && el('p', { style: 'margin-top:14px' }, button(`Use this ${kind}`, () => Shell.save({ theme: t.id }), true)),
-      own.length > 0 && [heading('What shows'), card(own.map(option))],
+      own.length > 0 && [heading('What shows'), card(t.season === 'lich' && ownPicture(), own.map(option))],
       heading('Colors'), card(Shell.themes.shades.map(shade)),
       heading('Text and shape'), card(t.choices.filter((c) => !c.season).map(option)),
       note('For bigger or smaller text, hold Ctrl and press + or -. The browser remembers it for each site.'),
@@ -314,7 +323,8 @@
     ),
     heading('Artwork in the themes'),
     ['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel, traced from a court exhibit of the US government.',
-      'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.', 'None of them is involved in this extension or endorses it.'].map((t) => el('p', {}, t)),
+      'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.',
+      'Lich Witch: drawn for this extension, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.', 'None of them is involved in this extension or endorses it.'].map((t) => el('p', {}, t)),
   ];
 
   // ---- the page itself ------------------------------------------------------------------------------------------

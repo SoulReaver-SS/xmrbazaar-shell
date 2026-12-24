@@ -14,6 +14,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 
@@ -22,6 +23,12 @@ class ThemeActivity : Screen() {
     private val id by lazy { intent.getStringExtra(THEME) ?: prefs.themeId }
 
     private val kind get() = if (theme.season == null) "color scheme" else "theme"
+
+    private val pickPicture = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        toast(if (OwnPicture.save(this, uri)) "This is your background now" else "That picture could not be opened")
+        draw()
+    }
 
     override fun look() = prefs.themeOf(id)
 
@@ -57,8 +64,19 @@ class ThemeActivity : Screen() {
             list.heading(if (season == null) "Text and shape" else when (season) {
                 "robot" -> "Mr. Robot"
                 "silkroad" -> "Silk Road"
+                "lich" -> "Lich Witch"
                 else -> season.replaceFirstChar(Char::uppercase)
             })
+            if (season == "lich") {
+                val own = OwnPicture.exists(this)
+                list.row(if (own) "Change your picture" else "Choose a picture", "Any picture from your phone as the background, art of the game for example. A copy of it stays in this app and is not part of a backup.") {
+                    pickPicture.launch(arrayOf("image/*"))
+                }
+                if (own) list.row("Remove your picture", "Brings back the ruined tower.") {
+                    OwnPicture.remove(this)
+                    draw()
+                }
+            }
             choices.forEach { choice ->
                 val now = theme.chosen(choice)
                 val undo = if (choice.key in own) ({ prefs.change(id, choice.key, null) }) else null

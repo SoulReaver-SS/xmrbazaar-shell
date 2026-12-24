@@ -30,7 +30,7 @@ data class ShellTheme(
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
 
     /** Which decorations season.js puts up, if any. */
-    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion").firstOrNull { base.startsWith(it) }
+    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich").firstOrNull { base.startsWith(it) }
 
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = if (recolor) Choice.entries.filter { it.season == null || it.season == season } else listOf(Choice.SIZE)
@@ -129,6 +129,7 @@ data class ShellTheme(
             theme(Group.SCENE, "robot", "Mr. Robot", "#080606", "#161111", "#F1ECEA", "#DF2D2F"),
             theme(Group.SCENE, "silkroad", "Silk Road", "#F1F3EF", "#FFFFFF", "#1D231B", "#2F8F0F"),
             theme(Group.SCENE, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
+            theme(Group.SCENE, "lich", "Lich Witch", "#0A0E19", "#161C30", "#E6E6F5", "#7A68EE"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

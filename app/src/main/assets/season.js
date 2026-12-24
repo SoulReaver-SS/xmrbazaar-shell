@@ -3,7 +3,8 @@
 // still parts. In your messages the scene shows through the chat, behind the bubbles.
 //
 // Expects theme, ART from the theme's own art file, and prefs = {season: 'christmas' | 'halloween' |
-// 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | null, light: boolean, look: see Look.kt, false for off}.
+// 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | 'lich' | null, light: boolean, look: see Look.kt, false
+// for off, picture: address of the background someone picked, or null}.
 (function () {
   'use strict';
   var look = prefs.look || {};
@@ -132,6 +133,7 @@
     '@keyframes bz-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}' +
     '@keyframes bz-fog{to{transform:translateX(600px)}}' +
     '@keyframes bz-drop{from{transform:translateY(-60px)}to{transform:translateY(34vh)}}' +
+    '@keyframes bz-glow{0%,100%{opacity:.35}50%{opacity:1}}' +
     '@keyframes bz-haunt{0%,100%{opacity:.12}45%,60%{opacity:1}}' +
     '@keyframes bz-caret{0%,49%{opacity:1}50%,100%{opacity:0}}' +
     '@keyframes bz-plod{from{transform:rotate(-1.300deg)}to{transform:translateY(-2px) rotate(1.300deg)}}' +
@@ -1026,6 +1028,131 @@
     })(0);
   }
 
+  // ---- lich witch -----------------------------------------------------------------------------------------
+  function lich() {
+    if (look.backdrop !== false) {
+      if (prefs.picture) ownPicture(prefs.picture, { light: 0.34, heavy: 0.95 }[look.backdrop] || 0.68);
+      else ruins(({ light: 0.4, heavy: 1 }[look.backdrop] || 0.8) * (reading() ? 0.6 : 1));
+      overPicture();
+    }
+    if (look.storm !== false) storm({ light: 0.4, heavy: 2 }[look.storm] || 1);
+    if (look.magic !== false) { setTimeout(strand, 1200); every(7, 15, strand); }
+  }
+  function fill(css) { // everything between the bars at the top and the bottom
+    var el = add('', 'left:0;right:0;' + css, 'bz-back');
+    function fit() { el.style.top = top + 'px'; el.style.height = innerHeight - top + 'px'; }
+    fit();
+    addEventListener('resize', fit);
+    addEventListener('load', function () { measure(); fit(); }); // the header can still change while the page loads
+    return el;
+  }
+  function ownPicture(address, wanted) { // any picture can be in here, so what counts is whether text stays readable on it
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
+      c.width = c.height = 24;
+      g.drawImage(img, 0, 0, 24, 24);
+      var data = g.getImageData(0, 0, 24, 24).data;
+      for (var i = 0; i < data.length; i += 4) spots.push([data[i], data[i + 1], data[i + 2]]);
+      // Measured with the gray of dates and side notes, the weakest text there is.
+      var bg = rgb(theme.bg), text = bright(rgb((prefs.paint || {}).muted || theme.text)), least = reading() ? 4 : 2.7, strong = wanted;
+      // All but the brightest spots. A few of those are fine.
+      function contrast() {
+        var all = spots.map(function (s) {
+          var l = bright(s.map(function (v, k) { return v * strong + bg[k] * (1 - strong); }));
+          return (Math.max(l, text) + 0.05) / (Math.min(l, text) + 0.05);
+        }).sort(function (a, b) { return a - b; });
+        return all[Math.floor(all.length / 14)];
+      }
+      while (strong > 0.1 && contrast() < least) strong -= 0.03;
+      var el = fill('background:url("' + address + '") 50% 35%/cover no-repeat;opacity:' + strong.toFixed(2));
+      el.animate([{ opacity: 0 }, { opacity: strong }], 350);
+    };
+    img.src = address;
+  }
+  function reading() { return chat || !!document.querySelector('.forum-post, [class*="view-listing"]'); }
+  function rgb(color) { // '#1a2b3c', or 'rgb(1, 2, 3)' as theme.js writes them
+    return color.charAt(0) === '#' ? [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }) : color.match(/[\d.]+/g).slice(0, 3).map(Number);
+  }
+  function bright(c) {
+    return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (sum, v, i) { return sum + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  }
+  function overPicture() {
+    var see = 'rgba(' + rgb(theme.surface).join() + ',.8)', dark = theme.bg, sheet = new CSSStyleSheet(), rules = [];
+    // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
+    rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title){text-shadow:none}');
+    // Not a style element, for the same reason as in openChat.
+    if (look.glass !== false) rules.push(['.listings-product', '.search-page-searchbar', '.forum-category', '.listings-categories-sidebar', '.forum-post-user'].map(function (name) {
+      return 'html body div' + name + name; }).join() + '{background-color:' + see + '!important}html body div.footer.footer{background-color:transparent!important}');
+    sheet.replaceSync(rules.join(''));
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+  }
+  function ruins(strong) { // for everyone without a picture of their own
+    function tree(x, y, s, turn) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + s * turn + ' ' + s + ')" fill="none" stroke="#070a13" stroke-linecap="round"><path stroke-width="12" d="M0 0C4 -46 -8 -80 2 -128"/>' +
+        '<path stroke-width="6" d="M-1 -70C-26 -86 -30 -112 -58 -122M1 -104C18 -122 16 -146 40 -160M1 -124C-8 -146 0 -166 -14 -188"/>' +
+        '<path stroke-width="3" d="M-34 -104C-40 -122 -34 -134 -42 -148M-50 -120L-78 -114M24 -142C40 -142 48 -134 62 -138M-4 -152C10 -164 10 -178 20 -190M-10 -176L-30 -186"/></g>';
+    }
+    var eyes = [[92, 700], [150, 716], [262, 704], [318, 722]].map(function (e, i) {
+      return '<g transform="translate(' + e + ')"><path fill="#0a0e1a" d="M-17 40C-19 6 -14 -14 0 -14S19 6 17 40Z"/><g style="animation:bz-glow ' + (4 + i) + 's ease-in-out ' + -i * 1.3 + 's infinite"><circle cx="-6" r="7" fill="url(#bz-le)"/><circle cx="6" r="7" fill="url(#bz-le)"/>' +
+        '<circle cx="-6" r="1.700" fill="#dcd6ff"/><circle cx="6" r="1.700" fill="#dcd6ff"/></g></g>';
+    }).join('');
+    fill('overflow:hidden;opacity:' + strong).innerHTML =
+      '<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" style="display:block;width:100%;height:100%"><defs>' +
+      '<linearGradient id="bz-ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232c44"/><stop offset=".45" stop-color="#4a4f72"/><stop offset=".75" stop-color="#454a72"/><stop offset="1" stop-color="#1a2036"/></linearGradient>' +
+      '<radialGradient id="bz-lg"><stop offset="0" stop-color="#c78a92" stop-opacity=".7"/><stop offset=".5" stop-color="#8a6690" stop-opacity=".4"/><stop offset="1" stop-color="#7d5f86" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="bz-le"><stop offset="0" stop-color="#8f7dff" stop-opacity=".9"/><stop offset="1" stop-color="#8f7dff" stop-opacity="0"/></radialGradient></defs>' +
+      '<path d="M-1200 0H1600V800H-1200Z" fill="url(#bz-ls)"/><ellipse cx="250" cy="330" rx="330" ry="230" fill="url(#bz-lg)"/>' +
+      '<path fill="#2b3352" d="M-1200 640Q-700 560 -300 610T120 590T420 612T900 580T1600 640V800H-1200Z"/>' +
+      '<path fill="#141a2c" d="M72 640L78 452L62 446L70 420L104 306L108 250L112 306L148 420L156 446L142 452L148 640ZM150 640V560L206 536L262 566V640Z"/><path fill="#3f3a5e" d="M100 470h9v22h-9zM116 510h8v20h-8z"/>' +
+      '<path fill="#0d1220" d="M-1200 716Q-800 660 -400 690T60 668T380 690T860 660T1600 716V800H-1200Z"/>' + tree(330, 690, 1.05, 1) + tree(18, 684, 0.8, -1) + tree(-330, 700, 1.2, 1) + tree(760, 690, 1.1, -1) + eyes +
+      '<path fill="#060912" d="M-1200 780Q-700 736 -300 756T160 744T460 758T1000 740T1600 780V800H-1200Z"/></svg>';
+  }
+  function storm(much) { // slanted streaks, drawn like the snow and the code rain, so Android's animation switch does not stop them
+    var c = document.createElement('canvas'), g = c.getContext('2d'), drops = [], last = 0, w, h;
+    c.className = 'bz bz-back';
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'left:0;top:0';
+    document.body.appendChild(c);
+    function size() {
+      w = c.width = innerWidth; h = c.height = innerHeight; drops = [];
+      for (var i = Math.round(Math.min(260, w * h / 5200) * much); i > 0; i--) { var near = Math.random(); drops.push({ x: random(0, w * 1.3), y: random(-h, h), v: 0.55 + near * 0.55, long: 12 + near * 24, a: 0.1 + near * 0.24 }); }
+      g.strokeStyle = '#c3cdea'; g.lineWidth = 1;
+    }
+    size();
+    addEventListener('resize', function () { if (innerWidth !== w || innerHeight !== h) size(); });
+    function frame(t) {
+      if (document.hidden) return;
+      requestAnimationFrame(frame);
+      if (t - last < 30) return;
+      var gone = Math.min(60, t - last);
+      last = t;
+      g.clearRect(0, 0, w, h);
+      drops.forEach(function (d) {
+        d.y += d.v * gone; d.x -= d.v * gone * 0.42;
+        if (d.y > h + 30) { d.y = random(-60, -10); d.x = random(0, w * 1.35); }
+        g.globalAlpha = d.a;
+        g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x + d.long * 0.42, d.y - d.long); g.stroke();
+      });
+    }
+    requestAnimationFrame(frame);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
+  }
+  function strand() { // winds across the page, then fades
+    var w = innerWidth, h = floor - top, x = -20, y = h * random(0.15, 0.8), right = Math.random() < 0.5, d = 'M' + x + ' ' + y.toFixed(0), n = Math.max(3, Math.round(w / 170));
+    for (var i = 0; i < n; i++) {
+      var nx = x + (w + 40) / n, ny = Math.max(20, Math.min(h - 20, y + random(-150, 150)));
+      d += 'C' + [x + (nx - x) * random(0.2, 0.6), y + random(-90, 90), nx - (nx - x) * random(0.2, 0.6), ny + random(-90, 90), nx, ny].map(function (v) { return v.toFixed(0); }).join(' ');
+      x = nx; y = ny;
+    }
+    function line(color, wide, o) { return '<path d="' + d + '" pathLength="100" stroke-dasharray="100 100" stroke="' + color + '" stroke-width="' + wide + '" opacity="' + o + '"/>'; }
+    var el = add('<svg width="' + w + '" height="' + h + '" fill="none" stroke-linecap="round"' + (right ? '' : ' style="transform:scaleX(-1)"') + '>' + line(theme.accent, 11, 0.13) + line(theme.accent, 5, 0.4) + line('#e9e4ff', 1.6, 0.9) + '</svg>',
+      'left:0;top:' + top + 'px', 'bz-back');
+    if (reading()) el.firstElementChild.style.opacity = 0.5;
+    Array.prototype.forEach.call(el.querySelectorAll('path'), function (p) { p.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 1500, easing: 'ease-in-out', fill: 'both' }); });
+    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0.45, offset: 0.62 }, { opacity: 0.95, offset: 0.68 }, { opacity: 0 }], { duration: 3600, fill: 'forwards' }).onfinish = el.remove.bind(el);
+  }
+
   // ---- putting it up ---------------------------------------------------------------------------
   function stand(figures) { // corner figures step aside while you scroll
     var timer;
@@ -1076,7 +1203,7 @@
     if (chat) openChat();
     document.head.appendChild(style);
     measure();
-    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion }[prefs.season];
+    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion, lich: lich }[prefs.season];
     if (scene) { if (!calm) scene(); return; }
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {

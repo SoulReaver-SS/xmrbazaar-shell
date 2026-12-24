@@ -139,7 +139,7 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
 </p>
 
-52 color schemes and 9 themes with more than colors, [all of which you can change](FEATURES.md#themes), and [14 app icons](FEATURES.md#app-icons).
+52 color schemes and 10 themes with more than colors, [all of which you can change](FEATURES.md#themes), and [14 app icons](FEATURES.md#app-icons).
 
 ## Install
 
@@ -151,6 +151,18 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 4. Tap the parrot at the top right, then App settings and Alerts, and choose how fast you want them.
 
 To update later, tap the parrot, then **Check for updates** and **Update**. The app [installs the new version itself](FEATURES.md#check-for-updates) and keeps your settings and login. Version 0.1.48 and older can't do that yet, so install the new file over them once by hand.
+
+#### If Android won't install it
+
+From January 2027, over several months and in every country, Google makes Android check who made an app, also when it does not come from the Play Store. The maker has to show Google an ID for that, and we have not. Android still lets you install the app, but the first time takes a day:
+
+1. Turn on developer mode in the Android settings and allow apps from unverified developers there. Android restarts and asks you to unlock the phone again.
+2. Wait one day, then confirm it with your fingerprint, face or PIN. You choose whether that counts for 7 days or for good.
+3. Open the APK again and choose **Install anyway**.
+
+You do this once per phone, not once per app. Google [explains the steps here](https://developer.android.com/blog/posts/android-developer-verification-balancing-openness-and-choice-with-safety). With a computer there is no wait: connect the phone with USB debugging on and run `adb install xmrbazaar-shell.apk`.
+
+We have not been through this ourselves yet, and don't know how Android will treat updates of an app you already have.
 
 ### On your PC
 

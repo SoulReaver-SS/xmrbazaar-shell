@@ -44,12 +44,12 @@
   /** What a page is made from. When it changes, the page loads again. */
   const made = (from) => ({
     paint: from.theme.paint(), season: from.theme.season, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
-    people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
+    picture: from.theme.season === 'lich' ? from.raw.picture?.at || 0 : 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hidden, keep: s.listingsShown, notes: marks(), screenReader: false };
+  const prefs = { ...now, hidden: s.hidden, keep: s.listingsShown, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
 
   const ui = Shell.dialogs(prefs.paint), ears = [];
   let shown = '', about = '';
