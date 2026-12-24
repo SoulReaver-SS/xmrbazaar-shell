@@ -1,0 +1,74 @@
+// Reads what the alerts need out of the site's pages. The extension's background part has no way to read
+// HTML itself, so it opens this page, unseen, for as long as a check takes. The same rules as SiteHeader.kt,
+// ListingFeed.kt, Wishlist.kt, ForumPages.kt and ForumFeed.kt in the Android app.
+(function () {
+  'use strict';
+  const SITE = 'https://xmrbazaar.com';
+  const page = (html) => new DOMParser().parseFromString(html, 'text/html');
+  const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const link = (a) => { try { return new URL(a.getAttribute('href'), SITE + '/').href; } catch { return ''; } };
+  const all = (from, selector) => [...from.querySelectorAll(selector)];
+
+  const READ = {
+    /** What the page header says about the account. Null when there is none, for example after a redesign. */
+    header(html) {
+      const header = page(html).querySelector('.header');
+      if (!header) return null;
+      const unread = (name) => !!header.querySelector(`.header-nav-link-${name} .icon-unread, .header-nav-link-${name} .unread-badge`);
+      const loggedOut = !!header.querySelector('.header-nav-link-login');
+      if (!loggedOut && !header.querySelector('.header-nav-link-notifications, .header-nav-link-messages')) return null;
+      const list = header.querySelector('.header-notifications');
+      let items = list ? all(list, 'li a').map((a) => ({ text: text(a), link: link(a) })).filter((i) => i.text && i.link.startsWith(SITE + '/')) : [];
+      // "3 unread notifications:" with no readable list still deserves an alert.
+      const count = +(text(list?.querySelector('p')).match(/(\d+) unread/) || [0, 0])[1];
+      if (!items.length && count) items = [{ text: `${count} unread notifications`, link: SITE + '/notifications/' }];
+      // Not from the notifications, those link to other people.
+      const own = all(header, 'a[href*="/user/"]').filter((a) => !a.closest('.header-notifications')).map((a) => link(a).match(/^https:\/\/xmrbazaar\.com\/user\/(\w+)\/?$/)).find(Boolean);
+      return { loggedIn: !loggedOut, messages: unread('messages'), items, username: own ? own[1] : null };
+    },
+
+    /** The site's RSS feed with the newest 100 listings. */
+    listings(xml) {
+      return all(new DOMParser().parseFromString(xml, 'text/xml'), 'item').map((item) => {
+        const address = text(item.querySelector('link')), id = (address.match(/^https:\/\/xmrbazaar\.com\/listing\/(\w+)\/$/) || [])[1];
+        const about = text(page((item.querySelector('description')?.textContent || '').replace(/<(br|\/p|\/div|\/li)\b/gi, ' $&')).body);
+        const field = (name, next) => (about.split(name + ': ')[1] || '').split(` ${next}:`)[0].trim();
+        return id && { id, title: text(item.querySelector('title')), seller: field('Publisher', 'Description').split(' (')[0], price: field('Price', 'Location'), text: about.split('Description: ').slice(1).join('Description: '), link: address };
+      }).filter(Boolean);
+    },
+
+    /** Null when this is not a wishlist. When you are logged out, the site answers with all listings instead. */
+    wishlist(html) {
+      const doc = page(html);
+      if (!all(doc, 'h1, h2').some((h) => /wishlist$/i.test(text(h)))) return null;
+      return all(doc, '.listings-product:not(.listings-boosted)').map((card) => {
+        const a = card.querySelector('.listings-product-title a'), id = a && (link(a).match(/^https:\/\/xmrbazaar\.com\/listing\/(\w+)\/?$/) || [])[1], price = card.querySelector('.listings-product-price-value');
+        return id && price && { id, title: text(card.querySelector('.listing-title-text')) || 'Listing ' + id, price: text(price) };
+      }).filter(Boolean);
+    },
+
+    /** Each forum section with its number of posts and the time of the last one. */
+    sections(html) {
+      return Object.fromEntries(all(page(html), '.forum-category').map((row) => {
+        const name = (row.querySelector('.forum-category-title a[href]')?.getAttribute('href').match(/\/forum\/([a-z][a-z-]*)\/?$/) || [])[1];
+        return name && [name, all(row, '.forum-category-stat a').map(text).join('|')];
+      }).filter(Boolean));
+    },
+    topics(html) {
+      return all(page(html), '.forum-topic').map((row) => {
+        const a = row.querySelector('.forum-topic-title a[href]'), id = a && +(a.getAttribute('href').match(/\/forum\/topic\/(\d+)\//) || [])[1];
+        const stat = all(row, '.forum-topic-stat').find((el) => text(el.querySelector('.forum-topic-stat-label')) === 'Posts:');
+        return id && { id, title: text(a), posts: parseInt(text(stat?.querySelector('a')), 10) || 1 };
+      }).filter(Boolean);
+    },
+    posts(html) {
+      return all(page(html), '.forum-post[id^=post_]').filter((p) => p.querySelector('.forum-post-message-content'))
+        .map((p) => ({ id: +p.id.slice(5) || 0, author: text(p.querySelector('.forum-post-username a')), text: text(p.querySelector('.forum-post-message-content')).slice(0, 300) }));
+    },
+  };
+
+  chrome.runtime.onMessage.addListener((message, sender, answer) => {
+    if (!message.read) return;
+    try { answer({ found: READ[message.read](message.source) }); } catch (e) { answer({ error: String(e) }); }
+  });
+})();

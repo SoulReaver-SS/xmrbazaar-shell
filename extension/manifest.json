@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "XmrBazaar Shell++ (unofficial, alpha)",
+  "short_name": "XmrBazaar Shell++",
+  "description": "Themes, alerts, private notes and more for xmrbazaar.com. Unofficial, not made by or affiliated with XmrBazaar.",
+  "version": "0.0.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAynYQtjAhQKU8ygqq3BotIcK9kHo/iJanbEgLBypx5uXhnokot0JrwVQrJIzrMRtKt8YmQg8HbbmRBnWXtge+CwwqkxJB+U8SB2aXV3qzoXWow/qdCh/NXeU+U7viZnRPZuOIV8Jzw9oVdLJToOJJwFiPvIBW8O4eucjtkwqQIUDg1JihzKrnuoUJcFbOahLoTJMsrP65bQaVvMKXaIXJxEvmjPvCXOYc1nqri5+QE77bKBkeyD0HYpgYhgb9VnOX0zydJ9hHUgnq8tB5YAo4qdmhBnQryCAW6qxWooOsmXMU9EJVKOV8R0TnKcxj398YNi+8XbwzrqTgz9oALPUwjQIDAQAB",
+  "minimum_chrome_version": "120",
+  "homepage_url": "https://github.com/SoulReaver-SS/xmrbazaar-shell",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["storage", "alarms", "notifications", "scripting", "offscreen", "contextMenus"],
+  "host_permissions": ["https://xmrbazaar.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "XmrBazaar Shell++ settings" },
+  "options_ui": { "page": "settings.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://xmrbazaar.com/*"],
+      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "site.js", "dialogs.js", "page.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [{ "resources": ["note.html"], "matches": ["https://xmrbazaar.com/*"] }]
+}

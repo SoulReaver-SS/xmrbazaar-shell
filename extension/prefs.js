@@ -1,0 +1,144 @@
+// Everything you set up, under the same names and in the same form as in the Android app (Prefs.kt), so
+// one backup file fits both. It stays in this browser.
+var Shell = globalThis.Shell || (globalThis.Shell = {});
+(function () {
+  'use strict';
+  /** On until you turn them off. */
+  const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
+    'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum'];
+  const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'watch_prices', 'trollbox_full', 'forum_daily'];
+  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0 };
+  const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', 'notes', 'replies', 'auto_reply_text'];
+  const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
+  const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid' };
+  const NAME = /^[A-Za-z0-9_]{1,40}$/;
+
+  const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  function parsed(text, empty) {
+    try { const v = text ? JSON.parse(text) : empty; return Array.isArray(v) === Array.isArray(empty) && v ? v : empty; } catch { return empty; }
+  }
+
+  class Settings {
+    constructor(raw) { this.raw = raw; }
+    on(key) { return typeof this.raw[key] === 'boolean' ? this.raw[key] : FLAGS.includes(key); }
+    number(key) { return Number.isInteger(this.raw[key]) ? this.raw[key] : NUMBERS[key]; }
+    lines(key) { return String(this.raw[key] || '').split('\n').filter((l) => l.trim()); }
+
+    get changes() { return parsed(this.raw.theme_changes, {}); }
+    get copies() { return parsed(this.raw.theme_copies, []); }
+    get themes() { return Shell.themes.all(this.copies, this.changes); }
+    themeOf(id) { return Shell.themes.find(id, this.copies, this.changes); }
+    get themeId() { return this.raw.theme || Shell.themes.DEFAULT; }
+    get theme() { return this.themeOf(this.themeId); }
+
+    get hidden() { return this.lines('hidden'); }
+    get followed() { return this.lines('followed'); }
+    get searches() { return this.lines('searches'); }
+    isHidden(name) { return this.hidden.some((n) => same(n, name)); }
+    isFollowed(name) { return this.followed.some((n) => same(n, name)); }
+    /** By lower case name: {name, text, kind, changed}. */
+    get notes() { return parsed(this.raw.notes, {}); }
+    noteOn(name) { return this.notes[name.toLowerCase()] || null; }
+    get replies() { return parsed(this.raw.replies, []); }
+
+    get allDay() { return Shell.schedule.allowed(this.number('check_every')); }
+    get slots() { return parsed(this.raw.schedule, []).map((s) => ({ ...s, speed: Shell.schedule.allowed(s.speed) })); }
+    speedAt(time) { return this.on('by_schedule') ? Shell.schedule.speedAt(this.slots, time) : this.allDay; }
+    /** Every speed in use at some time of the week, without off. */
+    get speeds() { return (this.on('by_schedule') ? this.slots.map((s) => s.speed) : [this.allDay]).filter(Boolean); }
+    get alertsOn() { return this.speeds.length > 0; }
+    get quiet() { return Number.isInteger(this.raw.quiet_from) ? { from: this.raw.quiet_from, to: this.number('quiet_to') } : null; }
+  }
+
+  Shell.KINDS = KINDS;
+  Shell.isName = (text) => NAME.test(text);
+  Shell.load = async () => new Settings(await chrome.storage.local.get(null));
+  /** Null takes a setting away, so it is back to how it came. */
+  Shell.save = async (values) => {
+    const gone = Object.keys(values).filter((k) => values[k] === null || values[k] === undefined);
+    const kept = Object.fromEntries(Object.entries(values).filter(([k]) => !gone.includes(k)));
+    if (gone.length) await chrome.storage.local.remove(gone);
+    if (Object.keys(kept).length) await chrome.storage.local.set(kept);
+  };
+
+  // ---- people ----------------------------------------------------------------------------------
+  // Following someone also stops hiding them, and the other way around.
+  function lists(s, name, key, on) {
+    const others = (k) => s.lines(k).filter((n) => !same(n, name));
+    const other = key === 'hidden' ? 'followed' : 'hidden';
+    return { [key]: [...others(key), ...(on ? [name] : [])].join('\n'), ...(on ? { [other]: others(other).join('\n') } : {}) };
+  }
+  Shell.setHidden = async (name, hide) => Shell.save(lists(await Shell.load(), name, 'hidden', hide));
+  Shell.setFollowed = async (name, follow) => Shell.save(lists(await Shell.load(), name, 'followed', follow));
+  /** Without any text or kind, the note goes away. */
+  Shell.setNote = async (name, text, kind) => {
+    const all = (await Shell.load()).notes, words = text.trim() || (kind === 'plain' ? '' : KINDS[kind]);
+    if (words) all[name.toLowerCase()] = { name, text: words, kind, changed: Date.now() };
+    else delete all[name.toLowerCase()];
+    await Shell.save({ notes: JSON.stringify(all) });
+  };
+
+  // ---- themes ----------------------------------------------------------------------------------
+  Shell.changeTheme = async (id, key, value) => {
+    const all = (await Shell.load()).changes, one = { ...all[id] };
+    if (value === null) delete one[key]; else one[key] = value;
+    if (Object.keys(one).length) all[id] = one; else delete all[id];
+    await Shell.save({ theme_changes: JSON.stringify(all) });
+  };
+  Shell.resetTheme = async (id) => {
+    const all = (await Shell.load()).changes;
+    delete all[id];
+    await Shell.save({ theme_changes: JSON.stringify(all) });
+  };
+  /** Your saved copies stay. */
+  Shell.resetAllThemes = async () => {
+    const s = await Shell.load();
+    await Shell.save({ theme_changes: JSON.stringify(Object.fromEntries(Object.entries(s.changes).filter(([id]) => s.copies.some((c) => c.id === id)))) });
+  };
+  /** Saves a theme as it looks now under its own name and selects it. */
+  Shell.copyTheme = async (id, name) => {
+    const s = await Shell.load(), from = s.themeOf(id), copy = 'copy-' + Date.now();
+    await Shell.save({
+      theme_copies: JSON.stringify([...s.copies, { id: copy, name, base: from.base }]), theme_changes: JSON.stringify({ ...s.changes, [copy]: from.changes }), theme: copy,
+    });
+    return copy;
+  };
+  Shell.deleteCopy = async (id) => {
+    const s = await Shell.load(), changes = s.changes, copy = s.copies.find((c) => c.id === id);
+    delete changes[id];
+    await Shell.save({ theme_copies: JSON.stringify(s.copies.filter((c) => c.id !== id)), theme_changes: JSON.stringify(changes), ...(s.themeId === id && copy ? { theme: copy.base } : {}) });
+  };
+
+  // ---- backup ----------------------------------------------------------------------------------
+  /** Everything you set up yourself. Never the login, the messenger's keys or what the checks remember. */
+  Shell.backup = (s) => ({ app: 'xmrbazaar-shell', format: 1, settings: Object.fromEntries(YOURS.filter((k) => k in s.raw).map((k) => [k, s.raw[k]])), icon: s.raw.icon });
+
+  /** The settings in a backup from here or from the app, or an error that says what is wrong with it. Nothing changes yet. */
+  Shell.readBackup = (text) => {
+    let file;
+    try { file = JSON.parse(text); } catch { /* not even JSON */ }
+    if (!isObject(file) || file.app !== 'xmrbazaar-shell' || file.format !== 1 || !isObject(file.settings)) throw new Error('This is not a backup from XmrBazaar Shell++');
+    const from = file.settings, minute = (v) => Number.isInteger(v) && v >= 0 && v < 1440;
+    const all = (key, empty, test) => {
+      if (!(key in from)) return true;
+      const list = JSON.parse(from[key]);
+      return Array.isArray(list) === Array.isArray(empty) && Object.values(list).every(test);
+    };
+    let fine = false;
+    try {
+      const names = (key) => String(from[key] || '').split('\n').filter(Boolean).every((n) => NAME.test(n));
+      fine = SWITCHES.every((k) => !(k in from) || typeof from[k] === 'boolean') && TEXTS.every((k) => !(k in from) || typeof from[k] === 'string') &&
+        Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
+        [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.remind_every ?? 0) >= 0 &&
+        ['listings_every', 'forum_every', 'prices_every'].every((k) => !(k in from) || (from[k] >= 15 && from[k] <= 1440)) &&
+        ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && names('hidden') && names('followed') &&
+        all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&
+        all('schedule', [], (s) => minute(s.from) && minute(s.to) && s.days in Shell.schedule.DAYS && Number.isInteger(s.speed) && s.speed >= -1 && s.speed <= 60) &&
+        all('theme_changes', {}, (c) => isObject(c) && Object.values(c).every((v) => typeof v === 'string')) &&
+        all('theme_copies', [], (c) => [c.id, c.name, c.base].every((v) => typeof v === 'string'));
+    } catch { /* damaged */ }
+    if (!fine) throw new Error('This file is damaged, so nothing was changed');
+    return { ...Object.fromEntries(YOURS.map((k) => [k, k in from ? from[k] : null])), icon: typeof file.icon === 'string' ? file.icon : null };
+  };
+})();

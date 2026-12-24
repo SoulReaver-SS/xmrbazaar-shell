@@ -1,0 +1,194 @@
+// Runs the app's page code on the site, and does what the Android app does for it: menus, notes, follow and hide.
+//
+// This is the extension's own world. The site sees what changes on the page, but not the code, who you hide or your notes.
+(async function () {
+  'use strict';
+  if (window.top !== window) return;
+
+  // Settings arrive a moment after the page starts. Nothing shows until then, so the site's own colors never flash.
+  const cover = new CSSStyleSheet();
+  cover.replaceSync('html{visibility:hidden!important}');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, cover];
+  // The site's header is as wide as the window including the scroll bar, which would cover the last button.
+  const uncover = () => cover.replaceSync('.header{max-width:min(1600px,100%)!important}');
+  const giveUp = setTimeout(uncover, 1500);
+
+  // The page code waits for these two events. Should a page be quicker than the settings, it still gets them.
+  const listen = EventTarget.prototype.addEventListener;
+  document.addEventListener = function (type, run, options) {
+    // A right click keeps its normal menu here. The extension adds a line of its own to it.
+    if (type === 'contextmenu') return;
+    if (type === 'DOMContentLoaded' && document.readyState !== 'loading') setTimeout(() => run.call(document, new Event(type)));
+    else listen.call(document, type, run, options);
+  };
+  window.addEventListener = function (type, run, options) {
+    if (type === 'load' && document.readyState === 'complete') setTimeout(() => run.call(window, new Event(type)));
+    else listen.call(window, type, run, options);
+  };
+
+  let s = await Shell.load();
+  const theme = s.theme, html = document.documentElement;
+
+  // The site picks its light or dark stylesheet, and matching icons, from this cookie. On the first page after a change it is too late for that.
+  const mode = theme.dark ? 'dark' : 'light', AGAIN = '__bazaarShellMode';
+  document.cookie = `dark_mode=${mode}; path=/; max-age=31536000; secure`;
+  if (/\b(dark|light)-mode\b/.test(html.className) && !html.classList.contains(mode + '-mode')) {
+    if (sessionStorage.getItem(AGAIN) !== mode) {
+      sessionStorage.setItem(AGAIN, mode);
+      location.reload();
+      return;
+    }
+  } else sessionStorage.removeItem(AGAIN);
+
+  const marks = () => (s.on('show_notes') ? Object.fromEntries(Object.entries(s.notes).map(([name, n]) => [name, n.kind || 'plain'])) : {});
+  /** What a page is made from. When it changes, the page loads again. */
+  const made = (from) => ({
+    paint: from.theme.paint(), season: from.theme.season, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
+    people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
+    featured: from.on('hide_featured'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
+    clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), access: from.on('access'),
+  });
+  const now = made(s), stamp = JSON.stringify(now);
+  const prefs = { ...now, hidden: s.hidden, notes: marks(), forumSearch: false, screenReader: false };
+
+  const ui = Shell.dialogs(prefs.paint), ears = [];
+  let shown = '', about = '';
+  const app = {
+    postMessage: (text) => heard(text),
+    addEventListener: (type, run) => ears.push(run),
+  };
+  const send = (state) => ears.forEach((run) => run({ data: JSON.stringify(state) }));
+
+  for (const [name, run] of Object.entries(Shell.page)) {
+    if (name === 'theme.js' ? now.theme : name !== 'season.js' || now.season) {
+      try { run(app, prefs, now.theme, Shell.art[now.season]?.()); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); }
+    }
+  }
+  clearTimeout(giveUp);
+  uncover();
+
+  // ---- what the page code asks for --------------------------------------------------------------
+  const GONE = 'The extension was updated. Reload this page to go on.';
+  function heard(text) {
+    if (!chrome.runtime?.id) return ui.toast(GONE);
+    const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);
+    if (what === 'menu') return showMenu();
+    if (what === 'replies') return pickReply();
+    if (what === 'cleared') return cleared(rest);
+    if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
+    if (!Shell.isName(rest)) return;
+    if (what === 'who') { shown = rest; tell(); }
+    if (what === 'person') askAbout(rest);
+    if (what === 'follow') follow(rest, !s.isFollowed(rest));
+    if (what === 'show') hide(rest, false);
+    if (what === 'hide') if (s.isHidden(rest)) hide(rest, false); else askToHide(rest);
+    if (what === 'edit') edit(rest);
+    if (what === 'note') readNote(rest);
+  }
+
+  const HIDING = 'Their messages in the trollbox, listings, posts, comments and chats disappear from this browser. They are not told.';
+  const day = (note) => (note && note.changed ? new Date(note.changed).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+  const edit = (name) => ui.frame('Your note on ' + name, 'note.html#' + name);
+
+  function showMenu() {
+    // Follow, hide and note are buttons on the profile itself, unless you turned that off.
+    const person = s.on('show_people') ? '' : (location.pathname.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
+    ui.menu('XmrBazaar Shell++', [
+      { title: 'Settings', detail: 'Alerts, people, listings, backup', run: () => ask({ open: '' }) },
+      { title: 'Themes and colors', detail: theme.name, run: () => ask({ open: theme.season ? 'themes' : 'schemes' }) },
+      ...(person ? [{ title: 'Follow, hide or note', detail: person, run: () => askAbout(person) }] : []),
+      ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
+      ...(document.querySelector('.header-notifications') ? [{ title: 'Clear notifications', detail: 'Marks everything behind the bell as read', run: () => window.__bazaarShellClear() }] : []),
+      { title: 'Check for news now', detail: s.alertsOn ? '' : 'Alerts are off right now', run: async () => { ui.toast('Checking...'); ui.toast((await ask({ check: true })) || 'Could not check'); } },
+    ]);
+  }
+  function askAbout(name) {
+    const followed = s.isFollowed(name), hidden = s.isHidden(name);
+    ui.menu(name, [
+      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : `Alerts you when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`, run: () => follow(name, !followed) },
+      { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
+      { title: hidden ? 'Stop hiding' : 'Hide', detail: hidden ? 'Show them again everywhere.' : HIDING, run: () => hide(name, !hidden) },
+    ]);
+  }
+  const askToHide = (name) => ui.ask(`Hide ${name}?`, HIDING, 'Hide', () => hide(name, true));
+  function readNote(name) {
+    const note = s.noteOn(name);
+    if (!note) return edit(name);
+    ui.read(`Your note on ${note.name}` + (note.kind && note.kind !== 'plain' ? ` (${Shell.KINDS[note.kind].toLowerCase()})` : ''), note.text, day(note), () => edit(name));
+  }
+  async function follow(name, on) {
+    await Shell.setFollowed(name, on);
+    ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
+      : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`);
+  }
+  async function hide(name, on) {
+    await Shell.setHidden(name, on);
+    ui.toast(on ? `${name} is hidden. Undo it on their profile or in the settings.` : `${name} is visible again`);
+  }
+  function pickReply() {
+    const manage = () => ask({ open: 'messages' });
+    if (!s.replies.length) return ui.ask('No saved replies yet', 'Write the ones you use a lot in the settings, for example: Yes, still available. Ships within 2 days.', 'Write one', manage);
+    ui.menu('Saved replies', s.replies.map((text) => ({ title: text.replace(/\s+/g, ' ').slice(0, 90), run: () => window.__bazaarShellReply(text) })), [{ label: 'Edit replies', run: manage }, { label: 'Cancel' }]);
+  }
+  function cleared(result) {
+    if (result === 'open') { location.href = '/notifications/'; return; }
+    ui.toast(result === 'done' ? 'Notifications cleared' : 'Nothing to clear');
+  }
+  /** Asks the extension's background part. It is gone for pages from before an update, until they load again. */
+  async function ask(message) {
+    try { return await chrome.runtime.sendMessage(message); } catch { ui.toast(GONE); }
+  }
+
+  // ---- notes and people on the open page --------------------------------------------------------
+  function tell() {
+    if (!shown) return;
+    const note = s.on('show_notes') ? s.noteOn(shown) : null;
+    send({ name: shown, followed: s.isFollowed(shown), hidden: s.isHidden(shown), notes: s.on('show_notes'), note: note?.text, kind: note?.kind, changed: day(note) });
+  }
+  // Profiles and listings show the note in the page. In a chat it goes above the messages.
+  let bar = null;
+  function showBar() {
+    if (bar) { bar.remove(); bar = null; }
+    const inPage = s.on('show_people') && !location.pathname.startsWith('/messenger'), note = about && !inPage && s.on('show_notes') ? s.noteOn(about) : null;
+    const main = document.getElementById('messenger_main') || document.querySelector('.main');
+    if (!note || !main) return;
+    bar = document.createElement('div');
+    const root = bar.attachShadow({ mode: 'closed' }), line = document.createElement('button');
+    line.style.cssText = `display:block;box-sizing:border-box;width:100%;margin:0 0 8px;padding:9px 14px;border:1px solid ${prefs.paint.border};border-radius:${prefs.paint.radius}px;` +
+      `background:${prefs.paint.surface};color:${prefs.paint.text};font:inherit;font-size:14px;text-align:left;cursor:pointer;overflow-wrap:anywhere`;
+    line.textContent = `Your note on ${note.name}: ${note.text}`;
+    line.addEventListener('click', () => edit(note.name));
+    root.append(line);
+    main.prepend(bar);
+  }
+
+  // ---- keeping up with the settings -------------------------------------------------------------
+  async function keepUp() {
+    try { s = await Shell.load(); } catch { return; } // the extension was updated or removed
+    if (JSON.stringify(made(s)) === stamp) {
+      window.__bazaarShellHide?.(s.hidden);
+      send({ marks: marks() });
+      tell();
+      showBar();
+      return;
+    }
+    // A new look or another way of showing things needs a fresh page. Never at the cost of something you typed.
+    if (document.hidden) return; // when you come back to it
+    if (window.__bazaarShellTyped?.()) return ui.toast('Reload this page to see the new settings. It waits because you are writing something.');
+    document.cookie = `dark_mode=${s.theme.dark ? 'dark' : 'light'}; path=/; max-age=31536000; secure`;
+    location.reload();
+  }
+  let soon;
+  chrome.storage.onChanged.addListener((changes) => {
+    if (Object.keys(changes).every((key) => key.startsWith('state_'))) return;
+    clearTimeout(soon);
+    soon = setTimeout(keepUp, 150);
+  });
+  listen.call(document, 'visibilitychange', () => { if (!document.hidden) keepUp(); });
+  listen.call(window, 'pageshow', (e) => { if (e.persisted) keepUp(); });
+  listen.call(document, 'keydown', (e) => {
+    if (e.key === 'Escape' && html.classList.contains('bazaar-shell-trollbox-full')) window.__bazaarShellTrollbox(false);
+  });
+  chrome.runtime.sendMessage({ awake: true }).catch(() => {}); // alerts go on after the extension was off for a while
+  chrome.runtime.onMessage.addListener((message) => { if (Shell.isName(message.person || '')) askAbout(message.person); });
+})();

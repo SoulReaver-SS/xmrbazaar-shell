@@ -356,7 +356,7 @@ class MainActivity : AppCompatActivity() {
             .put("look", theme.look())
             .put("light", !theme.isDark)
         val files = listOfNotNull(
-            "theme.js".takeIf { theme.recolor }, "shell.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
+            "theme.js".takeIf { theme.recolor }, "shell.js", "reconnect.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.season != null },
         )
         return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +

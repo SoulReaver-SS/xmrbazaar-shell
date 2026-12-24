@@ -46,3 +46,14 @@ jobs:
           name: xmrbazaar-shell
           path: xmrbazaar-shell.apk
       # Releases are made by hand, from the APK of a build that was tested.
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 extension/build.py "0.1.${{ github.run_number }}"
+      - run: for f in build/extension/*.js; do node --check "$f"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xmrbazaar-shell-brave
+          path: build/xmrbazaar-shell-brave.zip

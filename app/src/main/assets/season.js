@@ -149,6 +149,10 @@
       '.bz-night{animation:bz-storm 9s infinite}.bz-hang{animation:bz-sway 2.800s ease-in-out infinite alternate}.bz-eyes,.bz-peek{animation:bz-blink 5s infinite;transform-box:fill-box;transform-origin:center}' +
       '.bz-fog{animation:bz-fog 40s linear infinite}.bz-fog.bz-slow{animation-duration:70s;animation-direction:reverse}';
 
+  // Beside the page on a wide window there is room for more.
+  CSS += '@media (min-width:1500px) and (min-height:700px){.bz-corner:not(.bz-type,.bz-graves){scale:1.7;transform-origin:100% 100%}.bz-corner.bz-left.bz-left{transform-origin:0 100%}' +
+    '.bz-moon,.bz-perch{scale:1.5;transform-origin:100% 0}}';
+
   function add(html, css, cls) {
     var el = document.createElement('div');
     el.className = 'bz ' + (cls || '');
@@ -751,6 +755,15 @@
       if (i++ < text.length) setTimeout(key, random(pace * 0.5, pace * 1.6)); else done();
     })();
   }
+  // The picture of a theme stands behind the middle of the page. On a wide window the cards would cover
+  // nearly all of it, so there it goes into the space beside them, and may be stronger.
+  function hangPicture(art, wide, ratio, height, strong) {
+    var all = document.documentElement.clientWidth, side = (all - Math.min(1600, innerWidth - 160)) / 2, beside = side >= 130;
+    if (beside) wide = Math.min(wide, side - 20);
+    var x = beside ? all - side / 2 : innerWidth / 2, y = top + Math.max(10, (floor - top - wide * ratio) * height);
+    var el = add('<div class="bz-haunt">' + art + '</div>', 'left:' + (x - wide / 2) + 'px;top:' + y + 'px;width:' + wide + 'px;opacity:' + (beside ? Math.min(0.85, strong * 2) : strong), 'bz-back');
+    return { el: el, under: y + wide * ratio, css: beside ? 'left:' + (all - side) + 'px;width:' + side + 'px;font-size:12px;' : 'left:0;right:0;' };
+  }
   function tear(el) { // slices of a picture slip sideways for a moment
     el.animate([0, 1, 2, 3].map(function (i) {
       var a = random(0, 70), x = i === 3 ? 0 : random(-14, 14);
@@ -760,13 +773,11 @@
 
   // ---- anonymous ------------------------------------------------------------------------------------
   function anonymous() {
-    var peak = { light: 0.13, heavy: 0.42 }[look.mask] || 0.25, wide = Math.min(innerWidth * 0.72, 340, (floor - top) * 0.55), high = wide * 769 / 556;
-    var y = top + Math.max(10, (floor - top - high) * 0.42);
-    var mask = add('<div class="bz-haunt">' + ART.mask + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + y + 'px;width:' + wide + 'px;opacity:' + peak, 'bz-back');
-    every(7, 15, function () { tear(mask); });
+    var mask = hangPicture(ART.mask, Math.min(innerWidth * 0.72, 340, (floor - top) * 0.55), 769 / 556, 0.42, { light: 0.13, heavy: 0.42 }[look.mask] || 0.25);
+    every(7, 15, function () { tear(mask.el); });
     if (look.slogan !== false) {
       var says = ['We are Anonymous.', 'We are Legion.', 'We do not forgive.', 'We do not forget.', 'Expect us.'], n = 0;
-      var line = add('', 'left:0;right:0;text-align:center;top:' + Math.min(floor - 30, y + high + 14) + 'px;color:' + theme.accent, 'bz-back bz-type');
+      var line = add('', mask.css + 'text-align:center;top:' + Math.min(floor - 30, mask.under + 14) + 'px;color:' + theme.accent, 'bz-back bz-type');
       (function next() { type(line, '', says[n++ % says.length], 85, function () { setTimeout(next, 3600); }); })();
     }
     if (look.emblem !== false) stand([onTrollbox(add(ART.emblem, 'z-index:95;width:66px', 'bz-corner bz-figure'), 34)]);
@@ -776,8 +787,7 @@
   function robot() {
     var dim = document.querySelector('.forum-post, .listing-description') ? 0.55 : 1; // where there is a lot to read
     if (look.logo !== false) {
-      var wide = Math.min(innerWidth * 0.84, 460);
-      var logo = add('<div class="bz-haunt">' + ART.logo + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + (top + (floor - top) * 0.44) + 'px;width:' + wide + 'px;opacity:' + 0.42 * dim, 'bz-back');
+      var logo = hangPicture(ART.logo, Math.min(innerWidth * 0.84, 460), 0, 0.44, 0.42 * dim).el;
       every(6, 13, function () { tear(logo); });
     }
     var talk = [['whoami', 'root'], ['uname -a', 'Linux fsociety 3.10.0 x86_64 GNU/Linux'], ['ps aux | grep evil', 'e-corp   1337  99.9  evil --world-wide'],
@@ -828,9 +838,7 @@
 
   // ---- onion routing ------------------------------------------------------------------------------------
   function onion() {
-    var tall = Math.min((floor - top) * 0.6, 400), wide = tall * 2 / 3;
-    add('<div class="bz-haunt">' + ART.onion + '</div>', 'left:' + (innerWidth - wide) / 2 + 'px;top:' + (top + (floor - top - tall) * 0.45) + 'px;width:' + wide + 'px;opacity:' +
-      ({ light: 0.16, heavy: 0.55 }[look.onion] || 0.32), 'bz-back');
+    hangPicture(ART.onion, Math.min((floor - top) * 0.6, 400) * 2 / 3, 1.5, 0.45, { light: 0.16, heavy: 0.55 }[look.onion] || 0.32);
     if (look.circuit !== false) circuit();
   }
   function circuit() { // from you at the bottom, through three relays, out at the top
@@ -903,7 +911,7 @@
     if (christmas) {
       hat();
       if (calm) return;
-      if (look.figures !== false) stand([add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)]);
+      if (look.figures !== false) stand([add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner bz-left'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)]);
       var falling = snow();
       if (look.santa !== false) {
         setTimeout(function () { ride(falling); }, 2500);
@@ -923,12 +931,12 @@
     });
     add('', 'top:' + (sky + 14) + 'px;right:40px', 'bz-moon bz-back');
     add(PERCH + ['34%', '56%', '78%'].map(function (x, i) { return '<div class="bz-hang" style="left:' + x + ';top:' + [21, 17, 19][i] + 'px;animation-delay:-' + i + 's"><div>' + BAT + '</div></div>'; }).join(''),
-      'top:' + (sky + 90) + 'px;right:0', 'bz-back');
+      'top:' + (sky + (innerWidth < 1500 || innerHeight < 700 ? 90 : 128)) + 'px;right:0', 'bz-perch bz-back');
     [['#ffd84a', 'left:7%', 38], ['#8cff6a', 'right:9%', 55], ['#ff4d4d', 'left:58%', 71]].forEach(function (e, i) {
       add('', '--c:' + e[0] + ';' + e[1] + ';top:' + e[2] + '%;animation-duration:' + [5, 6.5, 3.8][i] + 's', 'bz-eyes bz-back');
     });
     var figures = [onTrollbox(add(PUMPKIN, 'z-index:95', 'bz-corner'), 44)];
-    if (look.graves !== false) figures.push(add(graves(innerWidth > 700 ? 3 : 1), 'z-index:95;left:0;bottom:' + (innerHeight - floor) + 'px', 'bz-corner'));
+    if (look.graves !== false) figures.push(add(graves(innerWidth > 700 ? 3 : 1), 'z-index:95;left:0;bottom:' + (innerHeight - floor) + 'px', 'bz-corner bz-graves'));
     stand(figures);
     if (look.fog !== false) { add('', 'z-index:96;bottom:' + (innerHeight - floor - 34) + 'px', 'bz-fog'); add('', 'z-index:96;bottom:' + (innerHeight - floor - 58) + 'px', 'bz-fog bz-slow'); }
     add('<span style="font-size:24px;position:relative">\ud83d\udd77\ufe0f<i style="position:absolute;left:50%;bottom:78%;width:1px;height:100vh;background:rgba(220,220,220,.6)"></i></span>',
