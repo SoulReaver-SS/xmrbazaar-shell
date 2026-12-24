@@ -60,19 +60,6 @@
     return '<svg viewBox="0 0 30 30" width="24" height="24"><path d="M15 9Q7 0 5 5T15 9Q23 0 25 5T15 9Z" fill="none" stroke="' + c[1] + '" stroke-width="2.200"/>' +
       '<path d="M3 9h24v20H3z" fill="' + c[0] + '"/><path d="M12.500 9h5v20h-5zM3 16h24v4.500H3z" fill="' + c[1] + '"/></svg>';
   }
-  // Ice ferns growing out of a corner.
-  function frost() {
-    var d = '';
-    function branch(x, y, angle, length, depth) {
-      var ex = x + Math.cos(angle) * length, ey = y + Math.sin(angle) * length;
-      d += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1);
-      if (depth) for (var t = 0.3; t < 1; t += 0.16) [-1, 1].forEach(function (side) {
-        branch(x + (ex - x) * t, y + (ey - y) * t, angle + side * 0.95, length * (1 - t) * 0.42 + 3, depth - 1);
-      });
-    }
-    [4, 24, 45, 66, 86].forEach(function (a, i) { branch(0, 0, a * Math.PI / 180, [104, 66, 84, 60, 96][i] + random(-8, 8), 2); });
-    return '<svg viewBox="0 0 120 120" width="118" height="118"><path d="' + d + '" fill="none" stroke="' + (light ? '#7fa6cc' : '#e8f5ff') + '" stroke-width=".8" stroke-linecap="round" opacity=".5"/></svg>';
-  }
   var BAT = '<svg viewBox="0 0 60 26" width="100%"><path d="M30 10C28 6 27 4 26 2L25.500 7C20 5 10 3 1 9C6 10 9 13 10 17C13 14 17 14 19 18C22 15 26 17 30 24' +
     'C34 17 38 15 41 18C43 14 47 14 50 17C51 13 54 10 59 9C50 3 40 5 34.500 7L34 2C33 4 32 6 30 10Z" fill="#2b1840" stroke="#a77be0" stroke-width=".7"/>' +
     '<circle cx="28" cy="9.500" r=".9" fill="#ffb347"/><circle cx="32" cy="9.500" r=".9" fill="#ffb347"/></svg>';
@@ -649,7 +636,7 @@
     }
 
     // ---- running
-    var last = 0, before = scrollY, side = Math.random() < 0.5 ? -1 : 1, wind = side * storm, gust = wind, gustEnds = 0, looked = 0, grown = 0;
+    var last = 0, before = scrollY, side = Math.random() < 0.5 ? -1 : 1, wind = side * storm, gust = wind, gustEnds = 0, looked = 0, grown = 0, pace = 0.03, eased = 0;
     function size() {
       w = document.documentElement.clientWidth || innerWidth; h = innerHeight;
       air.width = w * ratio; air.height = h * ratio;
@@ -721,6 +708,9 @@
       var dt = last ? Math.min((t - last) / 1000, 0.1) : 0;
       last = t;
       if (t - looked > 700) { looked = t; findEdges(); }
+      // A slow phone gets fewer flakes instead of a page that stutters.
+      if (dt) pace += (dt - pace) * 0.05;
+      if (pace > 0.055 && t - eased > 2500 && level.many > 0.8) { eased = t; level.many *= 0.6; flakes.length = Math.min(flakes.length, count()); }
       step(dt, t);
       paint();
     }
@@ -1010,7 +1000,7 @@
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {
       hung.forEach(function (el) { el.remove(); });
-      hung = christmas ? [add(frost(), 'left:0;top:' + top + 'px'), add(frost(), 'right:0;top:' + top + 'px;transform:scaleX(-1)')].concat(look.lights === false ? [] : lights())
+      hung = christmas ? (look.lights === false ? [] : lights())
         : [add(web(), 'left:0;top:' + top + 'px'), add(web(), 'right:0;top:' + top + 'px;transform:scaleX(-1)')];
     }
     var paper;
