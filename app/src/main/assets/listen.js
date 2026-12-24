@@ -3,8 +3,8 @@
 // the key the site keeps on this phone, and sends your auto reply when the app asks for it.
 (function () {
   'use strict';
-  if (window.top !== window || window.__bazaarShellAlive) return;
   var app = window.bazaarShell; // the page's own code never gets to see it
+  if (window.top !== window && !(app && app.framed) || window.__bazaarShellAlive) return; // the browser extension has it in a frame
   delete window.bazaarShell;
 
   // The site hangs up when its page is hidden. This page has no screen, so it never counts as hidden.

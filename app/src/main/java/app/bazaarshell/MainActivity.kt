@@ -127,6 +127,7 @@ class MainActivity : AppCompatActivity() {
         colorScreen()
         Alerts.applyMode(this)
         lifecycleScope.launch { Watchdog.look(applicationContext) }
+        lifecycleScope.launch { Updates.look(applicationContext) }
         val target = ownLink(intent)
         tabs.start(savedInstanceState?.getStringArrayList(TRAIL).orEmpty()) { first ->
             when {

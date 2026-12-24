@@ -1,9 +1,10 @@
 // Alerts. Checks the site at the speed you picked, for as long as the browser runs, and shows what is new.
 // The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js.
 'use strict';
-importScripts('data.js', 'themes.js', 'schedule.js', 'prefs.js');
+importScripts('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js');
 const SITE = 'https://xmrbazaar.com';
-const CHECK = 'check', LATER = 'later:', FORUM = 'forum';
+const CHECK = 'check', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
+const LOOK_AGAIN = 15 * 60000; // for someone else who wrote while a message is still unread
 const PER_PAGE = 20, MOST_TOPICS = 15; // forum posts on a page, and topics opened in one go
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -41,7 +42,7 @@ let opening = null;
 async function askReader(message) {
   for (let i = 0; ; i++) {
     if (!(await reader())) {
-      opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search' }).finally(() => { opening = null; });
+      opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER', 'IFRAME_SCRIPTING'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search' }).finally(() => { opening = null; });
       await opening;
     }
     const answer = await chrome.runtime.sendMessage(message).catch(() => null);
@@ -53,8 +54,8 @@ async function askReader(message) {
 async function closeReader() {
   if (!running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
 }
-async function read(what, source) {
-  const answer = await askReader({ read: what, source });
+async function read(what, source, about) {
+  const answer = await askReader({ read: what, source, about });
   if (!answer || answer.error) throw new Error(answer?.error || 'page not read');
   return answer.found;
 }
@@ -92,31 +93,113 @@ const mentions = (item, names) => names.some((n) => new RegExp(`\\b${n}\\b`, 'i'
 async function account(s, header) {
   if (!header.loggedIn) {
     if (!(await state('told'))) await show(s, 'login', "You're logged out", 'Alerts are paused until you log in again.', SITE + '/login/', false);
-    await remember({ told: true });
+    await remember({ told: true, count: null });
     return 'logged out';
   }
   chrome.notifications.clear('login');
   const now = Date.now(), seen = await state('seen'), wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
   // The first check only learns what is already there, so old items don't all alert at once.
   const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && mentions(i, s.hidden))) : [];
-  const tell = (i) => show(s, key(i), { order: 'Order update', forum: 'Forum' }[section(i)] || 'XmrBazaar', i.text, i.link);
-  // The site never lists messages as notifications. All a page shows is that some are unread, so this alerts once, and again only after they were read.
-  const message = () => show(s, 'messages', 'New message', 'You have unread messages.', SITE + '/messenger/');
-  for (const item of fresh.slice(0, 8)) await tell(item);
-  const newMessage = header.messages && !wasUnread;
-  if (newMessage) await message();
-  if (!header.messages) chrome.notifications.clear('messages');
-  await remember({ told: null, seen: header.items.map(key), unread: header.messages });
+  /** @param full with everything the site has on it, which takes a page or two */
+  const tell = async (i, full) => {
+    const { title, text } = await story(i, header.username, full && s.on('full_alerts')).catch(() => story(i, header.username, false));
+    await show(s, key(i), title, text, i.link);
+  };
+  for (const [i, item] of fresh.slice(0, 8).entries()) await tell(item, i < 4);
+  // The site never lists messages as notifications. All a page shows is that some are unread. Who wrote is only in the
+  // messenger, so that gets asked, and again now and then in case someone else wrote as well.
+  let newMessage = false;
+  if (!header.messages) await clearMessages();
+  else if (!wasUnread || (s.number('message_detail') && now - (await state('look', 0)) >= LOOK_AGAIN)) newMessage = await tellChats(s, !wasUnread);
+  await remember({ told: null, seen: header.items.map(key), unread: header.messages }); // only now, so a check that is cut off starts over
+  await counted(header);
 
   const orders = header.items.filter((i) => section(i) === 'order'), again = s.number('remind_every');
   if (newMessage || fresh.some((i) => section(i) === 'order')) await remember({ alert: now });
   else if (again && !Shell.schedule.isQuiet(s.quiet, now) && (header.messages || orders.length) && now - (await state('alert', 0)) >= again * 60000 - 15000) {
-    if (header.messages) await message();
-    for (const item of orders.slice(0, 3)) await tell(item);
+    if (header.messages) await tellChats(s, true, true);
+    for (const item of orders.slice(0, 3)) await tell(item, true);
     await remember({ alert: now });
     return 'reminded you of what is unread';
   }
   return fresh.length ? `${fresh.length} new` : newMessage ? 'new message' : 'nothing new';
+}
+
+/** What happened, in full if the site says more about it on another page. */
+async function story(item, me, full) {
+  const { news } = Shell, kind = section(item), who = kind === 'order' && news.reviewer(item.text);
+  if (who) return news.review(item.text, full && me ? await read('review', await load(`/user/${me}/`, false), who) : null);
+  if (kind === 'order') return news.order(item.text, full ? await order(item.link) : null);
+  if (kind !== 'forum') return { title: 'XmrBazaar', text: item.text };
+  // As a stranger, so the site does not count it as read.
+  const id = full && news.post(item.link), post = id && (await read('posts', await load(new URL(item.link).pathname, false), 600)).find((p) => p.id === id);
+  return news.forum(item.text, post?.text);
+}
+/**
+ * The order's own page has the most, but opening it may make the site count the notification as read. So the first time
+ * this looks whether it did. If so, the lists of your sales and purchases have to do from then on.
+ */
+async function order(link) {
+  const marks = await state('order_marks');
+  if (!marks) {
+    const found = await read('order', await load(new URL(link).pathname));
+    if (found && marks === null) {
+      const after = await read('header', await load('/about/'));
+      if (after?.loggedIn) await remember({ order_marks: !after.items.some((i) => i.link === link) });
+    }
+    return found;
+  }
+  for (const list of ['/my-sales/', '/my-purchases/']) { const found = await read('row', await load(list), link); if (found) return found; }
+  return null;
+}
+
+/** Whether you have the messenger in front of you. Then it stays the only one. */
+async function messengerOpen() {
+  const [tab] = await chrome.tabs.query({ url: SITE + '/messenger/*', active: true, lastFocusedWindow: true });
+  return !!tab && (await chrome.windows.get(tab.windowId)).focused;
+}
+/**
+ * One alert for each person who wrote.
+ * @param first nothing was unread before, so there has to be an alert even if nobody can tell who it was
+ * @param again also for those you were told about already
+ * @return whether there was anything to tell
+ */
+async function tellChats(s, first, again = false) {
+  await remember({ look: Date.now() });
+  const detail = s.number('message_detail'), marks = await state('text_marks');
+  const found = detail && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null } }) : null;
+  if (typeof found?.marks === 'boolean') await remember({ text_marks: found.marks });
+  const chats = (found?.chats || []).filter((c) => Shell.isName(c.name));
+  if (!chats.length) {
+    const setup = found?.state === 'setup' ? ' Open the messenger in this browser once and enter your recovery code, then alerts can say who wrote and what.' : '';
+    if (first) await show(s, 'messages', 'New message', 'You have unread messages.' + setup, SITE + '/messenger/');
+    return first;
+  }
+  const told = await state('told_chats', {}), wanted = chats.filter((c) => !s.isHidden(c.name));
+  await remember({ told_chats: Object.fromEntries(chats.map((c) => [c.chat, Math.max(c.at, told[c.chat] || 0)])), chats: wanted.reduce((sum, c) => sum + c.count, 0) });
+  const news = wanted.filter((c) => again || c.at > (told[c.chat] || 0));
+  if (news.length) chrome.notifications.clear('messages');
+  for (const c of news.reverse()) { // the newest ends up on top
+    const { title, text } = Shell.news.chat(c);
+    await show(s, 'chat:' + c.name, title, text, `${SITE}/messenger/${c.name}/`);
+  }
+  return news.length > 0;
+}
+async function clearMessages() {
+  for (const id of Object.keys(await chrome.notifications.getAll())) if (id === 'messages' || id.startsWith('chat:')) chrome.notifications.clear(id);
+  await remember({ chats: null });
+}
+
+// ---- the number on the parrot ----------------------------------------------------------------------------
+/** @param header what a page of the site says, from a check or from one you have open */
+const counted = async ({ loggedIn, count, messages }) => remember({ count: loggedIn ? { items: count, messages: messages ? ((await state('chats')) ?? 1) : 0 } : null });
+async function paintCount() {
+  const { items = 0, messages = 0 } = (await state('count')) || {}, number = (await Shell.load()).on('show_count') ? items + messages : 0;
+  const many = (n, word) => n && `${n} unread ${word}${n === 1 ? '' : 's'}`;
+  await chrome.action.setBadgeBackgroundColor({ color: '#c62f35' });
+  await chrome.action.setBadgeTextColor({ color: '#ffffff' });
+  await chrome.action.setBadgeText({ text: number > 99 ? '99+' : number ? String(number) : '' });
+  await chrome.action.setTitle({ title: 'XmrBazaar Shell++' + (number ? ': ' + [many(messages, 'message'), many(items, 'notification')].filter(Boolean).join(', ') : ' settings') });
 }
 
 /** Every word has to appear in the title or description. A word starting with - must not. */
@@ -263,7 +346,7 @@ async function show(s, id, title, message, link, later = true) {
 }
 /** Whether a chat, or something the site listed as unread, still is as of the last check. Listings never change that way. */
 async function stillUnread(id) {
-  if (id === 'messages') return state('unread', false);
+  if (id === 'messages' || id.startsWith('chat:')) return state('unread', false);
   return id.startsWith('https://') ? (await state('seen', [])).includes(id) : true;
 }
 async function visit(link) {
@@ -282,9 +365,38 @@ chrome.notifications.onButtonClicked.addListener(async (id) => {
 chrome.alarms.onAlarm.addListener(async ({ name }) => {
   if (name === CHECK) return rang();
   if (name === FORUM) return copyForum();
+  if (name === VERSION) { await askForVersion(); return planVersion(); }
   const id = name.slice(LATER.length), alert = (await state('alerts', {}))[id];
   if (alert && (await stillUnread(id))) await show(await Shell.load(), id, alert.title, alert.message, alert.link);
 });
+
+// ---- new versions ------------------------------------------------------------------------------------------
+// Asks GitHub once a day, unless you turn it off. Nothing else here ever talks to anyone but xmrbazaar.com.
+const RELEASES = 'SoulReaver-SS/xmrbazaar-shell/releases/latest';
+const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)), i = x.findIndex((n, k) => n !== (y[k] || 0)); return i >= 0 && x[i] > (y[i] || 0); };
+async function planVersion() {
+  if ((await Shell.load()).on('new_version')) await chrome.alarms.create(VERSION, { when: Math.max(Date.now() + 60000, (await state('version_asked', 0)) + DAY) });
+  else { await chrome.alarms.clear(VERSION); await remember({ version: null }); }
+}
+/** Alerts once about each version. Returns a line for the settings. */
+async function askForVersion() {
+  const s = await Shell.load(), mine = chrome.runtime.getManifest().version;
+  if (!s.on('new_version')) return '';
+  await remember({ version_asked: Date.now() });
+  let latest;
+  try {
+    const r = await fetch('https://api.github.com/repos/' + RELEASES, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    [latest] = (await r.json()).tag_name.match(/\d+(\.\d+)+/);
+  } catch (e) { return `Could not ask GitHub (${e.message}).`; }
+  const newer = isNewer(latest, mine);
+  await remember({ version: newer ? latest : null });
+  if (newer && (await state('version_told')) !== latest) {
+    await show(s, 'version', `Version ${latest} is out`, `You have ${mine}. Click to see what is new and how to install it.`, 'https://github.com/' + RELEASES, false);
+    await remember({ version_told: latest });
+  }
+  return newer ? `Version ${latest} is out. You have ${mine}.` : `You have the newest version, ${mine}.`;
+}
 
 // ---- the rest ----------------------------------------------------------------------------------------------
 const openSettings = (page) => openPage('settings.html', page);
@@ -302,16 +414,24 @@ async function reconnecting() {
   if (!on && there) await chrome.scripting.unregisterContentScripts({ ids: ['reconnect'] });
 }
 
+/** You opened a page of the site, which says what is unread right now. */
+async function onPage(header) {
+  if (header.loggedIn && !header.messages && (await state('unread', false))) { await clearMessages(); await remember({ unread: false }); }
+  await counted(header);
+}
+
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
   await reconnecting();
   await plan();
   await planForum();
+  await planVersion();
+  await paintCount();
   await goOn();
   if (reason === 'install') await openSettings('');
 });
-chrome.runtime.onStartup.addListener(async () => { await plan(); await planForum(); await goOn(); });
+chrome.runtime.onStartup.addListener(async () => { await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
 chrome.action.onClicked.addListener(() => openSettings(''));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
@@ -321,11 +441,16 @@ chrome.storage.onChanged.addListener(async (changes) => {
   if (['check_every', 'by_schedule', 'schedule'].some((k) => k in changes)) await plan();
   if ('reconnect' in changes) await reconnecting();
   if ('forum_daily' in changes) await planForum();
+  if ('new_version' in changes) await planVersion();
+  if ('state_count' in changes || 'show_count' in changes) await paintCount();
 });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
+  if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
+  if (message.version) askForVersion().then(answer);
+  if (message.header || message.version) return true;
   if ('open' in message) { openSettings(message.open); answer(true); }
   if (message.check) { check().then(async (line) => { await plan(); answer(line); }); return true; }
   if (message.test) { Shell.load().then((s) => show(s, 'test', 'Test alert', 'Alerts can reach you.', SITE + '/')).then(() => answer(true), (e) => answer(String(e))); return true; }

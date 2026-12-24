@@ -443,6 +443,21 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("told_logged_out", false)
         set(value) = store.edit { putBoolean("told_logged_out", value) }
 
+    /** Whether to ask GitHub once a day for a newer version, when it last did, what it said, and which one you were told about. */
+    var newVersion by flag("new_version")
+
+    var versionAsked: Long
+        get() = store.getLong("version_asked", 0)
+        set(value) = store.edit { putLong("version_asked", value) }
+
+    var versionOut: String?
+        get() = store.getString("version_out", null)
+        set(value) = store.edit { putString("version_out", value) }
+
+    var versionTold: String?
+        get() = store.getString("version_told", null)
+        set(value) = store.edit { putString("version_told", value) }
+
     var lastCheck: String
         get() = store.getString("last_check", null) ?: "No check yet"
         set(value) = store.edit { putString("last_check", value) }
@@ -493,7 +508,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         /** On until turned off, see flag(). */
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
-            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts",
+            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version",
         )
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",

@@ -5,9 +5,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   'use strict';
   /** On until you turn them off. */
   const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
-    'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum'];
+    'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'watch_prices', 'trollbox_full', 'forum_daily'];
-  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0 };
+  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0, message_detail: 2 };
   const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', 'listings_shown', 'notes', 'replies', 'auto_reply_text'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
   const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid' };
@@ -133,7 +133,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const names = (key) => String(from[key] || '').split('\n').filter(Boolean).every((n) => NAME.test(n));
       fine = SWITCHES.every((k) => !(k in from) || typeof from[k] === 'boolean') && TEXTS.every((k) => !(k in from) || typeof from[k] === 'string') &&
         Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
-        [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.remind_every ?? 0) >= 0 &&
+        [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
         ['listings_every', 'forum_every', 'prices_every'].every((k) => !(k in from) || (from[k] >= 15 && from[k] <= 1440)) &&
         ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && names('hidden') && names('listings_shown') && names('followed') &&
         all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&

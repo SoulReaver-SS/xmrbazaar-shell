@@ -1,6 +1,6 @@
 // What moves in the themes that are more than colors. Nothing here can be tapped or gets in the way:
-// taps go through, corner figures step aside while you scroll, and chats, orders and forms only keep
-// the still parts.
+// taps go through, corner figures step aside while you scroll, and orders and forms only keep the
+// still parts. In your messages the scene shows through the chat, behind the bubbles.
 //
 // Expects theme, ART from the theme's own art file, and prefs = {season: 'christmas' | 'halloween' |
 // 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | null, light: boolean, look: see Look.kt, false for off}.
@@ -9,7 +9,8 @@
   var look = prefs.look || {};
   if (window.top !== window || !prefs.season || window.__bazaarShellSeason) return;
   window.__bazaarShellSeason = true;
-  var calm = /^\/(messenger|order|new-|edit-|login|signup|my-|settings|dashboard)/.test(location.pathname);
+  var calm = /^\/(order|new-|edit-|login|signup|my-|settings|dashboard)/.test(location.pathname);
+  var chat = /^\/messenger\b/.test(location.pathname), typing = false;
   // These themes move even when Android's own animations are off. Whoever picks snow gets snow.
   var light = !!prefs.light;
   function random(a, b) { return a + Math.random() * (b - a); }
@@ -315,7 +316,7 @@
   // along, and what is pushed rolls up into a ball.
   var COL = 3, STORE = '__bazaarShellSnow';
   var LEDGES = '.listings-product, .forum-topic, .forum-post, .view-listing-main-photo-container, .view-listing-sidebar, .view-profile-sidebar, .comment, .review, ' +
-    '.search-page-search-form input[type=text], .home-search input[type=text], .homepage-categories-actions a, .button';
+    '.search-page-search-form input[type=text], .home-search input[type=text], .homepage-categories-actions a, .button, .msg-box, .msg-search-username-input';
   function snow() {
     // many: flakes for the size of the window. fall: how fast. wind: pixels a second. full: seconds until a card has all its snow
     var level = { light: { many: 1, fall: 1, full: 45 }, high: { many: 4.4, fall: 1.4, full: 16 }, blizzard: { many: 7, fall: 7, wind: 430, full: 9 }, tornado: { many: 9, fall: 6, wind: 640, full: 9, twister: true } }[look.snow] ||
@@ -335,7 +336,7 @@
     var w = 0, h = 0, from = 0, tall = 0;
 
     // ---- settled snow
-    var all = new Map(), near = [], ground = ledge(null, 32, 90), box = ledge(null, 13, 22);
+    var all = new Map(), near = [], ground = ledge(null, chat ? 13 : 32, 90), box = ledge(null, 13, 22);
     // Snow gets as thick as max quickly, and then slowly deeper for as long as the page stays open, up to deep.
     function ledge(el, max, deep) {
       var none = new Float32Array(0);
@@ -343,7 +344,7 @@
     }
     /** What someone reads stays free: posts and comments only get a thin layer on the one above them. */
     function depthFor(el, width, height) {
-      return el.matches('.forum-topic, .forum-post, .comment, .review') ? 14 : Math.min(el.matches('input') ? 84 : height < 60 ? 30 : 58, Math.max(16, width * 0.28));
+      return el.matches('.forum-topic, .forum-post, .comment, .review, .msg-box, .msg-search-username-input') ? 14 : Math.min(el.matches('input') ? 84 : height < 60 ? 30 : 58, Math.max(16, width * 0.28));
     }
     function widen(l, width) { // keeps what already lies there
       var n = Math.ceil(width / COL) + 1;
@@ -416,7 +417,7 @@
       var t = trollbox();
       box.on = !!t && piling;
       if (t) { box.x = t.left; box.y = t.top; widen(box, t.width); }
-      ground.on = piling; ground.x = 0; ground.y = floor; ground.deep = Math.max(44, Math.min(100, (floor - top) * 0.13)); widen(ground, w);
+      ground.on = piling && !typing; ground.x = 0; ground.y = floor; ground.deep = chat ? 24 : Math.max(44, Math.min(100, (floor - top) * 0.13)); widen(ground, w);
       near = [];
       if (!piling) return;
       Array.prototype.forEach.call(document.querySelectorAll(LEDGES), function (el) {
@@ -947,7 +948,7 @@
 
   // ---- mr. robot --------------------------------------------------------------------------------------
   function robot() {
-    var dim = document.querySelector('.forum-post, .listing-description') ? 0.55 : 1; // where there is a lot to read
+    var dim = chat || document.querySelector('.forum-post, .listing-description') ? 0.55 : 1; // where there is a lot to read
     if (look.logo !== false) {
       var logo = hangPicture(ART.logo, Math.min(innerWidth * 0.84, 460), 0, 0.44, 0.42 * dim).el;
       every(6, 13, function () { tear(logo); });
@@ -1032,7 +1033,7 @@
       figures.forEach(function (f) { f.classList.add('bz-away'); });
       clearTimeout(timer);
       timer = setTimeout(function () { figures.forEach(function (f) { f.classList.remove('bz-away'); }); }, 1500);
-    }, { passive: true });
+    }, { passive: true, capture: chat }); // a chat scrolls inside its own box
   }
   function onTrollbox(figure, right) { // stands on the closed trollbox, and makes room for an open one
     function move() {
@@ -1047,9 +1048,27 @@
     addEventListener('resize', move);
     return figure;
   }
+  /** Lets the scene show through the chat, all of it behind the text. The bubbles and the field you type in stay solid. */
+  function openChat() {
+    function thin(color, part) { return 'rgba(' + [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }).join() + ',' + part + ')'; }
+    var root = document.documentElement;
+    root.classList.add('bz-chat');
+    // On a phone the keyboard leaves little room, so nothing stands or lies in front of the text meanwhile.
+    function look() {
+      var el = document.activeElement;
+      typing = innerWidth < 800 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName);
+      root.classList.toggle('bz-typing', typing);
+    }
+    document.addEventListener('focusin', look);
+    document.addEventListener('focusout', function () { setTimeout(look, 60); });
+    return 'html.bz-chat .msg-page .msg-box.msg-box{background-color:' + thin(theme.surface, 0.25) + '!important}' +
+      'html.bz-chat .msg-page .msg-chatbox.msg-chatbox{background-color:' + thin(theme.bg, 0.25) + '!important}' +
+      'html.bz-chat body>.bz:not(.bz-corner){z-index:-1!important}' + // even Santa flies behind what someone wrote
+      '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}';
+  }
   function start() {
     var style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = CSS + (chat ? openChat() : '');
     document.head.appendChild(style);
     measure();
     var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion }[prefs.season];
@@ -1096,7 +1115,7 @@
       var r = el.getBoundingClientRect();
       if (r.height && r.bottom + scrollY < innerHeight * 0.6) sky = Math.max(sky, Math.round(r.bottom + scrollY));
     });
-    add('', 'top:' + (sky + 14) + 'px;right:40px', 'bz-moon bz-back');
+    add('', 'top:' + (sky + 14) + 'px;right:40px' + (chat ? ';opacity:.5' : ''), 'bz-moon bz-back');
     add(PERCH + ['34%', '56%', '78%'].map(function (x, i) { return '<div class="bz-hang" style="left:' + x + ';top:' + [21, 17, 19][i] + 'px;animation-delay:-' + i + 's"><div>' + BAT + '</div></div>'; }).join(''),
       'top:' + (sky + (innerWidth < 1500 || innerHeight < 700 ? 90 : 128)) + 'px;right:0', 'bz-perch bz-back');
     [['#ffd84a', 'left:7%', 38], ['#8cff6a', 'right:9%', 55], ['#ff4d4d', 'left:58%', 71]].forEach(function (e, i) {

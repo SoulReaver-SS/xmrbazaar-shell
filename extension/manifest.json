@@ -16,8 +16,15 @@
   "content_scripts": [
     {
       "matches": ["https://xmrbazaar.com/*"],
-      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "site.js", "dialogs.js", "page.js"],
+      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "parser.js", "site.js", "dialogs.js", "page.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://xmrbazaar.com/messenger/*"],
+      "js": ["listen.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
     }
   ],
   "web_accessible_resources": [{ "resources": ["note.html"], "matches": ["https://xmrbazaar.com/*"] }]

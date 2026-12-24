@@ -1,6 +1,7 @@
 // Reads what the alerts and the forum search need out of the site's pages. The extension's background part has no way to read
 // HTML itself, so it opens this page, unseen, for as long as a check takes. The same rules as SiteHeader.kt,
-// ListingFeed.kt, Wishlist.kt, ForumPages.kt and ForumFeed.kt in the Android app.
+// ListingFeed.kt, Wishlist.kt, ForumPages.kt, ForumFeed.kt and News.kt in the Android app. On the site itself page.js reads
+// the header of the open page with it.
 (function () {
   'use strict';
   const SITE = 'https://xmrbazaar.com';
@@ -10,6 +11,16 @@
   function written(el) {
     el.querySelectorAll('br, p, div, li, blockquote, pre').forEach((part) => part.after(' '));
     return text(el);
+  }
+  /** Line by line, without empty ones. */
+  function lines(el) {
+    el.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+    return el.textContent.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  }
+  /** Addresses and transaction numbers help nobody in an alert, and an encrypted note even less. */
+  function readable(value) {
+    if (value.includes('BEGIN PGP MESSAGE')) return 'encrypted, open the order to read it';
+    return !value || /^(-|none|n\/a)$/i.test(value) || /^\S{60,}$/.test(value) ? '' : value.slice(0, 500);
   }
   const link = (a) => { try { return new URL(a.getAttribute('href'), SITE + '/').href; } catch { return ''; } };
   const all = (from, selector) => [...from.querySelectorAll(selector)];
@@ -29,7 +40,7 @@
       if (!items.length && count) items = [{ text: `${count} unread notifications`, link: SITE + '/notifications/' }];
       // Not from the notifications, those link to other people.
       const own = all(header, 'a[href*="/user/"]').filter((a) => !a.closest('.header-notifications')).map((a) => link(a).match(/^https:\/\/xmrbazaar\.com\/user\/(\w+)\/?$/)).find(Boolean);
-      return { loggedIn: !loggedOut, messages: unread('messages'), items, username: own ? own[1] : null };
+      return { loggedIn: !loggedOut, messages: unread('messages'), items, count: Math.max(count, items.length), username: own ? own[1] : null };
     },
 
     /** The site's RSS feed with the newest 100 listings. */
@@ -71,11 +82,35 @@
       return all(page(html), '.forum-post[id^=post_]').filter((p) => p.querySelector('.forum-post-message-content'))
         .map((p) => ({ id: +p.id.slice(5) || 0, author: text(p.querySelector('.forum-post-username a')), text: written(p.querySelector('.forum-post-message-content')).slice(0, length) }));
     },
+
+    /** An order's own page. Null when it is something else. */
+    order(html) {
+      const doc = page(html), heading = doc.querySelector('.order-page-header'), one = (css) => text(doc.querySelector(css));
+      if (!heading) return null;
+      return {
+        person: (text(heading).match(/ from (\w+)$/) || [])[1] || one('.order-page-publisher-username'), item: one('.order-page-mini-title'),
+        price: [...new Set([one('.order-page-price'), one('.order-page-price-xmr')].filter(Boolean))].join(' '), status: one('.view-order-status-tag'), meaning: one('.view-order-status-desc'),
+        more: all(doc, '.order-page-attribute-name').map((name) => {
+          const value = name.nextElementSibling;
+          return [text(name).replace(/:$/, ''), value?.classList.contains('order-page-attribute-value') ? readable(lines(value)) : ''];
+        }).filter(([, value]) => value),
+      };
+    },
+    /** The same order in "My sales" or "My purchases". Null if it is not on that page. */
+    row(html, address) {
+      const found = all(page(html), 'a[href*="/order/"]').find((a) => link(a) === address)?.closest('tr'), one = (part) => text(found.querySelector(`[class*="${part}"]`));
+      return found ? { person: one('-publisher-username'), item: one('-product-title'), price: one('-price'), status: one('-status-tag'), meaning: one('-status-desc') } : null;
+    },
+    /** The newest review by that person on a public profile. */
+    review(html, name) {
+      const found = all(page(html), '.review').find((r) => text(r.querySelector('.review-username a')).toLowerCase() === name.toLowerCase());
+      return found ? { stars: +text(found.querySelector('.review-header .review-stars span')) || 0, text: text(found.querySelector('.review-content')) } : null;
+    },
   };
 
   (globalThis.Shell ||= {}).read = READ;
   chrome.runtime.onMessage.addListener((message, sender, answer) => {
     if (!message.read) return;
-    try { answer({ found: READ[message.read](message.source) }); } catch (e) { answer({ error: String(e) }); }
+    try { answer({ found: READ[message.read](message.source, message.about) }); } catch (e) { answer({ error: String(e) }); }
   });
 })();

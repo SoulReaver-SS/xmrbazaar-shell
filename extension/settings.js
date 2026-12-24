@@ -54,6 +54,12 @@
         toggle('Quiet hours', 'Alerts still arrive in these hours, without a sound. To not check at all then, use By the hour above.', !!quiet, (on) => Shell.save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null })),
         quiet && row('Quiet from and until', '', time('Quiet from', quiet.from, (v) => Shell.save({ quiet_from: v })), 'to', time('Quiet until', quiet.to, (v) => Shell.save({ quiet_to: v }))),
       ),
+      s.alertsOn && [heading('What alerts say'), card(
+        row('Messages', ['You only hear that someone wrote.', 'Their name, not the text.', 'The name and up to five of the newest messages, decrypted in this browser. Anyone who can see your screen can read them.'][s.number('message_detail')],
+          select('Message alerts say', [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], s.number('message_detail'), (v) => Shell.save({ message_detail: v }))),
+        flag('full_alerts', 'Everything about orders, reviews and replies', 'Who ordered what, the price, the status and the order note, the stars and text of a review, or what someone answered on the forum. Off, you get the one sentence the site shows behind the bell.'),
+        flag('show_count', 'Unread count on the parrot', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened.'),
+      ), s.number('message_detail') > 0 && note('To find out who wrote, the site\'s own messenger opens for a few seconds where you can\'t see it. No chat is opened, so nothing gets marked as read. It needs the messenger to be set up in this browser with your recovery code.')],
       heading('Try it'),
       card(
         s.alertsOn && row('Check now', s.raw.state_line || 'No check yet', button('Check', async (e) => { e.target.disabled = true; await chrome.runtime.sendMessage({ check: true }); })),
@@ -145,7 +151,7 @@
     ];
   }
   function themes() {
-    return [el('p', {}, 'Colors plus something going on behind and around the page. Click one to use it, and its gear to choose what shows. Chats, orders and forms always stay clear.'), cards(s.themes.filter((t) => t.season)), resetAll()];
+    return [el('p', {}, 'Colors plus something going on behind and around the page. Click one to use it, and its gear to choose what shows. In your messages it stays behind the text. Orders and forms always stay clear.'), cards(s.themes.filter((t) => t.season)), resetAll()];
   }
   function editTheme(id) {
     const t = s.themeOf(id), kind = t.season ? 'theme' : 'color scheme', change = (key, value) => Shell.changeTheme(t.id, key, value);
@@ -276,6 +282,12 @@
     el('p', {}, `XmrBazaar Shell++ for Brave and Chrome, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
     el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
+    heading('New versions'),
+    card(
+      flag('new_version', 'Tell me when a new version is out', 'Asks GitHub once a day, where the versions are published, and alerts you once about each new one. It installs nothing. GitHub sees your internet address then, but nothing about you or your account. Turned off, the extension only talks to xmrbazaar.com.'),
+      s.on('new_version') && row('Look now', s.raw.state_version ? `Version ${s.raw.state_version} is out.` : '', button('Look', async (e) => { e.target.disabled = true; toast(await chrome.runtime.sendMessage({ version: true })); e.target.disabled = false; }),
+        s.raw.state_version && button('Get it', () => open('https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest'), true)),
+    ),
     heading('Artwork in the themes'),
     ['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel, traced from a court exhibit of the US government.',
       'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.', 'None of them is involved in this extension or endorses it.'].map((t) => el('p', {}, t)),
@@ -291,7 +303,7 @@
     listings: ['Listings and pages', listings, () => 'Hide old listings, forum search'],
     messages: ['Chats and orders', messages, () => 'Saved replies, reconnect'],
     backup: ['Backup', backup, () => 'Take it to or from your phone', true],
-    about: ['About', about, () => 'Version ' + chrome.runtime.getManifest().version],
+    about: ['About', about, () => (s.raw.state_version ? `Version ${s.raw.state_version} is out` : 'Version ' + chrome.runtime.getManifest().version)],
   };
   let drawn = '';
   function draw() {
@@ -317,7 +329,7 @@
     if ($('main').contains(typing) && /^(TEXTAREA|INPUT)$/.test(typing.tagName) && /text/.test(typing.type) && typing.value !== typing.defaultValue && typing.value) return;
     draw();
   }
-  chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || k === 'state_line')) again(); });
+  chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || k === 'state_line' || k === 'state_version')) again(); });
   addEventListener('hashchange', draw);
   draw();
 })();

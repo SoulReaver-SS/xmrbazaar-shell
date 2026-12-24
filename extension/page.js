@@ -141,7 +141,14 @@
     if (!s.replies.length) return ui.ask('No saved replies yet', 'Write the ones you use a lot in the settings, for example: Yes, still available. Ships within 2 days.', 'Write one', manage);
     ui.menu('Saved replies', s.replies.map((text) => ({ title: text.replace(/\s+/g, ' ').slice(0, 90), run: () => window.__bazaarShellReply(text) })), [{ label: 'Edit replies', run: manage }, { label: 'Cancel' }]);
   }
+  /** The number on the extension's icon. What this page says is newer than the last check. */
+  function tellCount(change) {
+    const header = Shell.read.header(document.querySelector('.header')?.outerHTML || '');
+    if (header && chrome.runtime?.id) chrome.runtime.sendMessage({ header: { loggedIn: header.loggedIn, count: header.count, messages: header.messages, ...change } }).catch(() => {});
+  }
+  if (document.readyState === 'loading') listen.call(document, 'DOMContentLoaded', () => tellCount()); else tellCount();
   function cleared(result) {
+    if (result === 'done') tellCount({ count: 0 });
     if (result === 'open') { location.href = '/notifications/'; return; }
     ui.toast(result === 'done' ? 'Notifications cleared' : 'Nothing to clear');
   }

@@ -72,7 +72,7 @@ class ThemeActivity : Screen() {
                     }
                 }
             }
-            if (season != null) list.note("Chats, orders and forms always stay clear.")
+            if (season != null) list.note("In your messages it stays behind the text. Orders and forms always stay clear.")
         }
 
         list.heading("This $kind")

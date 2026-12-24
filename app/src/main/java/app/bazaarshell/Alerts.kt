@@ -49,6 +49,7 @@ object Alerts {
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
+    private const val ID_VERSION = 4
     private const val LONGEST = 2500 // characters, more would not fit anyway
     private const val LOOK_AGAIN = 15 * 60_000L - 30_000 // checks are never exactly on time
     private val lock = Mutex()
@@ -124,6 +125,7 @@ object Alerts {
         val line = "${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())}: $result"
         prefs.lastCheck = line
         StatusWidget.update(context)
+        Updates.look(context)
         line
     }
 
@@ -291,7 +293,7 @@ object Alerts {
 
     private fun clear(context: Context, vararg channels: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications.filter { it.notification.channelId in channels && it.id != ID_TEST }
+        manager.activeNotifications.filter { it.notification.channelId in channels && it.id != ID_TEST && it.id != ID_VERSION }
             .forEach { manager.cancel(it.id) }
     }
 
@@ -480,8 +482,13 @@ object Alerts {
             .setSilent(true)
             .build()
 
+    fun newVersion(context: Context, latest: String, mine: String) = show(
+        context, CHANNEL_OTHER, ID_VERSION, "Version $latest is out", "You have $mine. Tap to see what is new and download it.", Updates.PAGE,
+    )
+
     fun openIntent(context: Context, link: String): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), context, MainActivity::class.java)
+        val own = link == SITE || link.startsWith("$SITE/")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).apply { if (own) setClass(context, MainActivity::class.java) } // anything else in your browser
         return PendingIntent.getActivity(
             context, link.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

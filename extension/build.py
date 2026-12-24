@@ -3,6 +3,8 @@
 The code that changes the site's pages, the themes and their options are the app's own. This copies them in,
 so there is one place for each. The result is the folder build/extension, and a zip of it next to that.
 """
+import base64
+import hashlib
 import json
 import pathlib
 import re
@@ -88,6 +90,21 @@ def page_code():
     return code
 
 
+def messenger_code(manifest):
+    """listen.js among the site's own scripts, but only in the frame the extension opens itself. The browser makes the
+    extension's address out of its key, so no other extension or page can pose as this one."""
+    home = ''.join(chr(ord('a') + int(c, 16)) for c in hashlib.sha256(base64.b64decode(manifest['key'])).hexdigest()[:32])
+    return (
+        '// Put together by build.py from listen.js of the Android app. Runs in the messenger the alerts open, see messenger.js.\n'
+        f"(function () {{\nconst HOME = 'chrome-extension://{home}';\n"
+        'if (window.top === window || window.parent !== window.top || location.ancestorOrigins[0] !== HOME) return;\n'
+        'const home = window.parent;\n'
+        'window.bazaarShell = { framed: true, postMessage: (text) => home.postMessage(text, HOME) };\n'
+        "window.addEventListener('message', (e) => {\n"
+        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true);\n'
+        f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
+
+
 def build(version):
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(HERE, OUT, ignore=shutil.ignore_patterns('build.py', 'tests', '__pycache__'))
@@ -100,6 +117,7 @@ def build(version):
         f'Shell.data = {data};\n', encoding='utf8', newline='\n')
     (OUT / 'site.js').write_text(page_code(), encoding='utf8', newline='\n')
     (OUT / 'reconnect.js').write_text(f'(function (prefs) {{\n{read(ASSETS / "reconnect.js")}\n}})({{}});\n', encoding='utf8', newline='\n')
+    (OUT / 'listen.js').write_text(messenger_code(manifest), encoding='utf8', newline='\n')
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED) as out:
         for path in sorted(OUT.rglob('*')):
             if path.is_file():
