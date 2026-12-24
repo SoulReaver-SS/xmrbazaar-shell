@@ -2,7 +2,7 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
+<p align="center"><b>The <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave on a PC</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
