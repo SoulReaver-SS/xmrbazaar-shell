@@ -55,11 +55,17 @@
     '<g><path d="M8 98h20v13H8z" fill="#c22f3d"/><path d="M16 98h4v13h-4zM8 102.500h20v3H8z" fill="#ffe08a"/><path d="M62 96h19v15H62z" fill="#2f6fc2"/><path d="M69.500 96h4v15h-4zM62 101.500h19v3H62z" fill="#fff"/><path d="M30 102h12v9H30z" fill="#e9b13b"/><path d="M34.800 102h2.500v9h-2.500z" fill="#c22f3d"/></g></svg>';
   var HAT = '<svg viewBox="0 0 40 30" width="23" height="17"><path d="M5 23Q8 5 22 3Q35 3 38 17Q32 12 29 14Q31 19 31 23Z" fill="#d7263d"/>' +
     '<path d="M22 3Q31 6 29 14Q26 9 18 9Z" fill="#a81b2e"/><circle cx="37" cy="18" r="3.600" fill="#fff"/><rect x="2" y="20" width="32" height="8" rx="4" fill="#fff"/></svg>';
-  function present() {
-    var c = pick([['#c22f3d', '#ffe08a'], ['#2f6fc2', '#ffffff'], ['#2a8450', '#ffd24d'], ['#e9b13b', '#c22f3d']]);
-    return '<svg viewBox="0 0 30 30" width="24" height="24"><path d="M15 9Q7 0 5 5T15 9Q23 0 25 5T15 9Z" fill="none" stroke="' + c[1] + '" stroke-width="2.200"/>' +
-      '<path d="M3 9h24v20H3z" fill="' + c[0] + '"/><path d="M12.500 9h5v20h-5zM3 16h24v4.500H3z" fill="' + c[1] + '"/></svg>';
+  var WRAPS = [['#c22f3d', '#ffe08a'], ['#2f6fc2', '#8fc7ff'], ['#2a8450', '#ffd24d'], ['#e9b13b', '#c22f3d']];
+  function present() { // the lid is a part of its own, so it can come off
+    var c = pick(WRAPS);
+    return '<svg viewBox="0 0 30 30" width="30" height="30" style="display:block;overflow:visible"><path d="M4 14h22v15H4z" fill="' + c[0] + '"/><path d="M12.500 14h5v15h-5z" fill="' + c[1] + '"/>' +
+      '<path d="M4 14h22v2.500H4z" opacity=".22"/><g style="transform-box:fill-box;transform-origin:50% 100%"><path d="M15 9Q7 0 5 5T15 9Q23 0 25 5T15 9Z" fill="none" stroke="' + c[1] + '" stroke-width="2.200"/>' +
+      '<path d="M2 8.500h26v6H2z" fill="' + c[0] + '"/><path d="M12.500 8.500h5v6h-5z" fill="' + c[1] + '"/></g></svg>';
   }
+  // The Monero symbol from cryptocurrency-icons (CC0), on a coin with a rim.
+  var COIN = '<svg viewBox="-2 -2 36 36" width="34" height="34" style="display:block"><circle cx="16" cy="16" r="17.500" fill="#b84700"/><circle cx="16" cy="16" r="16" fill="#f60"/>' +
+    '<path fill="#fff" d="M15.970 5.235c5.985 0 10.825 4.840 10.825 10.824a11.070 11.070 0 01-.558 3.432h-3.226v-9.094l-7.040 7.040-7.040-7.040v9.094H5.704a11.070 11.070 0 01-.557-3.432c0-5.984 4.840-10.824 10.824-10.824z' +
+    'M14.358 19.020L16 20.635l1.613-1.614 3.051-3.080v5.720h4.547a10.806 10.806 0 01-9.240 5.192c-3.902 0-7.334-2.082-9.240-5.192h4.546v-5.720l3.080 3.080z"/></svg>';
   var BAT = '<svg viewBox="0 0 60 26" width="100%"><path d="M30 10C28 6 27 4 26 2L25.500 7C20 5 10 3 1 9C6 10 9 13 10 17C13 14 17 14 19 18C22 15 26 17 30 24' +
     'C34 17 38 15 41 18C43 14 47 14 50 17C51 13 54 10 59 9C50 3 40 5 34.500 7L34 2C33 4 32 6 30 10Z" fill="#2b1840" stroke="#a77be0" stroke-width=".7"/>' +
     '<circle cx="28" cy="9.500" r=".9" fill="#ffb347"/><circle cx="32" cy="9.500" r=".9" fill="#ffb347"/></svg>';
@@ -762,17 +768,55 @@
   }
 
   // ---- christmas: santa ---------------------------------------------------------------------------
+  // Tap a present and it pops open. It never blocks the page: whatever is under it gets the tap when that is a
+  // button or a field, or a link that you may well have been aiming at because the present is only passing by.
+  var gifts = [];
+  function tapped(e) {
+    if (e.button || !gifts.length) return;
+    var under = e.target.closest ? e.target : document.body, link = under.closest('a[href]');
+    if (under.closest('button, input, select, textarea, label, summary, video, [role=button], .header, .trollbox')) return;
+    var hit = gifts.filter(function (gift) {
+      var b = gift.el.getBoundingClientRect(), room = link ? (gift.down ? 3 : -99) : 12;
+      return e.clientX > b.left - room && e.clientX < b.right + room && e.clientY > b.top - room && e.clientY < b.bottom + room;
+    })[0];
+    if (!hit) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    unwrap(hit);
+  }
+  function unwrap(gift) {
+    var el = gift.el, place = getComputedStyle(el).transform, b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = b.top + 12;
+    gifts.splice(gifts.indexOf(gift), 1);
+    el.getAnimations().forEach(function (a) { a.cancel(); });
+    el.style.transform = place;
+    el.querySelector('g').animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(9px,-17px) rotate(50deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(15px,-8px) rotate(95deg)', opacity: 0 }],
+      { duration: 550, easing: 'ease-out', fill: 'forwards' });
+    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 1300, fill: 'forwards' }).onfinish = el.remove.bind(el);
+    for (var i = 0; i < 12; i++) {
+      var bit = add('', 'left:' + (x - 2) + 'px;top:' + y + 'px;width:4px;height:' + pick([4, 7]) + 'px;border-radius:1px;background:' + pick(['#ff5b5b', '#ffd24d', '#5db8ff', '#6fe39a', '#ff8ad1', '#ff6600']));
+      var side = random(-34, 34), up = random(22, 48), spin = random(-360, 360);
+      bit.animate([{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' },
+        { transform: 'translate(' + side + 'px,' + -up + 'px) rotate(' + spin / 2 + 'deg)', opacity: 1, offset: 0.4, easing: 'ease-in' },
+        { transform: 'translate(' + side * 1.35 + 'px,' + (18 - up * 0.3) + 'px) rotate(' + spin + 'deg)', opacity: 0 }], { duration: random(750, 1050), fill: 'forwards' }).onfinish = bit.remove.bind(bit);
+    }
+    var coin = add('<div>' + COIN + '</div>', 'left:' + Math.max(4, Math.min(innerWidth - 40, x - 17)) + 'px;top:' + (y - 14) + 'px');
+    coin.firstChild.animate([{ transform: 'perspective(160px) rotateY(0)' }, { transform: 'perspective(160px) rotateY(720deg)' }], { duration: 800, easing: 'cubic-bezier(.2,.6,.4,1)' });
+    coin.animate([{ transform: 'scale(.3)', opacity: 1, easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: 'translateY(-52px)', opacity: 1, offset: 0.35 },
+      { transform: 'translateY(-54px)', opacity: 1, offset: 0.82 }, { transform: 'translateY(-64px)', opacity: 0 }], { duration: 1300, fill: 'forwards' }).onfinish = coin.remove.bind(coin);
+  }
   function ride(flying) {
     var el = add('<div class="bz-bob">' + SANTA + '</div>', 'left:0;top:' + random(13, 30).toFixed(0) + 'vh;animation:bz-ride 13s linear both');
     el.addEventListener('animationend', function (e) { if (e.target === el) el.remove(); });
     setTimeout(function () { // somewhere over the page he loses a present
       var r = el.getBoundingClientRect(), x = r.left + 30, y = r.top + 40;
       if (document.hidden || x < 10 || x > innerWidth - 40) return;
-      var gift = add(present(), 'left:' + x + 'px;top:0;z-index:96'), rest = floor - 24 - (flying ? flying.depth(x) * 0.55 : 0);
-      gift.animate([{ transform: 'translateY(' + y + 'px) rotate(-12deg)', easing: 'cubic-bezier(.4,0,.9,.6)' }, { transform: 'translateY(' + rest + 'px) rotate(6deg)' }],
+      var box = add(present(), 'left:' + (x - 3) + 'px;top:0;z-index:96'), rest = floor - 29 - (flying ? flying.depth(x) * 0.55 : 0), gift = { el: box, down: false };
+      gifts.push(gift);
+      box.animate([{ transform: 'translateY(' + y + 'px) rotate(-12deg)', easing: 'cubic-bezier(.4,0,.9,.6)' }, { transform: 'translateY(' + rest + 'px) rotate(6deg)' }],
         { duration: 900 + (rest - y) * 1.6, fill: 'forwards' }).onfinish = function () {
+        gift.down = true;
         if (flying) flying.puff(x + 12);
-        gift.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: 14000, fill: 'forwards' }).onfinish = function () { gift.remove(); };
+        box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: 18000, fill: 'forwards' }).onfinish = function () { gifts.splice(gifts.indexOf(gift), 1); box.remove(); };
       };
     }, random(4200, 7800));
   }
@@ -1036,6 +1080,7 @@
         if (!document.hidden) figures.forEach(function (el, i) { el.style.translate = '0 ' + (i && trollbox() ? 0 : -Math.max(0, falling.depth(i ? innerWidth - 66 : 32) - 22)).toFixed(0) + 'px'; });
       }, 2000);
       if (look.santa !== false) {
+        addEventListener('click', tapped, true);
         setTimeout(function () { ride(falling); }, 2500);
         every(24, 42, function () { ride(falling); });
       }
