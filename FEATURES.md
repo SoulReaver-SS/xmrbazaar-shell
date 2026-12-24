@@ -437,7 +437,7 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** One launcher entry per icon, of which one is on. Alerts and the permanent notification use the same icon: its outline and color, and the whole icon on the right side of the alert. Only the orange pirate logo does without that, because some phones put the app's own icon on alerts anyway. That one is always the orange pirate logo, and no app can change it.
 - **At first:** The full pirate logo in orange.
-- **Tested:** Switching works on an emulated Android 15 phone. Other launchers may need a moment, or drop the icon from the home screen.
+- **Tested:** Switching works on an emulated Android 15 phone. Alerts and the permanent notification followed five different icons on emulated Android 11, 14 and 16 phones, in light and dark mode. Other launchers may need a moment, or drop the icon from the home screen.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)
 
 ### Backup
