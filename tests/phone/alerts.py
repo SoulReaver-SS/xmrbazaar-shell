@@ -1,4 +1,4 @@
-"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, taps."""
+"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, taps, stacks."""
 from phone import *
 
 if part('alerts'):
@@ -75,4 +75,18 @@ if part('taps'):
         flip('last_look',1); world(unread={'carolguid':1},last={'aliceguid':1004,'bobguid':1005,'carolguid':int(time.time())}); check(); sh('input keyevent 3'); time.sleep(3); sh('am kill app.bazaarshell'); time.sleep(2); say('running',repr(sh('pidof app.bazaarshell').strip())); follow('from Carol','cold_chat',16)
     @step('a forum reply on its own')
     def _(): fresh(); world(unread={},items=['reply']); check(); follow('replied to your post','forum')
+if part('stacks'):
+    @step('three people and three orders and forum posts')
+    def _():
+        sh('cmd uimode night yes'); begin(); world(unread={'aliceguid':2,'bobguid':1,'carolguid':1},last={'aliceguid':1004,'bobguid':1005,'carolguid':1006},items=['new','paid','reply','forum']); check(); shade(); shot('stacks'); say(texts('Message from|order|replied|posted')); sh('cmd statusbar collapse')
+    @step('tapping the stack of messages')
+    def _(): follow('Message from|messages from','messages_stack')
+    @step('tapping the stack of orders and the one of forum posts')
+    def _(): follow('New order from|paid|Alice paid','orders_stack'); follow('replied to your post|posted','forum_stack')
+    @step('one of each opens itself, and leaves no empty stack behind')
+    def _():
+        fresh(); world(unread={},items=[]); check(); flip('last_look',1); world(unread={'bobguid':1},last={'aliceguid':1004,'bobguid':int(time.time())},items=['new']); check(); follow('from Bob','one_message'); follow('New order from Alice','one_order')
+    @step('marked as read, the last one takes its stack along')
+    def _():
+        fresh(); world(unread={},items=[]); check(); flip('last_look',1); world(unread={'aliceguid':1},last={'aliceguid':int(time.time())}); check(); shade(); tap('^Mark as read$',0,1) if find('^Mark as read$') else (tap('^Expand$',0,1.5),tap('^Mark as read$',0,1)); time.sleep(12); shot('read'); say('left',[a[0] for a in alerts()]); sh('cmd statusbar collapse')
 done()
