@@ -71,11 +71,11 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 ## In Brave or Chrome on your PC
 
 <p align="center">
-<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with different speeds by the hour">
+<img src="docs/brave-alerts.png" width="49%" alt="The settings of the extension for what alerts say, and for the unread count on the parrot">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has the hiding, following, private notes, saved replies, drafts, alerts, forum search and themes of the app, and [the same backup file](FEATURES.md#backup). Its alerts say less than those of the app, and instant messages and auto reply are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
+The extension has the hiding, following, private notes, saved replies, drafts, alerts, forum search and themes of the app, and [the same backup file](FEATURES.md#backup). Its alerts say who wrote and what too, and the parrot at the top of your browser shows how much is unread. Instant messages, auto reply and marking things as read from the alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
 
 ## Everything it does
 
@@ -83,7 +83,7 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications that [say who and what](FEATURES.md#alerts-that-say-who-and-what), checked every 5 to 60 minutes, with quiet hours and reminders
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour), and [instant messages](FEATURES.md#instant-messages-experimental) within seconds. Experimental.
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts), right on the alert
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), and [word of new versions](FEATURES.md#tell-me-when-a-new-version-is-out) of the app and the extension
 - [New listings](FEATURES.md#watch-for-new-listings) that match your words
 - [People you follow](FEATURES.md#follow-people): their new listings and forum posts, looked for as often as you want
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
@@ -187,7 +187,9 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 | How | What |
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, app icons, settings pages, hiding people, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat or order with a tap, instant messages, marking a message as read, the lock screen |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat or order with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
+| Emulated Android phones that ask the real GitHub | Word of a new version |
+| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
@@ -217,7 +219,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com and to nobody else. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#tell-me-when-a-new-version-is-out). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha. It is very experimental.** Most features were only tested automatically, not by hand, and hardly anything with a real account. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).
