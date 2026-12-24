@@ -201,7 +201,7 @@ Their listings, posts, comments, reviews, trollbox messages and chat disappear. 
 - **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); keeping the listings of someone who only spams the trollbox was SoulReaver's idea.
 - **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
 - **At first:** On, with an empty list.
-- **Tested:** Hiding someone, the bar on their profile and showing them again work on emulated Android 15 and 16 phones. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
+- **Tested:** Hiding someone, keeping their listings, the bar on their profile and showing them again work on emulated Android 15 and 16 phones. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Buttons on profiles
@@ -258,7 +258,7 @@ The same, by the age of the listing.
 - **Where it came from:** SoulReaver in [Listing expiration and renewal, like Craigslist](https://xmrbazaar.com/forum/topic/415/).
 - **How it works:** Cards carry no date. The app reads the newest first search once, about four pages, to learn which listings are recent, then keeps that current from the RSS feed. Anything not on that list is older, so later pages need no lookup at all.
 - **At first:** Off.
-- **Tested:** On copies of the site's pages.
+- **Tested:** On the live site without an account, on an emulated Android 15 phone and in Brave: a search page full of old listings was cleared within about two seconds in Brave and five on the phone the first time, and right away after that. Before version 0.1.41 this did not work on the live site.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Forum search
@@ -372,7 +372,7 @@ Half written forum posts and listings come back when you open the same form agai
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. The wallpaper is faint unless you make it stronger. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
-- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. Shaking the phone is not tested.
+- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. All five snow strengths ran on an emulated Android 15 phone. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
