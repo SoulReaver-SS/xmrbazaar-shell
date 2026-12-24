@@ -42,9 +42,9 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 </tr>
 </table>
 
-## Tired of stale listings, only to figure out the seller hasn't been online in eons?
+## Found the perfect listing, but the seller hasn't been online in ages?
 
-**[Hide the results!](FEATURES.md#hide-sellers-gone-for-30-days)** <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
+**[Hide the dead ones!](FEATURES.md#hide-sellers-gone-for-30-days)** <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
 
 <table>
 <tr>
