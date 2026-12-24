@@ -85,7 +85,7 @@ class UpdateActivity : Screen() {
         if (packageManager.canRequestPackageInstalls()) return Updates.install(this)
         ask(
             "Allow updates",
-            "Android asks you to allow this once. On the next page turn on the switch for ${getString(R.string.app_name)}, then go back. The update starts by itself.",
+            "Android wants you to allow this once. On the next page turn on the switch or pick Always allow, then go back. The update starts by itself.",
             "Go there",
         ) {
             try {

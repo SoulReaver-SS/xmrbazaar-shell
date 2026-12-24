@@ -16,10 +16,11 @@ def replaced(seconds=60):
     return False
 def allow():
     say('button',tap('^Update$',0,2)); screen('asked to allow'); shot('allow'); say('go there',tap('^Go there$',0,4)); screen('settings of Android'); shot('android'); 
-    say('switch',tap('^Allow (from|app)',0,3)); say('allowed',sh('appops get app.bazaarshell REQUEST_INSTALL_PACKAGES').strip()); sh('input keyevent 4'); time.sleep(1)
+    say('switch',tap('^(Allow (from|app)|Always allow$)',0,3)); say('allowed',sh('appops get app.bazaarshell REQUEST_INSTALL_PACKAGES').strip()); sh('input keyevent 4'); time.sleep(1)
 OWN='<string name="hidden">Mallory</string>'
 @step('the alert opens the update screen')
 def _():
+    sh('pm enable app.bazaarshell/.IconSanta; pm disable app.bazaarshell/.IconPirate'); time.sleep(3) # the Christmas icon, which has to stay
     say(version()); put(S('theme','dracula')+EVERY+B('new_version','true')); view('/',14); show(); shade(); shot('alert'); say('tapped',tap('is out$',0,6)); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1]); screen('update screen'); shot('update')
 if PART=='real':
     @step('what GitHub says')
@@ -28,7 +29,7 @@ if PART=='real':
     def _(): allow(); say(until('did not work',90)); screen('after'); shot('refused'); say(version(),'updating',pref('updating'))
 else:
     @step('a download that is cut off')
-    def _(): sh('pm enable app.bazaarshell/.IconSanta; pm disable app.bazaarshell/.IconPirate'); world(cut=True); asked(); allow(); say(until('did not work')); shot('cut'); say(version(),asked(),'updating',pref('updating'))
+    def _(): world(cut=True); asked(); allow(); say(until('did not work')); shot('cut'); say(version(),asked(),'updating',pref('updating'))
     @step('the update')
     def _():
         world(cut=False); say('button',tap('^Update$',0,1)); shot('loading'); screen('while loading')

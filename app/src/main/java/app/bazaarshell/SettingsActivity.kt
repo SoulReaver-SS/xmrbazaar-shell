@@ -724,12 +724,12 @@ class SettingsActivity : Screen() {
 
     /** Older phones only take the shape and color of the picked icon for alerts. Newer ones use the icon they have for the app. */
     private fun drawBuiltIn(list: LinearLayout) {
-        val now = BuiltInIcon.current(this).run { "${set.replaceFirstChar(Char::lowercase)}, ${title.lowercase()}" }
+        val now = BuiltInIcon.current(this).run { "$set, ${title.lowercase()}" }
         list.toggle(
             "Use it on alerts too",
             "Newer phones, from about Android 16 on, put the icon that is built into the app on alerts. This changes that one too, and the one in Android's settings. " +
                 "For that, Android installs a tiny piece of this app again. It is in the app already, so nothing is downloaded. " +
-                "It takes a few seconds, and the app may close. An alert tells you when it is done. Your settings and login stay.",
+                "It takes a few seconds. The app may close, and open alerts may go away. A new alert tells you when it is done. Your settings and login stay.",
             prefs.iconOnAlerts,
         ) {
             prefs.iconOnAlerts = it
@@ -747,7 +747,13 @@ class SettingsActivity : Screen() {
     }
 
     private val allowInstall = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (packageManager.canRequestPackageInstalls()) builtIn() else draw()
+        if (packageManager.canRequestPackageInstalls()) builtIn() else notOnAlerts()
+    }
+
+    /** Said no, so it does not ask again with every icon. */
+    private fun notOnAlerts() {
+        prefs.iconOnAlerts = false
+        draw()
     }
 
     /** Gives Android the picked icon, if it does not have it yet. */
@@ -759,14 +765,16 @@ class SettingsActivity : Screen() {
         }
         ask(
             "Use it on alerts too",
-            "Android asks you to allow this once. On the next page turn on the switch for ${getString(R.string.app_name)}, then go back. The icon changes by itself. " +
+            "Android wants you to allow this once. On the next page turn on the switch or pick Always allow, then go back. The icon changes by itself. " +
                 "It is the same permission that updates need.",
             "Go there",
+            no = ::notOnAlerts,
         ) {
             try {
                 allowInstall.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
             } catch (e: ActivityNotFoundException) {
                 toast("Your phone has no page to allow it")
+                notOnAlerts()
             }
         }
     }

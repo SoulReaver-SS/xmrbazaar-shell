@@ -546,7 +546,8 @@ object Alerts {
      */
     suspend fun iconChanged(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 }
+        // Not the lasting one, which comes back with its service, and not the empty one with this number that Android makes for its own stacks.
+        val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 && it.id != Int.MAX_VALUE }
         FastCheckService.stop(context)
         manager.cancelAll()
         repeat(4) {

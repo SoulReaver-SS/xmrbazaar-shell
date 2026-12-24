@@ -175,7 +175,7 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 
 To update later, click the parrot on the site, then **Check for updates**, and follow the three steps there. By hand it works too: replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
 
-You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the app's signature differs, because nobody else has our key.
+You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the app's signatures differ, because nobody else has our key.
 
 ## Build it yourself
 
@@ -185,7 +185,7 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 
 ### Check that a release is this code
 
-**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signature of the app differs, because nobody else has our key. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
+**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.VERSION on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The script below leaves them out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
 git clone --branch v0.1.51-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell

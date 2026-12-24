@@ -234,7 +234,7 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
     def _(): put(S('theme','amber')+I('check_every',5)); view('/',12); test(); look('first'); say(state())
     @step('Christmas, not allowed yet')
     def _():
-        pick('Pirate parrot, Christmas',3); shot('ask'); say(texts('allow|alerts')[:4]); tap('^Go there$',0,4); shot('android'); say('switch',tap('^Allow (from|app)',0,3)); sh('input keyevent 4'); time.sleep(3); shot('changing'); say(state()); time.sleep(9); say(state()); look('christmas'); test(); look('christmas_test'); settings('ICON'); shot('page')
+        pick('Pirate parrot, Christmas',3); shot('ask'); say(texts('allow|alerts')[:4]); tap('^Go there$',0,4); shot('android'); say('switch',tap('^(Allow (from|app)|Always allow$)',0,3)); sh('input keyevent 4'); time.sleep(3); shot('changing'); say(state()); time.sleep(9); say(state()); look('christmas'); test(); look('christmas_test'); settings('ICON'); shot('page')
     @step('Halloween, too soon after it')
     def _():
         pick('Pirate parrot, Halloween',4); shot('soon'); say(texts()[:8]); say(tap('^(update|install)$',0,12)); say(state()); look('halloween')

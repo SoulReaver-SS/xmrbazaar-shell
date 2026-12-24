@@ -435,10 +435,13 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 
 - **Why:** Why not.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** One launcher entry per icon, of which one is on. Alerts and the permanent notification use the same icon: its outline and color, and the whole icon on the right side of the alert. Only the orange pirate logo does without that, because some phones put the app's own icon on alerts anyway. That one is always the orange pirate logo, and no app can change it.
+- **How it works on the home screen:** One launcher entry per icon, of which one is on.
+- **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 14 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
+- **What you notice:** The first time, Android asks you to allow the app to install, which is the same permission that updates need. All alerts disappear for about four seconds and come back without a sound, because Android holds on to the old icon as long as any alert is there. From the second change on, Android also closes the app for that, and then the alerts that were open are gone for good. A new alert tells you when it is done, with the new icon on it.
+- **You can turn it off** under App icon. Before Android 15 it is off until you turn it on, because those phones have little use for it. Before Android 12 it is not there, since Android would ask you each time.
 - **At first:** The full pirate logo in orange.
-- **Tested:** Switching works on an emulated Android 15 phone. Alerts and the permanent notification followed five different icons on emulated Android 11, 14 and 16 phones, in light and dark mode. Other launchers may need a moment, or drop the icon from the home screen.
-- **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)
+- **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, five different icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
+- **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
 ### Backup
 

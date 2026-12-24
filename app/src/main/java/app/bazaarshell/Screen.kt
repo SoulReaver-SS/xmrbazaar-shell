@@ -237,12 +237,13 @@ abstract class Screen : AppCompatActivity() {
             .show()
     }
 
-    protected fun ask(title: String, text: String, yes: String, action: () -> Unit) {
+    protected fun ask(title: String, text: String, yes: String, no: (() -> Unit)? = null, action: () -> Unit) {
         AlertDialog.Builder(this)
             .setTitle(title)
             .setMessage(text)
             .setPositiveButton(yes) { _, _ -> action() }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(if (no == null) "Cancel" else "Not now") { _, _ -> no?.invoke() }
+            .setOnCancelListener { no?.invoke() }
             .show()
     }
 
