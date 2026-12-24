@@ -106,7 +106,7 @@ Every message alerts within seconds.
 
 - **Why:** The other checks run every 5 minutes at most, and a deal can depend on a quick answer.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote and what. It never opens a chat. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
+- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote and what. It never opens a chat. The site hangs up when its page is hidden, so this one always says that it is visible. If the connection is lost or silent for 5 minutes, the next check loads the page again, and waits longer after each failure, up to 30 minutes. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
 - **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server, never with a real account. On an emulated Android 15 phone the other checks ran 5 minutes apart while it was on.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt)
@@ -174,10 +174,16 @@ Chats and the trollbox come back by themselves when you return to the app. The o
 
 - **Why:** The site closes the connection when the page is hidden, on purpose, but never opens it again. Until a reload, messages do not send or arrive.
 - **Where it came from:** SoulReaver in [post 248](https://xmrbazaar.com/forum/topic/12/post/248/#post_248); SoulReaver in [post 1972](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972); SoulReaver in [post 2251](https://xmrbazaar.com/forum/topic/12/post/2251/#post_2251); SoulReaver in [post 2874](https://xmrbazaar.com/forum/topic/12/post/2874/#post_2874).
-- **How it works:** Wraps the browser's WebSocket to notice when the site closed one, then calls the site's own connect function when the page is visible again. At most one try in 5 seconds. If that fails, it reloads the same chat and puts your text back.
+- **How it works:** The app cannot stop the site from closing the connection, so it notices and opens it again with the site's own functions.
+  - **Noticing:** It wraps the browser's WebSocket before the site's code runs, and watches the connections of the messenger and the trollbox.
+  - **When it tries:** When the page is visible again, when your phone or PC is back online, or at your next tap. At most one try in 5 seconds for each.
+  - **Without a reload:** It calls the site's own connect function, gets what arrived in the meantime and shows the open chat again. The trollbox comes back the same way.
+  - **Staying connected:** The site tells its server every 50 seconds that it is still there, but stops for good once that fails. After a reconnect the app starts it again if it stopped.
+  - **If that fails, or in a group chat:** It reloads the page, at most once in 20 seconds. A chat with one person opens again with your text put back.
+  - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages-experimental) keep a connection of their own.
 - **At first:** On.
 - **Tested:** With the site's real messenger code and a pretend server. Not confirmed on a real phone.
-- **Code:** [shell.js](app/src/main/assets/shell.js)
+- **Code:** [reconnect.js](app/src/main/assets/reconnect.js)
 
 ### Fullscreen trollbox
 
