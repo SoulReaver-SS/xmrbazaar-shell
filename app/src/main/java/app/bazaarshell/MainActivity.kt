@@ -186,6 +186,7 @@ class MainActivity : AppCompatActivity() {
             "person" -> askAbout(name)
             "follow" -> setFollowed(name, !prefs.isFollowed(name))
             "show" -> setHidden(name, false)
+            "listings" -> if (prefs.isHidden(name)) setHidden(name, true, !prefs.keepsListings(name))
             "hide" -> if (prefs.isHidden(name)) setHidden(name, false) else askToHide(name)
             "edit" -> editNote(name)
             "note" -> Notes.read(this, prefs, name, ::peopleChanged)
@@ -333,6 +334,7 @@ class MainActivity : AppCompatActivity() {
         val theme = prefs.theme
         val values = JSONObject()
             .put("hidden", JSONArray(prefs.hidden))
+            .put("keep", JSONArray(prefs.listingsShown))
             .put("notes", marks())
             .put("paint", theme.paint())
             .put("people", prefs.showPeople)
@@ -398,14 +400,19 @@ class MainActivity : AppCompatActivity() {
     private fun askAbout(name: String) {
         val followed = prefs.isFollowed(name)
         val forumToo = if (prefs.followForum) " or write on the forum" else ""
-        val hidden = prefs.isHidden(name)
-        val choices = listOf<Triple<String, String, () -> Unit>>(
+        val choices = mutableListOf<Triple<String, String, () -> Unit>>(
             Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about what they post." else "Alerts you when they post a new listing$forumToo.") {
                 setFollowed(name, !followed)
             },
             Triple("Private note", prefs.noteOn(name)?.text ?: "Only you can read it. Shows on their profile, listings and chat.") { editNote(name) },
-            Triple(if (hidden) "Stop hiding" else "Hide", if (hidden) "Show them again everywhere." else HIDING) { setHidden(name, !hidden) },
         )
+        if (prefs.isHidden(name)) {
+            val keeps = prefs.keepsListings(name)
+            choices += Triple(if (keeps) "Hide their listings too" else "Show their listings", if (keeps) "You see them now." else "The rest stays hidden.") { setHidden(name, true, !keeps) }
+            choices += Triple("Stop hiding", "Show them again everywhere.") { setHidden(name, false) }
+        } else {
+            choices += waysToHide(name)
+        }
         AlertDialog.Builder(this)
             .setTitle(name)
             .setItems(choices.map { (title, detail) -> withDetail(title, detail) }.toTypedArray()) { _, i -> choices[i].third() }
@@ -419,11 +426,16 @@ class MainActivity : AppCompatActivity() {
     private fun askToHide(name: String) {
         AlertDialog.Builder(this)
             .setTitle("Hide $name?")
-            .setMessage(HIDING)
-            .setPositiveButton("Hide") { _, _ -> setHidden(name, true) }
+            .setItems(waysToHide(name).map { (title, detail) -> withDetail(title, detail) }.toTypedArray()) { _, i -> waysToHide(name)[i].third() }
             .setNegativeButton("Cancel", null)
             .show()
     }
+
+    /** Some only spam the trollbox and still sell useful things. */
+    private fun waysToHide(name: String) = listOf<Triple<String, String, () -> Unit>>(
+        Triple("Hide everything", HIDING) { setHidden(name, true) },
+        Triple("Hide, but keep their listings", "Their messages, posts, comments and chat disappear. You still see what they sell.") { setHidden(name, true, true) },
+    )
 
     /** Profiles and listings show the note in the page. In a chat it goes above the messages. */
     private fun showNoteBar() {
@@ -449,10 +461,16 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun setHidden(name: String, hide: Boolean) {
-        prefs.setHidden(name, hide)
+    private fun setHidden(name: String, hide: Boolean, keepListings: Boolean = false) {
+        prefs.setHidden(name, hide, keepListings)
         peopleChanged()
-        toast(if (hide) "$name is hidden. Undo it on their profile or in the app settings." else "$name is visible again")
+        toast(
+            when {
+                !hide -> "$name is visible again"
+                keepListings -> "$name is hidden, except their listings. Change it on their profile or in the app settings."
+                else -> "$name is hidden. Undo it on their profile or in the app settings."
+            }
+        )
     }
 
     private fun peopleChanged() {
@@ -463,7 +481,7 @@ class MainActivity : AppCompatActivity() {
     /** Brings an open page up to date with who you hide, follow or wrote about, without loading it again. */
     private fun refreshPeople(tab: Tab) {
         val web = tab.web ?: return
-        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)})", null)
+        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)}, ${JSONArray(prefs.listingsShown)})", null)
         installScripts(tab, web)
         send(tab, JSONObject().put("marks", marks()))
         if (tab.person.isNotEmpty()) tell(tab, tab.person)
@@ -474,7 +492,7 @@ class MainActivity : AppCompatActivity() {
         val note = if (prefs.showNotes) prefs.noteOn(name) else null
         send(
             tab,
-            JSONObject().put("name", name).put("followed", prefs.isFollowed(name)).put("hidden", prefs.isHidden(name)).put("notes", prefs.showNotes)
+            JSONObject().put("name", name).put("followed", prefs.isFollowed(name)).put("hidden", prefs.isHidden(name)).put("keeps", prefs.keepsListings(name)).put("notes", prefs.showNotes)
                 .put("note", note?.text).put("kind", note?.kind?.key).put("changed", note?.let(Notes::date)),
         )
     }

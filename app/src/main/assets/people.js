@@ -38,7 +38,7 @@
     'border:1px solid ' + paint.fill + ';background:none;color:' + paint.text + ';flex:1 1 auto;min-width:96px;cursor:pointer}button.on{background:' + paint.fill + ';color:' + paint.onFill + '}' +
     '.note{display:block;width:100%;margin-top:8px;text-align:left;border-color:' + paint.border + ';font-weight:400}.head{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:' + paint.muted + '}' +
     '.head time{margin-left:auto;font-weight:400}.text{display:block;margin-top:5px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}.none{color:' + paint.muted + '}' +
-    '.bar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:' + (paint.radius || 5) + 'px;background:' + paint.surface + ';border:1px solid ' + paint.border + ';color:' + paint.text + ';font-size:15px}.bar span{flex:1}.bar button{flex:none}' +
+    '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:' + (paint.radius || 5) + 'px;background:' + paint.surface + ';border:1px solid ' + paint.border + ';color:' + paint.text + ';font-size:15px}.bar span{flex:1 1 290px}.bar button{flex:none}' +
     ':host{all:initial;display:block;font-family:inherit;text-align:left}</style>';
 
   var box = null, bar = null, who = '', small = false;
@@ -68,7 +68,7 @@
       write.call(box.get('time'), state.changed || '');
       write.call(box.get('.text'), state.note || 'Nothing yet, tap to add a note');
       box.get('.text').className = state.note ? 'text' : 'text none';
-      warn(state.hidden);
+      warn(state.hidden, state.keeps);
     }
     if (state.marks) { notes = state.marks; mark(document, true); }
   }
@@ -76,14 +76,16 @@
     var span = box.get('.icon');
     return span.held || (span.held = attach.call(span, { mode: 'closed' }));
   }
-  function warn(hidden) { // "You're hiding them", so you never deal with someone you hid and forgot about
+  function warn(hidden, keeps) { // "You're hiding them", so you never deal with someone you hid and forgot about
     if (bar) { bar.el.remove(); bar = null; }
     var main = document.querySelector('.main');
     if (!hidden || !main) return;
-    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="on">Show again</button></div>');
+    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="listings"></button><button class="on">Show again</button></div>');
     bar.el.id = 'bazaar-shell-hidden';
-    write.call(bar.get('span'), "You're hiding " + who);
-    bar.get('button').addEventListener('click', send('show'));
+    write.call(bar.get('span'), "You're hiding " + who + (keeps ? ', except their listings' : ''));
+    write.call(bar.get('.listings'), keeps ? 'Hide listings too' : 'Show listings');
+    bar.get('.listings').addEventListener('click', send('listings'));
+    bar.get('.on').addEventListener('click', send('show'));
     main.insertBefore(bar.el, main.firstChild);
   }
   // Android passes a plain object with the data, not a real message event.

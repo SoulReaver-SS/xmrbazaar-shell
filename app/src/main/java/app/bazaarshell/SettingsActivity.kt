@@ -463,10 +463,10 @@ class SettingsActivity : Screen() {
         val hidden = prefs.hidden
         list.row(
             "Hidden people",
-            if (hidden.isEmpty()) "Nobody. Tap Hide on someone's profile, and their messages in the trollbox, listings, posts, comments and chats disappear from this app. They are not told."
-            else "${hidden.joinToString(", ")}. Tap to show someone again.",
+            if (hidden.isEmpty()) "Nobody. Tap Hide on someone's profile, and their messages in the trollbox, listings, posts, comments and chats disappear from this app. You can keep their listings. They are not told."
+            else "${hidden.joinToString(", ") { if (prefs.keepsListings(it)) "$it (listings show)" else it }}. Tap to change it or show someone again.",
         ) {
-            showPeople("Hidden people", "show them again", "Hide", { prefs.hidden }, prefs::setHidden)
+            if (prefs.hidden.isEmpty()) showPeople("Hidden people", "", "Hide", { prefs.hidden }) { name, hide -> prefs.setHidden(name, hide) } else showHidden()
         }
         list.toggle(
             "Link @names", "Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.", prefs.linkMentions
@@ -491,6 +491,27 @@ class SettingsActivity : Screen() {
             }
         }
         dialog.show()
+    }
+
+    private fun showHidden() {
+        val names = prefs.hidden
+        AlertDialog.Builder(this)
+            .setTitle("Hidden people")
+            .setItems(names.map { if (prefs.keepsListings(it)) "$it (listings show)" else it }.toTypedArray()) { _, i ->
+                val name = names[i]
+                val keeps = prefs.keepsListings(name)
+                AlertDialog.Builder(this)
+                    .setTitle(name)
+                    .setItems(arrayOf("Show again everywhere", if (keeps) "Hide their listings too" else "Show only their listings")) { _, what ->
+                        if (what == 0) prefs.setHidden(name, false) else prefs.setHidden(name, true, !keeps)
+                        draw()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            .setPositiveButton("Add someone") { _, _ -> addPerson("Hide") { name, hide -> prefs.setHidden(name, hide) } }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun addPerson(verb: String, set: (String, Boolean) -> Unit) {

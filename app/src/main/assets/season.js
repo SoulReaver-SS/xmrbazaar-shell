@@ -203,7 +203,7 @@
     }).join('') + '</defs><path d="' + wire + '" fill="none" stroke="' + (light ? '#4b6b52' : '#5f7a66') + '" stroke-width="1.500"/>' + bulbs + '</svg>',
     'left:0;right:0;top:' + top + 'px;overflow:hidden');
   }
-  function wallpaper() { // decorated trees on snowy hills and strings of lights, behind the page. The same on every page
+  function wallpaper() { // snowy hills with a few trees, a cabin, presents, candy canes and lanterns under strings of lights, behind the page. The same on every page
     var COLORS = ['#ff4d4d', '#ffd24d', '#4ddb7c', '#5db8ff', '#ff8ad1'], w = innerWidth, h = floor - top, seed = 7, count = 0, still = '', bulbs = ['', ''];
     var green = light ? ['#5f9c78', '#76b08c'] : ['#174d30', '#226b43'], hills = light ? ['#dbe6f0', '#e6eef6', '#d3e0ec'] : ['#13243a', '#182c45', '#1d3450'];
     function some(a, b) { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); }
@@ -238,16 +238,71 @@
       for (var p = 0; p < 10; p++) { var r = p % 2 ? 3.4 : 8.5, q = p * Math.PI / 5 - Math.PI / 2; star += (p ? 'L' : 'M') + X(Math.cos(q) * r) + ' ' + Y(9 + Math.sin(q) * r); }
       still += '<circle cx="' + X(0) + '" cy="' + Y(9) + '" r="' + n(20 * k) + '" fill="url(#bz-w1)"/><path fill="#ffd84a" d="' + star + 'Z"/>';
     }
-    function row(base, tall, gap, shift, hill) { // a hill, and trees standing on it
-      still += '<path fill="' + hill + '" d="M0 ' + n(base - 6) + 'Q' + n(w * 0.25) + ' ' + n(base - 26) + ' ' + n(w * 0.5) + ' ' + n(base - 8) + 'T' + w + ' ' + n(base - 10) + 'V' + h + 'H0Z"/>';
-      for (var x = shift; x < w + gap / 2; x += gap * some(0.88, 1.12)) tree(x, base + some(-4, 8), tall * some(0.82, 1.1));
+    function pines(x, base, k) { // far away and plain, two or three of different heights
+      for (var i = 0, many = some(0, 1) < 0.5 ? 2 : 3; i < many; i++) {
+        var px = x + (i - 1) * 24 * k + some(-5, 5), t = some(46, 92) * k, e = t * 0.27;
+        for (var j = 0; j < 3; j++) still += '<path fill="' + green[j % 2] + '" d="M' + n(px) + ' ' + n(base - t + j * t * 0.22) + 'L' + n(px + e * (0.55 + j * 0.23)) + ' ' + n(base - t + (j + 1.7) * t * 0.27) + 'H' + n(px - e * (0.55 + j * 0.23)) + 'Z"/>';
+        still += '<path stroke="' + snowy + '" stroke-width="2" stroke-linecap="round" d="M' + n(px - e * 0.2) + ' ' + n(base - t * 0.86) + 'L' + n(px) + ' ' + n(base - t) + 'L' + n(px + e * 0.2) + ' ' + n(base - t * 0.86) + '" fill="none"/>';
+      }
     }
-    string(h * 0.1, Math.max(2, Math.round(w / 210)), 26);
-    string(h * 0.25, Math.max(1, Math.round(w / 330)), 40);
-    string(h * 0.38, Math.max(2, Math.round(w / 240)), 24);
-    row(h * 0.63, h * 0.13, 74, 22, hills[0]);
-    row(h * 0.8, h * 0.19, 112, 66, hills[1]);
-    row(h * 1.0, h * 0.25, 150, 18, hills[2]);
+    function box(x, base, wide, tall, color, ribbon) {
+      still += '<path fill="' + color + '" d="M' + n(x) + ' ' + n(base - tall) + 'h' + n(wide) + 'v' + n(tall) + 'h' + n(-wide) + 'z"/><path fill="' + ribbon + '" d="M' + n(x + wide * 0.42) + ' ' + n(base - tall) + 'h' + n(wide * 0.16) + 'v' + n(tall) + 'h' + n(-wide * 0.16) + 'z"/>' +
+        '<path fill="none" stroke="' + ribbon + '" stroke-width="' + n(wide * 0.09) + '" d="M' + n(x + wide / 2) + ' ' + n(base - tall) + 'c' + n(-wide * 0.45) + ' ' + n(-wide * 0.42) + ' ' + n(-wide * 0.45) + ' 0 0 0c' + n(wide * 0.45) + ' ' + n(-wide * 0.42) + ' ' + n(wide * 0.45) + ' 0 0 0"/>';
+    }
+    function gifts(x, base, k) {
+      box(x - 34 * k, base, 32 * k, 26 * k, '#c8323c', '#f3d27a');
+      box(x + 4 * k, base, 27 * k, 36 * k, '#2f74b5', '#f4f7fb');
+      box(x - 15 * k, base + 3, 23 * k, 17 * k, '#2f8a55', '#e6565f');
+    }
+    function cane(x, base, k, way) {
+      var d = 'M' + n(x) + ' ' + n(base) + 'V' + n(base - 62 * k) + 'a' + n(12 * k) + ' ' + n(12 * k) + ' 0 0 ' + (way > 0 ? 1 : 0) + ' ' + n(24 * k * way) + ' 0v' + n(9 * k);
+      still += '<path fill="none" stroke="#f6f4f2" stroke-width="' + n(8 * k) + '" stroke-linecap="round" d="' + d + '"/><path fill="none" stroke="#d8343f" stroke-width="' + n(8 * k) + '" stroke-dasharray="' + n(7 * k) + ' ' + n(8 * k) + '" d="' + d + '"/>';
+    }
+    function canes(x, base, k) { // two that lean together
+      cane(x - 15 * k, base, k, -1);
+      cane(x + 13 * k, base + 2, k * 0.82, 1);
+    }
+    function cabin(x, base, k) {
+      function R(a, b, c, d, fill) { return '<path fill="' + fill + '" d="M' + n(x + a * k) + ' ' + n(base - b * k) + 'h' + n(c * k) + 'v' + n(d * k) + 'h' + n(-c * k) + 'z"/>'; }
+      still += R(20, 86, 12, 30, '#6b4634') + R(18, 89, 16, 6, snowy) + R(-42, 44, 84, 46, '#5b3a28') + R(-7, 28, 15, 30, '#3a2418') +
+        '<circle cx="' + n(x - 24 * k) + '" cy="' + n(base - 23 * k) + '" r="' + n(24 * k) + '" fill="url(#bz-w1)"/><circle cx="' + n(x + 25 * k) + '" cy="' + n(base - 23 * k) + '" r="' + n(24 * k) + '" fill="url(#bz-w1)"/>' +
+        R(-32, 31, 16, 15, '#ffd778') + R(17, 31, 16, 15, '#ffd778') +
+        '<path stroke="#5b3a28" stroke-width="' + n(2 * k) + '" d="M' + n(x - 24 * k) + ' ' + n(base - 31 * k) + 'v' + n(15 * k) + 'M' + n(x + 25 * k) + ' ' + n(base - 31 * k) + 'v' + n(15 * k) + '"/>' +
+        '<path fill="' + snowy + '" d="M' + n(x - 54 * k) + ' ' + n(base - 40 * k) + 'L' + n(x) + ' ' + n(base - 84 * k) + 'L' + n(x + 54 * k) + ' ' + n(base - 40 * k) + 'q' + n(-9 * k) + ' ' + n(9 * k) + ' ' + n(-18 * k) + ' 1q' + n(-12 * k) + ' ' + n(8 * k) + ' ' + n(-22 * k) + ' 0q' + n(-14 * k) + ' ' + n(8 * k) + ' ' + n(-28 * k) + ' 0q' + n(-10 * k) + ' ' + n(8 * k) + ' ' + n(-22 * k) + ' 0q' + n(-10 * k) + ' ' + n(6 * k) + ' ' + n(-18 * k) + ' -1z"/>';
+    }
+    function lantern(x, base, k) {
+      still += '<circle cx="' + n(x) + '" cy="' + n(base - 92 * k) + '" r="' + n(44 * k) + '" fill="url(#bz-w1)"/><path stroke="' + iron + '" stroke-width="' + n(4 * k) + '" stroke-linecap="round" fill="none" d="M' + n(x) + ' ' + n(base) + 'V' + n(base - 80 * k) + 'M' + n(x - 8 * k) + ' ' + n(base) + 'h' + n(16 * k) + '"/>' +
+        '<path fill="#ffdc85" stroke="' + iron + '" stroke-width="' + n(2 * k) + '" d="M' + n(x - 6 * k) + ' ' + n(base - 80 * k) + 'h' + n(12 * k) + 'l' + n(3 * k) + ' ' + n(-20 * k) + 'h' + n(-18 * k) + 'z"/><path fill="' + snowy + '" d="M' + n(x - 12 * k) + ' ' + n(base - 100 * k) + 'q' + n(12 * k) + ' ' + n(-15 * k) + ' ' + n(24 * k) + ' 0z"/>' +
+        '<path fill="#d8343f" d="M' + n(x) + ' ' + n(base - 70 * k) + 'l' + n(-10 * k) + ' ' + n(-6 * k) + 'v' + n(12 * k) + 'zl' + n(10 * k) + ' ' + n(-6 * k) + 'v' + n(12 * k) + 'z"/>';
+    }
+    function fir(size, given) { return function (x, base, k) { if (given) gifts(x + size * k * 0.36, base + 3, k * 0.75); tree(x, base, size * k); }; }
+    function hang(x, y, long, k, i) { // ornaments and stars on threads
+      var c = COLORS[i % COLORS.length], end = y + long, star = '';
+      still += '<path stroke="' + (light ? '#8fa3b5' : '#5d7186') + '" d="M' + n(x) + ' ' + n(y) + 'V' + n(end) + '"/>';
+      if (i % 3 === 1) {
+        for (var p = 0; p < 10; p++) { var r = (p % 2 ? 5 : 12) * k, q = p * Math.PI / 5 - Math.PI / 2; star += (p ? 'L' : 'M') + n(x + Math.cos(q) * r) + ' ' + n(end + 11 * k + Math.sin(q) * r); }
+        still += '<path fill="#ffd84a" d="' + star + 'Z"/>';
+      } else {
+        still += '<circle cx="' + n(x) + '" cy="' + n(end + 12 * k) + '" r="' + n(11 * k) + '" fill="' + c + '"/><path fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="' + n(2 * k) + '" d="M' + n(x - 10 * k) + ' ' + n(end + 14 * k) + 'q' + n(10 * k) + ' ' + n(5 * k) + ' ' + n(20 * k) + ' 0"/>' +
+          '<path fill="#e2c777" d="M' + n(x - 3.5 * k) + ' ' + n(end - 2 * k) + 'h' + n(7 * k) + 'v' + n(5 * k) + 'h' + n(-7 * k) + 'z"/>';
+      }
+    }
+    function hillside(base, hill, edge, gap, phone, things) { // a hill, and a few different things on it with room between them. The last thing is for the right edge
+      still += '<path fill="' + hill + '" d="M0 ' + n(base - 6) + 'Q' + n(w * 0.25) + ' ' + n(base - 26) + ' ' + n(w * 0.5) + ' ' + n(base - 8) + 'T' + w + ' ' + n(base - 10) + 'V' + h + 'H0Z"/>';
+      // On a wide window the page covers the middle, so the outer ones stand in the free space beside it.
+      var last = w < 700 ? 0 : Math.max(1, Math.round((w - 2 * edge) / gap));
+      for (var i = 0; i <= last; i++) {
+        var x = last ? edge + (w - 2 * edge) * i / last + (i && i < last ? some(-0.2, 0.2) * gap : 0) : w * phone;
+        things[i && i === last ? things.length - 1 : i % (things.length - 1)](x, base + some(-2, 7), some(0.85, 1.15) * size);
+      }
+    }
+    var snowy = light ? '#ffffff' : '#dfeaf5', iron = light ? '#4a5866' : '#8295a8', size = Math.max(0.8, Math.min(1.25, h / 800)), side = Math.max(90, (w - 1440) / 2);
+    string(h * 0.09, Math.max(2, Math.round(w / 260)), 26);
+    string(h * 0.27, Math.max(1, Math.round(w / 420)), 40);
+    for (var x = w * 0.13, i = 0; x < w; x += some(120, 230), i++) hang(x, 0, h * some(0.13, 0.36), some(0.75, 1.15) * size, i);
+    hillside(h * 0.64, hills[0], side * 0.6, 260, 0.24, [cabin, pines, fir(84), pines, pines]);
+    hillside(h * 0.81, hills[1], side * 0.42, 340, 0.82, [fir(135), canes, gifts, lantern, fir(112, true), lantern]);
+    hillside(h, hills[2], side + 60, 430, 0.42, [canes, lantern, fir(190, true), gifts, gifts]);
     var glow = '<defs>' + COLORS.map(function (c, i) { return '<radialGradient id="bz-w' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; }).join('') + '</defs>';
     var strong = { light: [0.2, 0.4], heavy: [0.6, 1] }[look.wall] || (light ? [0.26, 0.65] : [0.4, 0.75]); // the trees, and their lights
     return add([still].concat(bulbs).map(function (part, i) {
@@ -269,8 +324,11 @@
   var LEDGES = '.listings-product, .forum-topic, .forum-post, .view-listing-main-photo-container, .view-listing-sidebar, .view-profile-sidebar, .comment, .review, ' +
     '.search-page-search-form input[type=text], .home-search input[type=text], .homepage-categories-actions a, .button';
   function snow() {
-    var much = { light: 0.5, normal: 1, blizzard: 2.3 }[look.snow] || 1, piling = look.pile !== false;
-    var ratio = Math.min(window.devicePixelRatio || 1, 2), white = light ? '#ffffff' : '#f6faff', edge = light ? 'rgba(110,142,180,.75)' : 'rgba(150,180,215,.55)';
+    // many: flakes for the size of the window. fall: how fast. wind: pixels a second. full: seconds until a card has all its snow
+    var level = { light: { many: 1, fall: 1, full: 45 }, high: { many: 4.4, fall: 1.4, full: 16 }, blizzard: { many: 7, fall: 7, wind: 430, full: 9 }, tornado: { many: 9, fall: 6, wind: 640, full: 9, twister: true } }[look.snow] ||
+      { many: 2.1, fall: 1.15, full: 27 };
+    var storm = level.wind || 0, piling = look.pile !== false;
+    var ratio = Math.min(window.devicePixelRatio || 1, 2), white = light ? '#ffffff' : '#edf0f3', edge = 'rgba(120,150,185,.6)';
     function layer(css) {
       var c = document.createElement('canvas');
       c.className = 'bz';
@@ -294,12 +352,12 @@
       for (var i = 0; i < n; i++) {
         var x = i * COL, side = l === ground ? 1 : Math.min(1, x / 13, (width - x) / 13);
         d[i] = l.d[i] || 0;
-        cap[i] = l.max * Math.sqrt(Math.max(0, side)) * (0.66 + 0.2 * Math.sin(x / 31 + a) + 0.14 * Math.sin(x / 13 + b));
+        cap[i] = l.max * Math.sqrt(Math.max(0, side)) * (0.8 + 0.13 * Math.sin(x / 58 + a) + 0.07 * Math.sin(x / 23 + b));
       }
       l.d = d; l.cap = cap; l.dirty = true;
     }
     function fill(l, part) { for (var i = 0; i < l.d.length; i++) l.d[i] = Math.max(l.d[i], l.cap[i] * part); l.dirty = true; }
-    function level(l) { var sum = 0, room = 0; for (var i = 0; i < l.d.length; i++) { sum += l.d[i]; room += l.cap[i]; } return room ? Math.min(1, sum / room) : 0; }
+    function filled(l) { var sum = 0, room = 0; for (var i = 0; i < l.d.length; i++) { sum += l.d[i]; room += l.cap[i]; } return room ? Math.min(1, sum / room) : 0; }
     function heightAt(l, x) { return l.d[Math.max(0, Math.min(l.d.length - 1, Math.round((x - l.x) / COL)))] || 0; }
     function put(l, x, amount, over) {
       var i = Math.round((x - l.x) / COL);
@@ -307,6 +365,16 @@
         var k = i + p[0];
         if (k >= 0 && k < l.d.length) l.d[k] = Math.max(l.d[k], Math.min(l.cap[k] * (over || 1), l.d[k] + amount * p[1]));
       });
+      l.dirty = true;
+    }
+    function grow(l, time) { // an even blanket that gets thicker everywhere, not a heap under each flake
+      var part = time / level.full / (l === ground ? 2.2 : 1), more = false;
+      for (var i = 0; i < l.d.length; i++) {
+        var room = l.cap[i] - l.d[i];
+        if (room > 0.05) { l.d[i] += Math.min(room, l.cap[i] * part); more = true; } else if (room < -0.3) { l.d[i] += room * 0.03; more = true; }
+      }
+      if (!more) return;
+      for (i = 1; i + 1 < l.d.length; i++) l.d[i] += 0.22 * ((l.d[i - 1] + l.d[i + 1]) / 2 - l.d[i]);
       l.dirty = true;
     }
     function settle(l) { // steep edges slide
@@ -330,10 +398,7 @@
       c.lineTo(l.x + l.w, y - l.d[n - 1]);
       c.lineTo(l.x + l.w, y + 1.5);
       c.closePath();
-      var shade = c.createLinearGradient(0, y - l.max, 0, y + 1);
-      shade.addColorStop(0, white);
-      shade.addColorStop(1, light ? '#dbe7f3' : '#c9dcf0');
-      c.fillStyle = shade;
+      c.fillStyle = white;
       c.fill();
       if (light) { c.strokeStyle = edge; c.lineWidth = 0.8; c.stroke(); }
     }
@@ -383,35 +448,76 @@
     }
 
     // ---- flakes
-    var flakes = [], shapes = [];
-    function shape(size, crystal) { // drawn once, then stamped
-      var c = document.createElement('canvas'), q = c.getContext('2d'), n = Math.ceil(size * 2 * ratio) + 4;
-      c.width = c.height = n;
-      q.translate(n / 2, n / 2); q.scale(ratio, ratio);
-      if (crystal) {
-        q.strokeStyle = light ? '#6f93bb' : '#ffffff'; q.lineWidth = Math.max(0.9, size * 0.15); q.lineCap = 'round';
-        for (var a = 0; a < 6; a++) {
-          q.rotate(Math.PI / 3);
-          q.beginPath(); q.moveTo(0, 0); q.lineTo(0, -size * 0.95);
-          [0.45, 0.72].forEach(function (t) { q.moveTo(-size * 0.26, -size * (t + 0.2)); q.lineTo(0, -size * t); q.lineTo(size * 0.26, -size * (t + 0.2)); });
-          q.stroke();
-        }
-      } else {
-        var soft = q.createRadialGradient(0, 0, 0, 0, 0, size), tone = light ? '140,168,200' : '255,255,255';
-        soft.addColorStop(0, 'rgba(' + tone + ',1)'); soft.addColorStop(0.55, 'rgba(' + tone + ',.9)'); soft.addColorStop(1, 'rgba(' + tone + ',0)');
-        q.fillStyle = soft; q.beginPath(); q.arc(0, 0, size, 0, 6.3); q.fill();
+    // Small uneven specks, not drawn crystals: from a distance that is what snow looks like. In a storm
+    // they are streaks along their way.
+    var flakes = [], shapes = [], twist = 0;
+    function speck() { // drawn once, then stamped in any size
+      var c = document.createElement('canvas'), q = c.getContext('2d'), n = 9, flat = random(0.62, 0.95), i;
+      c.width = c.height = 32;
+      q.translate(16, 16); q.scale(1, flat);
+      function at(k) { var a = k * 6.2832 / n, far = 10.5 * reach[k % n]; return [Math.cos(a) * far, Math.sin(a) * far]; }
+      var reach = [];
+      for (i = 0; i < n; i++) reach.push(random(0.78, 1.12));
+      q.beginPath();
+      for (i = 0; i <= n; i++) {
+        var a = at(i), b = at(i + 1), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (i) q.quadraticCurveTo(a[0], a[1], mid[0], mid[1]); else q.moveTo(mid[0], mid[1]);
       }
+      q.fillStyle = q.shadowColor = tint; q.shadowBlur = 5;
+      q.fill();
       return c;
     }
-    [1.5, 2.1, 2.9, 3.8, 5].forEach(function (r) { shapes.push({ r: r, dot: shape(r), star: r > 2.5 ? shape(r * 1.9, true) : null }); });
+    var tint = light ? '#7f9cbd' : '#f3f4f5';
+    for (var made = 0; made < 9; made++) shapes.push(speck());
     function flake(f, anywhere) {
-      var kind = Math.random(), i = kind < 0.42 ? Math.floor(random(0, 2)) : kind < 0.85 ? 2 + Math.floor(random(0, 2)) : 4, k = shapes[i];
-      f.k = k; f.r = k.r; f.close = i > 1; f.star = k.star && Math.random() < 0.3 ? k.star : null;
-      f.x = random(-40, w + 40); f.y = anywhere ? random(top, h) : random(-30, top); f.v = 22 + k.r * 13 + random(0, 14);
-      f.a = random(0, 6.3); f.s = random(0.5, 1.3); f.turn = random(-1.2, 1.2); f.o = f.close ? 0.95 : 0.65;
+      var z = f.z = Math.pow(Math.random(), 1.5); // 0 is far away, 1 is close
+      f.k = shapes[Math.floor(random(0, shapes.length))];
+      f.r = 0.85 + z * 1.55; f.o = 0.4 + z * 0.5; f.close = z > 0.25;
+      f.v = (15 + z * 21 + random(-3, 3)) * level.fall;
+      f.x = random(-40, w + 40); f.y = anywhere ? random(top, h) : random(-30, top);
+      if (storm && !anywhere && Math.random() < 0.6) { f.x = wind > 0 ? random(-60, 0) : random(w, w + 60); f.y = random(top - 40, h * 0.9); } // blown in from the side
+      f.a = random(0, 6.3); f.s = random(0.25, 0.7); f.spin = random(-0.5, 0.5);
+      f.px = f.x; f.py = f.y;
+      f.up = level.twister && Math.random() < 0.6 ? random(0.02, 1) : 0; f.wide = random(0.7, 1.15); // these go round in the funnel
       return f;
     }
-    function count() { return Math.round(Math.min(420, w * h / 2500 * much)); }
+    function count() { return Math.round(Math.min(700, w * h / 13400 * level.many)); }
+    /** The funnel: narrow at the bottom, wide at the top, wandering over the page. */
+    function whirl(f, dt) {
+      var u = f.up += dt * 0.16 * (0.6 + f.z);
+      if (u > 1) { u = f.up = 0.02; f.px = null; }
+      f.a += dt * 7.5 / (0.35 + u);
+      var reach = (0.03 + 0.34 * Math.pow(u, 1.5)) * Math.min(w, 1000) * f.wide + 8, middle = w * (0.5 + 0.36 * Math.sin(twist * 0.23)) + Math.sin(twist * 1.3 + u * 3.4) * 34 * u;
+      f.x = middle + Math.cos(f.a) * reach;
+      f.y = floor - u * (floor - top) + Math.sin(f.a) * reach * 0.17;
+      f.o = 0.5 + 0.4 * Math.sin(f.a); // the far side is dimmer
+      if (f.px === null) { f.px = f.x; f.py = f.y; }
+    }
+    function drawFlakes() {
+      if (!storm) {
+        flakes.forEach(function (f) {
+          var cos = Math.cos(f.a * f.spin * 4) * ratio, sin = Math.sin(f.a * f.spin * 4) * ratio, d = f.r * 1.5;
+          g.globalAlpha = f.o;
+          g.setTransform(cos, sin, -sin, cos, f.x * ratio, f.y * ratio);
+          g.drawImage(f.k, -d, -d, d * 2, d * 2);
+        });
+        g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      } else {
+        g.strokeStyle = tint; g.lineCap = 'round';
+        for (var part = 0; part < 4; part++) { // a few brushes for all of them is much quicker than one for each
+          g.globalAlpha = 0.3 + part * 0.19; g.lineWidth = 1.1 + part * 0.62;
+          g.beginPath();
+          flakes.forEach(function (f) {
+            if (Math.min(3, Math.floor((f.up ? f.o - 0.1 : f.z) * 4)) !== part) return;
+            var dx = f.x - f.px, dy = f.y - f.py, long = Math.hypot(dx, dy), k = long > 24 ? 24 / long : 1;
+            if (long < 0.6) { dx = 0.6; dy = 0; k = 1; }
+            g.moveTo(f.x - dx * k, f.y - dy * k); g.lineTo(f.x, f.y);
+          });
+          g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
+    }
 
     // ---- balls and spray
     var balls = [], bits = [];
@@ -448,14 +554,15 @@
       edges().forEach(function (l) {
         var t = topOf(l);
         if (y < t - l.max - 24 || y > t + 24 || b < l.x || a > l.x + l.w) return;
-        var got = scoop(l, a, b, 0.94);
+        var got = scoop(l, a, b, 0.88);
         if (got < 0.6) return;
+        for (var ahead = 0; ahead < 5; ahead++) put(l, x1 + dir * (16 + ahead * 6), got * 0.07, 1.9); // it heaps up in front
         spray(x1 + dir * 10, t - 6, Math.min(7, Math.ceil(got / 5)), dir, 1);
         if (!held || held.l !== l) {
           if (balls.length > 7) balls.shift();
           balls.push(held = { l: l, x: x1 + dir * 14, y: 0, vx: 0, vy: 0, snow: 0, r: 0, turn: 0 });
         }
-        held.snow += got * 0.8;
+        held.snow += got * 0.6;
       });
       if (!held) return;
       f.ball = held;
@@ -494,13 +601,16 @@
       if (b.r < 3.5 || p.y < top - 40 || p.y > h + 40) return;
       g.save();
       g.translate(p.x, p.y);
-      var body = g.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.1, 0, 0, b.r);
-      body.addColorStop(0, '#ffffff'); body.addColorStop(0.7, light ? '#e6eef7' : '#dfeaf6'); body.addColorStop(1, light ? '#a9bfd6' : '#a7bfd8');
-      g.fillStyle = body;
-      g.beginPath(); g.arc(0, 0, b.r, 0, 6.3); g.fill();
+      // Plain snow, a little uneven so you see it roll.
       g.rotate(b.turn);
-      g.fillStyle = 'rgba(120,150,185,.32)';
-      [[0.45, 0.1, 0.13], [-0.3, 0.5, 0.1], [-0.45, -0.25, 0.12], [0.15, -0.55, 0.09]].forEach(function (q) { g.beginPath(); g.arc(q[0] * b.r, q[1] * b.r, q[2] * b.r, 0, 6.3); g.fill(); });
+      g.beginPath();
+      for (var i = 0; i <= 10; i++) {
+        var a = i * 0.62832, c = a + 0.31416, far = b.r * (1 + 0.035 * Math.sin(i % 10 * 2.6));
+        if (i) g.quadraticCurveTo(Math.cos(a) * far * 1.04, Math.sin(a) * far * 1.04, Math.cos(c) * b.r, Math.sin(c) * b.r); else g.moveTo(Math.cos(c) * b.r, Math.sin(c) * b.r);
+      }
+      g.shadowColor = light ? 'rgba(80,110,145,.55)' : 'rgba(20,30,45,.4)'; g.shadowBlur = 3 * ratio; // sets it off from the snow behind it
+      g.fillStyle = white;
+      g.fill();
       g.restore();
     }
     function edges() { return (ground.on ? [ground] : []).concat(box.on ? [box] : [], near); }
@@ -532,14 +642,14 @@
           settle(ground); settle(ground);
         }
       } catch (e) { /* starts bare */ }
-      start = level(ground);
+      start = filled(ground);
     }
     function keep() {
       try { localStorage.setItem(STORE, JSON.stringify({ t: Date.now(), d: Array.prototype.map.call(ground.d, function (v) { return Math.round(v * 2); }) })); } catch (e) { /* full */ }
     }
 
     // ---- running
-    var last = 0, before = scrollY, wind = 0, gust = 0, gustEnds = 0, looked = 0;
+    var last = 0, before = scrollY, side = Math.random() < 0.5 ? -1 : 1, wind = side * storm, gust = wind, gustEnds = 0, looked = 0, grown = 0;
     function size() {
       w = document.documentElement.clientWidth || innerWidth; h = innerHeight;
       air.width = w * ratio; air.height = h * ratio;
@@ -553,55 +663,60 @@
     }
     function paint() {
       g.clearRect(0, 0, w, h);
-      flakes.forEach(function (f) {
-        g.globalAlpha = f.o;
-        if (f.star) {
-          g.save(); g.translate(f.x, f.y); g.rotate(f.a * f.turn);
-          g.drawImage(f.star, -f.star.width / ratio / 2, -f.star.height / ratio / 2, f.star.width / ratio, f.star.height / ratio);
-          g.restore();
-        } else { var n = f.k.dot.width / ratio; g.drawImage(f.k.dot, f.x - n / 2, f.y - n / 2, n, n); }
-      });
-      g.globalAlpha = 1;
+      drawFlakes();
       if (ground.on) draw(g, ground, floor);
       if (box.on) draw(g, box, box.y);
       balls.forEach(drawBall);
-      g.fillStyle = light ? '#9fb8d3' : '#ffffff';
+      g.fillStyle = light ? '#a9bfd6' : white;
       bits.forEach(function (b) { g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.3); g.fill(); });
       drawStill();
     }
     function step(dt, t) {
       var scrolled = scrollY - before;
       before = scrollY;
-      if (t > gustEnds) { gust = Math.random() < 0.35 ? random(-1, 1) * (much > 2 ? 150 : 75) : random(-9, 9) * much; gustEnds = t + random(2500, 6500); }
-      wind += (gust - wind) * Math.min(1, dt * 0.9);
+      if (storm) { // gusts, and now and then the wind turns
+        if (t > gustEnds) { if (Math.random() < 0.14) side = -side; gust = side * storm * random(0.55, 1.7); gustEnds = t + random(700, 2600); }
+        wind += (gust - wind) * Math.min(1, dt * 2.4);
+        twist += dt;
+      } else { // a light breeze that comes and goes
+        if (t > gustEnds) { gust = random(-7, 7) * level.fall; gustEnds = t + random(3000, 8000); }
+        wind += (gust - wind) * Math.min(1, dt * 0.5);
+      }
       var list = edges();
       flakes.forEach(function (f) {
         var y0 = f.y;
-        f.a += f.s * dt;
-        f.y += f.v * dt;
-        f.x += (Math.sin(f.a) * 13 + wind * (0.4 + f.r * 0.2)) * dt;
-        if (f.x < -50) f.x += w + 100; else if (f.x > w + 50) f.x -= w + 100;
+        f.px = f.x; f.py = f.y;
+        if (f.up) return whirl(f, dt);
+        f.a += f.s * dt * (storm ? 6 : 1);
+        f.y += (f.v + (storm ? Math.sin(f.a) * 90 : 0)) * dt;
+        f.x += (Math.sin(f.a * 2) * 5 + wind * (0.6 + f.z * 0.7)) * dt;
+        if (f.x < -65) { if (storm && wind < 0) return flake(f); f.x += w + 130; f.px = f.x; } else if (f.x > w + 65) { if (storm && wind > 0) return flake(f); f.x -= w + 130; f.px = f.x; }
         if (f.close) for (var i = 0; i < list.length; i++) {
           var l = list[i];
           if (f.x < l.x || f.x > l.x + l.w) continue;
           var edgeY = topOf(l) - heightAt(l, f.x);
           // Some land on the first thing below them, others fall past in front of it.
-          if (y0 < edgeY + (l.fixed ? 0 : scrolled) && f.y >= edgeY && (l === ground || Math.random() < 0.3)) { put(l, f.x, f.r * 1.5); flake(f); return; }
+          if (y0 < edgeY + (l.fixed ? 0 : scrolled) && f.y >= edgeY && (l === ground || Math.random() < 0.3)) { flake(f); return; }
         }
-        if (f.y > floor + 6) { if (ground.on) put(ground, f.x, f.r); flake(f); }
+        if (f.y > floor + 6) flake(f);
       });
       for (var i = bits.length - 1; i >= 0; i--) {
         var b = bits[i];
-        b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        b.vy += 520 * dt; b.vx += storm ? wind * 1.6 * dt : 0; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.y > floor - heightAt(ground, b.x)) { if (ground.on) put(ground, b.x, b.snow); bits.splice(i, 1); }
       }
       balls.slice().forEach(function (b) { roll(b, dt); });
       list.forEach(function (l) { if (l.dirty) settle(l); });
+      if (t - grown > 240) { // often enough to look smooth, and much less to draw
+        var time = Math.min(1, (t - grown) / 1000);
+        grown = t;
+        list.forEach(function (l) { grow(l, time); });
+      }
     }
     function frame(t) {
       if (document.hidden) { last = 0; return; }
       requestAnimationFrame(frame);
-      var busy = finger && finger.push || bits.length || balls.some(function (b) { return !b.l || Math.abs(b.vx) > 12; });
+      var busy = storm || finger && finger.push || bits.length || balls.some(function (b) { return !b.l || Math.abs(b.vx) > 12; });
       if (!busy && t - last < 30) return; // 30 frames a second is plenty for snow, and easier on the battery
       var dt = last ? Math.min((t - last) / 1000, 0.1) : 0;
       last = t;

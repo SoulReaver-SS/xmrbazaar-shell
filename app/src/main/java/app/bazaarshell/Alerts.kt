@@ -255,7 +255,7 @@ object Alerts {
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
-        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hidden)
+        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hidden.filterNot(prefs::keepsListings))
         found.take(5).forEach {
             if (prefs.isFollowed(it.seller)) {
                 show(context, CHANNEL_LISTINGS, it.id.hashCode(), "${it.seller} posted a listing", "${it.title}, ${it.price}", it.link)

@@ -2,7 +2,7 @@
 // part of a note. All of it happens on this phone. Only clearNotifications changes something on the
 // site, by pressing the site's own button.
 //
-// Expects app, the channel to the app, and prefs = {hidden: [names], gone, old, flagged, banner, featured: booleans,
+// Expects app, the channel to the app, and prefs = {hidden: [names], keep: [names whose listings still show], gone, old, flagged, banner, featured: booleans,
 // mentions, partialCopy, clearButton, forumSearch: booleans, on unless false}.
 (function () {
   'use strict';
@@ -32,16 +32,17 @@
   ];
   var people = sheet();
   // Called by the app too, so a change shows at once.
-  window.__bazaarShellHide = function (names) {
+  window.__bazaarShellHide = function (names, keep) {
     people.replaceSync('');
+    keep = (keep || []).map(function (n) { return n.toLowerCase(); });
     names.filter(function (n) { return NAME.test(n); }).forEach(function (n) {
       // Someone's own profile stays readable, in case you want to check on them.
       if (location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0) return;
-      PLACES.forEach(function (p) { insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])'); });
+      PLACES.forEach(function (p) { if (p[0] !== '.listings-product' || keep.indexOf(n.toLowerCase()) < 0) insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])'); });
       insert(people, '.msg-convo[title="View ' + n + '" i]');
     });
   };
-  window.__bazaarShellHide(prefs.hidden || []);
+  window.__bazaarShellHide(prefs.hidden || [], prefs.keep);
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 
@@ -225,7 +226,6 @@
   var browsing = /^\/($|home|search|category)/.test(location.pathname);
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* full */ } }
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function today() { return Math.floor(Date.now() / DAY); }
   // As a guest, so these lookups never count as you visiting someone.
   async function page(path) {
@@ -247,7 +247,6 @@
       insert(filters, 'html:not(.bazaar-shell-all) .bazaar-shell-stale');
     }
     card.classList.add('bazaar-shell-stale');
-    var count = document.querySelectorAll('.bazaar-shell-stale').length;
     if (!note) {
       var list = document.querySelector('.listings-gallery-listings');
       if (!list) return;
@@ -259,111 +258,153 @@
       note.addEventListener('click', function () { document.documentElement.classList.toggle('bazaar-shell-all'); label(); });
       list.before(note);
     }
-    label(count);
+    label();
   }
+  function show(card) { card.classList.remove('bazaar-shell-stale'); label(); }
   function label() {
+    if (!note) return;
     var n = document.querySelectorAll('.bazaar-shell-stale').length;
+    note.style.display = n ? 'block' : 'none';
     var all = document.documentElement.classList.contains('bazaar-shell-all');
     note.textContent = all ? 'Hide ' + n + ' stale listings again' : n + (n === 1 ? ' stale listing' : ' stale listings') + ' hidden. Show';
   }
 
-  // Listings older than 30 days. Cards carry no date, but the newest first search is in date order,
-  // so its first pages say which listings are recent. That takes some requests once, spread out;
-  // afterwards the RSS feed (the newest 100, with dates) keeps the list current.
-  var AGES = '__bazaarShellAges', KEEP = 30;
-  async function learnAges() {
-    var state = read(AGES) || { days: {}, next: 1, last: today(), complete: 0, fed: 0 };
-    if (Date.now() - state.fed > 30 * 60000) {
-      var feed = await page('/rss'), known = false, item = /<pubDate>(\d{4}-\d\d-\d\d)[^<]*<\/pubDate>\s*<link>[^<]*\/listing\/(\w+)\//g, m;
-      while ((m = item.exec(feed))) {
-        known = known || m[2] in state.days;
-        state.days[m[2]] = Math.floor(Date.parse(m[1]) / DAY);
-      }
-      // Away for so long that the feed no longer reaches back: read the pages again.
-      if (state.complete && !known) { state.complete = 0; state.next = 1; state.last = today(); }
-      state.fed = Date.now();
-      Object.keys(state.days).forEach(function (id) { if (state.days[id] < today() - KEEP) delete state.days[id]; });
-      write(AGES, state);
-    }
-    while (!state.complete && state.next <= 60) {
-      if (state.next > 1) await wait(1500);
-      if (document.hidden) return state;
-      var html = await page('/search/?action=search_listings&sort_by_form=new&per_page=250&page_num=' + state.next);
-      var ids = html.split('class="listings-product').slice(1).filter(function (c) {
-        return /^[ "]/.test(c) && c.slice(0, c.indexOf('>')).indexOf('listings-boosted') === -1;
-      }).map(function (c) { return (c.match(/\/listing\/(\w+)\//) || [])[1]; }).filter(Boolean);
-      if (!ids.length) throw new Error('search layout');
-      var text = (await page('/listing/' + ids[ids.length - 1] + '/')).replace(/\s+/g, ' ');
-      var date = Date.parse(((text.match(/Published on:\s*([A-Z][a-z]+ \d+, \d{4})/) || [])[1] || '') + ' UTC');
-      if (isNaN(date)) throw new Error('listing layout');
-      var end = Math.floor(date / DAY), start = state.last;
-      ids.forEach(function (id, i) {
-        if (!(id in state.days)) state.days[id] = Math.round(start + (end - start) * (i + 1) / ids.length);
-      });
-      state.last = end;
-      state.next++;
-      if (end < today() - KEEP) state.complete = Date.now();
-      write(AGES, state);
-    }
-    return state;
+  // Listings older than 30 days. Cards carry no date, but the newest first search is in date order, so
+  // its first pages say which listings are recent. That takes a few requests once. Afterwards the RSS
+  // feed (the newest 100, with dates) says what is new, and is only read when a page shows a listing
+  // that is not known yet.
+  // state: {days: {id: day posted}, old: {id: 1}, next: page to read, last: day the page before ended,
+  // complete: when all pages were read, fed: when the feed was read}
+  var AGES = '__bazaarShellAges', KEEP = 30, AT_ONCE = 3;
+  function sortOut(state) {
+    Object.keys(state.days).forEach(function (id) {
+      if (state.days[id] < today() - KEEP) { delete state.days[id]; state.old[id] = 1; }
+    });
+    write(AGES, state);
   }
-  function hideOld(state) {
-    if (!state || !state.complete) return; // half a list would hide recent listings
+  async function readFeed(state) {
+    var feed = await page('/rss'), known = false, item = /<pubDate>(\d{4}-\d\d-\d\d)[^<]*<\/pubDate>\s*<link>[^<]*\/listing\/(\w+)\//g, m;
+    while ((m = item.exec(feed))) {
+      known = known || m[2] in state.days;
+      state.days[m[2]] = Math.floor(Date.parse(m[1]) / DAY);
+    }
+    // Away for so long that the feed no longer reaches back: read the pages again.
+    if (state.complete && !known) { state.complete = 0; state.next = 1; state.last = today(); }
+    state.fed = Date.now();
+    sortOut(state);
+  }
+  /** One page of the newest first search: {ids, boosted, end: the day its last listing was posted}. Null after the last page. */
+  async function readPage(number) {
+    var doc = new DOMParser().parseFromString(await page('/search/?action=search_listings&sort_by_form=new&per_page=250&page_num=' + number), 'text/html');
+    var ids = [], boosted = [];
+    doc.querySelectorAll('.listings-product').forEach(function (card) {
+      var id = idOf(card);
+      if (id) (card.classList.contains('listings-boosted') ? boosted : ids).push(id);
+    });
+    if (!ids.length) { if (number === 1) throw new Error('search layout'); return null; }
+    var text = (await page('/listing/' + ids[ids.length - 1] + '/')).replace(/\s+/g, ' ');
+    var date = Date.parse(((text.match(/Published on:\s*([A-Z][a-z]+ \d+, \d{4})/) || [])[1] || '') + ' UTC');
+    if (isNaN(date)) throw new Error('listing layout');
+    return { ids: ids, boosted: boosted, end: Math.floor(date / DAY) };
+  }
+  async function readPages(state) {
+    while (!state.complete && !document.hidden) {
+      var numbers = [];
+      for (var n = 0; n < AT_ONCE; n++) numbers.push(state.next + n);
+      (await Promise.all(numbers.map(readPage))).forEach(function (found) {
+        if (state.complete) return;
+        if (!found) { state.complete = Date.now(); return; }
+        found.ids.forEach(function (id, i) {
+          if (!(id in state.days)) state.days[id] = Math.round(state.last + (found.end - state.last) * (i + 1) / found.ids.length);
+        });
+        // These are out of order, so their age is not known. They stay for now.
+        found.boosted.forEach(function (id) { if (!(id in state.days) && !(id in state.old)) state.days[id] = today(); });
+        state.last = found.end;
+        state.next++;
+        if (found.end < today() - KEEP) state.complete = Date.now();
+      });
+      sortOut(state);
+    }
+  }
+  /**
+   * Hides the old ones on this page. A listing nobody knows is almost always old, so it goes at once,
+   * and comes back should the feed say that it was just posted.
+   * @param sure whether the feed was read after this page was made
+   * @return whether there are listings that the feed has to confirm
+   */
+  var guessed = [];
+  function hideOld(state, sure) {
+    if (!state.complete) return true; // half a list would hide recent listings
+    var open = false, learned = false;
+    guessed.forEach(show);
+    guessed = [];
     cards().forEach(function (card) {
       var id = idOf(card);
       // Boosted ones are paid for now, and the "new" group is new by definition.
       if (!id || card.classList.contains('listings-boosted') || card.closest('.homepage-listings-group-new')) return;
-      if (!(id in state.days) || state.days[id] < today() - KEEP) hide(card);
+      if (state.days[id] >= today() - KEEP || card.classList.contains('bazaar-shell-stale')) return;
+      hide(card);
+      if (id in state.days || id in state.old) return;
+      if (sure) { state.old[id] = 1; learned = true; } else { guessed.push(card); open = true; }
     });
+    if (learned) write(AGES, state);
+    return open;
+  }
+  async function hideOldListings() {
+    var state = Object.assign({ days: {}, old: {}, next: 1, last: today(), complete: 0, fed: 0 }, read(AGES));
+    if (!hideOld(state, false) || (state.complete && Date.now() - state.fed < 60000)) return;
+    await readFeed(state);
+    await readPages(state);
+    hideOld(state, true);
   }
 
   // Sellers who have not been online for 30 days. Cards show a badge for today and this week, so only
-  // the rest need a look at their profile, once, when their listing comes near the screen.
-  var SEEN = '__bazaarShellGone';
+  // the rest need a look at their profile, a few at a time, before their listing comes on the screen.
+  var SEEN = '__bazaarShellGone', LOOKUPS = 4;
   function hideGone() {
-    var seen = read(SEEN) || {}, queue = [], running = false;
+    var seen = read(SEEN) || {}, asked = {}, queue = [], running = 0;
     function nameOf(card) {
       var a = card.querySelector('.listings-product-user a[href*="/user/"]');
       return a ? (a.pathname.match(/\/user\/(\w+)/) || [])[1] : null;
     }
-    function answer(name) { // [gone, day looked up]
-      var s = seen[name];
-      return s && today() - s[1] < (s[0] ? 14 : 5) ? s : null;
-    }
+    // seen: {name: [gone, day looked up]}. An older answer still counts until the new one is there.
+    function due(name) { var a = seen[name]; return !a || today() - a[1] >= (a[0] ? 14 : 5); }
     function apply(name) { cards().forEach(function (c) { if (nameOf(c) === name && !online(c)) hide(c); }); }
     function online(card) { return !!card.querySelector('.user-badge[alt^="Online"]'); }
-    async function work() {
-      if (running) return;
-      running = true;
-      while (queue.length && !document.hidden) {
-        var name = queue.shift();
-        if (!answer(name)) {
-          try {
-            var text = (await page('/user/' + name + '/')).replace(/\s+/g, ' ');
-            var last = (text.match(/Last online: ([^<]{1,60})/) || [])[1];
-            if (last) { seen[name] = [/over 1 month|months ago|year/i.test(last) ? 1 : 0, today()]; write(SEEN, seen); }
-          } catch (e) { queue = []; break; }
-          await wait(1000);
-        }
-        var a = answer(name);
-        if (a && a[0]) apply(name);
-      }
-      running = false;
+    async function lookUp(name) {
+      var text = '';
+      try { text = (await page('/user/' + name + '/')).replace(/\s+/g, ' '); } catch (e) { if (e.message !== '404') throw e; }
+      // Some people don't show when they were online. They stay, and are not looked up each time.
+      var last = (text.match(/Last online: ([^<]{1,60})/) || [])[1] || '';
+      seen = Object.assign(read(SEEN) || {}, seen); // other tabs look people up too
+      seen[name] = [/over 1 month|months ago|year/i.test(last) ? 1 : 0, today()];
+      write(SEEN, seen);
+      if (seen[name][0]) apply(name);
     }
+    async function work() {
+      running++;
+      while (queue.length && !document.hidden) {
+        try { await lookUp(queue.shift()); } catch (e) { queue = []; } // the site has enough for now
+      }
+      running--;
+    }
+    function start() { for (var n = Math.min(LOOKUPS - running, queue.length); n > 0; n--) work(); }
     var near = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         near.unobserve(e.target);
         var name = nameOf(e.target);
-        if (name && queue.indexOf(name) === -1) { queue.push(name); work(); }
+        if (name && !asked[name]) { asked[name] = 1; queue.push(name); }
       });
-    }, { rootMargin: '1200px 0px' });
+      start();
+    }, { rootMargin: '3000px 0px' });
     cards().forEach(function (card) {
       if (online(card)) return;
-      var a = answer(nameOf(card));
-      if (a) { if (a[0]) hide(card); } else near.observe(card);
+      var name = nameOf(card);
+      if (seen[name] && seen[name][0]) hide(card);
+      if (due(name)) near.observe(card);
     });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) work(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -372,10 +413,7 @@
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;
-    if (prefs.old) {
-      hideOld(read(AGES));
-      learnAges().then(hideOld).catch(function (e) { console.warn('Listing ages: ' + e.message); });
-    }
+    if (prefs.old) hideOldListings().catch(function (e) { console.warn('Listing ages: ' + e.message); });
     if (prefs.gone) hideGone();
   });
 })();

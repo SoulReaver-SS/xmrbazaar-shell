@@ -81,7 +81,8 @@
   }
 
   // ---- follow and watch --------------------------------------------------------------------------------
-  function people(key, verb, undo, set) {
+  /** @param more what else to show next to a name */
+  function people(key, verb, undo, set, more = () => null) {
     const input = el('input', { type: 'text', placeholder: 'Username', 'aria-label': `${verb} someone`, spellcheck: false, 'data-key': 'add-' + key });
     const add = async (e) => {
       e.preventDefault();
@@ -90,7 +91,7 @@
       input.value = '';
       await set(name, true);
     };
-    return [s[key].length > 0 && el('ul.people', {}, s[key].map((name) => el('li', {}, name, el('button', { type: 'button', title: undo, 'aria-label': `${undo}: ${name}`, onclick: () => set(name, false) }, '✕')))),
+    return [s[key].length > 0 && el('ul.people', {}, s[key].map((name) => el('li', {}, name, more(name), el('button', { type: 'button', title: undo, 'aria-label': `${undo}: ${name}`, onclick: () => set(name, false) }, '✕')))),
       el('form.add', { onsubmit: add }, input, el('button', {}, verb))];
   }
   function follow() {
@@ -190,7 +191,8 @@
     const notes = Object.values(s.notes).sort((a, b) => a.name.localeCompare(b.name));
     return [
       card(
-        el('div.wide', {}, words('Hidden people', 'Their messages in the trollbox, listings, posts, comments and chats disappear from this browser. They are not told. Click Hide on someone\'s profile, or add them here.'), people('hidden', 'Hide', 'Show again', Shell.setHidden)),
+        el('div.wide', {}, words('Hidden people', 'Their messages in the trollbox, listings, posts, comments and chats disappear from this browser. They are not told. Click Hide on someone\'s profile, or add them here. With Listings ticked you still see what they sell.'), people('hidden', 'Hide', 'Show again', Shell.setHidden,
+          (name) => el('label', { title: 'Keep showing their listings' }, el('input', { type: 'checkbox', checked: s.keepsListings(name), 'aria-label': 'Keep showing listings of ' + name, onchange: (e) => Shell.setHidden(name, true, e.target.checked) }), 'Listings'))),
         flag('show_people', 'Follow, hide and note on profiles', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. They are always there when you right click a username.'),
         flag('link_mentions', 'Link @names', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.'),
         flag('hide_flagged', 'Hide comments from flagged people', 'On listings: comments by people the site itself marks with a warning badge.'),

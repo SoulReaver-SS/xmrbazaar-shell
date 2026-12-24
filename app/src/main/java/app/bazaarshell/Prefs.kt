@@ -238,9 +238,17 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     fun isHidden(name: String) = hidden.any { it.equals(name, ignoreCase = true) }
 
-    fun setHidden(name: String, hide: Boolean) {
+    /** Hidden people whose listings still show. */
+    var listingsShown: List<String>
+        get() = store.getString("listings_shown", null).orEmpty().lines().filter { it.isNotBlank() }
+        set(value) = store.edit { putString("listings_shown", value.joinToString("\n")) }
+
+    fun keepsListings(name: String) = isHidden(name) && listingsShown.any { it.equals(name, ignoreCase = true) }
+
+    fun setHidden(name: String, hide: Boolean, keepListings: Boolean = false) {
         val others = hidden.filterNot { it.equals(name, ignoreCase = true) }
         hidden = if (hide) others + name else others
+        listingsShown = listingsShown.filterNot { it.equals(name, ignoreCase = true) } + listOfNotNull(name.takeIf { hide && keepListings })
         if (hide) setFollowed(name, false)
     }
 
@@ -437,12 +445,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
             scratch.edit(commit = true) { clear() }
             fill(scratch)
             val trial = Prefs(scratch)
-            listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
+            listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.listingsShown, trial.followed, trial.searches,
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
                 trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
-            check((trial.hidden + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
+            check((trial.hidden + trial.listingsShown + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
     }
@@ -455,7 +463,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
         val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
-            "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
+            "searches", "followed", "hidden", "listings_shown", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
         )
     }

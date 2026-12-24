@@ -49,7 +49,7 @@
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hidden, notes: marks(), screenReader: false };
+  const prefs = { ...now, hidden: s.hidden, keep: s.listingsShown, notes: marks(), screenReader: false };
 
   const ui = Shell.dialogs(prefs.paint), ears = [];
   let shown = '', about = '';
@@ -82,6 +82,7 @@
     if (what === 'person') askAbout(rest);
     if (what === 'follow') follow(rest, !s.isFollowed(rest));
     if (what === 'show') hide(rest, false);
+    if (what === 'listings' && s.isHidden(rest)) hide(rest, true, !s.keepsListings(rest));
     if (what === 'hide') if (s.isHidden(rest)) hide(rest, false); else askToHide(rest);
     if (what === 'edit') edit(rest);
     if (what === 'note') readNote(rest);
@@ -105,14 +106,22 @@
     ]);
   }
   function askAbout(name) {
-    const followed = s.isFollowed(name), hidden = s.isHidden(name);
+    const followed = s.isFollowed(name), keeps = s.keepsListings(name);
     ui.menu(name, [
       { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : `Alerts you when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`, run: () => follow(name, !followed) },
       { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
-      { title: hidden ? 'Stop hiding' : 'Hide', detail: hidden ? 'Show them again everywhere.' : HIDING, run: () => hide(name, !hidden) },
+      ...(!s.isHidden(name) ? waysToHide(name) : [
+        { title: keeps ? 'Hide their listings too' : 'Show their listings', detail: keeps ? 'You see them now.' : 'The rest stays hidden.', run: () => hide(name, true, !keeps) },
+        { title: 'Stop hiding', detail: 'Show them again everywhere.', run: () => hide(name, false) },
+      ]),
     ]);
   }
-  const askToHide = (name) => ui.ask(`Hide ${name}?`, HIDING, 'Hide', () => hide(name, true));
+  /** Some only spam the trollbox and still sell useful things. */
+  const waysToHide = (name) => [
+    { title: 'Hide everything', detail: HIDING, run: () => hide(name, true) },
+    { title: 'Hide, but keep their listings', detail: 'Their messages, posts, comments and chat disappear. You still see what they sell.', run: () => hide(name, true, true) },
+  ];
+  const askToHide = (name) => ui.menu(`Hide ${name}?`, waysToHide(name), [{ label: 'Cancel' }]);
   function readNote(name) {
     const note = s.noteOn(name);
     if (!note) return edit(name);
@@ -123,9 +132,9 @@
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
       : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`);
   }
-  async function hide(name, on) {
-    await Shell.setHidden(name, on);
-    ui.toast(on ? `${name} is hidden. Undo it on their profile or in the settings.` : `${name} is visible again`);
+  async function hide(name, on, keepListings) {
+    await Shell.setHidden(name, on, keepListings);
+    ui.toast(!on ? `${name} is visible again` : keepListings ? `${name} is hidden, except their listings. Change it on their profile or in the settings.` : `${name} is hidden. Undo it on their profile or in the settings.`);
   }
   function pickReply() {
     const manage = () => ask({ open: 'messages' });
@@ -145,7 +154,7 @@
   function tell() {
     if (!shown) return;
     const note = s.on('show_notes') ? s.noteOn(shown) : null;
-    send({ name: shown, followed: s.isFollowed(shown), hidden: s.isHidden(shown), notes: s.on('show_notes'), note: note?.text, kind: note?.kind, changed: day(note) });
+    send({ name: shown, followed: s.isFollowed(shown), hidden: s.isHidden(shown), keeps: s.keepsListings(shown), notes: s.on('show_notes'), note: note?.text, kind: note?.kind, changed: day(note) });
   }
   // Profiles and listings show the note in the page. In a chat it goes above the messages.
   let bar = null;
@@ -168,7 +177,7 @@
   async function keepUp() {
     try { s = await Shell.load(); } catch { return; } // the extension was updated or removed
     if (JSON.stringify(made(s)) === stamp) {
-      window.__bazaarShellHide?.(s.hidden);
+      window.__bazaarShellHide?.(s.hidden, s.listingsShown);
       send({ marks: marks() });
       tell();
       showBar();

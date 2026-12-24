@@ -132,7 +132,7 @@ async function newListings(s, now, speed) {
   const listings = await read('listings', await load('/rss', false));
   if (!listings.length) return 0;
   const seen = await state('listings');
-  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHidden(l.seller) && (s.isFollowed(l.seller) || s.searches.some((q) => matches(l, q))))
+  const found = seen ? listings.filter((l) => !seen.includes(l.id) && (!s.isHidden(l.seller) || s.keepsListings(l.seller)) && (s.isFollowed(l.seller) || s.searches.some((q) => matches(l, q))))
     .sort((a, b) => s.isFollowed(b.seller) - s.isFollowed(a.seller)) : [];
   for (const l of found.slice(0, 5)) {
     if (s.isFollowed(l.seller)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
