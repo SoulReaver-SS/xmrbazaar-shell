@@ -34,6 +34,7 @@ The easiest way is GitHub: fork the repository, open **Actions**, **phone tests*
 - **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
 - **update:** an old version that installs a newer one
 - **live:** the app as it is on the real site, as a guest and at the pace of a person
+- **pictures:** no test, but the phone pictures on the GitHub page, taken from the latest release
 
 They do not say right or wrong. They write what they see into `log.txt` and take pictures, which you find at the bottom of the finished run. You have to read them yourself.
 

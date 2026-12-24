@@ -9,7 +9,7 @@ on:
         description: What to test
         type: choice
         default: alerts
-        options: [alerts, update, live, everything]
+        options: [alerts, update, live, everything, pictures]
 
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
       max-parallel: 8
       matrix:
         # The live tests look at the real site, as a guest and at the pace of a person.
-        test: ${{ fromJSON(inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test", "update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app"]') }}
+        test: ${{ fromJSON(inputs.which == 'pictures' && '["pictures alerts 35 test", "pictures update 35 old", "pictures pages 35 released", "pictures themes 35 released", "pictures search 35 released"]' || inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test", "update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -55,14 +55,16 @@ jobs:
           read -r FILE PART API APK <<< "${{ matrix.test }}"
           # Android 16.1 and 17 have no number of their own among the tools, only among the phones.
           { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; echo "tools=$([ "${API%%.*}" -gt 36 ] && echo 36 || echo "${API%%.*}")"; } >> "$GITHUB_OUTPUT"
+          # The pictures show the app people get, not one built for the tests.
+          if [ "$APK" = released ]; then curl -sSLo apks/released.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/xmrbazaar-shell.apk"; fi
           cp "apks/$APK.apk" app-release.apk
-          if [ "$FILE" = live ]; then echo "SITE=https://xmrbazaar.com" >> "$GITHUB_ENV"; fi
+          if [ "$APK" = app ] || [ "$APK" = released ]; then echo "SITE=https://xmrbazaar.com" >> "$GITHUB_ENV"; fi
           pip install --break-system-packages 'websockets>=13'
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          if [ "$FILE" != live ]; then NEW_APK=apks/new.apk nohup python3 tests/standin.py > standin.log 2>&1 & fi
+          if [ "$APK" != app ] && [ "$APK" != released ]; then NEW_APK=apks/new.apk nohup python3 tests/standin.py > standin.log 2>&1 & fi
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ steps.plan.outputs.tools }}
