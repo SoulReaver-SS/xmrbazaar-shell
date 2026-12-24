@@ -352,7 +352,7 @@ The homepage starts with what you want to see.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Two style rules.
 - **At first:** Off.
-- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#found-the-perfect-listing-but-the-seller-hasnt-been-online-in-ages).
+- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#old-listings-and-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Instant back
@@ -422,16 +422,17 @@ Half written forum posts and listings come back when you open the same form agai
   - Lich Witch: drawn for this app and inspired by [Path of Exile 2](https://pathofexile2.com/) by Grinding Gear Games. No art of the game is in the app, because that is theirs to give away.
 
 <p align="center">
-<img src="docs/christmas.png" width="24%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
+<img src="docs/christmas.png" width="24%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
 <img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
-<img src="docs/halloween.png" width="24%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
+<img src="docs/halloween.png" width="24%" alt="Homepage in Halloween, with the moon, webs, ghosts and a gravestone">
 <img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
 </p>
 <p align="center">
-<img src="docs/anonymous.png" width="24%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
-<img src="docs/robot.png" width="24%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
-<img src="docs/silkroad.png" width="24%" alt="Homepage in Silk Road, with the camel in the corner">
-<img src="docs/onion.png" width="24%" alt="Homepage in Onion routing, with the Tor onion behind the page">
+<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/robot.png" width="19%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
+<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with the camels at the bottom">
+<img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
+<img src="docs/lich.png" width="19%" alt="Homepage in Lich Witch, with a dark tower, bare trees, rain and lightning behind the page">
 </p>
 
 ### App icons
@@ -507,8 +508,8 @@ The same extension for Firefox 140 or newer. Not signed by Mozilla yet, so for n
 - **Code:** [build.py](extension/build.py), [frame.js](extension/frame.js), [firefox-updates.json](extension/firefox-updates.json), [the workflow that gets it signed](.github/workflows/firefox.yml)
 
 <p align="center">
-<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with snow, a cabin, a few decorated trees and a snowman">
-<img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
+<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with Santa, snow, cabins, a few decorated trees and a snowman">
+<img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with a witch, a ghost and glowing eyes, and gravestones at the bottom">
 </p>
 
 ## How all of it works
