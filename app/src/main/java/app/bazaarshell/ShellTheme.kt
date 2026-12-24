@@ -136,8 +136,8 @@ data class ShellTheme(
             theme(Group.SCENE, "halloween", "Halloween", "#0B0612", "#181024", "#EDE6F5", "#8A4FC7"),
         )
 
-        /** What the site itself shows on a first visit. */
-        val DEFAULT = PRESETS.first { it.id == "site-light" }
+        /** The site's own colors, in its dark mode. */
+        val DEFAULT = PRESETS.first { it.id == "site-dark" }
 
         /** The default up to version 0.1.59. Whoever has the app from back then keeps it. */
         val EARLIER = PRESETS.first { it.id == "amber" }
