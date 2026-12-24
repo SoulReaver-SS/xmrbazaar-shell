@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The icon Android itself has for the app. tools/icon_pieces.py makes pieces that replace this line. -->
+    <item name="app_icon" type="mipmap">@mipmap/ic_launcher_pirate</item>
     <color name="icon_black">#000000</color>
     <color name="icon_site">#F16924</color>
     <color name="icon_orange">#EC6B25</color>
