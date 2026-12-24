@@ -19,6 +19,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
 - **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
 - **Selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts)
+- **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
 ## Alerts
@@ -413,6 +414,22 @@ The parrot with a gear in the site's header. It opens the settings, the trollbox
 - **At first:** Always.
 - **Tested:** The button and its menu work on an emulated Android 14 phone, and all ten settings pages on an emulated Android 16 phone.
 - **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
+
+## On a PC
+
+### Browser extension
+
+Most of the app, in Brave or Chrome on a computer: all color schemes and themes, hiding, following, private notes, saved replies, drafts, reconnecting chats and alerts by the hour as desktop notifications.
+
+- **Why:** The site has the same gaps on a computer.
+- **Where it came from:** Our own idea, not from the forum.
+- **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
+- **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
+- **Not in it:** forum search, instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
+- **What it may do:** It can only read and change pages on xmrbazaar.com. Besides that it asks for storage, notifications, alarms and an entry in the right click menu.
+- **At first:** Alerts are checked every 15 minutes. If the app also runs on your phone, both alert you, so you may want to turn one off.
+- **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. **Not tested with a real account**, and not in Chrome.
+- **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [settings.js](extension/settings.js)
 
 ## How all of it works
 

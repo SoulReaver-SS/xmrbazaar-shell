@@ -2,9 +2,9 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, with the things it lacks on a phone.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
+<p align="center"><b>The real <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts on your schedule, falling snow, 61 looks you can make your own, and full control over who and what you see.</p>
 
-<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
+<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave on a PC</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 <p align="center">
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with decorated trees and lights behind the page, and falling snow that piles up">
@@ -24,6 +24,7 @@
 
 | Feature | What it does |
 |---|---|
+| **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding and alerts on your PC. One backup file moves your settings between the two. |
 | **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page, in front of decorated trees and strings of lights. Push it with your finger, roll a snowball, or shake your phone. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
@@ -51,6 +52,16 @@
 <img src="docs/schedule.png" width="24%" alt="Alert speeds by the hour in the app settings">
 <img src="docs/profile.png" width="24%" alt="Follow, Hide and a private note on a profile">
 </p>
+
+### In Brave or Chrome on your PC
+
+<p align="center">
+<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with decorated trees, Santa's sleigh and a snowman">
+<img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
+</p>
+<p align="center"><img src="docs/brave-alerts.png" width="70%" alt="The alert settings of the extension, with different speeds by the hour"></p>
+
+The extension has the themes, hiding, following, private notes, saved replies, drafts and alerts of the app, and [the same backup file](FEATURES.md#backup). Forum search, instant messages and auto reply are only in the app for now. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
 
 ### Your homepage, before and after
 
@@ -110,6 +121,8 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 
 ## Install
 
+### On your phone
+
 1. Get your recovery code from the site's messenger first. Your messenger keys stay on each device, so you need the code to read your chats in the app.
 2. On your phone, download [xmrbazaar-shell.apk](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell.apk) from the [latest release](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest). You do not need an account for that.
 3. Open it to install it (Android 8 or newer), log in to the site and enter the recovery code.
@@ -117,27 +130,40 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 
 New versions install over old ones and keep your login.
 
+### On your PC
+
+For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not in any store, so you load it by hand.
+
+1. Download [xmrbazaar-shell-brave.zip](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell-brave.zip) and unpack it into a folder that you keep.
+2. Open `brave://extensions` (`chrome://extensions` in Chrome) and turn on **Developer mode** at the top right.
+3. Click **Load unpacked** and pick that folder.
+4. Reload xmrbazaar.com, click the parrot at the top right, then **Settings**.
+
+To update, replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
+
 ## Build it yourself
 
-`gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.
+The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the result in `build/extension`.
+
+The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.
 
 The key for builds from here is in the repository's secrets `SIGNING_KEY` and `SIGNING_PASSWORD`. The keystore in versions before December 23, 2026 is retired. Do not install anything signed with it.
 
 ## If something breaks
 
 - *Page layout not recognized* under Check now: the site changed its header. Fix the selectors in `SiteHeader.kt`.
-- Someone hidden still shows somewhere: add the place to `PLACES` in `browse.js`.
+- Someone hidden still shows somewhere: add the place to `PLACES` in `browse.js`. The extension uses the same file.
 - A part of the site keeps its old color: adjust `map()` in `theme.js`.
 - A new theme is one line in `ShellTheme.kt`.
 
 ## Please read before you use it
 
-**Unofficial.** This app is not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
+**Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app itself talks to xmrbazaar.com and to nobody else. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com and to nobody else. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone. So far only the basic alerts are confirmed to work on one. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, feature by feature](FEATURES.md#what-has-been-tested).
+> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone, and the extension never with a real account. So far only the basic alerts are confirmed to work on one. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, feature by feature](FEATURES.md#what-has-been-tested).
 
 > [!CAUTION]
 > **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.

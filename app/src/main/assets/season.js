@@ -257,7 +257,7 @@
   function hat() {
     var logo = document.querySelector('.header-logo-img');
     if (!logo || !header || !logo.offsetWidth) return;
-    var r = logo.getBoundingClientRect(), el = add(HAT, 'position:absolute;left:' + (r.left - 5) + 'px;top:' + (r.top + r.height / 2 - 20) + 'px;transform:rotate(-14deg);z-index:1');
+    var r = logo.getBoundingClientRect(), el = add(HAT, 'position:absolute;left:' + (r.left - header.getBoundingClientRect().left - 5) + 'px;top:' + (r.top + r.height / 2 - 20) + 'px;transform:rotate(-14deg);z-index:1');
     header.appendChild(el);
   }
 
