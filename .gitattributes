@@ -1,2 +1,4 @@
-* text=auto
+# The same line endings everywhere, or the builds would differ between Windows and the rest.
+* text=auto eol=lf
+*.png binary
 *.keystore binary

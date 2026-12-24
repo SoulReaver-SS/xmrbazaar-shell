@@ -105,6 +105,18 @@ def messenger_code(manifest):
         f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
 
 
+def pack():
+    """The same files give the same zip, byte for byte, on any computer: a fixed date and order, and nothing
+    compressed, because that comes out differently from one Python to the next."""
+    files = {path.relative_to(OUT).as_posix(): path.read_bytes() for path in OUT.rglob('*') if path.is_file()}
+    with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_STORED) as out:
+        for name in sorted(files):
+            info = zipfile.ZipInfo('xmrbazaar-shell-brave/' + name, (1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            out.writestr(info, files[name] if name.endswith('.png') else files[name].replace(b'\r\n', b'\n'))
+
+
 def build(version):
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(HERE, OUT, ignore=shutil.ignore_patterns('build.py', 'tests', '__pycache__'))
@@ -118,10 +130,7 @@ def build(version):
     (OUT / 'site.js').write_text(page_code(), encoding='utf8', newline='\n')
     (OUT / 'reconnect.js').write_text(f'(function (prefs) {{\n{read(ASSETS / "reconnect.js")}\n}})({{}});\n', encoding='utf8', newline='\n')
     (OUT / 'listen.js').write_text(messenger_code(manifest), encoding='utf8', newline='\n')
-    with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED) as out:
-        for path in sorted(OUT.rglob('*')):
-            if path.is_file():
-                out.write(path, 'xmrbazaar-shell-brave/' + path.relative_to(OUT).as_posix())
+    pack()
     print(f'{ZIP.relative_to(ROOT).as_posix()}: version {version}, {ZIP.stat().st_size // 1024} KB')
 
 
