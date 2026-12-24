@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow, picture."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow, picture, icons."""
 from phone import *
 
 if part('people'):
@@ -213,4 +213,16 @@ if part('picture'):
     @step('and gone again')
     def _():
         go('ThemeActivity','--es theme lich'); time.sleep(3); tap('^Remove your picture$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files').strip())); view('/',12); say(page(BACK))
+if part('icons'):
+    def looks():
+        for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:]:
+            if 'pkg=app.bazaarshell' in r[:300]: say('  ',re.findall(r'id=(\d+)',r)[:1],re.findall(r'color=0x\w+',r)[:1],re.findall(r'icon=Icon\([^)]*\)',r)[:1],'picture:',re.findall(r'android.largeIcon=([^\n]{0,40})',r)[:1])
+    @step('as it comes')
+    def _():
+        put(S('theme','amber')+I('check_every',5)); view('/',12); settings('ALERTS'); tap('^Send a test alert$',7,2); looks(); shade(); shot('first'); sh('cmd statusbar collapse')
+    for k,name in enumerate(("Pirate parrot, Christmas","XmrBazaar's own logo, White","Pirate parrot, Black","Pirate logo, Black","Pirate logo, Orange")):
+        @step(name)
+        def _():
+            sh('cmd uimode night '+('no' if k==2 else 'yes')); settings('ICON'); tap('^'+name+'$',6,6); say('picked',texts('selected'),'the lasting one, before anything else happens:'); looks()
+            settings('ALERTS'); tap('^Send a test alert$',7,2); looks(); shade(); shot('icon'); sh('cmd statusbar collapse')
 done()
