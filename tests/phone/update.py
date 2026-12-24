@@ -28,13 +28,13 @@ if PART=='real':
     def _(): allow(); say(until('did not work',90)); screen('after'); shot('refused'); say(version(),'updating',pref('updating'))
 else:
     @step('a download that is cut off')
-    def _(): world(cut=True); asked(); allow(); say(until('did not work')); shot('cut'); say(version(),asked(),'updating',pref('updating'))
+    def _(): sh('pm enable app.bazaarshell/.IconSanta; pm disable app.bazaarshell/.IconPirate'); world(cut=True); asked(); allow(); say(until('did not work')); shot('cut'); say(version(),asked(),'updating',pref('updating'))
     @step('the update')
     def _():
         world(cut=False); say('button',tap('^Update$',0,1)); shot('loading'); screen('while loading')
         if PART=='ask': say('Android asks',until('^(update|install)$|want to (install|update)')); shot('question'); say('no first',tap('^cancel$',0,3)); screen('canceled'); shot('canceled'); tap('^Update$',0,1); say(until('want to (install|update)')); say('yes',tap('^(update|install)$',0,2))
         else: time.sleep(4); screen('no question'); shot('installing')
-        say('replaced',replaced(),version()); time.sleep(6); show('after'); shade(); shot('updated'); say('kept',pref('theme'),pref('version_told'),'updating',pref('updating')); say('log',asked())
+        say('replaced',replaced(),version()); time.sleep(6); show('after'); shade(); shot('updated'); say('icon goes along',re.findall(r'splits=\[[^\]]*\]',sh('dumpsys package app.bazaarshell'))[:1]); say('kept',pref('theme'),pref('version_told'),'updating',pref('updating')); say('log',asked())
         say('open again',tap('^Updated to version',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
     @step('the button in the new version')
     def _():

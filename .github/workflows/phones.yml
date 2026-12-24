@@ -42,7 +42,7 @@ jobs:
       max-parallel: 8
       matrix:
         # The live tests look at the real site, as a guest and at the pace of a person.
-        test: ${{ fromJSON(inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test", "update silent 35 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app"]') }}
+        test: ${{ fromJSON(inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 30 test", "chats chat 35 test", "update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 36 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -53,7 +53,8 @@ jobs:
         id: plan
         run: |
           read -r FILE PART API APK <<< "${{ matrix.test }}"
-          { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; } >> "$GITHUB_OUTPUT"
+          # Android 16.1 and 17 have no number of their own among the tools, only among the phones.
+          { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; echo "tools=$([ "${API%%.*}" -gt 36 ] && echo 36 || echo "${API%%.*}")"; } >> "$GITHUB_OUTPUT"
           cp "apks/$APK.apk" app-release.apk
           if [ "$FILE" = live ]; then echo "SITE=https://xmrbazaar.com" >> "$GITHUB_ENV"; fi
           pip install --break-system-packages 'websockets>=13'
@@ -64,7 +65,8 @@ jobs:
           if [ "$FILE" != live ]; then NEW_APK=apks/new.apk nohup python3 tests/standin.py > standin.log 2>&1 & fi
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ steps.plan.outputs.api }}
+          api-level: ${{ steps.plan.outputs.tools }}
+          system-image-api-level: ${{ steps.plan.outputs.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6

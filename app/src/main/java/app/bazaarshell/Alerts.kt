@@ -69,13 +69,13 @@ object Alerts {
             Triple(CHANNEL_FOLLOWED, "Forum posts by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, "Fast checking status", NotificationManager.IMPORTANCE_MIN)
-        )
+        manager.createNotificationChannel(serviceChannel())
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_DOWNLOAD, "Forum search download", NotificationManager.IMPORTANCE_LOW)
         )
     }
+
+    private fun serviceChannel() = NotificationChannel(CHANNEL_SERVICE, "Fast checking status", NotificationManager.IMPORTANCE_MIN)
 
     /** Starts or stops background checking to match the settings and the time of day. False if Android did not allow it now. */
     fun applyMode(context: Context): Boolean {
@@ -539,8 +539,30 @@ object Alerts {
         show(context, CHANNEL_OTHER, ID_VERSION, "Updated to version ${Updates.mine(context)}", "Tap to open the app again.", SITE)
     }
 
-    fun iconChanged(context: Context) =
+    /**
+     * Android has another icon for the app now, but keeps using its copy of the old one as long as the app has any alert. It
+     * only forgets it when its list of alerts changes twice without one of ours, at least a second apart. So they go away for
+     * a few seconds and come back without a sound. Changing a channel is what makes Android go through its list.
+     */
+    suspend fun iconChanged(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 }
+        FastCheckService.stop(context)
+        manager.cancelAll()
+        repeat(4) {
+            delay(1_100)
+            manager.createNotificationChannel(serviceChannel().apply { if (it % 2 == 0) description = "The icon is changing" })
+        }
+        val icon = AppIcon.current(context)
+        shown.forEach {
+            val again = Notification.Builder.recoverBuilder(context, it.notification).setSmallIcon(icon.outline).setColor(icon.color)
+            if (it.notification.group == null) again.setGroup("again")
+            val summary = it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+            manager.notify(it.tag, it.id, again.setGroupAlertBehavior(if (summary) Notification.GROUP_ALERT_CHILDREN else Notification.GROUP_ALERT_SUMMARY).build())
+        }
+        applyMode(context)
         show(context, CHANNEL_OTHER, ID_VERSION, "Your icon is on alerts now", "If the app closed, tap to open it again.", SITE)
+    }
 
     fun openIntent(context: Context, link: String): PendingIntent {
         val own = link == SITE || link.startsWith("$SITE/")

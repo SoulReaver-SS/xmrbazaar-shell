@@ -225,4 +225,26 @@ if part('icons'):
         def _():
             sh('cmd uimode night '+('no' if k==2 else 'yes')); settings('ICON'); tap('^'+name+'$',6,6); say('picked',texts('selected'),'the lasting one, before anything else happens:'); looks()
             settings('ALERTS'); tap('^Send a test alert$',7,2); looks(); shade(); shot('icon'); sh('cmd statusbar collapse')
+if part('builtin'): # the icon Android has for the app, which newer phones put on alerts
+    def state(): return re.findall(r'splits=\[[^\]]*\]',sh('dumpsys package app.bazaarshell'))[:1],'pid',sh('pidof app.bazaarshell').strip(),[t for t in texts('alerts|icon|update') ][:9]
+    def test(): settings('ALERTS'); tap('^Send a test alert$',7,2)
+    def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it')); shot(name); sh('cmd statusbar collapse')
+    def pick(name,wait=1): settings('ICON'); say('tapped',tap('^'+name+'$',6,wait))
+    @step('at first')
+    def _(): put(S('theme','amber')+I('check_every',5)); view('/',12); test(); look('first'); say(state())
+    @step('Christmas, not allowed yet')
+    def _():
+        pick('Pirate parrot, Christmas',3); shot('ask'); say(texts('allow|alerts')[:4]); tap('^Go there$',0,4); shot('android'); say('switch',tap('^Allow (from|app)',0,3)); sh('input keyevent 4'); time.sleep(3); shot('changing'); say(state()); time.sleep(9); say(state()); look('christmas'); test(); look('christmas_test'); settings('ICON'); shot('page')
+    @step('Halloween, too soon after it')
+    def _():
+        pick('Pirate parrot, Halloween',4); shot('soon'); say(texts()[:8]); say(tap('^(update|install)$',0,12)); say(state()); look('halloween')
+    @step('white, after a while')
+    def _():
+        time.sleep(33); pick("XmrBazaar's own logo, White",2); say(state()); time.sleep(10); say(state()); look('white'); shade(); say('opens',tap('Your icon is on',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
+    @step('switched off')
+    def _(): time.sleep(20); settings('ICON'); say(tap('^Use it on alerts too$',9,2)); say(tap('^Pirate parrot, Black$',0,4)); say(state()); tap('^Use it on alerts too$',9,0); shot('off')
+    @step('switched on again')
+    def _(): say(tap('^Use it on alerts too$',9,12)); say(state()); look('black')
+    @step('the app installed again by hand')
+    def _(): say(adb('install','-r','app-release.apk').strip()); say(state()); time.sleep(62); say(state()); look('by_hand')
 done()

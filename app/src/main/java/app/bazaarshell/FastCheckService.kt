@@ -126,13 +126,14 @@ class FastCheckService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alerts.createChannels(context)
+        val replaced = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        if (replaced && Prefs(context).changingIcon) return BuiltInIcon.changed(context, this)
         Alerts.applyMode(context) // alarms do not survive a restart, and a new clock moves the hours
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (!replaced) return
         if (Prefs(context).updating) {
             Prefs(context).updating = false
             Alerts.updated(context)
         }
-        BuiltInIcon.changed(context)
         BuiltInIcon.follow(context)
     }
 }

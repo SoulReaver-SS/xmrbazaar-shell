@@ -11,8 +11,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
@@ -35,6 +38,7 @@ object BuiltInIcon {
         class Failed(val why: String) : Step
     }
     val step = MutableStateFlow<Step>(Step.None)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** The one Android has now. */
     fun current(context: Context): AppIcon {
@@ -102,12 +106,19 @@ object BuiltInIcon {
     }
 
     /** Android changed it. This runs in the app that is left open, or in the one Android starts after it closed it. */
-    fun changed(context: Context) {
+    fun changed(context: Context, receiver: BroadcastReceiver) {
         val prefs = Prefs(context)
-        if (!prefs.changingIcon) return
+        if (!prefs.changingIcon) return // told about it twice
         prefs.changingIcon = false
         step.value = Step.None
-        Alerts.iconChanged(context)
+        val pending = receiver.goAsync() // keeps the app alive until it is done
+        scope.launch {
+            try {
+                Alerts.iconChanged(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 
@@ -122,7 +133,7 @@ class IconWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 class IconReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_SUCCESS -> BuiltInIcon.changed(context)
+            PackageInstaller.STATUS_SUCCESS -> BuiltInIcon.changed(context, this)
             PackageInstaller.STATUS_PENDING_USER_ACTION ->
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let { BuiltInIcon.step.value = BuiltInIcon.Step.Confirm(it) }
             else -> {
