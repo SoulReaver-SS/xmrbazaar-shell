@@ -14,8 +14,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,8 +24,8 @@ import java.net.URL
  */
 object Updates {
     private const val RELEASES = "SoulReaver-SS/xmrbazaar-shell/releases/latest"
-    private const val ANSWER = "https://api.github.com/repos/$RELEASES"
     const val PAGE = "https://github.com/$RELEASES"
+    private const val ANSWER = PAGE
     const val FILE = "$PAGE/download/xmrbazaar-shell.apk"
     private const val DAY = 24 * 3_600_000L
     private val NUMBER = Regex("\\d+(\\.\\d+)+")
@@ -94,17 +92,23 @@ object Updates {
         setRequestProperty("User-Agent", "xmrbazaar-shell")
     }
 
+    /**
+     * The address of the newest release leads on to the one with its number. GitHub also has an answer made for programs, but
+     * only 60 an hour for one internet address, which people behind a VPN or Tor share with many others.
+     */
     private fun ask(): String {
-        val connection = open(ANSWER)
-        try {
-            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
-            val answer = connection.inputStream.bufferedReader().use { it.readText() }
-            return number(JSONObject(answer).getString("tag_name")) ?: throw IOException("no version in the answer")
-        } catch (e: JSONException) {
-            throw IOException("answer not understood", e)
-        } finally {
-            connection.disconnect()
+        var address = ANSWER
+        repeat(4) { // more than one step when the project got another name
+            val connection = open(address).apply { instanceFollowRedirects = false }
+            try {
+                val next = connection.getHeaderField("Location") ?: throw IOException("HTTP ${connection.responseCode}")
+                number(next.substringAfterLast("/tag/", ""))?.let { return it }
+                address = URL(URL(address), next).toString()
+            } finally {
+                connection.disconnect()
+            }
         }
+        throw IOException("no version in the answer")
     }
 
     // ---- installing ------------------------------------------------------------------------------
@@ -119,7 +123,8 @@ object Updates {
                 download(app)
             } catch (e: Exception) { // no connection, no space, or Android refuses
                 Prefs(app).updating = false
-                step.value = Step.Failed(e.message ?: e.javaClass.simpleName)
+                val why = e.message ?: e.javaClass.simpleName
+                step.value = Step.Failed(if (e is IOException) "the download stopped ($why)" else why)
             }
         }
     }

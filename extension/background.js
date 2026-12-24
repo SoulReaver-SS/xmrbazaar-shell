@@ -388,6 +388,7 @@ async function askForVersion(now) {
   let latest;
   try {
     const r = await fetch('https://api.github.com/repos/' + RELEASES, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    if (r.status === 403 || r.status === 429) return 'GitHub gets too many questions from your internet address right now. Try again in an hour.'; // 60 an hour, shared with everyone on the same VPN
     if (!r.ok) throw new Error('HTTP ' + r.status);
     [latest] = (await r.json()).tag_name.match(/\d+(\.\d+)+/);
   } catch (e) { return `Could not ask GitHub (${e.message}).`; }
