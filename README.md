@@ -231,7 +231,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 | How | What |
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, app icons, settings pages, hiding people, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat or order with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |

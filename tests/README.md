@@ -29,7 +29,7 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 
 The easiest way is GitHub: fork the repository, open **Actions**, **phone tests**, **Run workflow**, and pick what to test.
 
-- **alerts:** what alerts say, instant messages, tapping an alert, and the scenes behind a chat, on the pretend site
+- **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
 - **update:** an old version that installs a newer one
 - **live:** the app as it is on the real site, as a guest and at the pace of a person
 
