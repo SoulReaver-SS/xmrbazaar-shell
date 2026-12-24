@@ -17,6 +17,8 @@ cd app/src/main
 sed -i 's#uri.scheme == "http" \&\& uri.host#uri.scheme == "nope" \&\& uri.host#' java/app/bazaarshell/MainActivity.kt
 sed -i -e 's#https://xmrbazaar\\\\\.com#http://localhost:8080#g' -e 's#https://xmrbazaar\.com#http://localhost:8080#g' -e 's#"xmrbazaar\.com"#"localhost"#g' java/app/bazaarshell/*.kt
 sed -i 's#"https"#"http"#g' java/app/bazaarshell/MainActivity.kt java/app/bazaarshell/Alerts.kt
+# The pretend site has no encryption, and secure cookies would never reach it.
+sed -i 's#; secure"#"#' java/app/bazaarshell/MainActivity.kt
 sed -i -e 's#usesCleartextTraffic="false"#usesCleartextTraffic="true"#' -e 's#android:scheme="https" android:host="xmrbazaar.com"#android:scheme="http" android:host="localhost"#' AndroidManifest.xml
 cd ../../..
 make 5 real
