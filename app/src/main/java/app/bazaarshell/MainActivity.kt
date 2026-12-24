@@ -519,6 +519,7 @@ class MainActivity : AppCompatActivity() {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)
                 startActivity(Intent.createChooser(share, null))
             },
+            (Updates.waiting(this, prefs)?.let { "Update to version $it" } ?: "Check for updates") to { startActivity(Intent(this, UpdateActivity::class.java)) },
         )
         AlertDialog.Builder(this)
             .setItems(actions.map { it.first }.toTypedArray()) { _, i -> actions[i].second() }

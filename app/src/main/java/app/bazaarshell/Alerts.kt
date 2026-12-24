@@ -483,12 +483,21 @@ object Alerts {
             .build()
 
     fun newVersion(context: Context, latest: String, mine: String) = show(
-        context, CHANNEL_OTHER, ID_VERSION, "Version $latest is out", "You have $mine. Tap to see what is new and download it.", Updates.PAGE,
+        context, CHANNEL_OTHER, ID_VERSION, "Version $latest is out", "You have $mine. Tap to update.", Updates.PAGE,
     )
+
+    /** Android closes the app to update it, so this tells you when you can open it again. */
+    fun updated(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ID_VERSION)
+        show(context, CHANNEL_OTHER, ID_VERSION, "Updated to version ${Updates.mine(context)}", "Tap to open the app again.", SITE)
+    }
 
     fun openIntent(context: Context, link: String): PendingIntent {
         val own = link == SITE || link.startsWith("$SITE/")
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).apply { if (own) setClass(context, MainActivity::class.java) } // anything else in your browser
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).apply {
+            if (own) setClass(context, MainActivity::class.java)
+            if (link == Updates.PAGE) setClass(context, UpdateActivity::class.java)
+        } // anything else in your browser
         return PendingIntent.getActivity(
             context, link.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

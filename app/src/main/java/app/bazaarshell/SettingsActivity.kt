@@ -108,7 +108,7 @@ class SettingsActivity : Screen() {
             SettingsPage.SITE -> "Hide old listings or the banner, drafts, forum search, trollbox"
             SettingsPage.MESSAGES -> if (prefs.autoReply) "Auto reply is on" else "Saved replies, auto reply, reconnect"
             SettingsPage.BACKUP -> "Save or restore everything you set up"
-            SettingsPage.ABOUT -> Updates.waiting(this, prefs)?.let { "Version $it is out" } ?: "Version ${version()}, unofficial"
+            SettingsPage.ABOUT -> Updates.waiting(this, prefs)?.let { "Version $it is out" } ?: "Version ${version()}, check for updates"
             SettingsPage.HIDDEN -> if (prefs.hidden.isEmpty()) "Nobody. Hide someone here or on their profile." else prefs.hidden.joinToString(", ")
         }
     }
@@ -134,24 +134,18 @@ class SettingsActivity : Screen() {
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
             startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
-        list.heading("New versions")
+        list.heading("Updates")
+        list.row(
+            Updates.waiting(this, prefs)?.let { "Update to version $it" } ?: "Check for updates",
+            "You have ${Updates.mine(this)}. New versions install over this one, right here in the app.",
+        ) { startActivity(Intent(this, UpdateActivity::class.java)) }
         list.toggle(
             "Tell me when a new version is out",
-            "Asks GitHub once a day, where the versions are published, and alerts you once about each new one. It installs nothing. " +
-                "GitHub sees your internet address then, but nothing about you or your account. Turned off, the app itself only talks to XmrBazaar.",
+            "Asks GitHub once a day, where the versions are published, and alerts you once about each new one. Nothing gets installed before you press Update. " +
+                "GitHub sees your internet address then, but nothing about you or your account. Turned off, the app itself only talks to XmrBazaar, " +
+                "unless you press Check for updates.",
             prefs.newVersion,
         ) { prefs.newVersion = it }
-        if (prefs.newVersion) {
-            val waiting = Updates.waiting(this, prefs)
-            if (waiting != null) list.row("Get version $waiting", "Opens the download page on GitHub. It installs over this one and your settings stay.") {
-                startActivity(Intent(Intent.ACTION_VIEW, Updates.PAGE.toUri()))
-            } else list.row("Look now", "You have ${Updates.mine(this)}.") {
-                lifecycleScope.launch {
-                    toast(Updates.look(applicationContext, now = true).orEmpty())
-                    draw()
-                }
-            }
-        }
         list.heading("Artwork in the themes")
         list.note(
             "Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.\n\n" +

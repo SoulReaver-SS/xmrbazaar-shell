@@ -121,6 +121,10 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alerts.createChannels(context)
         Alerts.applyMode(context) // alarms do not survive a restart, and a new clock moves the hours
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && Prefs(context).updating) {
+            Prefs(context).updating = false
+            Alerts.updated(context)
+        }
     }
 }
 

@@ -458,6 +458,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("version_told", null)
         set(value) = store.edit { putString("version_told", value) }
 
+    /** From handing a new version to Android until it runs. Written at once, because the app gets closed right after. */
+    var updating: Boolean
+        get() = store.getBoolean("updating", false)
+        set(value) = store.edit(commit = true) { putBoolean("updating", value) }
+
     var lastCheck: String
         get() = store.getString("last_check", null) ?: "No check yet"
         set(value) = store.edit { putString("last_check", value) }

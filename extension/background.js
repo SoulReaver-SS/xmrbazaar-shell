@@ -371,17 +371,19 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
 });
 
 // ---- new versions ------------------------------------------------------------------------------------------
-// Asks GitHub once a day, unless you turn it off. Nothing else here ever talks to anyone but xmrbazaar.com.
+// Asks GitHub once a day, unless you turn it off, and when you press Check. Nothing else here ever talks to anyone but xmrbazaar.com.
 const RELEASES = 'SoulReaver-SS/xmrbazaar-shell/releases/latest';
 const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)), i = x.findIndex((n, k) => n !== (y[k] || 0)); return i >= 0 && x[i] > (y[i] || 0); };
 async function planVersion() {
+  const out = await state('version');
+  if (out && !isNewer(out, chrome.runtime.getManifest().version)) await remember({ version: null }); // you have it by now
   if ((await Shell.load()).on('new_version')) await chrome.alarms.create(VERSION, { when: Math.max(Date.now() + 60000, (await state('version_asked', 0)) + DAY) });
-  else { await chrome.alarms.clear(VERSION); await remember({ version: null }); }
+  else await chrome.alarms.clear(VERSION);
 }
-/** Alerts once about each version. Returns a line for the settings. */
-async function askForVersion() {
+/** Alerts once about each version. When you pressed the button it asks in any case and needs no alert. Returns a line for the settings. */
+async function askForVersion(now) {
   const s = await Shell.load(), mine = chrome.runtime.getManifest().version;
-  if (!s.on('new_version')) return '';
+  if (!now && !s.on('new_version')) return '';
   await remember({ version_asked: Date.now() });
   let latest;
   try {
@@ -392,7 +394,7 @@ async function askForVersion() {
   const newer = isNewer(latest, mine);
   await remember({ version: newer ? latest : null });
   if (newer && (await state('version_told')) !== latest) {
-    await show(s, 'version', `Version ${latest} is out`, `You have ${mine}. Click to see what is new and how to install it.`, 'https://github.com/' + RELEASES, false);
+    if (!now) await show(s, 'version', `Version ${latest} is out`, `You have ${mine}. Click to update.`, chrome.runtime.getURL('settings.html#about'), false);
     await remember({ version_told: latest });
   }
   return newer ? `Version ${latest} is out. You have ${mine}.` : `You have the newest version, ${mine}.`;
@@ -420,7 +422,9 @@ async function onPage(header) {
   await counted(header);
 }
 
-chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  const { version } = chrome.runtime.getManifest();
+  if (reason === 'update' && previousVersion !== version) await remember({ updated: version });
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
   await reconnecting();
@@ -430,8 +434,10 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await paintCount();
   await goOn();
   if (reason === 'install') await openSettings('');
+  // The restart closed the page you pressed the button on.
+  if (await state('restarting')) { await remember({ restarting: false }); await openSettings('about'); }
 });
-chrome.runtime.onStartup.addListener(async () => { await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
+chrome.runtime.onStartup.addListener(async () => { await remember({ updated: null }); await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
 chrome.action.onClicked.addListener(() => openSettings(''));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
@@ -449,7 +455,7 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
   if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
-  if (message.version) askForVersion().then(answer);
+  if (message.version) askForVersion(true).then(answer);
   if (message.header || message.version) return true;
   if ('open' in message) { openSettings(message.open); answer(true); }
   if (message.check) { check().then(async (line) => { await plan(); answer(line); }); return true; }

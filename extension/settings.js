@@ -278,15 +278,39 @@
       ),
     ];
   }
-  const about = () => [
+  const RELEASES = 'https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest', mine = chrome.runtime.getManifest().version;
+  async function restart() {
+    await chrome.storage.local.set({ state_restarting: true });
+    chrome.runtime.reload();
+  }
+  /** A browser gives an extension no way to replace its own files, but it can see that you did. */
+  async function watchFiles() {
+    const there = async () => { try { return (await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version; } catch (e) { return ''; } };
+    if (location.hash !== '#about' || !s.raw.state_version) return;
+    const found = await there();
+    if (!found || found === mine) return;
+    await new Promise((done) => setTimeout(done, 4000)); // the other files may still be on their way
+    if ((await there()) === found) await restart();
+  }
+  const about = (newer = s.raw.state_version) => [
     el('p', {}, `XmrBazaar Shell++ for Brave and Chrome, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
     el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
-    heading('New versions'),
+    heading('Updates'),
+    s.raw.state_updated === mine && el('p', {}, `Updated to version ${mine}. Now reload the XmrBazaar pages you have open.`),
     card(
-      flag('new_version', 'Tell me when a new version is out', 'Asks GitHub once a day, where the versions are published, and alerts you once about each new one. It installs nothing. GitHub sees your internet address then, but nothing about you or your account. Turned off, the extension only talks to xmrbazaar.com.'),
-      s.on('new_version') && row('Look now', s.raw.state_version ? `Version ${s.raw.state_version} is out.` : '', button('Look', async (e) => { e.target.disabled = true; toast(await chrome.runtime.sendMessage({ version: true })); e.target.disabled = false; }),
-        s.raw.state_version && button('Get it', () => open('https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest'), true)),
+      row(newer ? `Version ${newer} is out` : 'Check for updates', `You have ${mine}.`, button('Check', async (e) => {
+        e.target.disabled = true;
+        toast(await chrome.runtime.sendMessage({ version: true }));
+        e.target.disabled = false;
+      }), newer && button('See what is new', () => open(RELEASES))),
+      ...(newer ? [
+        row('1. Download', 'Saves xmrbazaar-shell-brave.zip from GitHub.', button('Download', () => { location.href = RELEASES + '/download/xmrbazaar-shell-brave.zip'; }, true)),
+        row('2. Replace the files', 'In the zip is a folder named xmrbazaar-shell-brave. Copy it over the one you loaded this extension from, and let it replace the files. Details on the extension\'s card shows where that is.',
+          button('Show me where', () => chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id }))),
+        row('3. Restart', 'Happens by itself once the new files are there, while this page is open. Your settings stay.', button('Restart', restart)),
+      ] : []),
+      flag('new_version', 'Tell me when a new version is out', 'Asks GitHub once a day, where the versions are published, and alerts you once about each new one. Nothing gets installed by itself. GitHub sees your internet address then, but nothing about you or your account. Turned off, the extension only talks to xmrbazaar.com, unless you press Check.'),
     ),
     heading('Artwork in the themes'),
     ['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel, traced from a court exhibit of the US government.',
@@ -331,5 +355,6 @@
   }
   chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || k === 'state_line' || k === 'state_version')) again(); });
   addEventListener('hashchange', draw);
+  setInterval(watchFiles, 3000);
   draw();
 })();

@@ -18,6 +18,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Lets the app ask to run in the background, so phones do not pause the alerts. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Installs new versions of itself when you press Update. Android asks you to allow the first one. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- No backup: app data holds the login session and the messenger's private keys. -->
     <application
@@ -256,6 +259,12 @@
             android:exported="false"
             android:label="@string/forum_search" />
 
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false"
+            android:label="@string/updates"
+            android:launchMode="singleTop" />
+
         <receiver
             android:name=".StatusWidget"
             android:exported="false"
@@ -281,6 +290,10 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <receiver
+            android:name=".UpdateReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".AlertReceiver"

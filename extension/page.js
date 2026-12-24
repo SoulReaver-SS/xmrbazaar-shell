@@ -103,6 +103,7 @@
       ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
       ...(document.querySelector('.header-notifications') ? [{ title: 'Clear notifications', detail: 'Marks everything behind the bell as read', run: () => window.__bazaarShellClear() }] : []),
       { title: 'Check for news now', detail: s.alertsOn ? '' : 'Alerts are off right now', run: async () => { ui.toast('Checking...'); ui.toast((await ask({ check: true })) || 'Could not check'); } },
+      { title: 'Check for updates', detail: 'Whether a newer version of this extension is out', run: () => ask({ open: 'about' }) },
     ]);
   }
   function askAbout(name) {

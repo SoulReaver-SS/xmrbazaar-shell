@@ -3,6 +3,7 @@
     <string name="app_name">XmrBazaar Shell++</string>
     <string name="settings">App settings</string>
     <string name="forum_search">Search the forum</string>
+    <string name="updates">Check for updates</string>
     <string name="widget_description">Unread messages, orders and other notifications</string>
     <string name="widget_messages">Messages</string>
     <string name="widget_orders">Orders</string>
