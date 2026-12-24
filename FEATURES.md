@@ -258,7 +258,7 @@ The same, by the age of the listing.
 - **Where it came from:** SoulReaver in [Listing expiration and renewal, like Craigslist](https://xmrbazaar.com/forum/topic/415/).
 - **How it works:** Cards carry no date. The app reads the newest first search once, about four pages, to learn which listings are recent, then keeps that current from the RSS feed. Anything not on that list is older, so later pages need no lookup at all.
 - **At first:** Off.
-- **Tested:** On the live site without an account, on an emulated Android 15 phone and in Brave: a search page full of old listings was cleared within about two seconds in Brave and five on the phone the first time, and right away after that. Before version 0.1.42 this did not work on the live site.
+- **Tested:** On the live site without an account, on an emulated Android 15 phone and in Brave: a search page full of old listings was cleared within about two seconds in Brave and five on the phone the first time, and right away after that. Before version 0.1.43 this did not work on the live site.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Forum search
