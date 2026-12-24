@@ -187,11 +187,12 @@ Chats and the trollbox come back by themselves when you return to the app. The o
 
 ### Fullscreen trollbox
 
-A button in its top bar makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way.
+A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way.
 
 - **Why:** The site shows it in a small box, even on a phone.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** One style class on the page. Hidden people stay hidden, and it reconnects like before.
+  - **The X:** It stays in its corner and is as wide as a fingertip. Up to 0.1.58 our button sat in that corner, and taps on the X went to it. Browsers move a finger's tap to the nearest thing that listens for one, and the site listens on the whole bar, not on the X. Now the X listens too.
 - **At first:** The button is there. Opening it fullscreen by itself is off.
 - **Tested:** Opening it from the menu, and going back to the small one, work on an emulated Android 16 phone with the live trollbox. The site's trollbox only connects with a web view from 2024 or newer.
 - **Code:** [trollbox.js](app/src/main/assets/trollbox.js)
@@ -237,7 +238,7 @@ Their listings, posts, comments, reviews, trollbox messages and chat disappear. 
 
 - **Why:** Trolls and spammers, above all in the trollbox.
 - **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); keeping the listings of someone who only spams the trollbox was SoulReaver's idea.
-- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
+- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. On their own profile only the rule for the trollbox applies. Up to 0.1.58 none did there, so their messages stayed in the trollbox until you opened another page. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
 - **At first:** On, with an empty list.
 - **Tested:** Hiding someone, keeping their listings, the bar on their profile and showing them again work on emulated Android 15 and 16 phones, on profiles and in the list. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
