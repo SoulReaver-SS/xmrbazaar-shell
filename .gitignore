@@ -6,3 +6,12 @@ local.properties
 *.apk
 *.p12
 *.keystore
+
+# What the tests fetch and take pictures of
+tests/cache/
+tests/brave/cache/
+tests/brave/out/
+__pycache__/
+shots/
+apks/
+p.xml

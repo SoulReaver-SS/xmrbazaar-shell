@@ -1,0 +1,201 @@
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow."""
+from phone import *
+
+if part('people'):
+    @step('profile')
+    def _():
+        view('/user/SoulReaver/',16); shot('profile')
+        say('channel seen by the page:',page('typeof window.bazaarShell'),texts('^Follow|^Hide|Nothing yet|private note'))
+    @step('follow, hide, note')
+    def _():
+        tap('^Follow$',2); say(texts('^Follow')); tap('Nothing yet|Your private note',1); sh("input text 'Paid%slate'"); time.sleep(1); shot('note_edit'); say(texts())
+        tap('Careful'); tap('^Save$',wait=2); shot('note_saved'); say(texts('Paid|Nothing'))
+        say('note readable by the page:',page('document.documentElement.outerHTML.includes("Paid late")||JSON.stringify({...localStorage}).includes("Paid late")'))
+        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide everything$',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Show again$',wait=2); say('after:',texts('hiding|^Hide'))
+    @step('names')
+    def _():
+        view('/forum/topic/29/',12); say('mention links:',page('[...document.querySelectorAll(".bazaar-shell-mention")].length'),'marks',page('document.querySelectorAll("[aria-label^=\'Your note on\']").length'))
+        page('document.querySelector(".bazaar-shell-mention")?.scrollIntoView({block:"center"})'); time.sleep(1); shot('names')
+    @step('hold a name')
+    def _():
+        p=at('[...document.querySelectorAll("a[href*=\'/user/\']")].find(a=>a.offsetHeight&&a.textContent.trim())'); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2); shot('held'); say(texts()); sh('input keyevent 4')
+    @step('listing')
+    def _():
+        view('/search/',12); press('[...document.querySelectorAll(".listings-product a[href*=\'/listing/\']")].find(a=>a.offsetHeight)',9); say(page('location.pathname.slice(0,9)'))
+        page('[...document.querySelectorAll("a[href*=\'/user/\']")].find(a=>a.offsetHeight&&a.closest(".main"))?.scrollIntoView({block:"center"})'); time.sleep(1); shot('listing'); say(texts('^Follow|^Hide|Your private'))
+if part('tabs'):
+    @step('home')
+    def _(): view('/',16); shot('home'); say(sh('dumpsys meminfo app.bazaarshell | grep -E "TOTAL PSS"').strip())
+    def trip(tag):
+        view('/search/',12); page('window.__mark=1;scrollTo(0,900)'); time.sleep(1.5); y=page('scrollY')
+        press('[...document.querySelectorAll(".listings-product a[href*=\'/listing/\']")].filter(a=>a.offsetHeight&&a.getBoundingClientRect().top>300)[0]',9)
+        y=[page('location.pathname').split('/')[1],y,len(pages())]
+        t=time.time(); sh('input keyevent 4'); ms=None
+        while time.time()-t<15:
+            try: r=page('[location.pathname,document.readyState,!!window.__mark,Math.round(scrollY),document.querySelectorAll(".listings-product").length]')
+            except Exception as e: r=[repr(e)[:80]]
+            if r[0]=='/search/' and r[1]=='complete' and r[4]: ms=round((time.time()-t)*1000); break
+        say(tag,'went to',y,'back after ms',ms,r); shot('back_'+tag)
+    @step('instant back')
+    def _(): trip('kept'); trip('kept2')
+    @step('deep trail')
+    def _():
+        for u in ('forum/','forum/topic/29/','user/SoulReaver/'):
+            page(f"(()=>{{const a=document.createElement('a');a.href='/{u}';a.id='zz';a.textContent='go there';a.style.cssText='position:fixed;left:20px;top:200px;z-index:99999;background:#fff;padding:30px';document.body.append(a)}})()"); time.sleep(.7)
+            press("document.getElementById('zz')",8); say(page('location.pathname'),'pages in memory',len(pages()))
+        for _ in range(4): sh('input keyevent 4'); time.sleep(6); say('back to',page('location.pathname'),len(pages()))
+        say(sh('dumpsys meminfo app.bazaarshell | grep -E "TOTAL PSS"').strip())
+    @step('pull to refresh')
+    def _():
+        view('/',12); page('window.__mark=1'); sh('input swipe 540 700 540 1700 500'); time.sleep(.4); shot('pulling'); time.sleep(8); say('page is new:',page('!window.__mark'))
+        page('window.__mark=1;scrollTo(0,1200)'); time.sleep(1); sh('input swipe 540 900 540 1300 400'); time.sleep(3); say('not from further down:',page('!!window.__mark'))
+    @step('trollbox')
+    def _():
+        view('/',12); sh('input tap 1020 183'); time.sleep(2); say(texts()); tap('^Trollbox$',wait=5); shot('trollbox_full'); say(page('document.documentElement.className'))
+        sh('input keyevent 4'); time.sleep(2); shot('trollbox_small'); say('still here:',page('location.pathname'),page('document.documentElement.className'))
+    @step('instant back off')
+    def _(): settings('SITE'); tap('^Instant back$',10); sh('input keyevent 4'); time.sleep(1); trip('loaded')
+if part('forum'):
+    works=lambda: re.findall(r'isForeground=\w+[^\n]*|SystemForegroundService',sh('dumpsys activity services app.bazaarshell'))[:3]
+    @step('download')
+    def _():
+        view('/forum/',14); go('ForumSearchActivity'); time.sleep(2); calm(); tap('^Download$',wait=12); shot('running'); say(texts()); sh('input keyevent 4'); time.sleep(3); shot('left'); say('still running:',works())
+        sh('cmd statusbar expand-notifications'); time.sleep(12); shot('shade'); say(texts('forum|topic|Stop|of ')); sh('cmd statusbar collapse')
+    @step('search while it runs')
+    def _():
+        go('ForumSearchActivity'); time.sleep(3); p=find('Search the forum'); say(p); sh(f'input tap {p[0]} {p[1]}') if p else None; sh("input text 'monero'"); time.sleep(3); sh('input keyevent 111'); time.sleep(1); shot('results'); r=texts(); say(r[:12])
+        t=[(t,b) for t,d,b,c in nodes() if t and b[1]>520][0]; sh(f'input tap 500 {t[1][1]+20}'); time.sleep(9); shot('opened'); say(page('location.pathname')); sh('input keyevent 4'); time.sleep(3); shot('results_again'); say('same results:',texts()[:4]==r[:4],texts()[:4])
+    @step('go on after Android closed the app')
+    def _():
+        sh('input keyevent 3'); time.sleep(2); say(works()); sh('kill $(pidof app.bazaarshell)'); time.sleep(45); say('after a kill:',works()); go('ForumSearchActivity'); time.sleep(5); shot('after_kill'); say(texts()[:5]); time.sleep(100); shot('later'); say(texts()[:3])
+FPS="new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t<3000?requestAnimationFrame(f):r(Math.round(n/3))};requestAnimationFrame(f)})"
+if part('snow'):
+    scale(0)
+    @step('five levels with the phone\'s animations off')
+    def _():
+        for l in ('light','normal','high','blizzard','tornado'):
+            put(S('theme','christmas')+S('theme_changes','{"christmas":{"snow":"%s"}}'%l)); view('/user/SoulReaver/',18); falling(l); say(l,'frames a second',page(FPS)); shot(l); time.sleep(.7); shot(l+'_b')
+            say('pile',pile())
+    @step('pushing it with a finger')
+    def _():
+        put(S('theme','christmas')); view('/user/SoulReaver/',30); p=at("document.querySelector('.listings-product')"); r=page("(()=>{const b=document.querySelector('.listings-product').getBoundingClientRect();return [b.left,b.top,b.width,innerWidth]})()")
+        k=1080/r[3]; y=int(web()[1]+r[1]*k-6); x0=int((r[0]+r[2]*.35)*k); x1=int((r[0]+r[2]*.95)*k); say('from',x0,'to',x1,'at',y); shot('before_push'); 
+        q=subprocess.Popen(['adb','shell',f'input swipe {x0} {y} {x1} {y} 1200']); time.sleep(.9); shot('pushing'); q.wait(); time.sleep(.6); shot('pushed'); say('still on',page('location.pathname'))
+    @step('refresh clears it')
+    def _():
+        seed(); say('full',pile()); sh('input swipe 540 700 540 1700 500'); time.sleep(9); say('after pulling down',pile()); shot('refreshed')
+    @step('light')
+    def _():
+        put(S('theme','christmas-snow')); view('/user/SoulReaver/',25); shot('morning')
+if part('hide'):
+    say('uid',sh('id')[:20])
+    @step('hide, but keep the listings')
+    def _():
+        put(S('theme','amber')); view('/user/SoulReaver/',12); tap('^Hide$',3,2); shot('ask'); say(texts('Hide|listings')); tap('^Hide, but keep',0,2); time.sleep(1); say('saved',pref('hidden'),pref('listings_shown')); sh('input swipe 500 700 500 1800 200'); time.sleep(1.5); shot('bar'); say(texts('hiding|listings|Show again'))
+        tap('^Hide listings too$',0,2); say('saved',pref('hidden'),pref('listings_shown')); tap('^Show listings$',0,2); say('saved',pref('hidden'),pref('listings_shown'))
+    @step('the list in the settings')
+    def _():
+        settings('HIDDEN'); shot('list'); say(texts('.')); tap('^Show their listings$|^Listings$',0,1.5); say('saved',pref('hidden'),pref('listings_shown')); tap('^Show again$',0,1.5); say('saved',pref('hidden'),pref('listings_shown'))
+    CARDS="(()=>{const by=n=>[...document.querySelectorAll('.listings-product')].filter(c=>c.querySelector('.listings-product-user a[href*=\"/user/'+n+'/\" i]')&&c.offsetHeight).length;const w=%s;return [w,by(w),document.querySelectorAll('.listings-product').length]})()"
+    @step('cards on the search page')
+    def _():
+        put(S('theme','amber')); view('/search/',12); r=page(CARDS%"document.querySelector('.listings-product-user a[href*=\"/user/\"]').pathname.split('/')[2]"); say('visible',r[1:]); who=r[0]
+        for keep in (False,True):
+            put(S('theme','amber')+S('hidden',who)+(S('listings_shown',who) if keep else '')); view('/search/',12); say('hidden, listings kept' if keep else 'hidden',page(CARDS%json.dumps(who))[1:])
+    @step('old listings on the live site')
+    def _():
+        OLD='/search/?action=search_listings\\&sort_by_form=new\\&per_page=50\\&page_num=10'
+        HID="(()=>{const c=[...document.querySelectorAll('.listings-product')];return [c.filter(x=>!x.offsetHeight).length,c.length,Math.round(performance.now()),document.querySelectorAll('.bazaar-shell-stale').length,location.search.length]})()"
+        for u in (OLD,'/'):
+            put(S('theme','amber')+B('hide_old','true')); fresh(); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}')
+            for i in range(12):
+                time.sleep(1.5)
+                try: say(u,page(HID))
+                except Exception as e: say(repr(e)[:80])
+            shot('old_'+('search' if 'search' in u else 'home'))
+        view(OLD,7); say('second visit',page(HID))
+
+BG="getComputedStyle(document.documentElement).backgroundColor+' '+getComputedStyle(document.body).backgroundColor+' '+location.pathname"
+if part('change'):
+    scale(0)
+    def pick(name,path,where):
+        view(path,11); say(name,'before',page(BG)); go('SettingsActivity'); time.sleep(2); tap('^'+where+'$',3,1.5)
+        if where=='Color schemes': tap('^Dark',0,1)
+        tap('^'+name+'$',14,1.2); sh('input keyevent 4'); time.sleep(.7); shot('first_'+name.split()[0]); sh('input keyevent 4'); shot('back0_'+name.split()[0]); time.sleep(.5); shot('back1_'+name.split()[0]); time.sleep(8); say(name,'after',page(BG)); shot('done_'+name.split()[0])
+    @step('theme changes on several pages')
+    def _():
+        put(S('theme','amber')); pick('Nord','/','Color schemes'); pick('Anonymous','/forum/topic/29/','Themes'); pick('Silk Road','/search/','Themes'); pick('Matrix','/user/SoulReaver/','Themes')
+    @step('change on the hold screen')
+    def _():
+        view('/',11); say('before',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); settings('THEMES')
+        p=find('^Onion routing$'); say('held at',p); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2.5); shot('hold')
+        tap('^Use',8,2); shot('used'); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(9); say('after',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); shot('onion_on')
+if part('pages'):
+    @step('the first page')
+    def _():
+        put(S('theme','amber')+S('followed','Somebody\nSoulReaver')+S('searches','thinkpad')+B('watch_prices','true')+S('hidden','Somebody')); view('/',9); tap('^App settings$',0,2); shot('menu'); tap('App settings',0,2); shot('first'); say(texts('.'))
+    @step('every page by tapping')
+    def _():
+        for t in ('Alerts','Follow and watch','Color schemes','Themes','App icon','People','Listings and pages','Chats and orders','Backup','About'):
+            go('SettingsActivity'); time.sleep(1.2); ok=tap('^'+t+'$',3,1.5); shot(t.split()[0]); say(t,ok,'title and back:',find('^'+t+'$'),find('^Back$'),texts('.')[:7])
+            sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^Follow and watch$')))
+    @step('odd rows')
+    def _():
+        put(S('theme','amber')); settings('THEMES'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); settings('SCHEMES')
+        for t in ('Your own','Black','Light','Dark'):
+            for _ in range(3):
+                if find('^'+t+'(, selected)?$'): break
+                sh('input swipe 900 330 200 330 300' if t=='Your own' else 'input swipe 200 330 900 330 300'); time.sleep(.6)
+            tap('^'+t+'(, selected)?$',0,1); seen=[]
+            for _ in range(4):
+                seen+=[x for x in texts('.') if x not in seen]; sh('input swipe 500 1900 500 500 400'); time.sleep(.7)
+            say(t,len(seen),seen[-6:]); shot('own_'+t.split()[0]); sh('input swipe 500 500 500 2300 200'); time.sleep(.5); sh('input swipe 500 500 500 2300 200'); time.sleep(.5)
+    @step('tabs of the color schemes')
+    def _():
+        settings('SCHEMES')
+        for t in ('Black','Light','Original site colors','Dark'):
+            p=find('^'+t+'(, selected)?$')
+            if not p: sh('input swipe 900 330 200 330 300'); time.sleep(.6)
+            say(t,tap('^'+t+'(, selected)?$',0,1),texts('.')[:12]); shot('tab_'+t.split()[0])
+    @step('big text')
+    def _():
+        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); settings('SCHEMES'); shot('big_schemes'); settings('WATCH'); shot('big_watch'); sh('settings put system font_scale 1.0')
+    @step('light and dark themes')
+    def _():
+        for t in ('silkroad','christmas','dracula'): put(S('theme',t)); go('SettingsActivity'); time.sleep(2); shot('look_'+t)
+if part('scenes'):
+    scale(0)
+    for t in ('anonymous','robot','silkroad','onion'):
+        @step(t)
+        def _():
+            put(S('theme',t)); view('/',10); shot(t+'1'); say(page("[matchMedia('(prefers-reduced-motion: reduce)').matches,[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | '),document.getAnimations().filter(a=>a.playState==='running').length]"))
+            time.sleep(5); shot(t+'2'); view('/forum/topic/29/',11); shot(t+'3'); view('/login/',8); say('calm page',page("[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | ')"))
+            go('ThemeActivity',f'--es theme {t}'); time.sleep(3); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
+if part('follow'):
+    UA={'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'}
+    def get(p): return urllib.request.urlopen(urllib.request.Request(SITE+p,headers=UA),timeout=20).read().decode('utf8','replace')
+    def authors(p): return [(i,html.unescape(a).strip()) for i,a in re.findall(r'<div id="(post_\d+)" class="forum-post.*?forum-post-username.*?/user/([^/"]+)/',get(p),re.S)]
+    def notes(): return sorted(set(re.findall(r'android\.(?:title|text)=String \(([^\n]*)\)',sh('dumpsys notification --noredact'))))
+    def seen():
+        m=re.search(r'<string name="forum_seen">(.*?)</string>',prefs(),re.S); return json.loads(html.unescape(m[1])) if m else None
+    def look(): settings('ALERTS'); tap('^Check now$',8,18); say(texts('nothing new|logged out|new |reach')); say('  app alerts:',re.findall(r'NotificationRecord\([^)]*?pkg=app\.bazaarshell[^)]*?id=(-?\d+)',sh('dumpsys notification --noredact')))
+    base=S('theme','amber')+I('check_every',60)
+    @step('the first look only learns')
+    def _():
+        global old,new,who
+        put(base+S('followed','Somebody')); look(); s=seen(); say('sections',s and s['sections']); say('topics',len(s['topics'])); say(notes())
+        t=s['topics']; new=max(map(int,t)); old=12; pages=-(-t['12'][0]//20); last=authors(f'/forum/topic/12/page/{pages}/')[-1]; first=authors(f'/forum/topic/{new}/page/1/')[0]; who=(last,first); say(t['12'],last[0],'newest topic',new,first[0])
+    @step('a new post and a new topic by people you follow')
+    def _():
+        s=seen(); s['sections']={k:'changed' for k in s['sections']}; s['topics']['12'][0]-=1; del s['topics'][str(new)]
+        put(base+S('followed',who[0][1]+'\n'+who[1][1])+S('forum_seen',json.dumps(s))); sh('cmd notification cancel_all 2>/dev/null'); look(); say(notes()); shot('settings'); s=seen(); say('topic 12 now',s['topics']['12'],'new one',s['topics'].get(str(new)))
+        sh('cmd statusbar expand-notifications'); time.sleep(2); shot('shade'); tap('^Expand$',0,1.5); shot('shade_open'); ok=tap('posted on the forum',0,14); say('opened',page("location.href+' post on screen: '+(()=>{const e=document.getElementById(location.hash.slice(1));if(!e)return e;const r=e.getBoundingClientRect();return [Math.round(r.top),innerHeight]})()")); shot('opened')
+    @step('nothing twice')
+    def _():
+        p=prefs(); s=seen(); sh('cmd statusbar collapse'); put(base+S('followed',who[0][1])+S('forum_seen',json.dumps(s))); view('/login/',8); before=len(notes()); look(); say('alerts before',before,'after',len(notes()))
+    @step('frequency and switch')
+    def _():
+        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('WATCH'); shot('often'); say(texts('^Every|forum posts too|How often|People you|listings|posts')); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 24 hours',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
+        tap('Their forum posts too',4,1.5); shot('off'); say('switch',pref('follow_forum'),'row gone',not find('^Forum posts$'))
+        go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/user/SoulReaver/'); time.sleep(11); shot('profile')
+done()

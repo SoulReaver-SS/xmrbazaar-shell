@@ -1,0 +1,38 @@
+# Tests
+
+These are the scripts behind [What was tested, and how](../README.md#what-was-tested-and-how). They were made to find mistakes quickly, not to be pretty.
+
+None of them logs in to XmrBazaar or sends anything there. Accounts, messages and orders come from a pretend site on your own machine, [standin.py](standin.py), which runs the real site's messenger scripts against made up people. The scripts and styles of the site are fetched from it once and kept in a `cache` folder.
+
+## The rules behind alerts and lists
+
+In [app/src/test](../app/src/test/java/app/bazaarshell). They run in every build, or by hand:
+
+    gradle testReleaseUnitTest
+
+## The extension, in Brave
+
+You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. The tests start their own Brave without a window and with an empty profile, so yours is left alone.
+
+    python extension/build.py
+    python tests/brave/pages.py
+    cd tests/brave
+    python alerts.py
+
+`pages.py` fetches a few public pages once. They are not in this repository, because other people wrote what is on them. Each test says at its top what it looks at, and ends with a line like `33 ok 0 bad`. Pictures go to `tests/brave/out`.
+
+- On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
+- Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
+- `BROWSER` is the program file of the browser, if it is not found by itself.
+
+## The app, on emulated phones
+
+The easiest way is GitHub: fork the repository, open **Actions**, **phone tests**, **Run workflow**, and pick what to test.
+
+- **alerts:** what alerts say, instant messages, tapping an alert, and the scenes behind a chat, on the pretend site
+- **update:** an old version that installs a newer one
+- **live:** the app as it is on the real site, as a guest and at the pace of a person
+
+They do not say right or wrong. They write what they see into `log.txt` and take pictures, which you find at the bottom of the finished run. You have to read them yourself.
+
+On your own machine: [build.sh](phone/build.sh) makes the test versions (it changes the code in place, so use a copy). Then start an emulator without the Play Store, run `python tests/standin.py`, copy `apks/test.apk` to `app-release.apk` and run `python tests/phone/alerts.py alerts`.

@@ -1,0 +1,52 @@
+name: verify a release
+
+# Builds a published version again, on three systems and without our key, and compares it with the files people download.
+# You can run it in your own fork, so you do not have to believe us.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, for example 0.1.51
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: SoulReaver-SS/xmrbazaar-shell
+          ref: v${{ inputs.version }}-alpha
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+      - name: Build
+        run: |
+          GITHUB_RUN_NUMBER="${VERSION##*.}" gradle --no-daemon assembleRelease
+          python extension/build.py "$VERSION"
+      - name: Get the published files
+        run: gh release download "v$VERSION-alpha" -R SoulReaver-SS/xmrbazaar-shell -D published
+      - name: Compare
+        run: |
+          python tools/compare.py app/build/outputs/apk/release/app-release.apk published/xmrbazaar-shell.apk
+          python tools/compare.py build/xmrbazaar-shell-brave.zip published/xmrbazaar-shell-brave.zip

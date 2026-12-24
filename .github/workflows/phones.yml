@@ -1,0 +1,79 @@
+name: phone tests
+
+# Runs the app on emulated phones. The tests write down what they see and take pictures, which you find at the
+# bottom of the finished run. Whether it is right, you have to read yourself.
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: What to test
+        type: choice
+        default: alerts
+        options: [alerts, update, live, everything]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the app, and versions of it that only know the pretend site
+        run: bash tests/phone/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apks
+          path: apks
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        # The live tests look at the real site, as a guest and at the pace of a person.
+        test: ${{ fromJSON(inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "chats chat 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 35 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "chats chat 35 test", "update silent 35 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 35 app", "live forum 35 app", "live snow 35 app", "live hide 35 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live follow 35 app"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: apks
+          path: apks
+      - name: Get ready
+        id: plan
+        run: |
+          read -r FILE PART API APK <<< "${{ matrix.test }}"
+          { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; } >> "$GITHUB_OUTPUT"
+          cp "apks/$APK.apk" app-release.apk
+          if [ "$FILE" = live ]; then echo "SITE=https://xmrbazaar.com" >> "$GITHUB_ENV"; fi
+          pip install --break-system-packages 'websockets>=13'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          if [ "$FILE" != live ]; then NEW_APK=apks/new.apk nohup python3 tests/standin.py > standin.log 2>&1 & fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.plan.outputs.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          disk-size: 2048M
+          emulator-boot-timeout: 240
+          script: python3 tests/phone/${{ steps.plan.outputs.file }}.py ${{ steps.plan.outputs.part }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: seen-${{ steps.plan.outputs.file }}-${{ steps.plan.outputs.part }}
+          path: shots

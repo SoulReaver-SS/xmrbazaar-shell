@@ -1,0 +1,149 @@
+"""What the phone tests share: starts the app on a connected phone or emulator, taps, reads the screen, looks into pages.
+
+These tests do not judge. They write down what they see in shots/log.txt and take pictures, and someone has to read that.
+They need root on the phone, so use an emulator without the Play Store.
+"""
+import subprocess,time,re,os,html,sys
+os.makedirs('shots',exist_ok=True); n=0; log=open('shots/log.txt','w')
+def say(*a): print(*a,flush=True); print(*a,file=log,flush=True)
+def adb(*a,b=False):
+    r=subprocess.run(['adb',*a],capture_output=True,timeout=90); return r.stdout if b else r.stdout.decode('utf8','replace')
+def sh(c): return adb('shell',c)
+def shot(name):
+    global n; n+=1; open(f'shots/{n:02}_{name}.png','wb').write(adb('exec-out','screencap','-p',b=True))
+def nodes():
+    for _ in range(4):
+        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    out=[]
+    for m in re.finditer(r'<node [^>]*>',x):
+        t=m[0]; g=lambda k:html.unescape((re.search(rf' {k}="([^"]*)"',t) or [0,''])[1])
+        b=list(map(int,re.findall(r'\d+',g('bounds')))); out.append((g('text'),g('content-desc'),b,g('class')))
+    return out
+def find(p,ns=None):
+    for t,d,b,c in (ns or nodes()):
+        if (re.search(p,t,re.I|re.S) or re.search(p,d,re.I|re.S)) and b[3]>b[1]: return ((b[0]+b[2])//2,(b[1]+b[3])//2)
+def tap(p,scroll=0,wait=1.5):
+    for i in range(scroll+1):
+        at=find(p)
+        if at: sh(f'input tap {at[0]} {at[1]}'); time.sleep(wait); return True
+        if i<scroll: sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
+    say('NOT FOUND',p); shot('notfound'); return False
+def go(cls,data=''): return sh(f"am start -W -n app.bazaarshell/app.bazaarshell.{cls} {data}")
+
+import json,urllib.request,threading
+from websockets.sync.client import connect
+PART=sys.argv[1]; SITE=os.environ.get('SITE','http://localhost:8080')
+def step(name):
+    def w(f):
+        say('==',name)
+        try: f()
+        except Exception as e: say('ERROR',name,repr(e)); shot('error')
+        c=adb('logcat','-b','crash','-d')
+        if 'bazaarshell' in c: say('CRASH in',name,'\n',c[-3500:]); adb('logcat','-b','crash','-c')
+    return w
+def calm():
+    for _ in range(3):
+        if not find("isn't responding"): return
+        tap('^Wait$',wait=4)
+def ev(ws,js,i=[0]):
+    i[0]+=1; ws.send(json.dumps({'id':i[0],'method':'Runtime.evaluate','params':{'expression':js,'returnByValue':True,'awaitPromise':True}}))
+    while True:
+        r=json.loads(ws.recv(timeout=20))
+        if r.get('id')==i[0]: return r['result'].get('result',{}).get('value',r['result'])
+def pages():
+    pid=sh('pidof app.bazaarshell').strip().split(' ')[0]
+    adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
+    return [t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=15)) if t['url'].startswith(SITE)]
+def shown(t):
+    d=json.loads(t.get('description') or '{}'); return d.get('visible',True) and d.get('attached',True)
+def page(js):
+    ts=pages(); t=([t for t in ts if shown(t)] or ts)[0]
+    with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
+def view(u,wait=10): go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
+def texts(p='.'): return [t[:110] for t,d,_,_ in nodes() if t and re.search(p,t,re.I)]
+def at(js): # the middle of something on the page, in screen pixels
+    page('(()=>{const e='+js+';window.__at=e;e&&e.scrollIntoView({block:"center",behavior:"instant"})})()'); time.sleep(.9)
+    r=page('(()=>{const e=window.__at;if(!e)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,innerWidth]})()')
+    if not r: say('NOT ON PAGE',js); return None
+    top=web()[1]; k=1080/r[2]; return int(r[0]*k),int(top+r[1]*k)
+def web():
+    for t,d,b,c in nodes():
+        if c=='android.webkit.WebView': return b
+    return [0,128,1080,2300]
+def press(js,wait=6):
+    p=at(js); time.sleep(.6)
+    if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(wait)
+def switch(name,scroll=14): tap('^'+name+'$',scroll)
+def prefs(): return sh('cat /data/data/app.bazaarshell/shared_prefs/shell.xml')
+def pref(k): return (re.search(rf'name="{k}"(?: value="([^"]*)"|>([^<]*)<)',prefs()) or [0,None,None])
+def fresh(): sh('am force-stop app.bazaarshell'); time.sleep(1)
+adb('root'); time.sleep(4); adb('wait-for-device')
+say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
+say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
+time.sleep(20); sh('input keyevent 3'); calm()
+def part(n): return PART==n
+
+P='/data/data/app.bazaarshell/shared_prefs'
+def put(m):
+    fresh(); open('p.xml','w').write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>"+m+'</map>'); adb('push','p.xml','/data/local/tmp/p.xml')
+    sh(f'mkdir -p {P}; cp /data/local/tmp/p.xml {P}/shell.xml; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {P}; chmod 771 {P}; chmod 660 {P}/shell.xml; restorecon -R {P}')
+def version(): return sh('dumpsys package app.bazaarshell | grep -E "versionName|versionCode"').split()
+def tidy():
+    sh('settings put global sysui_demo_allowed 1')
+    for c in ('enter','clock -e hhmm 1200','battery -e level 100 -e plugged false','network -e wifi show -e level 4 -e mobile hide','notifications -e visible false'): sh('am broadcast -a com.android.systemui.demo -e command '+c)
+AIR="[...document.querySelectorAll('canvas.bz')].find(c=>getComputedStyle(c).zIndex==='96')"
+def falling(name):
+    r=page("(async()=>{const c="+AIR+";const o={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,season:!!window.__bazaarShellSeason,canvas:!!c,path:location.pathname,hidden:document.hidden};if(!c)return o;const g=()=>{const d=c.getContext('2d').getImageData(0,Math.floor(c.height*.12),c.width,Math.floor(c.height*.5)).data;let n=0,h=0;for(let i=3;i<d.length;i+=20)if(d[i]>60){n++;h=(h*31+i)%1000003}return [n,h]};const a=g();await new Promise(r=>setTimeout(r,1500));const b=g();o.flakes=[a[0],b[0]];o.moved=a[1]!==b[1];return o})()")
+    say(name,r)
+def scale(v):
+    for k in ('window_animation_scale','transition_animation_scale','animator_duration_scale'): sh(f'settings put global {k} {v}')
+    fresh()
+def pile(): return page("(()=>{const s=JSON.parse(localStorage.getItem('__bazaarShellSnow')||'null');if(!s)return null;const n=s.d.length,part=(a,b)=>s.d.slice(Math.floor(n*a),Math.floor(n*b)).reduce((x,y)=>x+y,0)/2;return {n:n,left:part(0,.12),middle:part(.2,.7),right:part(.85,1)}})()")
+def seed(): # a full pile, laid down on a page that has no snow of its own
+    view('/login/',9); page("localStorage.setItem('__bazaarShellSnow',JSON.stringify({t:Date.now(),d:Array(140).fill(60)}))"); view('/',9)
+
+
+def B(k,v): return f'<boolean name="{k}" value="{v}" />'
+def S(k,v): return f'<string name="{k}">{html.escape(v)}</string>'
+EVERY='<int name="check_every" value="30" />'
+def L(k,v): return I(k,v,'long')
+def I(k,v,t='int'): return f'<{t} name="{k}" value="{v}" />'
+def settings(page,wait=2): go('SettingsActivity',f'--es page {page}'); time.sleep(wait)
+def site(path,data=None): return urllib.request.urlopen(urllib.request.Request(SITE+path,json.dumps(data).encode() if data is not None else None),timeout=20).read().decode()
+def world(**k): site('/__set',k)
+def asked(): return json.loads(site('/__log'))
+def alerts():
+    out=[]
+    for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:]:
+        if 'pkg=app.bazaarshell' not in r[:300]: continue
+        g=lambda k:(re.search(r'android\.'+k+r'=(?:String|SpannableString) \((.*?)\)\n\s+(?:android\.|\}|[a-z]+\.)',r,re.S) or [0,None])[1]
+        out.append((g('title'),g('text'),g('bigText'),(re.search(r'channel=(\w+)',r) or [0,''])[1]))
+    return sorted(set(out),key=str)
+def show(what=''):
+    for t in alerts():
+        if t[3]!='running' and t[0]: say('  ALERT',what,json.dumps(t,ensure_ascii=False))
+def check(wait=25):
+    settings('ALERTS'); t0=time.time(); tap('^Check now$',7,1)
+    for _ in range(wait):
+        x=texts('^(nothing|.*(?:AM|PM|\\d):? .*(?:new|logged|reach|nothing))')
+        if x and time.time()-t0>4: break
+        time.sleep(1)
+    time.sleep(2); say('  check says',texts('nothing new|logged out|new |reach'),round(time.time()-t0),'s'); show()
+def begin(more=''):
+    put(S('theme','amber')+EVERY+more); world(unread={},items=[],upto=6,last={}); view('/',9); page('document.cookie="session=yes;path=/;max-age=99999"'); view('/messenger/',6)
+    for _ in range(25):
+        if json.loads(site('/__state'))['ready'] and page('window.started===true'): break
+        time.sleep(1)
+    say('messenger ready',json.loads(site('/__state'))['ready']); view('/',5); check(); asked()
+def flip(k,v,t='long'): # change one stored value
+    fresh(); sh(f"sed -i 's#<{t} name=\"{k}\"[^>]*>#<{t} name=\"{k}\" value=\"{v}\" />#' {P}/shell.xml")
+
+
+def shade(): sh('input keyevent 3'); time.sleep(1.5); sh('cmd statusbar expand-notifications'); time.sleep(2.5)
+def follow(p,name,wait=9): # tap an alert in the shade and see which page opens
+    shade(); ok=tap(p,0,wait); say(name,'tapped' if ok else 'NOT THERE',page('[location.pathname,document.visibilityState]') if ok else ''); shot(name)
+    say('  left',[a[0] for a in alerts()]); sh('cmd statusbar collapse')
+def done():
+    say('done'); c=adb('logcat','-d'); open('shots/logcat.txt','w').write('\n'.join(l for l in c.splitlines() if re.search(r'bazaar|AndroidRuntime|chromium.*CONSOLE|WM-',l) and 'NodeInfoDumper' not in l)[-400000:]); log.close()

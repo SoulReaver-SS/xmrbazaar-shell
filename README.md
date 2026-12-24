@@ -169,6 +169,25 @@ The extension: `python extension/build.py`. It takes the page code and the theme
 
 The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.
 
+### Check that a release is this code
+
+You do not have to take our word for it. From version 0.1.51 on, the same code always gives the same files, byte for byte. Only the signature of the app differs, because nobody else has our key. So build it and compare:
+
+```
+git clone --branch v0.1.51-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+cd xmrbazaar-shell
+GITHUB_RUN_NUMBER=51 gradle assembleRelease
+python extension/build.py 0.1.51
+python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
+python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
+```
+
+Or let GitHub do it: fork the repository, open **Actions**, **verify a release**, and enter the version. [That workflow](.github/workflows/verify.yml) builds it on Linux, Windows and macOS and compares each with the published files.
+
+This shows that a download was made from the code you see here. It does not show that the code is good, so [read that too](FEATURES.md).
+
+### Keys
+
 The key for builds from here is in the repository's secrets `SIGNING_KEY` and `SIGNING_PASSWORD`. The keystore in versions before December 23, 2026 is retired. Do not install anything signed with it.
 
 ## If something breaks
@@ -206,7 +225,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 **Not tested at all:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
 
-[Every feature](FEATURES.md) has its own line about this. If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
+[Every feature](FEATURES.md) has its own line about this, and the scripts are [here to run yourself](tests). If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
 
 ## Limitations
 
@@ -239,3 +258,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 > **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
 
 **Made by AI.** All of the code, tests and documentation here was written by Claude Opus 5.6, an AI model by Anthropic, at extra effort. The owner of this repository had the idea, chose the features and directed the work. Nobody has independently reviewed the code.
+
+## License
+
+Our own code is under the [MIT license](LICENSE): use it, change it and pass it on, as long as the notice stays with it. That does not cover what belongs to others: XmrBazaar's name and logo, and [the artwork in the themes](FEATURES.md#themes).
