@@ -271,10 +271,10 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         for(let x=Math.ceil(h.left);x<h.right;x++){const e=document.elementFromPoint(x,y),n=!e?'-':e.closest('#bazaar-shell-full')?'grow':e.closest('.trollbox-close')?'X':e.closest('.trollbox-header')?'bar':e.className||e.tagName;if(!out.length||out[out.length-1][0]!==n)out.push([n,x,x]);out[out.length-1][2]=x}
         const c=document.querySelector('.trollbox-close').getBoundingClientRect();return {row:out,x:[c.left,c.top,c.width,c.height].map(Math.round),wide:innerWidth}})()""")
     def hidden(name): v=page(LIVE).get(name); return 'gone' if v is None else f'{sum(v)} of {len(v)} still show'
-    def rules(): return page("document.adoptedStyleSheets.flatMap(s=>[...s.cssRules]).filter(r=>/^\\.trollbox-message:has/.test(r.selectorText||'')).length"),'rules for',len([l for l in (pref('hidden')[2] or '').split('\n') if l]),'people'
+    def rules(): return page("document.adoptedStyleSheets.flatMap(s=>[...s.cssRules]).filter(r=>/^\\.trollbox-message:has/.test(r.selectorText||'')).length"),'rules for',len([l for l in html.unescape(pref('hidden')[2] or '').split() if l]),'people'
     def pick(k): # someone with several messages who is not hidden yet
         m={n:v for n,v in page(LIVE).items() if all(v)}; return sorted(m,key=lambda n:-len(m[n]))[k]
-    def link(name): return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent==="+json.dumps(name)+"&&a.offsetParent).pop()"
+    def link(name): page('window.__who='+json.dumps(name)); return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent===window.__who&&a.offsetParent).pop()"
     def hold(name):
         p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide everything',0,1.2)
     @step('the X, by finger')
@@ -294,9 +294,10 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
     @step('hide on the profile')
     def _():
         for i in range(3):
-            view('/',15); opened(); n=pick(1); press(link(n),12); say('profile',page('location.pathname')=='/user/'+n+'/',"seen there:",hidden(n)); opened()
-            press("[...document.querySelectorAll('button,a')].find(e=>/^Hide$/.test(e.textContent.trim())&&e.offsetParent)",2); say(tap('^Hide everything',0,1.5)); say('   on the profile:',hidden(n),rules())
-            page('location.reload()'); time.sleep(13); say('   there after a reload:',hidden(n),rules()); shot('profile')
+            view('/',15); opened(); n=pick(1); press(link(n),12); say('profile',page('location.pathname')=='/user/'+n+'/',"seen there:",hidden(n))
+            if box()[0]=='open': press("document.querySelector('.trollbox-title')",1.5) # it would cover the buttons
+            say(tap('^Hide$',3,2),tap('^Hide everything',0,1.5)); say('   on the profile:',hidden(n),rules())
+            page('location.reload()'); time.sleep(13); say('   there after a reload:',hidden(n),rules())
             sh('input keyevent 4'); time.sleep(3); say('   back:',page('location.pathname'),hidden(n),rules())
             page('location.reload()'); time.sleep(13); say('   after a reload:',hidden(n),rules())
 done()
