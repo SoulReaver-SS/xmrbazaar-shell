@@ -337,7 +337,7 @@
     }
     /** What someone reads stays free: posts and comments only get a thin layer on the one above them. */
     function depthFor(el, width, height) {
-      return el.matches('.forum-topic, .forum-post, .comment, .review') ? 14 : Math.min(el.matches('input') ? 44 : 40, width < 130 ? 18 : 60, Math.max(18, height * 0.9));
+      return el.matches('.forum-topic, .forum-post, .comment, .review') ? 14 : Math.min(el.matches('input') ? 84 : height < 60 ? 30 : 58, Math.max(16, width * 0.28));
     }
     function widen(l, width) { // keeps what already lies there
       var n = Math.ceil(width / COL) + 1;
@@ -348,9 +348,9 @@
         var x = i * COL, side = l === ground ? 1 : Math.min(1, x / 13, (width - x) / 13);
         d[i] = l.d[i] || 0;
         cap[i] = l.max * Math.sqrt(Math.max(0, side)) * (0.8 + 0.13 * Math.sin(x / 58 + a) + 0.07 * Math.sin(x / 23 + b));
-        var bend = 1 - Math.min(1, Math.min(x, width - x) / (l.deep * 0.55)); // round at both ends
+        var bend = 1 - Math.min(1, Math.min(x, width - x) / (l.deep * 0.45)); // round at both ends
         far[i] = l === ground ? l.deep * (0.66 + 0.24 * Math.sin(x / 170 + a) + 0.1 * Math.sin(x / 61 + b))
-          : Math.max(cap[i], l.deep * Math.sqrt(Math.max(0, 1 - bend * bend)) * (0.86 + 0.09 * Math.sin(x / 74 + b) + 0.05 * Math.sin(x / 31 + a)));
+          : Math.max(cap[i], l.deep * Math.sqrt(Math.max(0, 1 - bend * bend)) * (0.76 + 0.17 * Math.sin(x / 95 + b) + 0.07 * Math.sin(x / 37 + a)));
       }
       l.d = d; l.cap = cap; l.far = far; l.dirty = true;
     }
@@ -368,10 +368,10 @@
     function grow(l, time) { // an even blanket that gets thicker everywhere, not a heap under each flake
       var part = time / level.full / (l === ground ? 2.2 : 1), more = false, slow = 0;
       l.waited += time;
-      if (l.waited > 2.5) { slow = l.waited / level.full / 11; l.waited = 0; } // too slow to see, so there is no need to draw it often
+      if (l.waited > 2.5) { slow = l.waited / level.full / 18; l.waited = 0; } // too slow to see, so there is no need to draw it often
       for (var i = 0; i < l.d.length; i++) {
         var room = l.cap[i] - l.d[i], over = l.d[i] - l.far[i];
-        if (room > 0.05) { l.d[i] += Math.min(room, l.cap[i] * part); more = true; } else if (over > 0.3) { l.d[i] -= over * 0.03; more = true; } else if (slow && over < -0.05) { l.d[i] += Math.min(-over, (l.far[i] - l.cap[i]) * slow); more = true; }
+        if (room > 0.05) { l.d[i] += Math.min(room, l.cap[i] * part); more = true; } else if (over > 0.3) { l.d[i] -= over * 0.03; more = true; } else if (slow && over < -0.05) { l.d[i] -= over * Math.min(1, slow); more = true; } // the deeper, the slower
       }
       if (!more) return;
       for (i = 1; i + 1 < l.d.length; i++) l.d[i] += 0.22 * ((l.d[i - 1] + l.d[i + 1]) / 2 - l.d[i]);
