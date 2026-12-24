@@ -4,14 +4,14 @@
 
 <p align="center"><b>The <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts that say who wrote and what, full control over who and what you see, and a forum you can search.</p>
 
-<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave on a PC</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
+<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 ## Alerts that tell you everything
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts with the message of each person, a new order, a review and a forum reply"></td>
-<td width="33%" valign="top"><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
+<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
 <td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
 </tr>
 <tr>
@@ -167,6 +167,34 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 - A part of the site keeps its old color: adjust `map()` in `theme.js`.
 - A new theme is one line in `ShellTheme.kt`.
 
+## What was tested, and how
+
+**Not everything here was tested by hand.** Most of it has only been through automated tests, and hardly anything has been used with a real account yet.
+
+**Confirmed by hand, on a real phone**
+- Basic alerts arrive
+- Usernames in forum posts turn into links
+- Santa's presents pop open
+
+**Tried by hand, had a problem, fixed since.** The fixes themselves were only tested automatically.
+- Snow stood still while Android's animations were off
+- Hiding old listings was slow
+- The forum search stopped when you left it
+- Some usernames in forum posts stayed plain text
+
+**Only tested automatically**
+
+| How | What |
+|---|---|
+| Emulated Android phones with the live site, not logged in | Themes, app icons, settings pages, hiding people, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat or order with a tap, instant messages, marking a message as read, the lock screen |
+| Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
+| Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
+
+**Not tested at all:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
+
+[Every feature](FEATURES.md) has its own line about this. If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
+
 ## Limitations
 
 This is more of a skin over the website than an app of its own. It was put together because improvements on XmrBazaar itself come slowly, and it does many things in a roundabout way, from the outside. The site has all its data in one database. This app only sees finished pages, so it has to go the long way around:
@@ -192,7 +220,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 **Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com and to nobody else. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha. It is very experimental.** Many features have never been tested on a real phone, and the extension never with a real account. So far only the basic alerts are confirmed to work on one. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, feature by feature](FEATURES.md#what-has-been-tested).
+> **This is an alpha. It is very experimental.** Most features were only tested automatically, not by hand, and hardly anything with a real account. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).
 
 > [!CAUTION]
 > **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
