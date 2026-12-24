@@ -54,8 +54,8 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 </tr>
 <tr>
 <td valign="top"><b>You pick what goes</b><br><a href="FEATURES.md#hide-sellers-gone-for-30-days">Sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, the banner and the featured section. All of these are off until you turn them on.</td>
-<td valign="top"><b>Tired of scrolling past the banner first?</b><br>This is how the site shows its homepage. Sellers and the sponsor are blurred here, not in the app.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-the-homepage-banner-or-the-featured-section">Banner and featured section hidden</a></b><br>The newest listings come first.</td>
+<td valign="top"><b>Don't care who paid top dollar to be on top?</b><br>This is how the site shows its homepage. Sellers and the sponsor are blurred here, not in the app.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-the-homepage-banner-or-the-featured-section">Hide the banner and the featured section!</a></b><br>The newest listings come first. Boosted listings still show up in the search and in What's new, because the app only hides these two spots.</td>
 </tr>
 </table>
 

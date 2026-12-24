@@ -23,6 +23,8 @@ async def main():
     # a lax login cookie reaches the background check
     p=await b.tab('https://xmrbazaar.com/login-now/',.6)
     S['account']={'items':[('Order 12 was funded','https://xmrbazaar.com/order/12/')],'messages':False}
+    # A messenger without the recovery code, so alerts can only say that something is new. details.py has one with it.
+    S['pages']['/messenger/']=site_copy.account('<html class="dark-mode"><body><div class="header"></div><div class="main"><div id="login" style="display:block"></div></div></body></html>',False)
     l,s=await chk(); t('first check only learns',(l,s),('nothing new',[])); t('cookie','session=yes' in S['log'][-1][1],True)
     S['account']['items']+= [('Bob replied to you in Topic','https://xmrbazaar.com/forum/topic/5/post/900/'),('Order 13 was shipped','https://xmrbazaar.com/order/13/')]
     l,s=await chk(); t('two new',(l,[x[:3] for x in s]),('2 new',[['https://xmrbazaar.com/forum/topic/5/post/900/|Bob replied to you in Topic','Forum','Bob replied to you in Topic'],['https://xmrbazaar.com/order/13/|Order 13 was shipped','Order update','Order 13 was shipped']]))
