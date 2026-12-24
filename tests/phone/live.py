@@ -257,4 +257,46 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
         look('storm')
     @step('the app installed again by hand')
     def _(): say(adb('install','-r','app-release.apk').strip()); say(state()); time.sleep(62); say(state()); look('by_hand')
+if part('troll'): # closing the trollbox with a finger, and hiding people in it. Names never get written down.
+    BOX="document.querySelector('.trollbox')"
+    LIVE="(()=>{const m={};document.querySelectorAll('.trollbox-message').forEach(e=>{const n=e.querySelector('.trollbox-message-username a').textContent;(m[n]=m[n]||[]).push(getComputedStyle(e).display!=='none')});return m})()"
+    def box(): return page("(()=>{const b="+BOX+";return [b.classList.contains('trollbox-hide')?'closed':'open',document.documentElement.classList.contains('bazaar-shell-trollbox-full')?'full':'small']})()")
+    def opened():
+        for _ in range(3):
+            if box()[0]=='open': return
+            press("document.querySelector('.trollbox-header')",1.5)
+    def finger(x,y,ms=0):
+        w=web(); k=1080/page('innerWidth'); x,y=int(w[0]+x*k),int(w[1]+y*k); sh(f'input swipe {x} {y} {x} {y} {ms}' if ms else f'input tap {x} {y}')
+    def row(): return page("""(()=>{const h=document.querySelector('.trollbox-header').getBoundingClientRect(),y=h.top+h.height/2,out=[];
+        for(let x=Math.ceil(h.left);x<h.right;x++){const e=document.elementFromPoint(x,y),n=!e?'-':e.closest('#bazaar-shell-full')?'grow':e.closest('.trollbox-close')?'X':e.closest('.trollbox-header')?'bar':e.className||e.tagName;if(!out.length||out[out.length-1][0]!==n)out.push([n,x,x]);out[out.length-1][2]=x}
+        const c=document.querySelector('.trollbox-close').getBoundingClientRect();return {row:out,x:[c.left,c.top,c.width,c.height].map(Math.round),wide:innerWidth}})()""")
+    def hidden(name): v=page(LIVE).get(name); return 'gone' if v is None else f'{sum(v)} of {len(v)} still show'
+    def rules(): return page("document.adoptedStyleSheets.flatMap(s=>[...s.cssRules]).filter(r=>/^\\.trollbox-message:has/.test(r.selectorText||'')).length"),'rules for',len([l for l in (pref('hidden')[2] or '').split('\n') if l]),'people'
+    def pick(k): # someone with several messages who is not hidden yet
+        m={n:v for n,v in page(LIVE).items() if all(v)}; return sorted(m,key=lambda n:-len(m[n]))[k]
+    def link(name): return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent==="+json.dumps(name)+"&&a.offsetParent).pop()"
+    def hold(name):
+        p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide everything',0,1.2)
+    @step('the X, by finger')
+    def _():
+        put(S('theme','amber')); view('/',16); opened(); say(box(),row())
+        for full in (False,True):
+            for dx in (0,-5,5,8):
+                opened()
+                if (box()[1]=='full')!=full: page("window.__bazaarShellTrollbox("+('true' if full else 'false')+")"); time.sleep(1.2)
+                c=page("(()=>{const c=document.querySelector('.trollbox-close').getBoundingClientRect();return [c.left+c.width/2,c.top+c.height/2]})()")
+                was=box(); finger(c[0]+dx,c[1]); time.sleep(1.3); say('  tap',dx,'beside the X:',was,'->',box())
+        opened(); shot('header')
+    @step('hold a name and hide')
+    def _():
+        for i in range(4):
+            opened(); n=pick(1); say('hide',i,hold(n),'at once:',hidden(n),rules()); page('location.reload()'); time.sleep(13); opened(); time.sleep(1); say('   after a reload:',hidden(n),rules())
+    @step('hide on the profile')
+    def _():
+        for i in range(3):
+            view('/',15); opened(); n=pick(1); press(link(n),12); say('profile',page('location.pathname')=='/user/'+n+'/',"seen there:",hidden(n)); opened()
+            press("[...document.querySelectorAll('button,a')].find(e=>/^Hide$/.test(e.textContent.trim())&&e.offsetParent)",2); say(tap('^Hide everything',0,1.5)); say('   on the profile:',hidden(n),rules())
+            page('location.reload()'); time.sleep(13); say('   there after a reload:',hidden(n),rules()); shot('profile')
+            sh('input keyevent 4'); time.sleep(3); say('   back:',page('location.pathname'),hidden(n),rules())
+            page('location.reload()'); time.sleep(13); say('   after a reload:',hidden(n),rules())
 done()
