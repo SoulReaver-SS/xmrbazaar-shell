@@ -35,7 +35,7 @@ enum class Choice(
     BORDERS("borders", "Borders", "The thin lines around cards and menus.", ON_OFF, ON),
     BAR("bar", "Top and bottom bar", "", listOf("normal" to "Like the cards", "accent" to "In the accent color"), "normal"),
 
-    SNOW("snow", "Snow", "Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind.",
+    SNOW("snow", "Snow", "Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.",
         listOf("light" to "Mild", "normal" to "Mid", "high" to "High", "blizzard" to "Blizzard", "tornado" to "Tornado"), "normal", "christmas"),
     PILE("pile", "Snow piles up", "On cards, buttons and along the bottom. A refresh clears it.", ON_OFF, ON, "christmas"),
     SANTA("santa", "Santa", "Flies by now and then, and loses a present.", ON_OFF, ON, "christmas"),

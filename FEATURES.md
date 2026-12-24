@@ -195,11 +195,11 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
-Their listings, posts, comments, reviews, trollbox messages and chat disappear. Their profile stays readable, with a bar on top that says you are hiding them and a button to show them again.
+Their listings, posts, comments, reviews, trollbox messages and chat disappear. Their profile stays readable, with a bar on top that says you are hiding them and a button to show them again. If you only want the noise gone, you can hide someone but keep their listings, for each person separately.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
-- **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/).
-- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. It is called hide and not block because that is all it does: they can still see and message you.
+- **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); keeping the listings of someone who only spams the trollbox was SoulReaver's idea.
+- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
 - **At first:** On, with an empty list.
 - **Tested:** Hiding someone, the bar on their profile and showing them again work on emulated Android 15 and 16 phones. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
@@ -245,7 +245,7 @@ Listings of sellers who have not been online for a month disappear from the home
 
 - **Why:** Search is full of listings from people who left.
 - **Where it came from:** SoulReaver in [Filter to hide listings from sellers offline over 30/x days](https://xmrbazaar.com/forum/topic/409/); shortwavesurfer2009 in [Auto Cleanup](https://xmrbazaar.com/forum/topic/272/); Sammy in [Auto-delete stale/dead ads](https://xmrbazaar.com/forum/topic/303/).
-- **How it works:** Cards show a badge for sellers who were online recently. For the rest the app looks at the public profile, one a second, only for cards near the screen, and remembers the answer for days.
+- **How it works:** Cards show a badge for sellers who were online recently. For the rest the app looks at the public profile, at most four at a time, a little ahead of where you scroll, and remembers the answer for days.
 - **At first:** Off.
 - **Tested:** On copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
@@ -256,7 +256,7 @@ The same, by the age of the listing.
 
 - **Why:** Listings never expire.
 - **Where it came from:** SoulReaver in [Listing expiration and renewal, like Craigslist](https://xmrbazaar.com/forum/topic/415/).
-- **How it works:** Cards carry no date. The app reads the newest first search once to learn which listings are recent, then keeps that current from the RSS feed.
+- **How it works:** Cards carry no date. The app reads the newest first search once, about four pages, to learn which listings are recent, then keeps that current from the RSS feed. Anything not on that list is older, so later pages need no lookup at all.
 - **At first:** Off.
 - **Tested:** On copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
@@ -366,11 +366,11 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 9 themes with more than colors: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with its camel, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, three for Christmas with falling snow and a wallpaper of decorated trees and lights, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 9 themes with more than colors: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with its camel, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
-- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow lands on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
+- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
 - **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)

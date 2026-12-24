@@ -22,7 +22,7 @@ PAGE = ['theme.js', 'shell.js', 'browse.js', 'people.js', 'trollbox.js', 'drafts
 
 # Where the app's wording speaks of a phone.
 WORDS = {
-    'Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind.': 'Push it aside with your mouse. The last two blow across the page with a fast wind.',
+    'Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.': 'Push it aside with your mouse. The last two blow across the page with a fast wind.',
     'One ghost comes to wherever you tap.': 'One ghost comes to wherever you click.',
 }
 WORDS_ABOUT_COLORS = {'If it would be hard to read, the app adjusts it for you.': 'If it would be hard to read, it gets adjusted for you.'}

@@ -7,7 +7,7 @@
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave on a PC</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
 <p align="center">
-<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with decorated trees and lights behind the page, and falling snow that piles up">
+<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
 <img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
 <img src="docs/halloween.png" width="19%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
@@ -25,7 +25,7 @@
 | Feature | What it does |
 |---|---|
 | **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding, alerts and forum search on your PC. One backup file moves your settings between the two. |
-| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page, in front of decorated trees and strings of lights. Push it with your finger, roll a snowball, or shake your phone. |
+| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow settles on the page. Push it with your finger, roll a snowball, or shake your phone. Five strengths, from a few flakes to a blizzard and a tornado. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
 | **[Follow people, also on the forum](FEATURES.md#follow-people)** | An alert when they post a listing, start a topic or write in one. |
@@ -42,7 +42,7 @@
 | **[Backup](FEATURES.md#backup)** | Themes, notes, hidden people and alert settings in one file. |
 | **[Hide the homepage banner](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The artwork and sponsor at the top are gone, so listings come first. |
 | **[Hide the featured section](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The block of boosted listings on the homepage is gone. They still show among the other listings. |
-| **[Hide anyone everywhere](FEATURES.md#hide-people)** | Their listings, forum posts, comments and trollbox messages disappear. |
+| **[Hide anyone everywhere](FEATURES.md#hide-people)** | Their listings, forum posts, comments and trollbox messages disappear. Or keep their listings, for good sellers who only spam the trollbox. |
 
 ### Your theme, your hours, your notes
 
@@ -56,7 +56,7 @@
 ### In Brave or Chrome on your PC
 
 <p align="center">
-<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with decorated trees, Santa's sleigh and a snowman">
+<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with snow, a cabin, a few decorated trees and a snowman">
 <img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
 </p>
 <p align="center">
