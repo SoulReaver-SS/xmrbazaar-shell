@@ -28,7 +28,7 @@
           try { end(JSON.parse(e.data.slice(7))); } catch { end(NOTHING); }
         }
       };
-      const busy = setInterval(() => chrome.runtime.sendMessage({ busy: true }).catch(() => {}), 10000); // or the browser stops the background part, which waits for this
+      const busy = setInterval(() => Shell.tell({ busy: true }), 10000); // or the browser stops the background part, which waits for this
       const late = setTimeout(end, 60000, NOTHING);
       addEventListener('message', hear);
       frame.onload = () => { if (!silent) silent = setTimeout(end, 3000, NOTHING); }; // another page came, for example the login
@@ -37,9 +37,5 @@
     });
   }
 
-  chrome.runtime.onMessage.addListener((message, sender, answer) => {
-    if (!message.chats) return;
-    look(message.chats).then(answer);
-    return true;
-  });
+  Shell.work.chats = ({ chats }) => look(chats);
 })();

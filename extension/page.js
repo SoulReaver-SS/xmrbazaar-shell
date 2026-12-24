@@ -4,11 +4,22 @@
 (async function () {
   'use strict';
   if (window.top !== window) return;
+  const GONE = 'The extension was updated. Reload this page to go on.';
+
+  // After an update, Firefox starts the new version in the pages you have open, which the old one has already changed.
+  if (document.getElementById('bazaar-shell-button')) {
+    const fresh = async () => {
+      if (document.hidden) return document.addEventListener('visibilitychange', fresh, { once: true });
+      const written = [...document.querySelectorAll('textarea, input:not([type]), input[type=text]')].some((f) => f.value !== f.defaultValue);
+      if (written) Shell.dialogs((await Shell.load()).theme.paint()).toast(GONE); else location.reload();
+    };
+    return fresh();
+  }
 
   // Settings arrive a moment after the page starts. Nothing shows until then, so the site's own colors never flash.
   const cover = new CSSStyleSheet();
   cover.replaceSync('html{visibility:hidden!important}');
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, cover];
+  document.adoptedStyleSheets = document.adoptedStyleSheets.concat(cover);
   // The site's header is as wide as the window including the scroll bar, which would cover the last button.
   const uncover = () => cover.replaceSync('.header{max-width:min(1600px,100%)!important}');
   const giveUp = setTimeout(uncover, 1500);
@@ -68,7 +79,6 @@
   uncover();
 
   // ---- what the page code asks for --------------------------------------------------------------
-  const GONE = 'The extension was updated. Reload this page to go on.';
   function heard(text) {
     if (!chrome.runtime?.id) return ui.toast(GONE);
     const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);

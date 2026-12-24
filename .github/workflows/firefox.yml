@@ -1,0 +1,34 @@
+name: sign for Firefox
+
+# Firefox only installs what Mozilla has signed. This builds the add-on, sends it to them together with the code it was
+# made from, and keeps the signed file. It needs the two keys of our Mozilla account, so it does not work in a fork.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the release it goes into, for example 0.1.62
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 extension/build.py "$VERSION"
+      - run: git archive --format=zip -o source.zip HEAD
+      - name: Send it to Mozilla and wait for the signature
+        run: npx --yes web-ext@10.10.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --upload-source-code source.zip --approval-timeout 3000000
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.MOZILLA_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.MOZILLA_SECRET }}
+      - run: mv signed/*.xpi xmrbazaar-shell-firefox.xpi
+      - run: python3 tools/compare.py build/xmrbazaar-shell-firefox.zip xmrbazaar-shell-firefox.xpi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xmrbazaar-shell-firefox-signed
+          path: xmrbazaar-shell-firefox.xpi

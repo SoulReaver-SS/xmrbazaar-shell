@@ -52,8 +52,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 extension/build.py "0.1.${{ github.run_number }}"
-      - run: for f in build/extension/*.js; do node --check "$f"; done
+      - run: for f in build/extension/*.js build/firefox/*.js; do node --check "$f"; done
+      - name: What Mozilla checks before signing
+        run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir build/firefox
       - uses: actions/upload-artifact@v7
         with:
           name: xmrbazaar-shell-brave
           path: build/xmrbazaar-shell-brave.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xmrbazaar-shell-firefox
+          path: build/xmrbazaar-shell-firefox.zip

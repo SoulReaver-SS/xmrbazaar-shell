@@ -40,6 +40,6 @@ async def main():
     await put({'show_count':False}); t('count off',(await badge())[0],''); await put({'show_count':True}); t('count on',(await badge())[0],'1')
     # the messenger is not set up here
     S['guid']='meguid2'; S['key']=False; S['unread']={'aliceguid':1}; S['last']={'aliceguid':9000}; await put({'hidden':'','state_text_marks':False}); l,s=await chk(); t('not set up',[x[1:] for x in s],[['New message','You have unread messages. Open the messenger in this browser once and enter your recovery code, then alerts can say who wrote and what.']])
-    t('reader closed',await w.js('reader()'),False)
+    if not browser.FF: t('reader closed',await w.js('reader()'),False)
     print(ok,'ok',bad,'bad'); print([e for e in b.errs if 'chrome-extension' in e][:3],[l for l in b.logs if 'chrome-extension' in l or 'Shell' in l][:4]); await b.stop()
 browser.run(main)

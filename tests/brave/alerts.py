@@ -17,7 +17,8 @@ async def main():
     await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message,a.silent,(a.buttons||[]).length]);return o(id,a)}};0')
     async def chk(): await w.js('shown.length=0'); line=await w.js('check()'); s=await w.js('shown'); return (line or '').split(': ',1)[-1],s
     put=lambda v: w.js('Shell.save(%s)'%json.dumps(v))
-    # logged out
+    # logged out. A fresh extension looks by itself once, and may have been quicker.
+    if browser.FF: await asyncio.sleep(2.5); await w.js('shown.length=0;remember({told:null})')
     S['account']=None
     l,s=await chk(); t('logged out',(l,[x[0] for x in s]),('logged out',['login'])); l,s=await chk(); t('once',(l,s),('logged out',[]))
     # a lax login cookie reaches the background check
@@ -37,7 +38,11 @@ async def main():
     await w.js('remember({alert:Date.now()-5*60000})'); l,s=await chk(); t('reminder',(l,[x[1] for x in s]),('reminded you of what is unread',['New message','Order update','Order update']))
     await w.js('remember({alert:Date.now()-5*60000})'); n=await w.js('new Date().getHours()*60+new Date().getMinutes()')
     await put({'quiet_from':n-n%60 if n%60 else n,'quiet_to':(n+90)%1440}); l,s=await chk(); t('no reminder in quiet hours',s,[])
-    S['account']['items'].append(('Order 14 was opened','https://xmrbazaar.com/order/14/')); l,s=await chk(); t('silent',[x[3] for x in s],[True])
+    S['account']['items'].append(('Order 14 was opened','https://xmrbazaar.com/order/14/')); l,s=await chk()
+    if not browser.FF: t('silent',[x[3] for x in s],[True])
+    else: # there are no silent ones in Firefox, so it waits
+        a=await w.js("chrome.alarms.getAll().then(a=>a.filter(x=>x.name.startsWith('later:')).map(x=>[x.name,(x.scheduledTime-Date.now())/60000]))"); t('waits',(s,[x[0] for x in a]),([],['later:https://xmrbazaar.com/order/14/|Order 14 was opened'])); t('until they are over',88.9<a[0][1]<=90,True)
+        await put({'quiet_from':None}); await w.js('chrome.alarms.create(%s,{when:Date.now()+300})'%json.dumps(a[0][0])); await asyncio.sleep(1.5); t('then it comes',await w.js('shown.map(x=>x[1])'),['Order update'])
     await put({'quiet_from':None,'quiet_to':None,'remind_every':None}); S['account']={'items':[],'messages':False}; await chk()
     S['down']=True; l,s=await chk(); t('down',(l,s),('could not reach the site (HTTP 503)',[])); S['down']=False
     # listings
@@ -62,9 +67,9 @@ async def main():
     S['log'].clear(); l,s=await chk(); t('forum posts',(l,[x[:3] for x in s]),('nothing new, 2 new forum posts by people you follow',[['post:700','alice started a topic','New topic: I started this'],['post:701','Alice posted on the forum','Coffee: second page']]))
     t('forum pages opened',[x[0] for x in S['log'] if 'forum' in x[0]],['/forum/','/forum/talk/','/forum/topic/60/page/1/','/forum/topic/50/page/2/'])
     # real saved pages
-    W2=site_copy.W+'/'; await b.cmd('Target.createTarget',url='chrome-extension://%s/parser.html'%b.id); await asyncio.sleep(.5)
-    pt=[x for x in await b.targets() if x['type']=='page' and 'parser.html' in x['url']][0]; q=await b.attach(pt)
-    async def rd(kind,f): return await w.js('(async()=>{const r=await chrome.runtime.sendMessage({read:%s,source:%s});return r})()'%(json.dumps(kind),json.dumps(open(f,encoding='utf8').read())))
+    W2=site_copy.W+'/'; 
+    if not browser.FF: await b.cmd('Target.createTarget',url='chrome-extension://%s/parser.html'%b.id); await asyncio.sleep(.5)
+    async def rd(kind,f): return await w.js('(async()=>{const r=await tellReader({read:%s,source:%s});return r})()'%(json.dumps(kind),json.dumps(open(f,encoding='utf8').read())))
     r=await rd('listings',site_copy.W+'/rss.xml'); r=r['found']; print('real feed',len(r),r[0]['seller'],r[0]['price'],[sum(1 for x in r if x[k]) for k in ('title','seller','price','text')])
     r=(await rd('sections',W2+'forum.html'))['found']; print('real sections',r)
     r=(await rd('topics',W2+'section.html'))['found']; print('real topics',len(r),r[:2])
@@ -82,7 +87,7 @@ async def main():
     await w.js("remember({alerts:{x:{title:'T',message:'M',link:'https://xmrbazaar.com/forum/'}}})"); await w.js("visit('https://xmrbazaar.com/forum/')"); await asyncio.sleep(1)
     n1=[x['url'] for x in await b.targets() if x['type']=='page']; await w.js("visit('https://xmrbazaar.com/forum/')"); await asyncio.sleep(.6); n2=[x['url'] for x in await b.targets() if x['type']=='page']
     t('opens the page once',(n1.count('https://xmrbazaar.com/forum/'),len(n1)==len(n2)),(1,True))
-    t('test alert',await w.js("(async()=>{shown.length=0; const s=await Shell.load(); await show(s,'test','Test alert','Alerts can reach you.','https://xmrbazaar.com/'); return shown[0].slice(0,4)})()"),['test','Test alert','Alerts can reach you.',False])
+    t('test alert',await w.js("(async()=>{shown.length=0; const s=await Shell.load(); await show(s,'test','Test alert','Alerts can reach you.','https://xmrbazaar.com/'); return shown[0].slice(0,4)})()"),['test','Test alert','Alerts can reach you.',None if browser.FF else False])
     t('offscreen closed',[x['url'] for x in await b.targets() if 'parser.html' in x['url'] and x['type']!='page' and x['type']!='tab'],[])
     print(ok,'ok',bad,'bad','errs',b.errs[:6],'logs',b.logs[:6]); await b.stop()
 browser.run(main)

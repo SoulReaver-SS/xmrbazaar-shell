@@ -47,6 +47,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     /** Whether something with a rhythm of its own is due at this check. Checks are never exactly on time, so the nearest one counts. */
     isDue: (now, last, every, speed) => now - last >= every * 60000 - Math.max(speed, 1) * 30000,
     isQuiet: (quiet, time) => !!quiet && within(quiet.from, quiet.to, clockOf(time)[1]) && quiet.from !== quiet.to,
+    /** When the quiet hours that are on right now end. */
+    quietEnds: (quiet, time) => time - (time % 60000) + ((quiet.to - clockOf(time)[1] + DAY) % DAY) * 60000,
     clock: (minute) => String(Math.floor(minute / 60) % 24).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0'),
     minutes: (n) => (n === 60 ? 'hour' : n > 60 ? n / 60 + ' hours' : n + ' minutes'),
   };

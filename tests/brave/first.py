@@ -16,9 +16,10 @@ async def main():
     t('from scratch still starts from the old colors',await w.js("(()=>{const a=Shell.themes.find('custom',[],{}),e=Shell.themes.find('amber',[],{});return ['bg','surface','text','accent'].every(k=>a.color(k)===e.color(k))})()"))
     old=json.dumps({'app':'xmrbazaar-shell','format':1,'settings':{'hidden':'alice'}})
     t('a backup without a theme',await w.js("Shell.readBackup(%s).theme"%json.dumps(old)),'amber'); t('a backup with one',await w.js("Shell.readBackup(%s).theme"%json.dumps(old.replace('"hidden"','"theme": "nord", "hidden"'))),'nord')
-    x=await b.tab('chrome://extensions/',1.5); await x.js("chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true})") # otherwise the browser does not start it again
+    if not browser.FF: x=await b.tab('chrome://extensions/',1.5); await x.js("chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true})") # otherwise the browser does not start it again
     async def update(version):
         f=browser.EXT+'/manifest.json'; m=open(f,encoding='utf8').read(); open(f,'w',encoding='utf8').write(re.sub(r'"version": "[^"]+"','"version": "%s"'%version,m))
+        if browser.FF: await b.cmd('Extensions.loadUnpacked'); await asyncio.sleep(2); return w
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1.2); before=w.info['targetId']; await q.js("setTimeout(()=>chrome.runtime.reload(),100);0")
         for _ in range(50): # the browser takes a while to start it again
             await asyncio.sleep(.4)

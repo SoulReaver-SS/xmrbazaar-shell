@@ -1,4 +1,4 @@
-// Copies the public forum into this browser for the search. It runs in the unseen page that also reads the site for
+// Copies the public forum into this browser for the search. It runs in the unseen part that also reads the site for
 // the alerts, so it goes on when you close the search. The same rules as ForumIndex.kt and ForumWorker.kt in the Android app.
 (function () {
   'use strict';
@@ -6,7 +6,7 @@
   const forum = Shell.forum, read = Shell.read;
   let now = null; // stops the copying that is under way
 
-  const tell = (news) => chrome.runtime.sendMessage({ copied: news }).catch(() => {});
+  const tell = (news) => Shell.tell({ copied: news });
   const wait = (time, signal) => new Promise((done, fail) => {
     signal.throwIfAborted();
     const stop = () => { clearTimeout(timer); fail(signal.reason); };
@@ -86,8 +86,10 @@
     await tell({ busy: false, tried: Date.now(), ...end });
   }
 
-  chrome.runtime.onMessage.addListener((message, sender, answer) => {
-    if (message.copy === 'start') { if (!now) start(); answer(true); }
-    if (message.copy === 'stop') { now?.abort(); answer(!!now); }
-  });
+  Shell.copying = () => !!now;
+  Shell.work.copy = ({ copy }) => {
+    if (copy === 'start' && !now) start();
+    if (copy === 'stop') now?.abort();
+    return !!now;
+  };
 })();

@@ -1,7 +1,8 @@
-"""Puts the Brave and Chrome extension together: python extension/build.py [version]
+"""Puts the extension together, for Brave and Chrome and for Firefox: python extension/build.py [version]
 
 The code that changes the site's pages, the themes and their options are the app's own. This copies them in,
-so there is one place for each. The result is the folder build/extension, and a zip of it next to that.
+so there is one place for each. The results are the folders build/extension and build/firefox, and a zip of each next to
+them. The zip for Firefox is what Mozilla signs.
 """
 import base64
 import hashlib
@@ -16,8 +17,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 ASSETS = ROOT / 'app/src/main/assets'
 KOTLIN = ROOT / 'app/src/main/java/app/bazaarshell'
-OUT = ROOT / 'build/extension'
-ZIP = ROOT / 'build/xmrbazaar-shell-brave.zip'
+# For each: its folder, its zip, and the folder inside the zip. Firefox wants none.
+BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmrbazaar-shell-brave/'
+FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
 # In the order they run. Reconnecting needs the site's own functions, so it goes in separately.
 PAGE = ['theme.js', 'shell.js', 'browse.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'access.js', 'season.js']
@@ -92,9 +94,28 @@ def page_code():
     return code
 
 
+def firefox(manifest):
+    """The same manifest for Firefox. Its background part is a page, so it has the files of the unseen one as well."""
+    del manifest['key'], manifest['minimum_chrome_version']
+    manifest['permissions'].remove('offscreen')
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'background.js']}
+    manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
+    manifest['browser_specific_settings'] = {'gecko': {
+        'id': 'xmrbazaar-shell@soulreaver-ss.github.io', 'strict_min_version': '140.0',
+        'update_url': 'https://raw.githubusercontent.com/SoulReaver-SS/xmrbazaar-shell/main/extension/firefox-updates.json',
+        'data_collection_permissions': {'required': ['none']},
+    }}
+
+
 def messenger_code(manifest):
-    """listen.js among the site's own scripts, but only in the frame the extension opens itself. The browser makes the
-    extension's address out of its key, so no other extension or page can pose as this one."""
+    """listen.js among the site's own scripts, but only in the frame the extension opens itself. Chromium makes the
+    extension's address out of its key, so no other extension or page can pose as this one. In Firefox frame.js checks that."""
+    if 'key' not in manifest:
+        return (
+            '// Put together by build.py from listen.js of the Android app. Runs in the messenger the alerts open, see frame.js.\n'
+            '(function () {\nif (window.top === window || window.parent !== window.top) return;\n'
+            "window.bazaarShell = { framed: true, postMessage: (text) => document.dispatchEvent(new CustomEvent('bazaar-shell', { detail: text })) };\n"
+            f'{read(ASSETS / "listen.js")}\n}})();\n')
     home = ''.join(chr(ord('a') + int(c, 16)) for c in hashlib.sha256(base64.b64decode(manifest['key'])).hexdigest()[:32])
     return (
         '// Put together by build.py from listen.js of the Android app. Runs in the messenger the alerts open, see messenger.js.\n'
@@ -107,34 +128,43 @@ def messenger_code(manifest):
         f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
 
 
-def pack():
+def pack(out, to, folder):
     """The same files give the same zip, byte for byte, on any computer: a fixed date and order, and nothing
     compressed, because that comes out differently from one Python to the next."""
-    files = {path.relative_to(OUT).as_posix(): path.read_bytes() for path in OUT.rglob('*') if path.is_file()}
-    with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_STORED) as out:
+    files = {path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob('*') if path.is_file()}
+    with zipfile.ZipFile(to, 'w', zipfile.ZIP_STORED) as packed:
         for name in sorted(files):
-            info = zipfile.ZipInfo('xmrbazaar-shell-brave/' + name, (1980, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(folder + name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            out.writestr(info, files[name] if name.endswith('.png') else files[name].replace(b'\r\n', b'\n'))
+            packed.writestr(info, files[name] if name.endswith('.png') else files[name].replace(b'\r\n', b'\n'))
 
 
-def build(version):
-    shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(HERE, OUT, ignore=shutil.ignore_patterns('build.py', 'tests', '__pycache__'))
+def build(version, browser):
+    out, packed, folder = browser
+    shutil.rmtree(out, ignore_errors=True)
+    not_here = ['parser.html', 'reader.js'] if browser is FIREFOX else ['frame.js']
+    shutil.copytree(HERE, out, ignore=shutil.ignore_patterns('build.py', 'firefox-updates.json', 'tests', '__pycache__', *not_here))
     manifest = json.loads(read(HERE / 'manifest.json'))
     manifest['version'] = version
-    (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf8', newline='\n')
+    if browser is FIREFOX:
+        firefox(manifest)
     data = json.dumps(themes() | options(), ensure_ascii=False, indent=1)
-    (OUT / 'data.js').write_text(
-        '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
-        f'Shell.data = {data};\n', encoding='utf8', newline='\n')
-    (OUT / 'site.js').write_text(page_code(), encoding='utf8', newline='\n')
-    (OUT / 'reconnect.js').write_text(f'(function (prefs) {{\n{read(ASSETS / "reconnect.js")}\n}})({{}});\n', encoding='utf8', newline='\n')
-    (OUT / 'listen.js').write_text(messenger_code(manifest), encoding='utf8', newline='\n')
-    pack()
-    print(f'{ZIP.relative_to(ROOT).as_posix()}: version {version}, {ZIP.stat().st_size // 1024} KB')
+    made = {
+        'manifest.json': json.dumps(manifest, indent=2) + '\n',
+        'data.js': (
+            '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
+            f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),
+        'site.js': page_code(),
+        'reconnect.js': f'(function (prefs) {{\n{read(ASSETS / "reconnect.js")}\n}})({{}});\n',
+        'listen.js': messenger_code(manifest),
+    }
+    for name, text in made.items():
+        (out / name).write_text(text, encoding='utf8', newline='\n')
+    pack(*browser)
+    print(f'{packed.relative_to(ROOT).as_posix()}: version {version}, {packed.stat().st_size // 1024} KB')
 
 
 if __name__ == '__main__':
-    build(sys.argv[1] if len(sys.argv) > 1 else '0.0.1')
+    for browser in (BRAVE, FIREFOX):
+        build(sys.argv[1] if len(sys.argv) > 1 else '0.0.1', browser)

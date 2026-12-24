@@ -2,8 +2,9 @@
 
 Two builds of the same code are the same byte for byte, except for the signatures: only we have our key, so yours are
 made with another one. This leaves them out and compares everything else. The app has one signature, and so has each of
-the small pieces for its icon that it carries in assets/icons. The extension's zip has none, so there the whole file has
-to be the same.
+the small pieces for its icon that it carries in assets/icons. The zip for Brave has none, so there the whole file has to
+be the same. Mozilla signs the one for Firefox and packs it again on the way, so there every file inside has to be:
+python tools/compare.py build/xmrbazaar-shell-firefox.zip theirs.xpi
 """
 import hashlib
 import io
@@ -13,6 +14,7 @@ import zipfile
 
 MAGIC = b'APK Sig Block 42'
 PIECES = 'assets/icons/'
+MOZILLA = 'META-INF/'  # where an add-on for Firefox has its signature
 
 
 def unsigned(data):
@@ -40,18 +42,24 @@ def parts(data):
     return out
 
 
+def addon(data):
+    """The files in an add-on for Firefox, without the signature."""
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        return sorted((i.filename, z.read(i)) for i in z.infolist() if not i.is_dir() and not i.filename.startswith(MOZILLA))
+
+
 def main(mine, theirs):
     files = [open(path, 'rb').read() for path in (mine, theirs)]
-    app = mine.endswith('.apk')
-    both = [parts(data) for data in files] if app else files
+    app, firefox = mine.endswith('.apk'), theirs.endswith('.xpi')
+    both = [parts(data) for data in files] if app else [addon(data) for data in files] if firefox else files
     for path, found in zip((mine, theirs), both):
-        print(hashlib.sha256(repr(found).encode() if app else found).hexdigest(), path)
+        print(hashlib.sha256(repr(found).encode() if app or firefox else found).hexdigest(), path)
     if both[0] == both[1]:
         pieces = sum(p[0].startswith(PIECES) for p in both[0]) if app else 0
-        print(f'The same, apart from the signatures: {len(both[0]) - pieces} files and {pieces} pieces for icons.' if app else 'The same.')
+        print(f'The same, apart from the signatures: {len(both[0]) - pieces} files and {pieces} pieces for icons.' if app else f'The same, apart from the signature: {len(both[0])} files.' if firefox else 'The same.')
         return 0
     x, y = (zipfile.ZipFile(io.BytesIO(data)) for data in files)
-    names = sorted({*x.namelist(), *y.namelist()})
+    names = sorted(n for n in {*x.namelist(), *y.namelist()} if not (firefox and n.startswith(MOZILLA)))
     other = [n for n in names if n not in x.namelist() or n not in y.namelist() or
              (unsigned(x.read(n)) != unsigned(y.read(n)) if n.startswith(PIECES) else x.read(n) != y.read(n))]
     print('NOT the same.', f'{len(other)} of {len(names)} files inside differ:' if other else 'The files inside are, but not how they are packed.')

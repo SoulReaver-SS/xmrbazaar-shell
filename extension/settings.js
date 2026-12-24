@@ -1,7 +1,7 @@
 // The settings page. The wording follows the Android app, where a feature works the same.
 (async function () {
   'use strict';
-  const Time = Shell.schedule, el = Shell.el, $ = (id) => document.getElementById(id);
+  const FIREFOX = Shell.firefox, BROWSER = FIREFOX ? 'Firefox' : 'Brave', Time = Shell.schedule, el = Shell.el, $ = (id) => document.getElementById(id);
   let s = await Shell.load(), group = null;
 
   // ---- pieces --------------------------------------------------------------------------------------
@@ -51,7 +51,7 @@
       s.alertsOn && card(
         row('Remind me until I read it', 'Repeats the alert for messages and orders you have not read yet.',
           select('Remind me', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), s.number('remind_every'), (v) => Shell.save({ remind_every: v }))),
-        toggle('Quiet hours', 'Alerts still arrive in these hours, without a sound. To not check at all then, use By the hour above.', !!quiet, (on) => Shell.save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null })),
+        toggle('Quiet hours', FIREFOX ? 'Firefox can\'t show an alert without a sound. So in these hours alerts wait, and come when the hours are over, if it is still unread then.' : 'Alerts still arrive in these hours, without a sound. To not check at all then, use By the hour above.', !!quiet, (on) => Shell.save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null })),
         quiet && row('Quiet from and until', '', time('Quiet from', quiet.from, (v) => Shell.save({ quiet_from: v })), 'to', time('Quiet until', quiet.to, (v) => Shell.save({ quiet_to: v }))),
       ),
       s.alertsOn && [heading('What alerts say'), card(
@@ -63,7 +63,7 @@
       heading('Try it'),
       card(
         s.alertsOn && row('Check now', s.raw.state_line || 'No check yet', button('Check', async (e) => { e.target.disabled = true; await chrome.runtime.sendMessage({ check: true }); })),
-        row('Test alert', 'Nothing to see? Open Windows Settings > System > Notifications and allow them for Brave. Focus assist can hold them back too.',
+        row('Test alert', 'Nothing to see? Open Windows Settings > System > Notifications and allow them for ' + BROWSER + '. Focus assist can hold them back too.',
           button('Send', async () => { const said = await chrome.runtime.sendMessage({ test: true }); if (said !== true) toast('It did not work: ' + said); })),
       ),
       note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.'),
@@ -292,7 +292,7 @@
     await chrome.storage.local.set({ state_restarting: true });
     chrome.runtime.reload();
   }
-  /** A browser gives an extension no way to replace its own files, but it can see that you did. */
+  /** Loaded by hand, an extension has no way to replace its own files, but it can see that you did. */
   async function watchFiles() {
     const there = async () => { try { return (await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version; } catch (e) { return ''; } };
     if (location.hash !== '#about' || !s.raw.state_version) return;
@@ -302,7 +302,7 @@
     if ((await there()) === found) await restart();
   }
   const about = (newer = s.raw.state_version) => [
-    el('p', {}, `XmrBazaar Shell++ for Brave and Chrome, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
+    el('p', {}, `XmrBazaar Shell++ for ${FIREFOX ? 'Firefox' : 'Brave and Chrome'}, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
     el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
     heading('Updates'),
@@ -312,14 +312,15 @@
         e.target.disabled = true;
         toast(await chrome.runtime.sendMessage({ version: true }));
         e.target.disabled = false;
-      }), newer && button('See what is new', () => open(RELEASES))),
-      ...(newer ? [
+      }), newer && button('See what is new', () => open(RELEASES)), newer && FIREFOX && button('Install', () => open(s.raw.state_version_link), true)),
+      FIREFOX && row('New versions come by themselves', 'Firefox looks about once a day on GitHub, where they are published, and installs them. GitHub sees your internet address then, but nothing about you or your account. To stop that, click the gear on the add-ons page, or open this extension there and set Allow automatic updates to Off.'),
+      ...(newer && !FIREFOX ? [
         row('1. Download', 'Saves xmrbazaar-shell-brave.zip from GitHub.', button('Download', () => { location.href = RELEASES + '/download/xmrbazaar-shell-brave.zip'; }, true)),
         row('2. Replace the files', 'In the zip is a folder named xmrbazaar-shell-brave. Copy it over the one you loaded this extension from, and let it replace the files. Details on the extension\'s card shows where that is.',
           button('Show me where', () => chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id }))),
         row('3. Restart', 'Happens by itself once the new files are there, while this page is open. Your settings stay.', button('Restart', restart)),
       ] : []),
-      flag('new_version', 'Tell me when a new version is out', 'Asks GitHub once a day, where the versions are published, and alerts you once about each new one. Nothing gets installed by itself. GitHub sees your internet address then, but nothing about you or your account. Turned off, the extension only talks to xmrbazaar.com, unless you press Check.'),
+      !FIREFOX && flag('new_version', 'Tell me when a new version is out', 'Asks GitHub once a day, where the versions are published, and alerts you once about each new one. Nothing gets installed by itself. GitHub sees your internet address then, but nothing about you or your account. Turned off, the extension only talks to xmrbazaar.com, unless you press Check.'),
     ),
     heading('Artwork in the themes'),
     ['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel, traced from a court exhibit of the US government.',
@@ -339,7 +340,8 @@
     backup: ['Backup', backup, () => 'Take it to or from your phone', true],
     about: ['About', about, () => (s.raw.state_version ? `Version ${s.raw.state_version} is out` : 'Version ' + chrome.runtime.getManifest().version)],
   };
-  let drawn = '';
+  const SITE = { origins: ['https://xmrbazaar.com/*'] };
+  let drawn = '', allowed = true;
   function draw() {
     const hash = location.hash.slice(1), editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
     const page = editing ? (s.themeOf(editing).season ? 'themes' : 'schemes') : hash in PAGES ? hash : 'alerts';
@@ -351,7 +353,8 @@
     $('nav').scrollTop = nav;
     // The switch or list you just used stays in place, and keeps the keyboard focus.
     const main = $('main'), spots = () => [...main.querySelectorAll('button, input, select, textarea, a')], at = spots().indexOf(document.activeElement), same = drawn === hash;
-    main.replaceChildren(...[editing ? [] : el('h1', {}, PAGES[page][0]), editing ? editTheme(editing) : PAGES[page][1]()].flat(9).filter(Boolean));
+    main.replaceChildren(...[!allowed && card(row('Not allowed on xmrbazaar.com', 'Firefox keeps this extension away from the site, so nothing here works.', button('Allow', () => chrome.permissions.request(SITE), true))),
+      editing ? [] : el('h1', {}, PAGES[page][0]), editing ? editTheme(editing) : PAGES[page][1]()].flat(9).filter(Boolean));
     if (same && at >= 0) (focus ? main.querySelector(`[data-key="${focus}"]`) : spots()[at])?.focus({ preventScroll: true });
     if (!same) { scrollTo(0, 0); if (drawn) main.focus({ preventScroll: true }); }
     drawn = hash;
@@ -365,6 +368,13 @@
   }
   chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || k === 'state_line' || k === 'state_version')) again(); });
   addEventListener('hashchange', draw);
-  setInterval(watchFiles, 3000);
+  if (!FIREFOX) setInterval(watchFiles, 3000);
+  else {
+    // In Firefox you can take the site away from an extension, on the add-ons page. Without it nothing works.
+    const look = async () => { allowed = await chrome.permissions.contains(SITE); again(); };
+    chrome.permissions.onAdded.addListener(look);
+    chrome.permissions.onRemoved.addListener(look);
+    look();
+  }
   draw();
 })();

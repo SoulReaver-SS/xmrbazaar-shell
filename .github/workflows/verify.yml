@@ -50,3 +50,6 @@ jobs:
         run: |
           python tools/compare.py app/build/outputs/apk/release/app-release.apk published/xmrbazaar-shell.apk
           python tools/compare.py build/xmrbazaar-shell-brave.zip published/xmrbazaar-shell-brave.zip
+          if [ -f published/xmrbazaar-shell-firefox.xpi ]; then
+            python tools/compare.py build/xmrbazaar-shell-firefox.zip published/xmrbazaar-shell-firefox.xpi
+          fi

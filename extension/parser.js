@@ -1,5 +1,5 @@
-// Reads what the alerts and the forum search need out of the site's pages. The extension's background part has no way to read
-// HTML itself, so it opens this page, unseen, for as long as a check takes. The same rules as SiteHeader.kt,
+// Reads what the alerts and the forum search need out of the site's pages. In Chromium the extension's background part has no
+// way to read HTML itself, so it opens a page with this, unseen, for as long as a check takes. The same rules as SiteHeader.kt,
 // ListingFeed.kt, Wishlist.kt, ForumPages.kt, ForumFeed.kt and News.kt in the Android app. On the site itself page.js reads
 // the header of the open page with it.
 (function () {
@@ -109,8 +109,7 @@
   };
 
   (globalThis.Shell ||= {}).read = READ;
-  chrome.runtime.onMessage.addListener((message, sender, answer) => {
-    if (!message.read) return;
-    try { answer({ found: READ[message.read](message.source, message.about) }); } catch (e) { answer({ error: String(e) }); }
-  });
+  (Shell.work ||= {}).read = ({ read, source, about }) => {
+    try { return { found: READ[read](source, about) }; } catch (e) { return { error: String(e) }; }
+  };
 })();

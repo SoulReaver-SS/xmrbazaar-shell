@@ -5,8 +5,9 @@ In there xmrbazaar.com leads to site.py or pretend.py on this machine, and every
 import asyncio,json,subprocess,os,base64,urllib.request,random,shutil,sys
 import websockets, site_copy as srv, threading, time
 for out in (sys.stdout,sys.stderr): out.reconfigure(encoding='utf8',errors='replace') # Windows would trip over signs it does not know
+if os.environ.get('BROWSER')=='firefox': import firefox; sys.modules['browser']=firefox # the same tests, there
 H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(H,exist_ok=True)
-EXT=os.environ.get('EXT',os.path.join(H,'..','..','..','build','extension'))
+FF=False; EXT=os.environ.get('EXT',os.path.join(H,'..','..','..','build','extension'))
 BRAVE=os.environ.get('BROWSER') or next((p for p in ('C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe','/Applications/Brave Browser.app/Contents/MacOS/Brave Browser','/usr/bin/brave-browser','/usr/bin/brave') if os.path.exists(p)),None) or sys.exit('Brave was not found. Set BROWSER to its program file.')
 
 # Test browsers must never reach the real notifications of the computer: the copy they load keeps its alerts to itself.

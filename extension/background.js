@@ -1,7 +1,7 @@
 // Alerts. Checks the site at the speed you picked, for as long as the browser runs, and shows what is new.
 // The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js.
 'use strict';
-importScripts('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js');
+globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js'); // in Firefox the manifest names them
 const SITE = 'https://xmrbazaar.com';
 const CHECK = 'check', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
 const LOOK_AGAIN = 15 * 60000; // for someone else who wrote while a message is still unread
@@ -36,23 +36,30 @@ async function load(path, signedIn = true) {
   if (new URL(r.url).origin !== SITE) throw new Error('sent to another site');
   return r.text();
 }
-const reader = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
+// This part has no way to read HTML in Chromium, so it asks parser.html, a page nobody sees. In Firefox it is such a page
+// itself, with the same files in it. There it falls asleep after half a minute, unless it asks the browser for something.
+const reader = async () => Shell.firefox || (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
+const tellReader = async (message) => (Shell.firefox ? Shell.work[Object.keys(message)[0]](message) : chrome.runtime.sendMessage(message).catch(() => null));
+if (Shell.firefox) {
+  Shell.tell = async (message) => message.copied && copied(message.copied);
+  setInterval(() => { if (running || Shell.copying()) chrome.runtime.getPlatformInfo(); }, 10000);
+}
 let opening = null;
-/** Asks the unseen page that can read HTML. Opens it first, and once more should it close at that very moment. */
+/** Opens the unseen page first, and once more should it close at that very moment. */
 async function askReader(message) {
   for (let i = 0; ; i++) {
     if (!(await reader())) {
       opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER', 'IFRAME_SCRIPTING'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search' }).finally(() => { opening = null; });
       await opening;
     }
-    const answer = await chrome.runtime.sendMessage(message).catch(() => null);
+    const answer = await tellReader(message);
     if (answer || i > 1) return answer;
     await pause(200);
   }
 }
 /** Once neither a check nor the copying of the forum needs it. */
 async function closeReader() {
-  if (!running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
+  if (!Shell.firefox && !running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
 }
 async function read(what, source, about) {
   const answer = await askReader({ read: what, source, about });
@@ -318,7 +325,7 @@ async function copied(news) {
   await closeReader();
 }
 async function stopCopying() {
-  const there = (await reader()) && (await chrome.runtime.sendMessage({ copy: 'stop' }).catch(() => false));
+  const there = (await reader()) && (await tellReader({ copy: 'stop' }));
   if (!there) await copied({ busy: false, tried: Date.now(), line: 'Stopped. What is here already can be searched.' });
 }
 /** The search was opened: gets what is new, but not each time you come back from a post. Never the first time, that is up to you. */
@@ -339,13 +346,17 @@ async function show(s, id, title, message, link, later = true) {
   const alerts = await state('alerts', {});
   delete alerts[id];
   await remember({ alerts: Object.fromEntries([...Object.entries(alerts).slice(-40), [id, { title, message, link }]]) });
+  const quiet = id !== 'test' && Shell.schedule.isQuiet(s.quiet, Date.now());
+  // Firefox has no alerts without a sound, and none with buttons. In quiet hours they wait until those are over.
+  if (Shell.firefox && quiet) return chrome.alarms.create(LATER + id, { when: Shell.schedule.quietEnds(s.quiet, Date.now()) });
   await chrome.notifications.create(id, {
-    type: 'basic', iconUrl: 'icons/128.png', title, message, silent: id !== 'test' && Shell.schedule.isQuiet(s.quiet, Date.now()),
-    ...(later ? { buttons: [{ title: 'Remind me in an hour' }] } : {}),
+    type: 'basic', iconUrl: 'icons/128.png', title, message,
+    ...(Shell.firefox ? {} : { silent: quiet, ...(later ? { buttons: [{ title: 'Remind me in an hour' }] } : {}) }),
   });
 }
 /** Whether a chat, or something the site listed as unread, still is as of the last check. Listings never change that way. */
 async function stillUnread(id) {
+  if (id === 'login') return state('told', false);
   if (id === 'messages' || id.startsWith('chat:')) return state('unread', false);
   return id.startsWith('https://') ? (await state('seen', [])).includes(id) : true;
 }
@@ -372,28 +383,31 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
 
 // ---- new versions ------------------------------------------------------------------------------------------
 // Asks GitHub once a day, unless you turn it off, and when you press Check. Nothing else here ever talks to anyone but xmrbazaar.com.
-const RELEASES = 'SoulReaver-SS/xmrbazaar-shell/releases/latest';
+// Firefox looks for new versions and installs them on its own, so there this only asks when you press Check, for what Mozilla has signed.
+const RELEASES = 'https://api.github.com/repos/SoulReaver-SS/xmrbazaar-shell/releases/latest';
 const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)), i = x.findIndex((n, k) => n !== (y[k] || 0)); return i >= 0 && x[i] > (y[i] || 0); };
 async function planVersion() {
   const out = await state('version');
   if (out && !isNewer(out, chrome.runtime.getManifest().version)) await remember({ version: null }); // you have it by now
-  if ((await Shell.load()).on('new_version')) await chrome.alarms.create(VERSION, { when: Math.max(Date.now() + 60000, (await state('version_asked', 0)) + DAY) });
+  if (!Shell.firefox && (await Shell.load()).on('new_version')) await chrome.alarms.create(VERSION, { when: Math.max(Date.now() + 60000, (await state('version_asked', 0)) + DAY) });
   else await chrome.alarms.clear(VERSION);
 }
 /** Alerts once about each version. When you pressed the button it asks in any case and needs no alert. Returns a line for the settings. */
 async function askForVersion(now) {
-  const s = await Shell.load(), mine = chrome.runtime.getManifest().version;
+  const s = await Shell.load(), { version: mine, browser_specific_settings: firefox } = chrome.runtime.getManifest();
   if (!now && !s.on('new_version')) return '';
   await remember({ version_asked: Date.now() });
-  let latest;
+  let latest, link = null;
   try {
-    const r = await fetch('https://api.github.com/repos/' + RELEASES, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    const r = await fetch(firefox ? firefox.gecko.update_url : RELEASES, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (r.status === 403 || r.status === 429) return 'GitHub gets too many questions from your internet address right now. Try again in an hour.'; // 60 an hour, shared with everyone on the same VPN
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    [latest] = (await r.json()).tag_name.match(/\d+(\.\d+)+/);
+    const found = await r.json();
+    if (firefox) ({ version: latest, update_link: link } = found.addons[firefox.gecko.id].updates.at(-1) || { version: mine });
+    else [latest] = found.tag_name.match(/\d+(\.\d+)+/);
   } catch (e) { return `Could not ask GitHub (${e.message}).`; }
   const newer = isNewer(latest, mine);
-  await remember({ version: newer ? latest : null });
+  await remember({ version: newer ? latest : null, version_link: newer ? link : null });
   if (newer && (await state('version_told')) !== latest) {
     if (!now) await show(s, 'version', `Version ${latest} is out`, `You have ${mine}. Click to update.`, chrome.runtime.getURL('settings.html#about'), false);
     await remember({ version_told: latest });
