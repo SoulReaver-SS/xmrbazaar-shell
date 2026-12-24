@@ -344,7 +344,7 @@ The homepage starts with what you want to see.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Two style rules.
 - **At first:** Off.
-- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#a-homepage-without-the-clutter).
+- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#tired-of-stale-listings-only-to-figure-out-the-seller-hasnt-been-online-in-eons).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Instant back
