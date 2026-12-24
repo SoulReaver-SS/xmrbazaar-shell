@@ -25,7 +25,7 @@
 
 You can mark things as read or be reminded in an hour [right on the alert](FEATURES.md#buttons-on-alerts), and the app [tells you](FEATURES.md#tell-me-when-alerts-stop) if your phone quietly stopped the checks. The people in these pictures are made up.
 
-## Tired of the same tiresome refrain of spam in the trollbox, day after day?
+## The same tiresome refrain of spam in the trollbox, day after day?
 
 **[Hide them forever!](FEATURES.md#hide-people)** <sup>[forum](https://xmrbazaar.com/forum/topic/78/)</sup>
 
