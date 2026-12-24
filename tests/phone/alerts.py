@@ -74,5 +74,5 @@ if part('taps'):
     def _():
         flip('last_look',1); world(unread={'carolguid':1},last={'aliceguid':1004,'bobguid':1005,'carolguid':int(time.time())}); check(); sh('input keyevent 3'); time.sleep(3); sh('am kill app.bazaarshell'); time.sleep(2); say('running',repr(sh('pidof app.bazaarshell').strip())); follow('from Carol','cold_chat',16)
     @step('a forum reply on its own')
-    def _(): fresh(); world(unread={},items=['reply','forum']); check(); follow('replied to your post','forum')
+    def _(): fresh(); world(unread={},items=['reply']); check(); follow('replied to your post','forum')
 done()
