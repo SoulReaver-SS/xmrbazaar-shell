@@ -83,6 +83,8 @@ class Prefs private constructor(private val store: SharedPreferences) {
     val theme: ShellTheme get() = themeOf(themeId)
 
     init {
+        // The default is written down on the first start. Settings without a theme are from an app that came with another one.
+        if (!store.contains("theme")) themeId = (if (store.all.isEmpty()) ShellTheme.DEFAULT else ShellTheme.EARLIER).id
         // Until version 0.1.16 there was one accent for all themes, and the custom theme had its own place.
         if (store.contains("accent") || store.contains("custom_bg")) {
             if (store.contains("accent") && themeId != ShellTheme.CUSTOM) change(themeId, Shade.ACCENT.key, ShellTheme.hex(store.getInt("accent", 0)))
@@ -497,6 +499,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
                     is String -> putString(key, value)
                 }
             }
+            if (!from.has("theme")) putString("theme", ShellTheme.EARLIER.id) // a backup from before the default changed
             // It would send messages in your name, so turning it on stays up to you.
             putBoolean("auto_reply", false)
         }

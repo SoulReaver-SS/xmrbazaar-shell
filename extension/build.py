@@ -48,8 +48,10 @@ def themes():
     groups = pairs(re.sub(r'(\w+)\("([^"]+)"\)', r'"\1" to "\2"', re.search(r'enum class Group.*?\{(.*?)\n\}', source, re.S)[1]))
     seasons = re.findall(r'"(\w+)"', re.search(r'season: String\? get\(\) = listOf\((.*?)\)', source)[1])
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
+    first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
+    assert {first, earlier} <= {t[1] for t in found}
     assert len(groups) == 6 and len(seasons) > 6 and len(accents) > 9
-    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'accents': accents}
+    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
 def options():

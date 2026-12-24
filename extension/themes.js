@@ -2,7 +2,7 @@
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
-  const { themes, seasons, choices, shades } = Shell.data;
+  const { themes, seasons, choices, shades, first, earlier } = Shell.data;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -91,18 +91,18 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   };
 
   const SCRATCH = 'custom';
-  const byId = (id) => (id === SCRATCH ? { ...themes[0], id: SCRATCH, name: 'From scratch', group: 'CUSTOM' } : themes.find((t) => t.id === id));
+  const byId = (id) => (id === SCRATCH ? { ...themes.find((t) => t.id === earlier), id: SCRATCH, name: 'From scratch', group: 'CUSTOM' } : themes.find((t) => t.id === id));
 
   Shell.themes = {
-    rgb, hex, blend, contrast, isColor, WHITE, BLACK, SCRATCH, DEFAULT: themes[0].id, shades,
+    rgb, hex, blend, contrast, isColor, WHITE, BLACK, SCRATCH, DEFAULT: first, EARLIER: earlier, shades,
     /** Every theme the way it looks now, in the order of the picker. */
     all(copies, changes) {
       return [...themes.map((t) => t.id), ...copies.map((c) => c.id), SCRATCH].map((id) => this.find(id, copies, changes));
     },
     find(id, copies, changes) {
       const copy = copies.find((c) => c.id === id);
-      if (copy) return new Theme(byId(copy.base) || themes[0], changes[id], { id, name: copy.name, group: 'CUSTOM', copy: true });
-      const base = byId(id) || themes[0];
+      if (copy) return new Theme(byId(copy.base) || byId(first), changes[id], { id, name: copy.name, group: 'CUSTOM', copy: true });
+      const base = byId(id) || byId(first);
       return new Theme(base, changes[base.id]);
     },
     /** A few that work in a theme this dark or light. Any other color is possible too. */

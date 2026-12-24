@@ -64,8 +64,8 @@ data class ShellTheme(
 
         const val CUSTOM = "custom"
 
-        /** Starts out like the default, for building your own from nothing. */
-        val BLANK get() = DEFAULT.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
+        /** For building your own from nothing. */
+        val BLANK get() = EARLIER.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
 
         val PRESETS = listOf(
             theme(Group.DARK, "amber", "Amber terminal", "#0A0600", "#151003", "#FFD58A", "#C98A12"),
@@ -136,7 +136,11 @@ data class ShellTheme(
             theme(Group.SCENE, "halloween", "Halloween", "#0B0612", "#181024", "#EDE6F5", "#8A4FC7"),
         )
 
-        val DEFAULT = PRESETS.first { it.id == "amber" }
+        /** What the site itself shows on a first visit. */
+        val DEFAULT = PRESETS.first { it.id == "site-light" }
+
+        /** The default up to version 0.1.59. Whoever has the app from back then keeps it. */
+        val EARLIER = PRESETS.first { it.id == "amber" }
 
         /** Quick picks next to any other color. */
         val ACCENTS = listOf(

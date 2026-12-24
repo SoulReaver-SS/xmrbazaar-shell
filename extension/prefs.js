@@ -154,6 +154,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
         all('theme_copies', [], (c) => [c.id, c.name, c.base].every((v) => typeof v === 'string'));
     } catch { /* damaged */ }
     if (!fine) throw new Error('This file is damaged, so nothing was changed');
-    return { ...Object.fromEntries(YOURS.map((k) => [k, k in from ? from[k] : null])), icon: typeof file.icon === 'string' ? file.icon : null };
+    // A backup without a theme is from before the default changed.
+    return { ...Object.fromEntries(YOURS.map((k) => [k, k in from ? from[k] : null])), theme: from.theme || Shell.themes.EARLIER, icon: typeof file.icon === 'string' ? file.icon : null };
   };
 })();

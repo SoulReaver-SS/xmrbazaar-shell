@@ -425,6 +425,8 @@ async function onPage(header) {
 
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   const { version } = chrome.runtime.getManifest();
+  // The default is written down when the extension arrives. One without a theme came with another default.
+  if (!(await Shell.load()).raw.theme) await Shell.save({ theme: reason === 'install' ? Shell.themes.DEFAULT : Shell.themes.EARLIER });
   if (reason === 'update' && previousVersion !== version) await remember({ updated: version });
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
