@@ -205,7 +205,9 @@ class SettingsActivity : Screen() {
             }
             list.toggle(
                 "Full details",
-                "Order alerts with the person, item, price, status, payment and order note. Review alerts with the stars and text. Forum alerts with the post itself.",
+                (if (prefs.orderMarksRead == true) "Order alerts with the person, item, price and status. The site counts an order as read when its page is opened, so the payment and order note stay out."
+                else "Order alerts with the person, item, price, status, payment and order note.") +
+                    " Review alerts with the stars and text. Forum alerts with the post itself.",
                 prefs.fullAlerts,
             ) { prefs.fullAlerts = it }
             list.note("Anyone who sees your phone can read them, also while it is locked. To change that, look for sensitive notifications on the lock screen in Android's settings.")
@@ -392,8 +394,8 @@ class SettingsActivity : Screen() {
         ask(
             speedName(speed),
             if (speed == Schedule.INSTANT) {
-                "Keeps the site's messenger connected in the background, so every message alerts right away with " +
-                    "the sender's name. Orders and the rest are checked every ${Schedule.FASTEST} minutes.\n\n$permanent\n\nIt uses the " +
+                "Keeps the site's messenger connected in the background, so every message alerts right away. " +
+                    "Orders and the rest are checked every ${Schedule.FASTEST} minutes.\n\n$permanent\n\nIt uses the " +
                     "most battery. You look online all the time, so the site will hold back its own message " +
                     "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
             } else {
