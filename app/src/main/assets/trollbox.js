@@ -10,7 +10,9 @@
     'max-width:none!important;max-height:none!important;display:flex!important;flex-direction:column;border-radius:0!important;z-index:300!important;box-sizing:border-box}' +
     '.' + FULL + ' .trollbox:not(.trollbox-hide)>*{flex:none}' +
     '.' + FULL + ' .trollbox:not(.trollbox-hide) .trollbox-messages{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0}' +
-    '.' + FULL + '{overflow:hidden}');
+    '.' + FULL + '{overflow:hidden}' +
+    // The site's X is about as wide as its letter. A finger needs more, up to the edges of the bar.
+    '.trollbox.trollbox-show .trollbox-close{min-width:46px;margin:-6px -6px -6px 0!important;padding:6px 0!important;text-align:center!important;font-size:16px!important;line-height:19px!important}');
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   function open() { return !!box && !box.classList.contains('trollbox-hide'); }
@@ -48,9 +50,12 @@
     button.setAttribute('role', 'button');
     button.tabIndex = 0;
     button.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path/></svg>';
-    button.style.cssText = 'float:right;padding:6px 12px;margin:-6px 4px -6px 0;cursor:pointer;line-height:1';
+    button.style.cssText = 'float:right;padding:6px 14px;margin:-6px 0;cursor:pointer;line-height:1';
     button.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); set(!full()); }, true);
-    close.before(button);
+    close.after(button); // both float to the right, so the X keeps its corner and this one sits left of it
+    // The site listens on the whole bar, not on the X. Browsers move a finger's tap to the nearest thing that
+    // listens, which would be the button above, so the X has to listen too. The bar then does the closing.
+    close.addEventListener('click', function () {});
     var was = open();
     new MutationObserver(function () {
       var now = open();

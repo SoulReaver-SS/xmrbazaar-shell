@@ -36,9 +36,9 @@
     people.replaceSync('');
     keep = (keep || []).map(function (n) { return n.toLowerCase(); });
     names.filter(function (n) { return NAME.test(n); }).forEach(function (n) {
-      // Someone's own profile stays readable, in case you want to check on them.
-      if (location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0) return;
-      PLACES.forEach(function (p) { if (p[0] !== '.listings-product' || keep.indexOf(n.toLowerCase()) < 0) insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])'); });
+      // Someone's own profile stays readable, in case you want to check on them. The trollbox on it is not part of that.
+      var own = location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0;
+      PLACES.forEach(function (p) { if (own ? p[0] === '.trollbox-message' : p[0] !== '.listings-product' || keep.indexOf(n.toLowerCase()) < 0) insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])'); });
       insert(people, '.msg-convo[title="View ' + n + '" i]');
     });
   };
