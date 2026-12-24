@@ -436,7 +436,7 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 ![The same alert with four different icons](docs/alert-icons.png)
 
 - **Why:** Why not.
-- **Where it came from:** Our own idea, not from the forum.
+- **Where it came from:** SoulReaver wanted icons to pick from, and to see the picked one on alerts too. Not from the forum.
 - **How it works on the home screen:** One launcher entry per icon, of which one is on.
 - **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 14 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
 - **What you notice:** The first time, Android asks you to allow the app to install, which is the same permission that updates need. All alerts disappear for about four seconds and come back without a sound, because Android holds on to the old icon as long as any alert is there. From the second change on, Android also closes the app for that, and then the alerts that were open are gone for good. A new alert tells you when it is done, with the new icon on it.
