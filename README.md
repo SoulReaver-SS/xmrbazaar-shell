@@ -2,11 +2,13 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts that say who wrote and what, full control over who and what you see, and a forum you can search.</p>
+<p align="center"><b>Love <a href="https://xmrbazaar.com">XmrBazaar</a>, but tired of the spam, the stale listings and the messages you notice too late?</b><br>This fixes them from your side: an Android app, and an extension for Brave and Chrome on your PC.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
-## Alerts that tell you everything
+## Tired of missing a buyer because the email came late, or never?
+
+**Get a real alert that tells you everything**, on your phone and on your PC. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
 
 <table>
 <tr>
@@ -15,45 +17,51 @@
 <td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Who wrote, and what</a></b><br>One alert for each person with the message itself, decrypted on your phone. Reviews and forum replies with their text.</td>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders with all their details</a></b><br>Buyer, item, price, status, payment and order note, without opening the app. You choose how much alerts show.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">On your schedule</a></b><br>Every 5 minutes at work, every 15 in the evening, off while you sleep. Or <a href="FEATURES.md#instant-messages-experimental">instant messages</a>.</td>
+<td valign="top"><b>Tired of "new message" and nothing else?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">See who wrote, and what.</a> One alert for each person with the message itself, decrypted on your phone. Reviews and forum replies with their text.</td>
+<td valign="top"><b>Tired of opening an order just to see what it is?</b><br><a href="FEATURES.md#alerts-that-say-who-and-what">Orders come with all their details.</a> Buyer, item, price, status, payment and order note, without opening the app. You choose how much alerts show.</td>
+<td valign="top"><b>Tired of alerts in the middle of the night?</b><br><a href="FEATURES.md#alert-speed-by-the-hour">Set the hours yourself.</a> Every 5 minutes at work, every 15 in the evening, off while you sleep. Or <a href="FEATURES.md#instant-messages-experimental">instant messages</a>.</td>
 </tr>
 </table>
 
 You can mark things as read or be reminded in an hour [right on the alert](FEATURES.md#buttons-on-alerts), and the app [tells you](FEATURES.md#tell-me-when-alerts-stop) if your phone quietly stopped the checks. The people in these pictures are made up.
 
-## You decide who you see
+## Tired of the same tiresome refrain of spam in the trollbox, day after day?
+
+**[Hide them forever!](FEATURES.md#hide-people)** <sup>[forum](https://xmrbazaar.com/forum/topic/78/)</sup>
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 <td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone: hide everything, or hide but keep their listings"></td>
 <td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, each with a switch for their listings and a button to show them again"></td>
+<td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#private-notes">Private notes</a></b> and <b><a href="FEATURES.md#follow-people">Follow</a></b><br>Write "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. Follow people to hear about their new listings and forum posts.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hide anyone everywhere</a></b><br>Their listings, posts, comments and trollbox messages disappear. Or keep the listings of someone who only spams the trollbox.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Change your mind</a></b><br>Everyone you hide is on one page, with a switch for their listings and a button to show them again.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Gone everywhere</a></b><br>Their trollbox messages, posts, comments and listings disappear. Or keep the listings of someone who only spams the trollbox.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Changed your mind?</a></b><br>Everyone you hide is on one page, with a switch for their listings and a button to show them again.</td>
+<td valign="top"><b>Tired of forgetting how the last deal went?</b><br><a href="FEATURES.md#private-notes">Write a private note</a> like "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. <a href="FEATURES.md#follow-people">Follow</a> the good ones to hear about their new listings and forum posts.</td>
 </tr>
 </table>
 
-## A homepage without the clutter
+## Tired of stale listings, only to figure out the seller hasn't been online in eons?
+
+**[Hide the results!](FEATURES.md#hide-sellers-gone-for-30-days)** <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
 
 <table>
 <tr>
+<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="The hide switches in the app settings"></td>
 <td width="33%" valign="top"><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
 <td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
-<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="The hide switches in the app settings"></td>
 </tr>
 <tr>
-<td valign="top"><b>As the site shows it</b><br>Sellers and the sponsor are blurred here, not in the app.</td>
+<td valign="top"><b>You pick what goes</b><br><a href="FEATURES.md#hide-sellers-gone-for-30-days">Sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, the banner and the featured section. All of these are off until you turn them on.</td>
+<td valign="top"><b>Tired of scrolling past the banner first?</b><br>This is how the site shows its homepage. Sellers and the sponsor are blurred here, not in the app.</td>
 <td valign="top"><b><a href="FEATURES.md#hide-the-homepage-banner-or-the-featured-section">Banner and featured section hidden</a></b><br>The newest listings come first.</td>
-<td valign="top"><b>You pick what goes</b><br>Also <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a> and <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>. All of these are off until you turn them on.</td>
 </tr>
 </table>
 
-## Search the whole forum, and more
+## Tired of digging through page after page of the forum for that one post?
+
+**[Search all of it](FEATURES.md#forum-search)**, every topic and every post. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
 
 <table>
 <tr>
@@ -62,9 +70,9 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 <td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every post, searched on your phone in an instant. What you type never leaves it.</td>
-<td valign="top"><b><a href="FEATURES.md#settings-button">Everything behind the parrot</a></b><br>Fullscreen trollbox, forum search and clearing all notifications, one tap away.</td>
-<td valign="top"><b>A switch for nearly everything</b><br>Sorted into short pages that say what each one does.</td>
+<td valign="top"><b><a href="FEATURES.md#forum-search">Found in an instant</a></b><br>It searches a copy on your phone, even offline. What you type never leaves it.</td>
+<td valign="top"><b>Tired of a notification list that only ever grows?</b> <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup><br><a href="FEATURES.md#clear-notifications">Clear all of it</a> from the menu behind the parrot. The fullscreen trollbox and the forum search are there too.</td>
+<td valign="top"><b>Not tired of something?</b><br>Leave it as it is. Nearly everything has its own switch. They are sorted into short pages that say what each one does.</td>
 </tr>
 </table>
 
@@ -83,7 +91,7 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications that [say who and what](FEATURES.md#alerts-that-say-who-and-what), checked every 5 to 60 minutes, with quiet hours and reminders
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour), and [instant messages](FEATURES.md#instant-messages-experimental) within seconds. Experimental.
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts), right on the alert
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), and [word of new versions](FEATURES.md#tell-me-when-a-new-version-is-out) of the app and the extension
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), and [word of new versions](FEATURES.md#check-for-updates)
 - [New listings](FEATURES.md#watch-for-new-listings) that match your words
 - [People you follow](FEATURES.md#follow-people): their new listings and forum posts, looked for as often as you want
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
@@ -96,9 +104,9 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
 **Messenger**
-- [Reconnects by itself](FEATURES.md#reconnect) and keeps your half typed message
+- **Messages going nowhere because the chat quietly disconnected?** It [reconnects by itself](FEATURES.md#reconnect) and keeps your half typed message. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox), one tap and the chat fills the screen
-- [Saved replies](FEATURES.md#saved-replies) for the questions you get every day
+- **Typing the same answer every day?** Pick one of your [saved replies](FEATURES.md#saved-replies).
 - [Auto reply](FEATURES.md#auto-reply) while you are away. Experimental.
 - [Names for screen readers](FEATURES.md#names-for-screen-readers), so blind users can tell the buttons and chats apart
 - [Saves your key backup](FEATURES.md#save-the-key-backup) to the phone
@@ -106,19 +114,22 @@ The extension has the hiding, following, private notes, saved replies, drafts, a
 **Browsing and selling**
 - [Forum search](FEATURES.md#forum-search) through every post, even offline. It keeps loading in the background.
 - [Hide old listings](FEATURES.md#hide-listings-older-than-30-days) and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
-- [Keep listing photos](FEATURES.md#keep-listing-photos) when a missed checkbox would wipe them
+- **One missed checkbox, and all photos of your new listing are gone?** [They stay now](FEATURES.md#keep-listing-photos). <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) in one tap, at the top of the bell list
-- [Copy just part of an order note](FEATURES.md#copy-part-of-an-order-note)
-- [Tap an @mention](FEATURES.md#linked-mentions) in posts, comments, listings or chats to open that profile
+- **Only need one line of an order note?** [Copy just that part](FEATURES.md#copy-part-of-an-order-note). <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- **Copying a username by hand to see who that is?** [Tap the @name](FEATURES.md#linked-mentions) in posts, comments, listings or chats. <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
 
 **Everyday things**
+- [Check for updates](FEATURES.md#check-for-updates): the app downloads and installs new versions by itself when you press Update
 - [Instant back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
 - [Drafts](FEATURES.md#drafts) of forum posts and listings survive closing the app
 - [Backup](FEATURES.md#backup) of your notes, hidden people, alert settings and themes in one file
 
-Nearly every extra has its own switch. Many of them started as a post on the XmrBazaar forum: [each feature's page](FEATURES.md) says who asked for it, links to the post and explains how it works.
+Nearly every extra has its own switch. Many of them started as a post on the XmrBazaar forum, which is where the small links lead: [each feature's page](FEATURES.md) says who asked for it, links to the post and explains how it works.
 
-## And it can look like this
+## Tired of the colors?
+
+**[Change them all.](FEATURES.md#themes)**
 
 <p align="center">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
@@ -139,7 +150,7 @@ Nearly every extra has its own switch. Many of them started as a post on the Xmr
 3. Open it to install it (Android 8 or newer), log in to the site and enter the recovery code.
 4. Tap the parrot at the top right, then App settings and Alerts, and choose how fast you want them.
 
-New versions install over old ones and keep your login.
+To update later, tap the parrot, then **Check for updates** and **Update**. The app [installs the new version itself](FEATURES.md#check-for-updates) and keeps your settings and login. Version 0.1.48 and older can't do that yet, so install the new file over them once by hand.
 
 ### On your PC
 
@@ -150,7 +161,7 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 3. Click **Load unpacked** and pick that folder.
 4. Reload xmrbazaar.com, click the parrot at the top right, then **Settings**.
 
-To update, replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
+To update later, click the parrot on the site, then **Check for updates**, and follow the three steps there. By hand it works too: replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
 
 ## Build it yourself
 
@@ -188,7 +199,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, app icons, settings pages, hiding people, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat or order with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
-| Emulated Android phones that ask the real GitHub | Word of a new version |
+| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
@@ -219,7 +230,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#tell-me-when-a-new-version-is-out). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha. It is very experimental.** Most features were only tested automatically, not by hand, and hardly anything with a real account. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).

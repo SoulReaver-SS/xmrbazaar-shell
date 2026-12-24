@@ -14,7 +14,7 @@ XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endor
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Tell me when a new version is out](#tell-me-when-a-new-version-is-out), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
 - **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
@@ -83,16 +83,21 @@ If no check ran for several hours although one should have, the app says so and 
 - **Tested:** Only the timing rules, with unit tests. The alert itself has not been seen on any phone yet.
 - **Code:** [Watchdog.kt](app/src/main/java/app/bazaarshell/Watchdog.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
-### Tell me when a new version is out
+### Check for updates
 
-One alert when a newer version of the app or the extension is published here. Tapping it opens the download page. Nothing installs by itself.
+<img src="docs/update.png" width="300" alt="The update page: version 0.1.9 is out, you have 0.1.5, with an Update button">
 
-- **Why:** Neither comes from a store, so nothing else would tell you.
-- **Where it came from:** Our own idea, not from the forum.
-- **How it works:** Once a day it asks GitHub for the newest release and compares the number with its own. The app does that during a check or when you open it, the extension while the browser runs. This is the only time either of them talks to anyone but xmrbazaar.com. GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
-- **At first:** On. Turn it off under App settings, About, or in the extension under Settings, About.
-- **Tested:** With unit tests, and on an emulated Android 14 phone running a build with an old version number. It asked the real GitHub, alerted once, handed the download page to the phone's browser when tapped, and stopped asking when switched off. The extension was tested in Brave with pretend answers from GitHub.
-- **Code:** [Updates.kt](app/src/main/java/app/bazaarshell/Updates.kt), [UpdatesTest.kt](app/src/test/java/app/bazaarshell/UpdatesTest.kt), [background.js](extension/background.js)
+A button that looks for a newer version. In the app you press Update, and it downloads and installs the new version by itself. An alert tells you once about each new version, and tapping it opens the same page.
+
+- **Why:** Neither the app nor the extension comes from a store, so nothing else would tell you or update them.
+- **Where it came from:** The alert was our own idea, the button and installing right in the app were SoulReaver's.
+- **Where to find it:** At the end of the menu behind the parrot, and under About in the settings.
+- **How it works in the app:** It asks GitHub for the newest release and compares the number with its own. Update downloads the file from the release here and hands it to Android, which only installs it when it is signed with the same key as the version you have. The first time, Android asks you to allow the app to install updates. On Android 15 that was the only question in our tests. Android 11 and older also ask before each update. The app closes when it is done, and a notification brings you back. Settings, notes and login stay.
+- **How it works in the extension:** A browser gives an extension that was loaded by hand no way to replace its own files. So it downloads the zip, shows you which folder to replace, and restarts by itself once the new files are there.
+- **Who it talks to:** GitHub, once a day and when you press the button. The app and the extension themselves talk to nobody else but xmrbazaar.com. GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
+- **At first:** The daily look is on. Turn it off under App settings, About, or in the extension under Settings, About. The button works either way.
+- **Tested:** On emulated phones, a build with an old number really updated itself to a newer one, from a pretend release page. On Android 15 one press was enough after allowing it once, on Android 11 the phone asked before installing. The theme and other settings stayed. A download that breaks off, saying no to Android, a renamed project and the daily look switched off were tried too. Another old build fetched the real file from the real release page on an emulated Android 14 phone, and Android refused it as it should, because test builds are signed with another key. The extension was tested in Brave with pretend answers from GitHub: the files got replaced, it restarted by itself and kept its settings. **Nobody has updated a real phone this way yet.**
+- **Code:** [Updates.kt](app/src/main/java/app/bazaarshell/Updates.kt), [UpdateActivity.kt](app/src/main/java/app/bazaarshell/UpdateActivity.kt), [UpdatesTest.kt](app/src/test/java/app/bazaarshell/UpdatesTest.kt), [background.js](extension/background.js), [settings.js](extension/settings.js)
 
 ### Instant messages (experimental)
 
@@ -483,7 +488,7 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 
 The app is a browser window for the real site. Before a page's own code runs, the app adds the small scripts linked above. The site's encryption runs unchanged, and its server is not involved in any of these features beyond the pages the app reads.
 
-- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#tell-me-when-a-new-version-is-out), unless you turn that off.
+- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button.
 - **What stays on the phone:** hidden people, people you follow, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
 - **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out who you hide, because they are missing from the page, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
 - **It is gentle with the site.** One request at a time with pauses, answers are remembered, and features that need more than a few requests are off until you turn them on.
