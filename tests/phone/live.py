@@ -228,7 +228,8 @@ if part('icons'):
 if part('builtin'): # the icon Android has for the app, which newer phones put on alerts
     def state(): return re.findall(r'splits=\[[^\]]*\]',sh('dumpsys package app.bazaarshell'))[:1],'pid',sh('pidof app.bazaarshell').strip(),[t for t in texts('alerts|icon|update') ][:9]
     def test(): settings('ALERTS'); tap('^Send a test alert$',7,2)
-    def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it')); shot(name); sh('cmd statusbar collapse')
+    def empty(): return len([t for t in texts('^XmrBazaar Shell') if t])-len(texts('Test alert|Your icon is on|Checking|logged out'))
+    def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it'),'rows without a text, not above 0:',empty()); shot(name); sh('cmd statusbar collapse')
     def pick(name,wait=1): settings('ICON'); say('tapped',tap('^'+name+'$',6,wait))
     @step('at first')
     def _(): put(S('theme','amber')+I('check_every',5)); view('/',12); test(); look('first'); say(state())
@@ -245,6 +246,13 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
     def _(): time.sleep(20); settings('ICON'); say(tap('^Use it on alerts too$',9,2)); say(tap('^Pirate parrot, Black$',0,4)); say(state()); tap('^Use it on alerts too$',9,0); shot('off')
     @step('switched on again')
     def _(): say(tap('^Use it on alerts too$',9,12)); say(state()); look('black')
+    @step('the app opened again and again while it changes') # a start and a stop of the service at the same time once made Android crash the app
+    def _():
+        for name in ('Pirate parrot, Amber','Pirate logo, Orange','Pirate parrot, Green terminal'):
+            time.sleep(32); pick(name,0)
+            for _ in range(14): sh('am start -n app.bazaarshell/.MainActivity'); time.sleep(.5)
+            time.sleep(6); say(state())
+        look('storm')
     @step('the app installed again by hand')
     def _(): say(adb('install','-r','app-release.apk').strip()); say(state()); time.sleep(62); say(state()); look('by_hand')
 done()

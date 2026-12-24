@@ -25,6 +25,9 @@ class FastCheckService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val listener by lazy { InstantListener(applicationContext) }
 
+    /** The newest start that Android has delivered. */
+    @Volatile private var started = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -36,11 +39,16 @@ class FastCheckService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIFICATION, Alerts.serviceNotification(this), type)
+        started = startId
+        if (unwanted || held) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val prefs = Prefs(this)
         val speed = prefs.speed
         if (!Schedule.isFast(speed)) {
             Alerts.applyMode(this) // slower hours began
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
 
@@ -85,7 +93,13 @@ class FastCheckService : Service() {
 
     companion object {
         private const val NOTIFICATION = 100
-        private var running: FastCheckService? = null
+        @Volatile private var running: FastCheckService? = null
+
+        /** Stopped on purpose, so a start that is still on its way ends right after it. */
+        @Volatile private var unwanted = false
+
+        /** Nothing starts while this is on. For the seconds in which Android forgets the old icon. */
+        @Volatile var held = false
 
         /** While the messenger is open in the app, it holds the connection itself. */
         var messengerOnScreen = false
@@ -102,7 +116,8 @@ class FastCheckService : Service() {
 
         /** False when Android does not let the app start it from the background right now. */
         fun start(context: Context): Boolean = try {
-            ContextCompat.startForegroundService(context, Intent(context, FastCheckService::class.java))
+            unwanted = false
+            if (!held) ContextCompat.startForegroundService(context, Intent(context, FastCheckService::class.java))
             true
         } catch (e: IllegalStateException) {
             false
@@ -116,9 +131,14 @@ class FastCheckService : Service() {
         /** The messenger that is kept connected for instant messages, if it is. */
         fun openListener(): InstantListener? = running?.listener?.takeIf { it.open }
 
+        /**
+         * Android crashes an app whose service is stopped while a start is still on its way to it. Stopping by the number of
+         * the start does nothing in that case, and the start that arrives then sees that it is unwanted.
+         */
         fun stop(context: Context) {
             context.getSystemService(AlarmManager::class.java).cancel(tick(context))
-            context.stopService(Intent(context, FastCheckService::class.java))
+            unwanted = true
+            running?.let { if (it.started != 0) it.stopSelf(it.started) }
         }
     }
 }

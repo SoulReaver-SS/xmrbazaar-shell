@@ -546,13 +546,20 @@ object Alerts {
      */
     suspend fun iconChanged(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        // Not the lasting one, which comes back with its service, and not the empty one with this number that Android makes for its own stacks.
-        val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 && it.id != Int.MAX_VALUE }
-        FastCheckService.stop(context)
-        manager.cancelAll()
-        repeat(4) {
-            delay(1_100)
-            manager.createNotificationChannel(serviceChannel().apply { if (it % 2 == 0) description = "The icon is changing" })
+        // Not the lasting one, which comes back with its service, and not the ones without a title that Android makes for its own stacks.
+        val shown = manager.activeNotifications.filter {
+            it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 && !it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).isNullOrEmpty()
+        }
+        FastCheckService.held = true
+        try {
+            FastCheckService.stop(context)
+            manager.cancelAll()
+            repeat(4) {
+                delay(1_100)
+                manager.createNotificationChannel(serviceChannel().apply { if (it % 2 == 0) description = "The icon is changing" })
+            }
+        } finally {
+            FastCheckService.held = false
         }
         val icon = AppIcon.current(context)
         shown.forEach {
