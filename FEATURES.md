@@ -14,7 +14,7 @@ XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endor
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
 - **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
@@ -30,10 +30,25 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 - **Why:** The site's emails come late or not at all, and its own push notifications did not start when this app was made.
 - **Where it came from:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
-- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. It never opens your inbox or the notifications page, so nothing gets marked as read. Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
+- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
 - **At first:** On.
 - **Tested:** Basic alerts are **confirmed on a real phone**. Fast checks, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
+
+### Alerts that say who and what
+
+The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
+
+- **Why:** "You have unread messages" says nothing about whether it can wait.
+- **Where it came from:** SoulReaver's idea while testing the app.
+- **Messages:** One alert for each person, with all their unread texts, up to five. The site's pages only say that something is unread, so the app opens the site's own messenger for a few seconds without showing it, asks who has unread messages and decrypts the texts on the phone. It never opens a chat and never sends the "read" command, so everything stays unread for you and for the other person. The first time it checks whether the site counted the messages as read anyway. If so, it stops asking for the text and says only who wrote. While messages stay unread it asks again at most every 15 minutes, for someone else who wrote in the meantime.
+- **Orders:** The other person, item, price, status, location, payment and order note, read from the order's page. The first time the app looks whether opening that page made the site count the notification as read. If so, it reads your lists of sales and purchases instead, which have a little less.
+- **Reviews and the forum:** Read from the public pages without your login, so they stay unread.
+- **When something can't be read:** The alert says what the site says, as before.
+- **Who else can see it:** Anyone who sees your phone. Android can hide sensitive notifications while the phone is locked, then these only say "New message" or "Order update". Under App settings, Alerts, What alerts say you can leave the text out, or the name too.
+- **At first:** On. Messages need the messenger to be set up in the app once with your recovery code.
+- **Tested:** With a pretend site that runs the real site's messenger code, on emulated Android 15 and 16 phones: messages from two people, a new order, a payment, a review and a forum post showed their details, nothing was marked as read, a second check stayed quiet, and a locked phone that hides private content showed no text. At most four orders, reviews and posts per check get their details. **It has never run on the real site with a real order or message.**
+- **Code:** [News.kt](app/src/main/java/app/bazaarshell/News.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [listen.js](app/src/main/assets/listen.js), [NewsTest.kt](app/src/test/java/app/bazaarshell/NewsTest.kt)
 
 ### Alert speed by the hour
 
@@ -52,9 +67,9 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 - **Why:** Often you see an alert at the wrong moment.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** Mark as read opens the page behind the alert in the background, which is what makes the site count it as read, then checks whether it did. If not, the alert comes back and says so. For messages it uses the messenger connection that Instant messages keeps open, so it is only there with that speed. The reminder only comes if the thing is still unread by then.
+- **How it works:** Mark as read opens the page behind the alert in the background, which is what makes the site count it as read, then checks whether it did. For messages it sends the site's own "read" command through the messenger, for that chat only. If it did not work, the alert comes back and says so. The reminder only comes if the thing is still unread by then.
 - **At first:** On.
-- **Tested:** On an emulated Android 15 phone the reminder button shows and plans the reminder. Mark as read worked against a copy of the messenger with a pretend server. **It has never run on the real site.**
+- **Tested:** On an emulated Android 15 phone the reminder button shows and plans the reminder. Mark as read on a message reached the pretend site on the same phone. **It has never run on the real site.**
 - **Code:** [AlertButtons.kt](app/src/main/java/app/bazaarshell/AlertButtons.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [listen.js](app/src/main/assets/listen.js)
 
 ### Tell me when alerts stop
@@ -70,11 +85,11 @@ If no check ran for several hours although one should have, the app says so and 
 
 ### Instant messages (experimental)
 
-Every message alerts within seconds, with the sender's name.
+Every message alerts within seconds.
 
-- **Why:** The header only says that something is unread, so a second message would stay silent until you have read the first.
+- **Why:** The other checks run every 5 minutes at most, and a deal can depend on a quick answer.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote. It never opens a chat. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
+- **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote and what. It never opens a chat. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
 - **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server, never with a real account. On an emulated Android 15 phone the other checks ran 5 minutes apart while it was on.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt)
@@ -195,13 +210,13 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
-Their listings, posts, comments, reviews, trollbox messages and chat disappear. Their profile stays readable, with a bar on top that says you are hiding them and a button to show them again. If you only want the noise gone, you can hide someone but keep their listings, for each person separately.
+Their listings, posts, comments, reviews, trollbox messages and chat disappear. Their profile stays readable, with a bar on top that says you are hiding them and a button to show them again. If you only want the noise gone, you can hide someone but keep their listings, for each person separately. App settings, People, Hidden people has everyone you hide, with a switch for their listings and a button to show them again.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
 - **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); keeping the listings of someone who only spams the trollbox was SoulReaver's idea.
 - **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
 - **At first:** On, with an empty list.
-- **Tested:** Hiding someone, keeping their listings, the bar on their profile and showing them again work on emulated Android 15 and 16 phones. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
+- **Tested:** Hiding someone, keeping their listings, the bar on their profile and showing them again work on emulated Android 15 and 16 phones, on profiles and in the list. That their listings, posts and trollbox messages disappear was tested on copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Buttons on profiles
@@ -313,7 +328,7 @@ The homepage starts with what you want to see.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** Two style rules.
 - **At first:** Off.
-- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#your-homepage-before-and-after).
+- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#a-homepage-without-the-clutter).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Instant back
@@ -370,15 +385,29 @@ Half written forum posts and listings come back when you open the same form agai
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Where it came from:** Our own idea. The forgetting: SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
-- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. The wallpaper is faint unless you make it stronger. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
+- **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. The wallpaper is faint unless you make it stronger. Santa loses a present now and then: tap it, and it pops open with a little confetti and an XMR coin. A link or button under a falling present still gets the tap. Chats, orders and forms stay calm. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
 - **At first:** Amber terminal.
-- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. All five snow strengths ran on an emulated Android 15 phone. Shaking the phone is not tested.
+- **Tested:** All 59 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. All five snow strengths ran on an emulated Android 15 phone. Opening presents was tested in Brave only. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
   - Mr. Robot: the [logo of the show](https://commons.wikimedia.org/wiki/File:Mr._Robot_Logo.svg), too simple for copyright, but a trademark of USA Network.
   - Silk Road: the camel, traced from a [court exhibit](https://commons.wikimedia.org/wiki/File:Silk_road_payment.jpg) of the US government.
+  - The coin in Santa's presents: the Monero symbol from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons), CC0.
   - Onion routing: the [Tor onion](https://commons.wikimedia.org/wiki/File:Tor_Icon_Flat.svg) by The Tor Project, Inc., [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/), a trademark of theirs.
+
+<p align="center">
+<img src="docs/christmas.png" width="24%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
+<img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
+<img src="docs/halloween.png" width="24%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
+<img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
+</p>
+<p align="center">
+<img src="docs/anonymous.png" width="24%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/robot.png" width="24%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
+<img src="docs/silkroad.png" width="24%" alt="Homepage in Silk Road, with the camel in the corner">
+<img src="docs/onion.png" width="24%" alt="Homepage in Onion routing, with the Tor onion behind the page">
+</p>
 
 ### App icons
 
@@ -431,6 +460,11 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 - **At first:** Alerts are checked every 15 minutes. If the app also runs on your phone, both alert you, so you may want to turn one off.
 - **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. The forum search with a stand-in forum made of 1,403 real posts, including stopping it, going on after a restart, a site that does not answer and deleted topics. **Not tested with a real account**, and not in Chrome.
 - **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [settings.js](extension/settings.js), [forum.js](extension/forum.js), [copy.js](extension/copy.js)
+
+<p align="center">
+<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with snow, a cabin, a few decorated trees and a snowman">
+<img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
+</p>
 
 ## How all of it works
 

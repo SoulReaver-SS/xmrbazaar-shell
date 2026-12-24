@@ -2,109 +2,106 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center"><b>The <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts on your schedule, looks you can make your own, and full control over who and what you see.</p>
+<p align="center"><b>The <a href="https://xmrbazaar.com">xmrbazaar.com</a> in an Android app, and in Brave or Chrome on your PC, with the things it lacks.</b><br>Alerts that say who wrote and what, full control over who and what you see, and a forum you can search.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest"><b>Download</b></a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave on a PC</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Unofficial alpha, please read</a></p>
 
-<p align="center">
-<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
-<img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
-<img src="docs/halloween.png" width="19%" alt="Homepage in Halloween, with a full moon, bats and gravestones">
-<img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
-<img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
-</p>
-<p align="center">
-<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
-<img src="docs/robot.png" width="19%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
-<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with the camel in the corner">
-<img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
-</p>
+## Alerts that tell you everything
 
-## What's new
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts with the message of each person, a new order, a review and a forum reply"></td>
+<td width="33%" valign="top"><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
+<td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
+</tr>
+<tr>
+<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Who wrote, and what</a></b><br>One alert for each person with the message itself, decrypted on your phone. Reviews and forum replies with their text.</td>
+<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders with all their details</a></b><br>Buyer, item, price, status, payment and order note, without opening the app. You choose how much alerts show.</td>
+<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">On your schedule</a></b><br>Every 5 minutes at work, every 15 in the evening, off while you sleep. Or <a href="FEATURES.md#instant-messages-experimental">instant messages</a>.</td>
+</tr>
+</table>
 
-| Feature | What it does |
-|---|---|
-| **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding, alerts and forum search on your PC. One backup file moves your settings between the two. |
-| **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow settles on the page and gets deeper the longer you stay. Push it with your finger, roll a snowball, or shake your phone. Five strengths, from a few flakes to a blizzard and a tornado. |
-| **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
-| **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
-| **[Follow people, also on the forum](FEATURES.md#follow-people)** | An alert when they post a listing, start a topic or write in one. |
-| **[Pick how often each alert looks](FEATURES.md#follow-people)** | New listings, forum posts and wishlist prices each have their own rhythm, up to once a day, with the data use beside it. |
-| **[Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)** | Every 5 minutes at work, every 15 in the evening, off while you sleep. |
-| **[Buttons on alerts](FEATURES.md#buttons-on-alerts)** | Mark as read, or remind me in an hour, right on the notification. |
-| **[A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)** | If your phone quietly stopped the checks, the app tells you. |
-| **[Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles)** | Right under the person's name, like LocalMonero had. |
-| **[Private notes](FEATURES.md#private-notes)** | Write "paid late" or "good buyer" on anyone. A small icon beside their name reminds you. Only you see it. |
-| **[Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)** | One tap, and the chat fills the screen. |
-| **[Instant back](FEATURES.md#instant-back)** | Going back shows the page as you left it, without loading it again. |
-| **[Pull down to refresh](FEATURES.md#pull-down-to-refresh)** | Like in every other app. |
-| **[Drafts](FEATURES.md#drafts)** | Half written forum posts and listings survive closing the app. |
-| **[Backup](FEATURES.md#backup)** | Themes, notes, hidden people and alert settings in one file. |
-| **[Hide the homepage banner](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The artwork and sponsor at the top are gone, so listings come first. |
-| **[Hide the featured section](FEATURES.md#hide-the-homepage-banner-or-the-featured-section)** | The block of boosted listings on the homepage is gone. They still show among the other listings. |
-| **[Hide anyone everywhere](FEATURES.md#hide-people)** | Their listings, forum posts, comments and trollbox messages disappear. Or keep their listings, for good sellers who only spam the trollbox. |
+You can mark things as read or be reminded in an hour [right on the alert](FEATURES.md#buttons-on-alerts), and the app [tells you](FEATURES.md#tell-me-when-alerts-stop) if your phone quietly stopped the checks. The people in these pictures are made up.
 
-### Your theme, your hours, your notes
+## You decide who you see
 
-<p align="center">
-<img src="docs/settings.png" width="24%" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more">
-<img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
-<img src="docs/schedule.png" width="24%" alt="Alert speeds by the hour in the app settings">
-<img src="docs/profile.png" width="24%" alt="Follow, Hide and a private note on a profile">
-</p>
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
+<td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone: hide everything, or hide but keep their listings"></td>
+<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, each with a switch for their listings and a button to show them again"></td>
+</tr>
+<tr>
+<td valign="top"><b><a href="FEATURES.md#private-notes">Private notes</a></b> and <b><a href="FEATURES.md#follow-people">Follow</a></b><br>Write "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. Follow people to hear about their new listings and forum posts.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Hide anyone everywhere</a></b><br>Their listings, posts, comments and trollbox messages disappear. Or keep the listings of someone who only spams the trollbox.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Change your mind</a></b><br>Everyone you hide is on one page, with a switch for their listings and a button to show them again.</td>
+</tr>
+</table>
 
-### In Brave or Chrome on your PC
+## A homepage without the clutter
 
-<p align="center">
-<img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with snow, a cabin, a few decorated trees and a snowman">
-<img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
-</p>
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
+<td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
+<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="The hide switches in the app settings"></td>
+</tr>
+<tr>
+<td valign="top"><b>As the site shows it</b><br>Sellers and the sponsor are blurred here, not in the app.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-the-homepage-banner-or-the-featured-section">Banner and featured section hidden</a></b><br>The newest listings come first.</td>
+<td valign="top"><b>You pick what goes</b><br>Also <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a> and <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>. All of these are off until you turn them on.</td>
+</tr>
+</table>
+
+## Search the whole forum, and more
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search results for the word notifications"></td>
+<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button"></td>
+<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more"></td>
+</tr>
+<tr>
+<td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every post, searched on your phone in an instant. What you type never leaves it.</td>
+<td valign="top"><b><a href="FEATURES.md#settings-button">Everything behind the parrot</a></b><br>Fullscreen trollbox, forum search and clearing all notifications, one tap away.</td>
+<td valign="top"><b>A switch for nearly everything</b><br>Sorted into short pages that say what each one does.</td>
+</tr>
+</table>
+
+## In Brave or Chrome on your PC
+
 <p align="center">
 <img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with different speeds by the hour">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has the themes, hiding, following, private notes, saved replies, drafts, alerts and forum search of the app, and [the same backup file](FEATURES.md#backup). Instant messages and auto reply are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
+The extension has the hiding, following, private notes, saved replies, drafts, alerts, forum search and themes of the app, and [the same backup file](FEATURES.md#backup). Its alerts say less than those of the app, and instant messages and auto reply are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
 
-### Your homepage, before and after
-
-<table>
-<tr><th>As the site shows it</th><th>Banner and featured section hidden</th><th>The switches</th></tr>
-<tr>
-<td><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
-<td><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
-<td><img src="docs/switches.png" width="270" alt="The hide switches in the app settings"></td>
-</tr>
-</table>
-
-These switches are off until you turn them on. Sellers and the sponsor are blurred here, not in the app.
-
-### Forum search and the menu
-
-<p align="center">
-<img src="docs/menu.png" width="32%" alt="The menu behind the parrot button">
-<img src="docs/search.png" width="32%" alt="Forum search results for the word notifications">
-</p>
-
-## Everything else
+## Everything it does
 
 **Alerts**
-- [Messages, orders and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications, checked every 5 to 60 minutes, with quiet hours and reminders
-- [Instant messages](FEATURES.md#instant-messages-experimental) within seconds, with the sender's name. Experimental.
+- [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive) as real phone notifications that [say who and what](FEATURES.md#alerts-that-say-who-and-what), checked every 5 to 60 minutes, with quiet hours and reminders
+- [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour), and [instant messages](FEATURES.md#instant-messages-experimental) within seconds. Experimental.
+- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts), right on the alert
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)
 - [New listings](FEATURES.md#watch-for-new-listings) that match your words
 - [People you follow](FEATURES.md#follow-people): their new listings and forum posts, looked for as often as you want
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
 - [Home screen widget](FEATURES.md#home-screen-widget) with your unread messages and orders
 
+**People**
+- [Hide anyone](FEATURES.md#hide-people), with or without their listings
+- [Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles), like LocalMonero had
+- [Private notes](FEATURES.md#private-notes) that show beside their name
+- [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
+
 **Messenger**
 - [Reconnects by itself](FEATURES.md#reconnect) and keeps your half typed message
+- [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox), one tap and the chat fills the screen
 - [Saved replies](FEATURES.md#saved-replies) for the questions you get every day
 - [Auto reply](FEATURES.md#auto-reply) while you are away. Experimental.
 - [Names for screen readers](FEATURES.md#names-for-screen-readers), so blind users can tell the buttons and chats apart
 - [Saves your key backup](FEATURES.md#save-the-key-backup) to the phone
-
-**People**
-- [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
 **Browsing and selling**
 - [Forum search](FEATURES.md#forum-search) through every post, even offline. It keeps loading in the background.
@@ -114,13 +111,24 @@ These switches are off until you turn them on. Sellers and the sponsor are blurr
 - [Copy just part of an order note](FEATURES.md#copy-part-of-an-order-note)
 - [Tap an @mention](FEATURES.md#linked-mentions) in posts, comments, listings or chats to open that profile
 
-**Looks**
-- [52 color schemes](FEATURES.md#themes), dark, black and light, or start from scratch, and 9 themes: Anonymous, Mr. Robot, Silk Road, Onion routing, Matrix, three for Christmas, and Halloween
-- [14 app icons](FEATURES.md#app-icons) to pick from
-
-<p align="center"><img src="docs/app-icons.png" width="60%" alt="All fourteen app icons"></p>
+**Everyday things**
+- [Instant back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
+- [Drafts](FEATURES.md#drafts) of forum posts and listings survive closing the app
+- [Backup](FEATURES.md#backup) of your notes, hidden people, alert settings and themes in one file
 
 Nearly every extra has its own switch. Many of them started as a post on the XmrBazaar forum: [each feature's page](FEATURES.md) says who asked for it, links to the post and explains how it works.
+
+## And it can look like this
+
+<p align="center">
+<img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
+<img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
+<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
+<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with snowy hills and lights behind the page, and falling snow that piles up">
+</p>
+
+52 color schemes and 9 themes with more than colors, [all of which you can change](FEATURES.md#themes), and [14 app icons](FEATURES.md#app-icons).
 
 ## Install
 
@@ -158,6 +166,24 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 - Someone hidden still shows somewhere: add the place to `PLACES` in `browse.js`. The extension uses the same file.
 - A part of the site keeps its old color: adjust `map()` in `theme.js`.
 - A new theme is one line in `ShellTheme.kt`.
+
+## Limitations
+
+This is more of a skin over the website than an app of its own. It was put together because improvements on XmrBazaar itself come slowly, and it does many things in a roundabout way, from the outside. The site has all its data in one database. This app only sees finished pages, so it has to go the long way around:
+
+| | How it works here | If the site did it |
+|---|---|---|
+| **Forum search** | Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed. | One question to the database. Nothing to download, always up to date. |
+| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. |
+| **Old listings** | Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them. | It knows every date, so it could simply leave them out. |
+| **Sellers who are gone** | Opens each seller's profile to see when they were last online. | The same: one more filter. |
+
+Two more things follow from that:
+
+- **It can break when the site changes.** Then a feature stops working until there is an update here.
+- **Only you see what it adds.** Notes, hidden people and names that turn into links exist in this app and nowhere else. Someone you hide can still see and message you.
+
+Nearly all of this would work better as a part of XmrBazaar. If they build something in, the workaround here can go.
 
 ## Please read before you use it
 
