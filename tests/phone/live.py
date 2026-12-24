@@ -228,8 +228,10 @@ if part('icons'):
 if part('builtin'): # the icon Android has for the app, which newer phones put on alerts
     def state(): return re.findall(r'splits=\[[^\]]*\]',sh('dumpsys package app.bazaarshell'))[:1],'pid',sh('pidof app.bazaarshell').strip(),[t for t in texts('alerts|icon|update') ][:9]
     def test(): settings('ALERTS'); tap('^Send a test alert$',7,2)
-    def empty(): return len([t for t in texts('^XmrBazaar Shell') if t])-len(texts('Test alert|Your icon is on|Checking|logged out'))
-    def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it'),'rows without a text, not above 0:',empty()); shot(name); sh('cmd statusbar collapse')
+    def empty(): # Android's own stack marker has no title, and there is one per stack at most
+        rows=[r for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:] if 'pkg=app.bazaarshell' in r[:300]]
+        return [(re.search(r' id=(-?\d+)',r) or [0,''])[1]+' '+(re.search(r' tag=(\S+)',r) or [0,''])[1] for r in rows if 'android.title=String' not in r]
+    def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it'),'without a title:',empty()); shot(name); sh('cmd statusbar collapse')
     def pick(name,wait=1): settings('ICON'); say('tapped',tap('^'+name+'$',6,wait))
     @step('at first')
     def _(): put(S('theme','amber')+I('check_every',5)); view('/',12); test(); look('first'); say(state())

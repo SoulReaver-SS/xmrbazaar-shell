@@ -185,13 +185,13 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 
 ### Check that a release is this code
 
-**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.57 on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The script below leaves them out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
+**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.58 on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The script below leaves them out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.57-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.58-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=57 gradle assembleRelease
-python extension/build.py 0.1.57
+GITHUB_RUN_NUMBER=58 gradle assembleRelease
+python extension/build.py 0.1.58
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 ```
