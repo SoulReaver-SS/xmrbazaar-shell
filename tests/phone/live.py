@@ -300,4 +300,13 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
             page('location.reload()'); time.sleep(13); say('   there after a reload:',hidden(n),rules())
             sh('input keyevent 4'); time.sleep(3); say('   back:',page('location.pathname'),hidden(n),rules())
             page('location.reload()'); time.sleep(13); say('   after a reload:',hidden(n),rules())
+if part('first'): # the look of a new install, and of an old one that never picked a theme
+    LOOK="[document.documentElement.className,getComputedStyle(document.querySelector('.header')).backgroundColor,document.cookie.includes('dark_mode=dark')]"
+    @step('new install')
+    def _():
+        sh('pm clear app.bazaarshell; pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS; cmd uimode night no'); view('/',18); say(pref('theme')[2],page(LOOK)); shot('new')
+        settings('SCHEMES'); shot('schemes'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
+    @step('old install, nothing picked')
+    def _():
+        put(EVERY+S('hidden','Somebody')); view('/',16); say(pref('theme')[2],page(LOOK)); shot('old'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
 done()
