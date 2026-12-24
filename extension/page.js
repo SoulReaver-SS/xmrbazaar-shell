@@ -46,10 +46,10 @@
     paint: from.theme.paint(), season: from.theme.season, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
     people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
-    clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), access: from.on('access'),
+    clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hidden, notes: marks(), forumSearch: false, screenReader: false };
+  const prefs = { ...now, hidden: s.hidden, notes: marks(), screenReader: false };
 
   const ui = Shell.dialogs(prefs.paint), ears = [];
   let shown = '', about = '';
@@ -73,6 +73,7 @@
     if (!chrome.runtime?.id) return ui.toast(GONE);
     const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);
     if (what === 'menu') return showMenu();
+    if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();
     if (what === 'cleared') return cleared(rest);
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
@@ -96,6 +97,7 @@
     ui.menu('XmrBazaar Shell++', [
       { title: 'Settings', detail: 'Alerts, people, listings, backup', run: () => ask({ open: '' }) },
       { title: 'Themes and colors', detail: theme.name, run: () => ask({ open: theme.season ? 'themes' : 'schemes' }) },
+      { title: 'Search the forum', detail: 'Every topic and post, on this computer', run: () => ask({ forum: 'open' }) },
       ...(person ? [{ title: 'Follow, hide or note', detail: person, run: () => askAbout(person) }] : []),
       ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
       ...(document.querySelector('.header-notifications') ? [{ title: 'Clear notifications', detail: 'Marks everything behind the bell as read', run: () => window.__bazaarShellClear() }] : []),

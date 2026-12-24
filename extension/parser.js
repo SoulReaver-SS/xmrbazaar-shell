@@ -1,4 +1,4 @@
-// Reads what the alerts need out of the site's pages. The extension's background part has no way to read
+// Reads what the alerts and the forum search need out of the site's pages. The extension's background part has no way to read
 // HTML itself, so it opens this page, unseen, for as long as a check takes. The same rules as SiteHeader.kt,
 // ListingFeed.kt, Wishlist.kt, ForumPages.kt and ForumFeed.kt in the Android app.
 (function () {
@@ -6,6 +6,11 @@
   const SITE = 'https://xmrbazaar.com';
   const page = (html) => new DOMParser().parseFromString(html, 'text/html');
   const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  /** What someone wrote. Line breaks and paragraphs keep the words on both sides of them apart. */
+  function written(el) {
+    el.querySelectorAll('br, p, div, li, blockquote, pre').forEach((part) => part.after(' '));
+    return text(el);
+  }
   const link = (a) => { try { return new URL(a.getAttribute('href'), SITE + '/').href; } catch { return ''; } };
   const all = (from, selector) => [...from.querySelectorAll(selector)];
 
@@ -58,15 +63,17 @@
       return all(page(html), '.forum-topic').map((row) => {
         const a = row.querySelector('.forum-topic-title a[href]'), id = a && +(a.getAttribute('href').match(/\/forum\/topic\/(\d+)\//) || [])[1];
         const stat = all(row, '.forum-topic-stat').find((el) => text(el.querySelector('.forum-topic-stat-label')) === 'Posts:');
-        return id && { id, title: text(a), posts: parseInt(text(stat?.querySelector('a')), 10) || 1 };
+        return id && { id, title: text(a), posts: +text(stat?.querySelector('a')).replace(/\D/g, '') || 1 };
       }).filter(Boolean);
     },
-    posts(html) {
+    /** @param length the most characters of each post */
+    posts(html, length = 300) {
       return all(page(html), '.forum-post[id^=post_]').filter((p) => p.querySelector('.forum-post-message-content'))
-        .map((p) => ({ id: +p.id.slice(5) || 0, author: text(p.querySelector('.forum-post-username a')), text: text(p.querySelector('.forum-post-message-content')).slice(0, 300) }));
+        .map((p) => ({ id: +p.id.slice(5) || 0, author: text(p.querySelector('.forum-post-username a')), text: written(p.querySelector('.forum-post-message-content')).slice(0, length) }));
     },
   };
 
+  (globalThis.Shell ||= {}).read = READ;
   chrome.runtime.onMessage.addListener((message, sender, answer) => {
     if (!message.read) return;
     try { answer({ found: READ[message.read](message.source) }); } catch (e) { answer({ error: String(e) }); }

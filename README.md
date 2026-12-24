@@ -24,7 +24,7 @@
 
 | Feature | What it does |
 |---|---|
-| **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding and alerts on your PC. One backup file moves your settings between the two. |
+| **[An extension for Brave and Chrome](#in-brave-or-chrome-on-your-pc)** | The same themes, notes, hiding, alerts and forum search on your PC. One backup file moves your settings between the two. |
 | **[Snow that piles up](FEATURES.md#themes)** | In the Christmas themes, snow lands on the page, in front of decorated trees and strings of lights. Push it with your finger, roll a snowball, or shake your phone. |
 | **[Make any look your own](FEATURES.md#themes)** | Hold a color scheme or theme to change its colors, text size, corners and more. Each one keeps its own changes, and one tap resets it. |
 | **[52 color schemes, 9 themes](FEATURES.md#themes)** | From Amber terminal, Monero and Dracula to plain light ones. Themes add more than colors: Anonymous, Mr. Robot, Silk Road, Onion routing, the code rain of Matrix, snow at Christmas, bats on Halloween. |
@@ -59,9 +59,12 @@
 <img src="docs/brave-christmas.png" width="49%" alt="The homepage in Brave on a wide screen in Christmas night, with decorated trees, Santa's sleigh and a snowman">
 <img src="docs/brave-halloween.png" width="49%" alt="The homepage in Brave in Halloween, with the moon and an owl beside the page and gravestones at the bottom">
 </p>
-<p align="center"><img src="docs/brave-alerts.png" width="70%" alt="The alert settings of the extension, with different speeds by the hour"></p>
+<p align="center">
+<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with different speeds by the hour">
+<img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
+</p>
 
-The extension has the themes, hiding, following, private notes, saved replies, drafts and alerts of the app, and [the same backup file](FEATURES.md#backup). Forum search, instant messages and auto reply are only in the app for now. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
+The extension has the themes, hiding, following, private notes, saved replies, drafts, alerts and forum search of the app, and [the same backup file](FEATURES.md#backup). Instant messages and auto reply are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc).
 
 ### Your homepage, before and after
 

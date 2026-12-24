@@ -1,22 +1,10 @@
 // The settings page. The wording follows the Android app, where a feature works the same.
 (async function () {
   'use strict';
-  const Time = Shell.schedule, $ = (id) => document.getElementById(id);
+  const Time = Shell.schedule, el = Shell.el, $ = (id) => document.getElementById(id);
   let s = await Shell.load(), group = null;
 
   // ---- pieces --------------------------------------------------------------------------------------
-  /** el('div.card', {hidden: true}, child, 'text') */
-  function el(what, props = {}, ...children) {
-    const [tag, ...names] = what.split('.'), node = document.createElement(tag);
-    if (names.length) node.className = names.join(' ');
-    for (const [key, value] of Object.entries(props)) {
-      if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-      else if (key in node && key !== 'list') node[key] = value;
-      else node.setAttribute(key, value);
-    }
-    node.append(...children.flat(9).filter((c) => c || c === ''));
-    return node;
-  }
   const card = (...rows) => el('div.card', {}, rows);
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
@@ -229,6 +217,12 @@
       flag('keep_drafts', 'Keep drafts', 'Half written forum posts and listings come back when you open the same form again, even after closing the browser. They stay on this computer for two weeks at most.'),
       flag('keep_photos', 'Keep listing photos', 'When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.'),
     ),
+    heading('Forum'),
+    card(
+      row('Search the forum', 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', button('Open', () => chrome.runtime.sendMessage({ forum: 'open' }))),
+      flag('forum_search', 'Forum search button', 'At the top of forum pages. The search is also in the parrot menu.'),
+      flag('forum_daily', 'Update the forum search daily', 'Gets new posts once a day while the browser runs, so the search is ready when you open it. Off gets them when you open the search.'),
+    ),
     heading('Trollbox'),
     card(flag('trollbox_full', 'Open the trollbox fullscreen', 'As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the window. Esc makes it small again.')),
   ];
@@ -292,7 +286,7 @@
     schemes: ['Color schemes', schemes, () => (s.theme.season ? 'Only colors' : s.theme.name), true],
     themes: ['Themes', themes, () => (s.theme.season ? s.theme.name : 'Matrix, Christmas and more')],
     people: ['People', persons, () => [s.hidden.length && s.hidden.length + ' hidden', many(Object.keys(s.notes).length, 'note', 'notes')].filter(Boolean).join(', ') || 'Hide people, private notes', true],
-    listings: ['Listings and pages', listings, () => 'Hide old listings or the banner'],
+    listings: ['Listings and pages', listings, () => 'Hide old listings, forum search'],
     messages: ['Chats and orders', messages, () => 'Saved replies, reconnect'],
     backup: ['Backup', backup, () => 'Take it to or from your phone', true],
     about: ['About', about, () => 'Version ' + chrome.runtime.getManifest().version],

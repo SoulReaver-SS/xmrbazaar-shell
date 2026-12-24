@@ -1,9 +1,9 @@
 // Alerts. Checks the site at the speed you picked, for as long as the browser runs, and shows what is new.
-// The same rules as Alerts.kt in the Android app.
+// The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js.
 'use strict';
 importScripts('data.js', 'themes.js', 'schedule.js', 'prefs.js');
 const SITE = 'https://xmrbazaar.com';
-const CHECK = 'check', LATER = 'later:';
+const CHECK = 'check', LATER = 'later:', FORUM = 'forum';
 const PER_PAGE = 20, MOST_TOPICS = 15; // forum posts on a page, and topics opened in one go
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -37,19 +37,31 @@ async function load(path, signedIn = true) {
 }
 const reader = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
 let opening = null;
-async function read(what, source) {
-  if (!(await reader())) {
-    opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER'], justification: 'Reads news out of the pages of xmrbazaar.com' }).finally(() => { opening = null; });
-    await opening;
+/** Asks the unseen page that can read HTML. Opens it first, and once more should it close at that very moment. */
+async function askReader(message) {
+  for (let i = 0; ; i++) {
+    if (!(await reader())) {
+      opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search' }).finally(() => { opening = null; });
+      await opening;
+    }
+    const answer = await chrome.runtime.sendMessage(message).catch(() => null);
+    if (answer || i > 1) return answer;
+    await pause(200);
   }
-  const answer = await chrome.runtime.sendMessage({ read: what, source });
+}
+/** Once neither a check nor the copying of the forum needs it. */
+async function closeReader() {
+  if (!running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
+}
+async function read(what, source) {
+  const answer = await askReader({ read: what, source });
   if (!answer || answer.error) throw new Error(answer?.error || 'page not read');
   return answer.found;
 }
 
 // ---- one check -----------------------------------------------------------------------------------------
 let running = null;
-const check = () => (running ||= look().finally(() => { running = null; }));
+const check = () => (running ||= look().finally(() => { running = null; return closeReader(); }));
 
 async function look() {
   const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now) || Shell.schedule.FASTEST;
@@ -69,7 +81,6 @@ async function look() {
   } catch (e) {
     result = `could not reach the site (${e.message})`;
   }
-  if (await reader()) await chrome.offscreen.closeDocument();
   const line = `${new Date(now).toLocaleTimeString([], { timeStyle: 'short' })}: ${result}`;
   await remember({ line });
   return line;
@@ -208,6 +219,38 @@ async function forumPosts(s, now, speed, header) {
   return [...groups.values()].flat().length;
 }
 
+// ---- the forum, copied for the search --------------------------------------------------------------------
+// state_copy: {busy, line: what it is doing or why it stopped, done: when it last had everything, tried: when it last ended}
+const COPY_AGAIN = 30 * 60000, DAY = 86400000;
+/** Starts, or goes on after the browser was closed. Does nothing when it is under way. */
+async function copyForum() {
+  const copy = await state('copy', {});
+  if (!copy.busy) await remember({ copy: { ...copy, busy: true, line: 'Looking for new posts...' } });
+  if (!(await askReader({ copy: 'start' }))) await copied({ busy: false, tried: Date.now(), line: 'Could not start.' });
+}
+async function copied(news) {
+  await remember({ copy: { ...(await state('copy', {})), ...news } });
+  if (news.busy !== false) return;
+  await planForum();
+  await closeReader();
+}
+async function stopCopying() {
+  const there = (await reader()) && (await chrome.runtime.sendMessage({ copy: 'stop' }).catch(() => false));
+  if (!there) await copied({ busy: false, tried: Date.now(), line: 'Stopped. What is here already can be searched.' });
+}
+/** The search was opened: gets what is new, but not each time you come back from a post. Never the first time, that is up to you. */
+async function searching() {
+  const copy = await state('copy', {});
+  if (copy.busy || (copy.done && Date.now() - copy.done > COPY_AGAIN)) await copyForum();
+}
+/** Once a day, if you turned that on and have a copy. */
+async function planForum() {
+  const s = await Shell.load(), { tried } = await state('copy', {});
+  if (s.on('forum_daily') && tried) await chrome.alarms.create(FORUM, { when: Math.max(Date.now() + 60000, tried + DAY) });
+  else await chrome.alarms.clear(FORUM);
+}
+const goOn = async () => { if ((await state('copy'))?.busy) await copyForum(); };
+
 // ---- alerts ----------------------------------------------------------------------------------------------
 async function show(s, id, title, message, link, later = true) {
   const alerts = await state('alerts', {});
@@ -238,13 +281,15 @@ chrome.notifications.onButtonClicked.addListener(async (id) => {
 });
 chrome.alarms.onAlarm.addListener(async ({ name }) => {
   if (name === CHECK) return rang();
+  if (name === FORUM) return copyForum();
   const id = name.slice(LATER.length), alert = (await state('alerts', {}))[id];
   if (alert && (await stillUnread(id))) await show(await Shell.load(), id, alert.title, alert.message, alert.link);
 });
 
 // ---- the rest ----------------------------------------------------------------------------------------------
-async function openSettings(page) {
-  const home = chrome.runtime.getURL('settings.html'), url = home + (page ? '#' + page : '');
+const openSettings = (page) => openPage('settings.html', page);
+async function openPage(file, page) {
+  const home = chrome.runtime.getURL(file), url = home + (page ? '#' + page : '');
   const open = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] })).find((c) => c.documentUrl.startsWith(home));
   if (!open) return chrome.tabs.create({ url });
   await chrome.tabs.update(open.tabId, { active: true, url });
@@ -262,9 +307,11 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
   await reconnecting();
   await plan();
+  await planForum();
+  await goOn();
   if (reason === 'install') await openSettings('');
 });
-chrome.runtime.onStartup.addListener(plan);
+chrome.runtime.onStartup.addListener(async () => { await plan(); await planForum(); await goOn(); });
 chrome.action.onClicked.addListener(() => openSettings(''));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
@@ -273,9 +320,12 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 chrome.storage.onChanged.addListener(async (changes) => {
   if (['check_every', 'by_schedule', 'schedule'].some((k) => k in changes)) await plan();
   if ('reconnect' in changes) await reconnecting();
+  if ('forum_daily' in changes) await planForum();
 });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
-  if (message.awake) chrome.alarms.get(CHECK).then((alarm) => alarm || plan());
+  if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
+  if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
+  if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
   if ('open' in message) { openSettings(message.open); answer(true); }
   if (message.check) { check().then(async (line) => { await plan(); answer(line); }); return true; }
   if (message.test) { Shell.load().then((s) => show(s, 'test', 'Test alert', 'Alerts can reach you.', SITE + '/')).then(() => answer(true), (e) => answer(String(e))); return true; }

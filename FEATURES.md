@@ -419,17 +419,18 @@ The parrot with a gear in the site's header. It opens the settings, the trollbox
 
 ### Browser extension
 
-Most of the app, in Brave or Chrome on a computer: all color schemes and themes, hiding, following, private notes, saved replies, drafts, reconnecting chats and alerts by the hour as desktop notifications.
+Most of the app, in Brave or Chrome on a computer: all color schemes and themes, hiding, following, private notes, saved replies, drafts, reconnecting chats, forum search and alerts by the hour as desktop notifications.
 
 - **Why:** The site has the same gaps on a computer.
 - **Where it came from:** Our own idea, not from the forum.
 - **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
 - **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
-- **Not in it:** forum search, instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
+- **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
+- **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
 - **What it may do:** It can only read and change pages on xmrbazaar.com. Besides that it asks for storage, notifications, alarms and an entry in the right click menu.
 - **At first:** Alerts are checked every 15 minutes. If the app also runs on your phone, both alert you, so you may want to turn one off.
-- **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. **Not tested with a real account**, and not in Chrome.
-- **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [settings.js](extension/settings.js)
+- **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. The forum search with a stand-in forum made of 1,403 real posts, including stopping it, going on after a restart, a site that does not answer and deleted topics. **Not tested with a real account**, and not in Chrome.
+- **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [settings.js](extension/settings.js), [forum.js](extension/forum.js), [copy.js](extension/copy.js)
 
 ## How all of it works
 
