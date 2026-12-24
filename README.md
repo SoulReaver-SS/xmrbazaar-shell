@@ -36,7 +36,7 @@ You can mark things as read or be reminded in an hour [right on the alert](FEATU
 <td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Gone everywhere</a></b><br>Their trollbox messages, posts, comments and listings disappear. Or keep the listings of someone who only spams the trollbox.</td>
+<td valign="top"><b>Tired of a shady spammer showering the site with junk listings?</b><br><a href="FEATURES.md#hide-people">Now you can hide them!</a> All their listings disappear, and their trollbox messages, posts and comments too. Or keep the listings of someone who only spams the trollbox.</td>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Changed your mind?</a></b><br>Everyone you hide is on one page, with a switch for their listings and a button to show them again.</td>
 <td valign="top"><b>Tired of forgetting how the last deal went?</b><br><a href="FEATURES.md#private-notes">Write a private note</a> like "paid late" or "good buyer" on anyone. A small icon beside their name reminds you, and only you see it. <a href="FEATURES.md#follow-people">Follow</a> the good ones to hear about their new listings and forum posts.</td>
 </tr>
