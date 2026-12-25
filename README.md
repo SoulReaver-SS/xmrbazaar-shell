@@ -38,7 +38,7 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 <tr>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or everything except their listings, for people who are only a nuisance in the trollbox.</td>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can show their listings or show them again.</td>
-<td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
+<td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
 </tr>
 </table>
 
