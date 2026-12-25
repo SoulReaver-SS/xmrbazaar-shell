@@ -17,18 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
+      WEB_EXT_API_KEY: ${{ secrets.MOZILLA_KEY }}
+      WEB_EXT_API_SECRET: ${{ secrets.MOZILLA_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - run: python3 extension/build.py "$VERSION"
       - run: git archive --format=zip -o source.zip HEAD
+      - name: Get it, if Mozilla has signed this version before
+        id: before
+        continue-on-error: true
+        run: python3 tools/signed.py "$VERSION" xmrbazaar-shell-firefox.xpi
       - name: Send it to Mozilla and wait for the signature
-        run: npx --yes web-ext@10.10.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --upload-source-code source.zip --approval-timeout 3000000
-        env:
-          WEB_EXT_API_KEY: ${{ secrets.MOZILLA_KEY }}
-          WEB_EXT_API_SECRET: ${{ secrets.MOZILLA_SECRET }}
-      - run: mv signed/*.xpi xmrbazaar-shell-firefox.xpi
-      - run: python3 tools/compare.py build/xmrbazaar-shell-firefox.zip xmrbazaar-shell-firefox.xpi
+        if: steps.before.outcome == 'failure'
+        run: npx --yes web-ext@10.10.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --upload-source-code source.zip --approval-timeout 3000000 && mv signed/*.xpi xmrbazaar-shell-firefox.xpi
       - uses: actions/upload-artifact@v7
         with:
           name: xmrbazaar-shell-firefox-signed
           path: xmrbazaar-shell-firefox.xpi
+      - run: python3 tools/compare.py build/xmrbazaar-shell-firefox.zip xmrbazaar-shell-firefox.xpi
