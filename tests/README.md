@@ -25,7 +25,7 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
 - `BROWSER` is the program file of the browser, if it is not found by itself.
 
-The same tests run in Firefox 140 or newer, also with an empty profile of their own: `BROWSER=firefox python alerts.py`, with `FIREFOX` for its program file. `version.py` and `update.py` are only for Brave. `version_firefox.py`, `sleep.py forum` and `sleep.py alarm` are only for Firefox. `signed.py FILE` installs a file that Mozilla signed, the way people do, and looks for it again after a restart.
+The same tests run in Firefox 140 or newer, also with an empty profile of their own: `BROWSER=firefox python alerts.py`, with `FIREFOX` for its program file. `version.py` and `update.py` are only for Brave. `version_firefox.py`, `sleep.py forum` and `sleep.py alarm` are only for Firefox. `signed.py FILE` installs a file that Mozilla signed, the way people do, and looks for it again after a restart. `live.py FILE PART` tries that file on the real site as a guest, where PART is `look`, `people`, `old`, `troll` or `forum`.
 
 ## The app, on emulated phones
 
