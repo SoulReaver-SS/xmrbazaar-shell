@@ -231,6 +231,9 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 - Usernames in forum posts turn into links
 - Santa's presents pop open
 
+**Confirmed by hand, in Firefox on a PC with a real account**
+- The signed file installs, and an alert about a new message shows its text
+
 **Tried by hand, had a problem, fixed since.** The fixes themselves were only tested automatically.
 - Snow stood still while Android's animations were off
 - Hiding old listings was slow
