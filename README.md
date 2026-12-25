@@ -2,9 +2,9 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave and Chrome.<br>It shows the same site, with alerts, ways to hide things, a forum search and other colors on top. Alpha.</p>
+<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with alerts, ways to hide things, a forum search and other colors on top. Alpha.</p>
 
-<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-brave-or-chrome-on-your-pc">For Brave</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
+<p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-your-browser-on-a-pc">For your browser</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
 
 ## Alerts
 
@@ -76,14 +76,14 @@ The site has no search for its forum. The app reads the public forum once and se
 </tr>
 </table>
 
-## In Brave or Chrome on your PC
+## In your browser on a PC
 
 <p align="center">
 <img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or [install it](#on-your-pc). [Firefox](#in-firefox) is next.
+The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox).
 
 ## All features
 
@@ -177,15 +177,15 @@ To update later, click the parrot on the site, then **Check for updates**, and f
 
 #### In Firefox
 
-The extension runs in Firefox 140 or newer too, but Firefox only installs what Mozilla has signed. That is still to come, so there is no download yet. Until then you can try it, and it is gone again when you close Firefox:
+For Firefox 140 or newer on a computer. The file is signed by Mozilla, but not in their add-on store.
 
-1. Get the code from here and run `python extension/build.py`.
-2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
-3. Pick `build/xmrbazaar-shell-firefox.zip`.
+1. Open [xmrbazaar-shell-firefox.xpi](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell-firefox.xpi) in Firefox.
+2. Firefox asks whether GitHub may install an add-on. Click **Continue to Installation**, then **Add**.
+3. Reload xmrbazaar.com, log in, click the parrot at the top right, then **Settings**.
 
-[What is different there](FEATURES.md#in-firefox).
+Firefox looks for new versions about once a day and installs them itself.
 
-You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the app's signatures differ, because nobody else has our key.
+You don't need to trust us with any of these files: read the code and build them yourself, they are 100% reproducible. [Here is how to check](#check-that-a-release-is-this-code). Only the signatures of the app and of the Firefox file differ, because nobody else has our key or Mozilla's.
 
 ## Build it yourself
 
@@ -195,15 +195,16 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 
 ### Check that a release is this code
 
-**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.58 on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The script below leaves them out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
+**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.58 on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The file for Firefox, from 0.1.63 on, has a signature from Mozilla. The script below leaves all of these out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.58-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.63-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=58 gradle assembleRelease
-python extension/build.py 0.1.58
+GITHUB_RUN_NUMBER=63 gradle assembleRelease
+python extension/build.py 0.1.63
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
+python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi
 ```
 
 Or let GitHub do it: fork the repository, open **Actions**, **verify a release**, and enter the version. [That workflow](.github/workflows/verify.yml) builds it on Linux, Windows and macOS and compares each with the published files.
@@ -244,7 +245,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
-| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, except installing a signed version and updating to a newer one |
+| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, and installing the signed file, except updating it to a newer version |
 | Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
