@@ -58,7 +58,7 @@
         row('Messages', ['You only hear that someone wrote.', 'Their name, not the text.', 'The name and up to five of the newest messages, decrypted in this browser. Anyone who can see your screen can read them.'][s.number('message_detail')],
           select('Message alerts say', [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], s.number('message_detail'), (v) => Shell.save({ message_detail: v }))),
         flag('full_alerts', 'Everything about orders, reviews and replies', 'Who ordered what, the price, the status and the order note, the stars and text of a review, or what someone answered on the forum. Off, you get the one sentence the site shows behind the bell.'),
-        flag('show_count', 'Unread count on the parrot', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened.'),
+        flag('show_count', 'Unread count on the parrot', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : '')),
       ), s.number('message_detail') > 0 && note('To find out who wrote, the site\'s own messenger opens for a few seconds where you can\'t see it. No chat is opened, so nothing gets marked as read. It needs the messenger to be set up in this browser with your recovery code.')],
       heading('Try it'),
       card(

@@ -100,6 +100,7 @@ def firefox(manifest):
     manifest['permissions'].remove('offscreen')
     manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'background.js']}
     manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
+    manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {
         'id': 'xmrbazaar-shell@soulreaver-ss.github.io', 'strict_min_version': '140.0',
         'update_url': 'https://raw.githubusercontent.com/SoulReaver-SS/xmrbazaar-shell/main/extension/firefox-updates.json',
