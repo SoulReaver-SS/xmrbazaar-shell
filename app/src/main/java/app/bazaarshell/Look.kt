@@ -132,6 +132,7 @@ fun ShellTheme.paint(): JSONObject {
         "good" to signal("#4CAF50"),
         "careful" to signal("#F2B705"),
         "avoid" to signal("#E5484D"),
+        "ai" to signal("#2FB4D8"),
     )
     return JSONObject(colors.mapValues { ShellTheme.hex(it.value) })
         .put("radius", when (chosen(Choice.CORNERS)) { "square" -> 0; "round" -> 16; else -> 5 })

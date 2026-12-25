@@ -74,7 +74,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const link = readable(this.link || accent, surface, 4.5);
       const colors = {
         fill: accent, onFill: contrast(WHITE, accent) >= 3 ? WHITE : BLACK, text, muted: blend(text, surface, 0.35), surface, border: blend(surface, text, 0.2),
-        link, onLink: contrast(WHITE, link) >= 4.5 ? WHITE : BLACK, plain: text, good: signal('#4CAF50'), careful: signal('#F2B705'), avoid: signal('#E5484D'),
+        link, onLink: contrast(WHITE, link) >= 4.5 ? WHITE : BLACK, plain: text, good: signal('#4CAF50'), careful: signal('#F2B705'), avoid: signal('#E5484D'), ai: signal('#2FB4D8'),
       };
       const paint = Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, hex(c)]));
       paint.radius = { square: 0, round: 16 }[this.changes.corners] ?? 5;

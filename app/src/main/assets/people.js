@@ -21,7 +21,8 @@
     plain: '<path d="M4 3h16v13l-5 5H4z" fill="none" stroke-width="2.200" stroke-linejoin="round"/><path d="M8 8h8M8 12h6" stroke-width="2"/>',
     good: '<circle cx="12" cy="12" r="10" class="f"/><path d="M7 12.500 10.500 16 17 8.500" class="c" fill="none" stroke-width="2.600"/>',
     careful: '<path d="M12 2 23 21H1Z" class="f" stroke-linejoin="round"/><path d="M12 9v5.500M12 17.600v.4" class="c" stroke-width="2.600"/>',
-    avoid: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8Z" class="f"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" class="c" stroke-width="2.600"/>'
+    avoid: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8Z" class="f"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" class="c" stroke-width="2.600"/>',
+    ai: '<path d="M12 7V3M1.500 12v4M22.500 12v4" stroke-width="2.200"/><circle cx="12" cy="2.500" r="1.200" class="f"/><rect x="4" y="7" width="16" height="14" rx="3" class="f"/><path d="M9 12v1.500M15 12v1.500M9.500 17.500h5" class="c" stroke-width="2.200"/>'
   };
   function icon(kind) {
     var tone = paint[kind] || paint.text || 'currentColor';

@@ -16,7 +16,7 @@ object Notes {
     /** Shows a note, with a way to change it. */
     fun read(activity: Activity, prefs: Prefs, name: String, changed: () -> Unit) {
         val note = prefs.noteOn(name) ?: return edit(activity, prefs, name, changed)
-        val kind = if (note.kind == Prefs.Note.Kind.PLAIN) "" else " (${note.kind.title.lowercase()})"
+        val kind = if (note.kind == Prefs.Note.Kind.PLAIN) "" else " (${note.kind.inText})"
         AlertDialog.Builder(activity)
             .setTitle("Your note on $name$kind")
             .setMessage(listOf(note.text, date(note)).filter(String::isNotEmpty).joinToString("\n\n"))

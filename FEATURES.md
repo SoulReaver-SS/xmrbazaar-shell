@@ -246,11 +246,11 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 
 ### Private notes
 
-"Paid late", "good buyer". Always visible on their profile, with the date, and above your chat. Mark it good, careful or avoid, and a small icon next to their name on listings, in the forum and the trollbox reminds you.
+"Paid late", "good buyer". Always visible on their profile, with the date, and above your chat. Mark it good, careful, avoid or AI account, and a small icon next to their name on listings, in the forum and the trollbox reminds you.
 
 - **Why:** You forget who was who. LocalMonero had this.
 - **Where it came from:** Our own idea, not from the forum.
-- **How it works:** The note stays on the phone. The site's own code could notice that a name has an icon, but not what you wrote. Good, careful and avoid have their own shapes, so they work without telling colors apart.
+- **How it works:** The note stays on the phone. The site's own code could notice that a name has an icon, but not what you wrote. Good, careful, avoid and AI account (a robot) have their own shapes, so they work without telling colors apart. AI account is your own label: the app does not detect or guess who is one. If you leave the text empty, the label is the note.
 - **At first:** On.
 - **Tested:** Writing one and seeing it on the profile works on an emulated Android 15 phone, and the page's own code could not read it. The icons beside names and the bar above chats were only tested on copies of the site's pages.
 - **Code:** [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)

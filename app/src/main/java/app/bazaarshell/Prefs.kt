@@ -332,7 +332,10 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** @param changed when you last wrote it, 0 for notes from before the app kept track */
     data class Note(val name: String, val text: String, val kind: Kind = Kind.PLAIN, val changed: Long = 0) {
         enum class Kind(val key: String, val title: String) {
-            PLAIN("plain", "Just a note"), GOOD("good", "Good"), CAREFUL("careful", "Careful"), AVOID("avoid", "Avoid");
+            PLAIN("plain", "Just a note"), GOOD("good", "Good"), CAREFUL("careful", "Careful"), AVOID("avoid", "Avoid"), AI("ai", "AI account");
+
+            /** Inside a sentence, where AI keeps its capitals. */
+            val inText get() = if (this == AI) title else title.lowercase()
 
             companion object {
                 fun of(key: String) = entries.firstOrNull { it.key == key } ?: PLAIN

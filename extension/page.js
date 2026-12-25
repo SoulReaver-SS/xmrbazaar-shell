@@ -136,7 +136,7 @@
   function readNote(name) {
     const note = s.noteOn(name);
     if (!note) return edit(name);
-    ui.read(`Your note on ${note.name}` + (note.kind && note.kind !== 'plain' ? ` (${Shell.KINDS[note.kind].toLowerCase()})` : ''), note.text, day(note), () => edit(name));
+    ui.read(`Your note on ${note.name}` + Shell.kindText(note), note.text, day(note), () => edit(name));
   }
   async function follow(name, on) {
     await Shell.setFollowed(name, on);

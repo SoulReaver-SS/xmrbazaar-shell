@@ -10,7 +10,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0, message_detail: 2 };
   const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', 'listings_shown', 'notes', 'replies', 'auto_reply_text'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
-  const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid' };
+  const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid', ai: 'AI account' };
   const NAME = /^[A-Za-z0-9_]{1,40}$/;
 
   const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -55,6 +55,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   }
 
   Shell.KINDS = KINDS;
+  /** The kind of a note behind a name, like " (careful)". Nothing for a plain one. */
+  Shell.kindText = ({ kind }) => (!KINDS[kind] || kind === 'plain' ? '' : ` (${kind === 'ai' ? KINDS.ai : KINDS[kind].toLowerCase()})`);
   Shell.isName = (text) => NAME.test(text);
   Shell.load = async () => new Settings(await chrome.storage.local.get(null));
   /** Null takes a setting away, so it is back to how it came. */

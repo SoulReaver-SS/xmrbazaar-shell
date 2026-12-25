@@ -214,8 +214,8 @@
       ),
       heading('Private notes'),
       card(
-        flag('show_notes', 'Private notes on people', 'A memo about someone that only you can read, like "paid late". A small icon next to their name reminds you: a check for good, an exclamation mark for careful, a cross for avoid. Click the icon to read the note.'),
-        notes.length > 0 && el('div.wide', {}, notes.map((n) => el('div.item', {}, el('div', {}, el('b', {}, n.name + (n.kind && n.kind !== 'plain' ? ` (${Shell.KINDS[n.kind].toLowerCase()})` : '')), n.text),
+        flag('show_notes', 'Private notes on people', 'A memo about someone that only you can read, like "paid late". A small icon next to their name reminds you: a check for good, an exclamation mark for careful, a cross for avoid, a robot for AI accounts. Click the icon to read the note.'),
+        notes.length > 0 && el('div.wide', {}, notes.map((n) => el('div.item', {}, el('div', {}, el('b', {}, n.name + Shell.kindText(n)), n.text),
           el('button.link', { type: 'button', onclick: () => editNote(n) }, 'Change'), el('button.link', { type: 'button', onclick: () => dialog(`Delete your note on ${n.name}?`, el('p', {}, 'This cannot be undone.'), 'Delete', () => Shell.setNote(n.name, '', 'plain')) }, 'Delete')))),
       ),
     ];

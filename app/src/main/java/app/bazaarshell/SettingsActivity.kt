@@ -486,7 +486,7 @@ class SettingsActivity : Screen() {
         list.toggle(
             "Private notes on people",
             "A memo about someone that only you can read, like \"paid late\". Write it on their profile. A small icon next to their name on listings, in the forum " +
-                "and the trollbox reminds you: a check for good, an exclamation mark for careful, a cross for avoid. Tap the icon to read the note.",
+                "and the trollbox reminds you: a check for good, an exclamation mark for careful, a cross for avoid, a robot for AI accounts. Tap the icon to read the note.",
             prefs.showNotes,
         ) { prefs.showNotes = it }
         if (prefs.showNotes) {
