@@ -151,7 +151,7 @@ def build(version, browser):
         firefox(manifest)
     data = json.dumps(themes() | options(), ensure_ascii=False, indent=1)
     made = {
-        'manifest.json': json.dumps(manifest, indent=2) + '\n',
+        'manifest.json': json.dumps(manifest, indent=2) + ('' if browser is FIREFOX else '\n'), # Mozilla writes it anew, without the last line break
         'data.js': (
             '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
             f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),

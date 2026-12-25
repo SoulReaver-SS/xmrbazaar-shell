@@ -26,9 +26,9 @@ async def main():
     p=await b.tab(b.base+'settings.html#about',1.2); t('settings',('for Firefox, version '+version) in await p.js("document.querySelector('main').innerText")); await w.js("Shell.save({theme:'dracula'})"); await asyncio.sleep(.5)
     try: await asyncio.wait_for(b.bidi('browser.close'),5)
     except Exception: pass
-    b.p.wait(12); b.timer.cancel(); b.srv.shutdown()
+    b.p.wait(12); b.timer.cancel(); b.srv.shutdown(); b.srv.server_close(); b.proxy.close()
     keep=shutil.rmtree; firefox.shutil.rmtree=lambda p,**k: None if 'profff' in str(p) else keep(p,**k); made=os.makedirs; firefox.os.makedirs=lambda p,**k: made(p,exist_ok=True)
     c=Again(); await c.start(size=(1200,1100)); firefox.shutil.rmtree,firefox.os.makedirs=keep,made; w=await c.worker(); await w.js(MUTED)
-    t('still there after a restart',await w.js('chrome.runtime.getManifest().version'),version); t('settings kept',await w.js("Shell.load().then(s=>s.theme)"),'dracula')
+    t('still there after a restart',await w.js('chrome.runtime.getManifest().version'),version); t('settings kept',await w.js("Shell.load().then(s=>s.theme.id)"),'dracula')
     print(ok,'ok',bad,'bad'); await c.stop()
 firefox.run(main)
