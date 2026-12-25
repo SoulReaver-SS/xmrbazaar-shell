@@ -233,6 +233,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
+- The icon in the toolbar shows how much is unread
 
 **Tried by hand, had a problem, fixed since.** The fixes themselves were only tested automatically.
 - Snow stood still while Android's animations were off
