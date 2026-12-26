@@ -66,7 +66,7 @@ The site has no search for its forum. The app reads the public forum once and se
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search results for the word notifications"></td>
-<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button"></td>
+<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes and colors, trollbox, forum search and more"></td>
 <td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more"></td>
 </tr>
 <tr>
@@ -249,9 +249,9 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 | How | What |
 |---|---|
-| Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, hiding people, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
-| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself |
+| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and people hidden in 0.1.65 staying hidden the same way |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it from 0.1.63 to 0.1.64 by itself |
