@@ -480,7 +480,7 @@ The box for forum posts and listings is nearly half the window high from the sta
 <p align="center">
 <img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
 <img src="docs/robot.png" width="19%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
-<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with the camels at the bottom">
+<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
 <img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
 <img src="docs/lich.png" width="19%" alt="Homepage in Lich Witch, with a dark tower, bare trees, rain and lightning behind the page">
 </p>
