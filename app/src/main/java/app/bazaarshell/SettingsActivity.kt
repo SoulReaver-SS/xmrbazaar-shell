@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -41,6 +43,10 @@ class SettingsActivity : Screen() {
 
     private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) toast(if (Backup.write(this, uri)) "Backup saved. Keep the file private, your notes are in it." else "NOT saved. Please try again.")
+    }
+
+    private val saveLog = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) toast(if (runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Logbook.export(this).toByteArray()) } }.isSuccess) "Log saved" else "NOT saved. Please try again.")
     }
 
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -113,7 +119,7 @@ class SettingsActivity : Screen() {
     private fun summary(page: SettingsPage): String {
         fun count(number: Int, one: String, more: String) = if (number == 0) null else "$number ${if (number == 1) one else more}"
         return when (page) {
-            SettingsPage.ALERTS -> if (!prefs.alertsOn) "Off" else if (prefs.pushWorks) "Native notifications, backup check every ${minutes(prefs.backupEvery)}" else if (prefs.bySchedule) "By the hour. Now: ${speedName(prefs.speed).lowercase()}" else speedName(prefs.speed)
+            SettingsPage.ALERTS -> if (!prefs.alertsOn) "Off" else if (prefs.pushWorks) "Native notifications, backup check ${if (prefs.backupEvery > 0) "every ${minutes(prefs.backupEvery)}" else "off"}" else if (prefs.bySchedule) "By the hour. Now: ${speedName(prefs.speed).lowercase()}" else speedName(prefs.speed)
             SettingsPage.WATCH -> listOfNotNull(
                 count(prefs.followed.size, "person", "people"), count(prefs.searches.size, "search", "searches"), "wishlist prices".takeIf { prefs.watchPrices }
             ).joinToString(", ").ifEmpty { "New listings, forum posts and lower prices" }
@@ -191,15 +197,17 @@ class SettingsActivity : Screen() {
         }
         if (prefs.bySchedule) drawSchedule(list) else {
             val every = prefs.allDaySpeed
+            // Instant messages run next to native notifications. Any other speed waits until those stop working.
+            val replaced = prefs.pushWorks && every != Schedule.INSTANT
             val detail = when {
-                prefs.nativePush && every == Schedule.OFF -> "Off. The site's own notifications and the backup check below do all of it."
-                prefs.nativePush -> "${speedName(every)}. For what you follow and watch for, at most every 15 minutes, and for everything while native notifications don't work."
+                replaced && every == Schedule.OFF -> "Replaced by native notifications. Off, so nothing takes over if they stop working."
+                replaced -> "Replaced by native notifications. Takes over again if they stop working: every ${minutes(every)}."
                 every == Schedule.OFF -> "Off. You only see news when you open the app."
                 every == Schedule.INSTANT -> "Instant messages, the rest every ${Schedule.FASTEST} minutes. Permanent notification, uses the most battery."
                 Schedule.isFast(every) -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
                 else -> "Every ${minutes(every)}, light on battery. Android may run a check a little late."
             }
-            list.row("How fast", detail) {
+            list.row("How fast", detail, faded = replaced) {
                 choose("How fast", speeds(), every) { picked ->
                     explain(picked) {
                         prefs.allDaySpeed = picked
@@ -289,6 +297,7 @@ class SettingsActivity : Screen() {
             )
         }
         list.row("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
+        drawLog(list)
         if (on) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
     }
 
@@ -296,7 +305,8 @@ class SettingsActivity : Screen() {
     private fun drawNative(list: LinearLayout) {
         list.toggle(
             "Native notifications",
-            "XmrBazaar sends them itself, the moment something happens. The app then looks up who wrote and what, so alerts say as much as before, without a permanent notification. " +
+            "XmrBazaar's own notifications. They never worked in browsers, and this tries to get them going. So far only its test notification has reached us, never one about a real message, so don't rely on this alone. " +
+                "If one comes, the app looks up who wrote and what, without a permanent notification. " +
                 "Google Play services carries them: Google sees that XmrBazaar sent something to this phone and when, but not what it says.",
             prefs.nativePush,
         ) { on ->
@@ -315,8 +325,9 @@ class SettingsActivity : Screen() {
                 val since = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(push.since))
                 list.row(
                     "Signed up",
-                    (if (pushes.pushed + pushes.missed == 0) (if (pushes.last > 0) "They reach this phone. No alerts yet." else "Nothing has arrived yet.")
-                    else "Since $since: ${pushes.pushed} ${if (pushes.pushed == 1) "alert" else "alerts"} came this way, and the backup check found ${pushes.missed.takeIf { it > 0 } ?: "none"} that did not.") +
+                    "Since $since: ${pushes.came.takeIf { it > 0 } ?: "nothing"} arrived from XmrBazaar${if (pushes.came > 0) ", tests included" else ""}. ${pushes.pushed} ${if (pushes.pushed == 1) "alert" else "alerts"} came this way" +
+                        (if (prefs.backupEvery > 0 || pushes.missed > 0) ", and the backup check found ${pushes.missed.takeIf { it > 0 } ?: "none"} that did not." else ".") +
+                        (if (pushes.pushed == 0 && pushes.missed >= 3) " So for now you hear about news sooner with this turned off." else "") +
                         " Tap to have the site send a test.",
                 ) {
                     native { NativePush.signUp(applicationContext, test = true) }
@@ -332,11 +343,52 @@ class SettingsActivity : Screen() {
         val every = prefs.backupEvery
         list.row(
             "Backup check",
-            "Every ${minutes(every)}. Looks at your account anyway, in case a notification gets lost. It also renews the sign-up, because the site forgets it when its server restarts.",
+            if (every == Schedule.OFF) "Off. If XmrBazaar sends nothing, you hear nothing about messages and orders. The app only opens a page every 3 hours to renew the sign-up."
+            else "Every ${minutes(every)}. Looks at your account anyway, in case a notification gets lost. A check can make you look online, and then the site sends nothing about messages for 5 minutes, so more often is not better here.",
         ) {
-            choose("Backup check", listOf(15, 30, 60, 180).map { it to "Every ${minutes(it)}" }, every) {
-                prefs.backupEvery = it
-                Alerts.applyMode(this)
+            choose("Backup check", listOf(Schedule.OFF, 15, 30, 60, 180).map { it to if (it == Schedule.OFF) "Off" else "Every ${minutes(it)}" }, every) {
+                fun save() {
+                    prefs.backupEvery = it
+                    Alerts.applyMode(this)
+                    draw()
+                }
+                if (it != Schedule.OFF || every == Schedule.OFF) save()
+                else ask("Turn off the backup check?", "Then only XmrBazaar's own notifications can tell you about messages and orders. If it sends none, you find out when you open the site.", "Turn off") { save() }
+            }
+        }
+        list.toggle(
+            "Check after you close the site",
+            "XmrBazaar sends nothing about new messages while you use it and for 5 minutes after. So the app looks once by itself, about 6 minutes after you leave. If it finds something, it looks again 6 minutes later.",
+            prefs.checkAfter,
+        ) {
+            prefs.checkAfter = it
+            if (!it) Alerts.visiting(this)
+        }
+    }
+
+    /** For finding out why an alert did not come, see Logbook. */
+    private fun drawLog(list: LinearLayout) {
+        list.heading("When something doesn't work")
+        val lines = Logbook.lines(this)
+        list.toggle(
+            "Keep a log",
+            "Writes down every check, everything that arrives from XmrBazaar, what its server answers and what the app does with it. " +
+                "Never who wrote, what they wrote, your name or your login. It stays on this phone until you take it out.",
+            prefs.keepLog,
+        ) { Logbook.turn(this, it) }
+        if (!prefs.keepLog && lines == 0) return
+        list.row("Copy the log", "$lines ${if (lines == 1) "line" else "lines"}. Also puts your phone's model and your alert settings on top. Long logs are cut to the newest part.") {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Log", Logbook.export(this, Logbook.SHORT)))
+            toast("Copied")
+        }
+        list.row("Share the log", "The same, straight to another app.") {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Logbook.export(this, Logbook.SHORT)), "Share the log"))
+        }
+        list.row("Save the log as a file", "All of it.") { saveLog.launch("xmrbazaar-shell-log.txt") }
+        list.row("Empty the log", null) {
+            ask("Empty the log?", "What is in it now can't be brought back.", "Empty it") {
+                Logbook.clear(this)
+                draw()
             }
         }
     }

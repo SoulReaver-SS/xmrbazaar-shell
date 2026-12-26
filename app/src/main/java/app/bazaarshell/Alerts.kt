@@ -17,7 +17,9 @@ import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -59,6 +61,8 @@ object Alerts {
     private const val ID_VERSION = 4
     private const val STACK = "stack:" // marks the alert that stands for a whole stack
     private const val LONGEST = 2500 // characters, more would not fit anyway
+    private const val AFTER = "after"
+    private const val AFTER_MINUTES = 6L // the site says five
     private const val LOOK_AGAIN = 15 * 60_000L - 30_000 // checks are never exactly on time
     private val lock = Mutex()
 
@@ -92,6 +96,7 @@ object Alerts {
         val speed = prefs.pace
         Watchdog.plan(context, prefs)
         ScheduleReceiver.plan(context, prefs)
+        if (speed == Schedule.OFF || !prefs.pushWorks) work.cancelUniqueWork(AFTER)
         fun checkEvery(minutes: Int) = work.enqueueUniquePeriodicWork(
             WORK, ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<AlertWorker>(minutes.toLong(), TimeUnit.MINUTES)
@@ -102,15 +107,38 @@ object Alerts {
             val started = FastCheckService.start(context)
             // Slower is better than nothing, until the app is opened again.
             if (started) work.cancelUniqueWork(WORK) else checkEvery(15)
+            Logbook.add(context, "clock: ${if (speed == Schedule.INSTANT) "instant messages and a check every ${Schedule.FASTEST} min" else "every $speed min"}, ${if (started) "by the permanent service" else "Android did not allow the service now, so every 15 min"}")
             return started
         }
         FastCheckService.stop(context)
         if (speed == Schedule.OFF) work.cancelUniqueWork(WORK) else checkEvery(speed)
+        Logbook.add(context, "clock: ${if (speed == Schedule.OFF) "off" else "every $speed min, when Android lets it"}")
         return true
     }
 
-    /** What asked for a check. PUSH: the site sent something. */
-    enum class By { CLOCK, YOU, PUSH }
+    /**
+     * The site sends nothing about a message while you are online, which it says means that you had a page of it open in the
+     * last five minutes. This app's own look at your account may count as that as well. So while native notifications are on,
+     * look once more when that time is over: after you left the site, and after a check that a notification or this very look
+     * brought, if it found something. A conversation is then followed until nothing new comes.
+     */
+    fun afterVisit(context: Context, again: Boolean = false) {
+        val prefs = Prefs(context)
+        if (!prefs.pushWorks || !prefs.checkAfter || prefs.pace.let { it == Schedule.OFF || it == Schedule.INSTANT }) return
+        val look = OneTimeWorkRequestBuilder<AfterWorker>().setInitialDelay(AFTER_MINUTES, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        // Replacing would stop the look that is asking for the next one.
+        WorkManager.getInstance(context).enqueueUniqueWork(AFTER, if (again) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE, look)
+        Logbook.add(context, "one more look planned in $AFTER_MINUTES min, because the site may think you are online until then")
+    }
+
+    /** You are back on the site, so its time starts over when you leave. */
+    fun visiting(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(AFTER)
+    }
+
+    /** What asked for a check. PUSH: the site sent something. AFTER: see afterVisit. */
+    enum class By(val said: String) { CLOCK("the clock"), YOU("you"), PUSH("a notification from the site"), AFTER("the look after a visit") }
 
     /** Checks once and shows whatever is new. Returns a line for the settings screen. */
     suspend fun check(context: Context, by: By = By.YOU): String = lock.withLock {
@@ -120,10 +148,15 @@ object Alerts {
         prefs.lastRun = now
         val result = try {
             // While the site sends notifications by itself, the clock only looks at the account now and then.
-            val full = by != By.CLOCK || !prefs.pushWorks || prefs.waits || Schedule.isDue(now, prefs.lastFull, prefs.backupEvery, pace)
+            val full = by != By.CLOCK || prefs.waits || when {
+                prefs.pushWorks -> prefs.backupEvery > 0 && Schedule.isDue(now, prefs.lastFull, prefs.backupEvery, pace)
+                else -> prefs.speed != Schedule.OFF || prefs.backupEvery > 0
+            }
+            Logbook.add(context, "check, asked for by ${by.said}, ${if (full) "looks at the account" else "account not due"}${Logbook.asleep(context)}")
             val account = if (full) checkAccount(context, prefs, by) else "waiting for notifications from the site"
             val listings = checkListings(context, prefs)
-            val drops = checkWishlist(context, prefs)
+            // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
+            val drops = if (full || !prefs.pushWorks || prefs.backupEvery == Schedule.OFF) checkWishlist(context, prefs) else 0
             val posts = checkForum(context, prefs)
             listOfNotNull(
                 account,
@@ -136,6 +169,7 @@ object Alerts {
         }
         val line = "${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())}: $result"
         prefs.lastCheck = line
+        Logbook.add(context, "check done after ${System.currentTimeMillis() - now} ms: ${Logbook.clean(result)}")
         StatusWidget.update(context)
         if (by != By.PUSH) NativePush.renew(context)
         if (prefs.pace != pace) applyMode(context) // native notifications began or stopped to work, or something waits for you now
@@ -146,6 +180,10 @@ object Alerts {
     private suspend fun checkAccount(context: Context, prefs: Prefs, by: By): String {
         val started = System.currentTimeMillis()
         val header = SiteHeader.parse(withContext(Dispatchers.IO) { fetch(prefs, PAGE) }, SITE) ?: return "page layout not recognized, alerts need an app update"
+        Logbook.add(
+            context, if (!header.loggedIn) "account: logged out" else "account: unread messages: ${if (header.messagesUnread) "yes" else "no"} (last time: ${if (prefs.messagesUnread) "yes" else "no"}), " +
+                "notifications: ${header.notifications.groupingBy { Logbook.page(it.link) }.eachCount().entries.joinToString { "${it.value} about ${it.key}" }.ifEmpty { "none" }}"
+        )
         prefs.lastSuccess = System.currentTimeMillis()
         val result = handle(context, prefs, header, by)
         prefs.username = header.username
@@ -166,6 +204,7 @@ object Alerts {
             connection.instanceFollowRedirects = false
             if (signedIn) cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
             prefs.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
+            prefs.log("page ${Logbook.page(page)} ${if (signedIn) "with your login" else "as a guest"}: ${connection.responseCode}")
             if (connection.responseCode in 301..308 && redirects > 0) {
                 val target = URL(URL(page), connection.getHeaderField("Location") ?: throw IOException("Redirect to nowhere"))
                 if (target.protocol != "https" || target.host != URL(SITE).host) throw IOException("Redirect to another site")
@@ -186,8 +225,8 @@ object Alerts {
         }
     }
 
-    /** Sends a form with your session, as a page of the site would. Returns the number the site answers with. */
-    suspend fun post(prefs: Prefs, page: String, form: Map<String, String>): Int {
+    /** Sends a form with your session, as a page of the site would. Returns the number the site answers with, and its words. */
+    suspend fun post(prefs: Prefs, page: String, form: Map<String, String>): Pair<Int, String> {
         val cookies = withContext(Dispatchers.Main) { CookieManager.getInstance() }
         val connection = URL(page).openConnection() as HttpURLConnection
         try {
@@ -202,7 +241,9 @@ object Alerts {
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
             val body = form.entries.joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
             connection.outputStream.use { it.write(body.toByteArray()) }
-            return connection.responseCode
+            val code = connection.responseCode
+            val answer = runCatching { (if (code < 400) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText().take(2000) } }.getOrNull()
+            return code to answer.orEmpty()
         } finally {
             connection.disconnect()
         }
@@ -322,11 +363,20 @@ object Alerts {
      */
     private suspend fun tellChats(context: Context, prefs: Prefs, first: Boolean, again: Boolean = false): Boolean {
         prefs.lastLook = System.currentTimeMillis()
+        val started = prefs.lastLook
         // While you have the messenger open yourself, it stays the only one.
         val possible = prefs.messageDetail != Prefs.THAT && !FastCheckService.messengerOnScreen && InstantListener.supported()
         val look = if (possible) InstantListener.look(context, prefs.messageDetail == Prefs.WHAT && prefs.textMarksRead != true, prefs.textMarksRead == null) else null
         look?.marks?.let { prefs.textMarksRead = it }
         val chats = look?.chats
+        Logbook.add(
+            context, "messenger, to find out who wrote: " + when {
+                !possible -> "not asked${if (FastCheckService.messengerOnScreen) ", you have it open" else ""}"
+                look?.needsSetup == true -> "wants the recovery code first"
+                chats == null -> "no answer"
+                else -> "${chats.size} chats with something unread"
+            } + ", ${System.currentTimeMillis() - started} ms"
+        )
         if (chats.isNullOrEmpty()) {
             if (first) showUnread(context, look?.needsSetup == true)
             return first
@@ -424,7 +474,7 @@ object Alerts {
             return 0
         }
         if (!Schedule.isDue(now, prefs.lastFeed, prefs.listingsEvery, prefs.pace)) return 0
-        val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
+        val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss", signedIn = false)) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
         val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hiddenIn(Place.LISTINGS))
@@ -531,7 +581,7 @@ object Alerts {
     ) {
         val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < 33
-        if (!allowed) return
+        if (!allowed) return Logbook.add(context, "NO alert ($channel): this app may not show any, says Android")
         // Android drops an alert whose channel is missing. A new one is, when a check runs after an update and before you open the app.
         createChannels(context)
         val notification = builder(context, channel)
@@ -562,6 +612,8 @@ object Alerts {
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.notify(id, notification.build())
+        val off = !NotificationManagerCompat.from(context).areNotificationsEnabled() || manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE
+        Logbook.add(context, "alert ($channel)${if (off) ", NOT visible: switched off in Android's settings" else if (id != ID_TEST && isQuiet(Prefs(context))) ", without a sound because of quiet hours" else ""}")
         if (stack != null) manager.notify(STACK + channel, 0, stack(context, channel, stack))
     }
 
@@ -676,6 +728,16 @@ object Alerts {
 class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Alerts.check(applicationContext, Alerts.By.CLOCK)
+        return Result.success()
+    }
+}
+
+/** The look some minutes after you were on the site, see Alerts.afterVisit. */
+class AfterWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val started = System.currentTimeMillis()
+        Alerts.check(applicationContext, Alerts.By.AFTER)
+        if (Prefs(applicationContext).pushes.foundAt >= started) Alerts.afterVisit(applicationContext, again = true)
         return Result.success()
     }
 }

@@ -7,8 +7,13 @@ package app.bazaarshell
  */
 object Untested {
     val TITLES = setOf(
-        "Native notifications", "Messages", "Full details", "Remind me until I read it", "Quiet hours", "Tell me when alerts stop", "Home screen widget",
+        "Check after you close the site", "Full details", "Remind me until I read it", "Quiet hours", "Tell me when alerts stop", "Home screen widget",
         "Watch for new listings", "Price drops on my wishlist", "Keep drafts", "Keep listing photos",
         "Vote and subscribe in place", "Clear the red dot for messages you read", "Reconnect chats", "Saved replies button", "Auto reply", "Clear all button", "Copy part of an order note", "Names for screen readers",
     )
+
+    /** More than untested: nobody knows whether these can work at all. */
+    val EXPERIMENTS = setOf("Native notifications")
+
+    fun label(title: String) = if (title in EXPERIMENTS) "Experimental" else if (title in TITLES) "Untested" else null
 }

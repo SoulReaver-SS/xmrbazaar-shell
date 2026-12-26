@@ -15,7 +15,16 @@ import kotlin.reflect.KProperty
  * contains is listed at the end. The extension keeps the same things in prefs.js.
  */
 class Prefs private constructor(private val store: SharedPreferences) {
-    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE))
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE)) {
+        app = context.applicationContext
+    }
+
+    private var app: Context? = null
+
+    /** For code that has these settings at hand but no context. */
+    fun log(text: String) {
+        app?.let { Logbook.add(it, text) }
+    }
 
     var themeId: String
         get() = store.getString("theme", null) ?: ShellTheme.DEFAULT.id
@@ -138,12 +147,8 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = JSONArray(store.getString("schedule", null) ?: "[]").let { list -> List(list.length()) { Slot.read(list.getJSONObject(it)) } }
         set(value) = store.edit { putString("schedule", JSONArray(value.map { it.write() }).toString()) }
 
-    /** What the schedule says for that moment, or the one speed for the whole day. */
-    fun speedAt(time: Long): Int = when {
-        bySchedule -> Schedule.speedAt(schedule, time)
-        allDaySpeed == Schedule.OFF && nativePush -> backupEvery
-        else -> allDaySpeed
-    }
+    /** The speed you picked: what the schedule says for that moment, or the one for the whole day. */
+    fun speedAt(time: Long): Int = if (bySchedule) Schedule.speedAt(schedule, time) else allDaySpeed
 
     /** How often to check right now. */
     val speed: Int get() = speedAt(System.currentTimeMillis())
@@ -156,10 +161,21 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("native_push", false)
         set(value) = store.edit { putBoolean("native_push", value) }
 
-    /** Minutes between looks at your account while the site sends notifications by itself. */
+    /** Minutes between looks at your account while the site sends notifications by itself, or Schedule.OFF. */
     var backupEvery: Int
         get() = store.getInt("backup_every", 60)
         set(value) = store.edit { putInt("backup_every", value) }
+
+    /** Minutes until the site has to hear that this phone is still here. That opens a page with your login too, so not more often than needed. */
+    val renewEvery: Int get() = if (backupEvery > 0) maxOf(60, backupEvery) else RENEW_ALONE
+
+    /** Look once more some minutes after you left the site, see Alerts.afterVisit. */
+    var checkAfter by flag("check_after")
+
+    /** Write down what happens in the background, see Logbook. */
+    var keepLog: Boolean
+        get() = store.getBoolean("keep_log", false)
+        set(value) = store.edit { putBoolean("keep_log", value) }
 
     var push: Push?
         get() = store.getString("push", null)?.let(Push::load)
@@ -170,7 +186,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /**
      * How the site's push does.
-     * @property last when something last arrived
+     * @property came how many arrived, whatever they were about, and @property last when the last one did
      * @property pushed how many alerts that led to
      * @property missed how many only the backup check found
      * @property foundAt when a check last found something new, and @property found how much
@@ -178,15 +194,15 @@ class Prefs private constructor(private val store: SharedPreferences) {
      * @property open how many of those a push may still be on its way for
      * @property testAt when you last asked the site for a test
      */
-    data class Pushes(val last: Long = 0, val pushed: Int = 0, val missed: Int = 0, val foundAt: Long = 0, val found: Int = 0, val foundLate: Boolean = false, val open: Int = 0, val testAt: Long = 0)
+    data class Pushes(val came: Int = 0, val last: Long = 0, val pushed: Int = 0, val missed: Int = 0, val foundAt: Long = 0, val found: Int = 0, val foundLate: Boolean = false, val open: Int = 0, val testAt: Long = 0)
 
     var pushes: Pushes
         get() = JSONObject(store.getString("pushes", null) ?: "{}").run {
-            Pushes(optLong("last"), optInt("pushed"), optInt("missed"), optLong("found_at"), optInt("found"), optBoolean("found_late"), optInt("open"), optLong("test_at"))
+            Pushes(optInt("came"), optLong("last"), optInt("pushed"), optInt("missed"), optLong("found_at"), optInt("found"), optBoolean("found_late"), optInt("open"), optLong("test_at"))
         }
         set(value) = store.edit {
             putString("pushes", value.run {
-                JSONObject().put("last", last).put("pushed", pushed).put("missed", missed).put("found_at", foundAt).put("found", found).put("found_late", foundLate).put("open", open).put("test_at", testAt).toString()
+                JSONObject().put("came", came).put("last", last).put("pushed", pushed).put("missed", missed).put("found_at", foundAt).put("found", found).put("found_late", foundLate).put("open", open).put("test_at", testAt).toString()
             })
         }
 
@@ -211,9 +227,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
      */
     fun paceAt(time: Long): Int {
         val speed = speedAt(time)
-        if (speed == Schedule.OFF || speed == Schedule.INSTANT || !pushWorks) return speed
+        if (speed == Schedule.INSTANT || !nativePush || bySchedule && speed == Schedule.OFF) return speed
+        val account = if (backupEvery > 0) backupEvery else RENEW_ALONE // that one only renews the sign-up
+        if (!pushWorks) return if (speed != Schedule.OFF) speed else minOf(60, account)
         val busy = searches.isNotEmpty() || followed.isNotEmpty() || watchPrices || waits
-        return maxOf(speed, if (busy) 15 else backupEvery)
+        return if (busy) 15 else account
     }
 
     val pace: Int get() = paceAt(System.currentTimeMillis())
@@ -221,7 +239,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** Something is unread that you want to be reminded of. */
     val waits: Boolean get() = remindEvery > 0 && status.let { it != null && (it.messages || it.orders > 0) }
 
-    val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF }
+    val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF } || nativePush && !bySchedule
 
 
     /** When a check last ran, and when one last got an answer it could read. */
@@ -641,6 +659,8 @@ class Prefs private constructor(private val store: SharedPreferences) {
     }
 
     companion object {
+        private const val RENEW_ALONE = 180 // minutes, without a backup check that does it along the way
+
         /** For messageDetail: only that something is new, also who wrote, also what. */
         const val THAT = 0
         const val WHO = 1
@@ -650,7 +670,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
             "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
-            "post_links", "tall_box",
+            "post_links", "tall_box", "check_after",
         )
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",

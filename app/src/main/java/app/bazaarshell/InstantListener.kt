@@ -36,6 +36,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
     fun start() {
         if (web != null || !supported()) return
         retryAt = SystemClock.elapsedRealtime() + 60_000
+        if (!brief) Logbook.add(context, "instant messages: connecting")
         web = create().also { it.loadUrl("${Alerts.SITE}/messenger/") }
     }
 
@@ -57,6 +58,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
                 alive == "true" -> failures = 0
                 now >= retryAt -> {
                     failures++
+                    Logbook.add(context, "instant messages: the connection was lost, connecting again (try $failures)")
                     retryAt = now + minOf(1 shl minOf(failures, 5), 30) * 60_000L
                     here = CompletableDeferred()
                     page.loadUrl("${Alerts.SITE}/messenger/")
@@ -86,6 +88,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
     private fun arrived(message: JSONObject) {
         val name = message.optString("name")
         val chat = message.optString("chat") // empty for groups
+        Logbook.add(context, "instant messages: one arrived")
         Alerts.instantMessage(context, name, chat, message.optString("text"))
         val prefs = Prefs(context)
         if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHiddenIn(name, Place.MESSAGES)) return

@@ -159,7 +159,7 @@
     clearer.type = 'button';
     clearer.id = 'bazaar-shell-clear';
     clearer.style.cssText = 'flex:none;margin:6px 8px 6px 0;padding:9px 13px;background:none;border:1px solid;' +
-      'border-radius:5px;color:inherit;font:inherit;font-size:14px;line-height:1.2;width:auto;height:auto';
+      'border-radius:5px;color:inherit;font:inherit;font-size:14px;line-height:1.2;width:auto;height:auto;cursor:pointer';
     clearer.addEventListener('click', function () { window.__bazaarShellClear(); });
     row.append(line, clearer);
     showClearer();

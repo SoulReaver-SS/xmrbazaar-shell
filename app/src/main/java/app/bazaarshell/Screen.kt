@@ -119,9 +119,10 @@ abstract class Screen : AppCompatActivity() {
     /**
      * @param undo adds an arrow that puts this one setting back to how it was
      * @param icon in front, for rows that lead to a page of their own
+     * @param faded for a setting that something else has taken over for now. It can still be changed.
      */
     protected fun LinearLayout.row(
-        title: String, detail: String?, extra: View? = null, undo: (() -> Unit)? = null, @DrawableRes icon: Int? = null, onClick: () -> Unit
+        title: String, detail: String?, extra: View? = null, undo: (() -> Unit)? = null, @DrawableRes icon: Int? = null, faded: Boolean = false, onClick: () -> Unit
     ) {
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -131,7 +132,7 @@ abstract class Screen : AppCompatActivity() {
                 setTextColor(theme.text)
             })
             if (!detail.isNullOrEmpty()) addView(TextView(context).apply {
-                text = if (title in Untested.TITLES) labeled(detail) else detail
+                text = Untested.label(title)?.let { labeled(it, detail) } ?: detail
                 textSize = 13f
                 setTextColor(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -148,13 +149,14 @@ abstract class Screen : AppCompatActivity() {
             if (undo != null) addView(symbol(R.drawable.ic_undo, theme.text, "Undo: $title") { undo(); draw() })
             if (extra != null) addView(extra)
             if (icon != null) addView(image(R.drawable.ic_next, ColorUtils.blendARGB(theme.text, theme.surface, 0.4f)), LinearLayout.LayoutParams(dp(18), dp(18)))
+            if (faded) alpha = 0.5f
             setOnClickListener { onClick() }
         }
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
     }
 
     /** For features nobody has used for real yet, see Untested. */
-    private fun labeled(detail: String) = SpannableStringBuilder("Untested").apply {
+    private fun labeled(label: String, detail: String) = SpannableStringBuilder(label).apply {
         setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         append(". ").append(detail)

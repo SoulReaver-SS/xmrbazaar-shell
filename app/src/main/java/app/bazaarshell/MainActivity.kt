@@ -284,8 +284,21 @@ class MainActivity : AppCompatActivity() {
             web.reload()
         }
         resumed = true
+        Logbook.add(this, "you are on the site, on ${Logbook.page(web.url.orEmpty())}")
         trackMessenger(web.url)
         showNoteBar() // it may have changed in the settings
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Alerts.visiting(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        Logbook.add(this, "you left the site, on ${Logbook.page(web.url.orEmpty())}")
+        Alerts.afterVisit(this)
     }
 
     override fun onPause() {

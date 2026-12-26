@@ -83,18 +83,20 @@ data class Push(
 object NativePush {
     /** The public key of the site's push server, from its service-worker.js. */
     const val SITE_KEY = "BIr-vsCZ5A2ZayK5A3J_RcVKLmaqk_Dx8gn7nlXft4fsc74M-h2W9NWYpnvb36NZbUm9jkgdD-3gy3UufxgXpnU"
-    private const val RENEW = 55 * 60_000L // the site forgets everyone when its push server restarts, and its own pages also renew it every hour
     private const val AGAIN = 15 * 60_000L
     private const val NEW_ADDRESS = 7 * 24 * 60 * 60_000L // Google may change it now and then
     private const val TOLD_ALREADY = 10 * 60_000L
     private val lock = Mutex()
 
-    /** Tells the site that this phone is still here, or signs it up when it is not. Does nothing while that is recent enough. */
+    /**
+     * Tells the site that this phone is still here, or signs it up when it is not: the site forgets everyone when its push
+     * server restarts, and its own pages renew it every hour. Does nothing while that is recent enough.
+     */
     suspend fun renew(context: Context) {
         val prefs = Prefs(context)
         if (!prefs.nativePush) return
         val push = prefs.push
-        if (System.currentTimeMillis() - (push?.asked ?: 0) >= if (push?.trouble != null) AGAIN else RENEW) signUp(context)
+        if (System.currentTimeMillis() - (push?.asked ?: 0) >= if (push?.trouble != null) AGAIN else (prefs.renewEvery - 5) * 60_000L) signUp(context)
     }
 
     /** @param test has the site send its test notification */
@@ -103,6 +105,7 @@ object NativePush {
         val now = System.currentTimeMillis()
         var push = prefs.push ?: Push(since = now)
         fun end(result: Push, trouble: Push.Trouble? = null, detail: String? = null) {
+            Logbook.add(context, "sign-up: ${if (trouble == null) "fine" else "trouble, ${trouble.name.lowercase()} ${Logbook.clean(detail.orEmpty())}"}")
             if (prefs.nativePush) prefs.push = result.copy(asked = System.currentTimeMillis(), trouble = trouble, detail = detail) // not if you turned it off meanwhile
         }
         val me = try {
@@ -120,6 +123,7 @@ object NativePush {
             forget(context, push) // for another account it has to be another address
             push = Push(me.who, UUID.randomUUID().toString().take(13), PushKeys.create(), since = push.since)
             action = "register"
+            Logbook.add(context, "sign-up: new keys, for ${if (prefs.push?.who == null) "the first time or after trouble" else if (prefs.push?.who != me.who) "another account" else "a new address"}")
         }
         if (push.address == null || now - push.addressAt > NEW_ADDRESS) {
             val address = try {
@@ -127,16 +131,18 @@ object NativePush {
             } catch (e: IOException) {
                 return end(push, Push.Trouble.PHONE, e.message)
             }
+            Logbook.add(context, "sign-up: Google gave ${if (push.address == null) "an address" else if (address == push.address) "the same address" else "another address"}")
             if (address != push.address) action = "register"
             push = push.copy(address = address, addressAt = now)
         }
         // Before the site hears of it, because it greets you with a first notification at once.
         if (action == "register" && prefs.nativePush) prefs.push = push.copy(trouble = Push.Trouble.SITE)
-        val code = try {
+        val (code, answer) = try {
             withContext(Dispatchers.IO) { Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form(action, push.subscription(), now)) }
         } catch (e: IOException) {
             return end(push, Push.Trouble.SITE) // no answer at all. A ping signs up as well, so the address stays good.
         }
+        Logbook.add(context, "sign-up: sent \"$action\", the site's push server said $code: ${Logbook.clean(answer).ifEmpty { "(nothing)" }}")
         if (code in 200..299) end(push) else end(push.copy(address = null), Push.Trouble.REFUSED, "error $code")
     }
 
@@ -177,38 +183,48 @@ object NativePush {
     suspend fun arrived(context: Context, message: ByteArray?) {
         val prefs = Prefs(context)
         val push = prefs.push
-        if (!prefs.nativePush || push == null) return
+        if (!prefs.nativePush || push == null) return Logbook.add(context, "push: left alone, native notifications are off")
+        val now = System.currentTimeMillis()
+        prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) } // before anything can go wrong with it
         val said = try {
             JSONObject(push.keys!!.decrypt(message!!))
         } catch (e: Exception) { // damaged or in another format, still a signal
+            Logbook.add(context, "push: could not be read, ${message?.size ?: 0} bytes, ${e.javaClass.simpleName}")
             JSONObject()
         }
         val data = said.optJSONObject("data") ?: JSONObject()
-        if (data.optString("recipient").let { it.isNotEmpty() && it != push.who }) return // for an account that was logged in before
-        val now = System.currentTimeMillis()
-        prefs.pushes = prefs.pushes.copy(last = now)
-        if (prefs.bySchedule && prefs.speed == Schedule.OFF) return // hours without alerts. The first check after them finds it.
+        val link = data.optString("link")
+        val to = data.optString("recipient")
+        // Maybe for an account that was logged in before. A look costs little, but its words are not for you.
+        val other = to.isNotEmpty() && to != push.who
+        Logbook.add(
+            context, "push: for ${if (to.isEmpty()) "nobody in particular" else if (other) "ANOTHER account than the one signed up (${to.length} characters, yours has ${push.who?.length})" else "this account"}, " +
+                "about ${if (link.isEmpty()) "no page" else Logbook.page(link)}, ${said.optString("title").length} and ${said.optString("body").length} characters of text, fields: ${(said.keys().asSequence() + data.keys().asSequence().map { "data.$it" }).joinToString(" ")}"
+        )
+        if (prefs.bySchedule && prefs.speed == Schedule.OFF) return Logbook.add(context, "push: these are hours without alerts") // the first check after them finds it
         for (wait in listOf(0L, 4_000L)) { // in case the site sent it before its pages know of it
             delay(wait)
             Alerts.check(context, Alerts.By.PUSH)
             val found = prefs.pushes
             if (found.foundAt >= now) {
                 prefs.pushes = found.copy(pushed = found.pushed + found.found)
-                return
+                Alerts.afterVisit(context)
+                return Logbook.add(context, "push: the check found ${found.found} new")
             }
         }
         val found = prefs.pushes
         val testing = now - found.testAt < 60_000
         if (!testing && found.open > 0 && now - found.foundAt < TOLD_ALREADY) { // a check was quicker, or one before this found both
             prefs.pushes = if (found.foundLate) found.copy(open = found.open - 1, pushed = found.pushed + 1, missed = maxOf(0, found.missed - 1)) else found.copy(open = found.open - 1)
-            return
+            return Logbook.add(context, "push: a check already told you about this")
         }
-        val link = data.optString("link")
+        if (other) return Logbook.add(context, "push: nothing new for you, so not shown")
         // The site is fine and says that nothing is new: you read this message already, or were told about this before.
         val known = link in prefs.unreadLinks || link == "${Alerts.SITE}/notifications/" && prefs.unreadLinks.isNotEmpty()
-        if (!testing && prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || known)) return
+        if (!testing && prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || known)) return Logbook.add(context, "push: nothing new on the site, so not shown")
         // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
         val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
+        Logbook.add(context, "push: ${if (testing) "the test you asked for" else "the check could not tell more"}, ${if (text.isEmpty()) "and it says nothing" else "so its own words are shown"}")
         if (text.isNotEmpty()) Alerts.fromTheSite(context, text, link.takeIf { it.startsWith("${Alerts.SITE}/") } ?: "${Alerts.SITE}/notifications/")
     }
 }
@@ -216,8 +232,13 @@ object NativePush {
 /** Gets a push from Google Play services. Nobody else is allowed to send one, see the manifest. */
 class PushReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val id = Prefs(context).push?.id ?: return
-        if (intent.getStringExtra("subtype") != PlayServices.subtype(id)) return
+        val id = Prefs(context).push?.id
+        val mine = id != null && intent.getStringExtra("subtype") == PlayServices.subtype(id)
+        Logbook.add(
+            context, "push: Google delivered one, ${intent.getByteArrayExtra("rawData")?.size ?: 0} bytes, sent ${intent.extras?.getLong("google.sent_time")?.takeIf { it > 0 }?.let { "${System.currentTimeMillis() - it} ms ago" } ?: "at an unknown time"}" +
+                (if (mine) "" else ", for an address this app gave up, so left alone") + Logbook.asleep(context)
+        )
+        if (!mine) return
         // A check can take longer than a receiver may.
         val work = OneTimeWorkRequestBuilder<PushWorker>().setInputData(workDataOf(PushWorker.MESSAGE to intent.getByteArrayExtra("rawData")))
         if (Build.VERSION.SDK_INT >= 31) work.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) // before that it would need a notification of its own
