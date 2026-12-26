@@ -76,6 +76,18 @@ The site has no search for its forum. The app reads the public forum once and se
 </tr>
 </table>
 
+## Colors and themes
+
+<p align="center">
+<img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
+<img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
+<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
+<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
+</p>
+
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 10 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and there are [14 app icons](FEATURES.md#app-icons).
+
 ## In your browser on a PC
 
 <p align="center">
@@ -134,18 +146,6 @@ The ones that say untested were never tried with a real account, order or listin
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
-
-## Colors and themes
-
-<p align="center">
-<img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
-<img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
-<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
-<img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
-<img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
-</p>
-
-At first the app looks like the site's own dark mode. There are 52 color schemes, and 10 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Install
 
