@@ -76,7 +76,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
             buildList {
                 while (row.moveToNext()) {
                     val author = row.getString(3)
-                    if (hidden.any { it.equals(author, ignoreCase = true) }) continue
+                    if (!query.isBy(author) || hidden.any { it.equals(author, ignoreCase = true) }) continue
                     val spots = query.find(author, ForumQuery.tokens(row.getString(4))) ?: continue
                     add(Match(row.getInt(0), row.getString(1), row.getString(2), author, row.getString(4), row.getString(5), spots))
                 }

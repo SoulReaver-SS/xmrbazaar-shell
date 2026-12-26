@@ -41,9 +41,12 @@ data class ForumQuery(val words: List<String>, val phrases: List<List<String>>, 
         }
     }
 
+    /** Whether by:name lets this one through. Worth asking before a text is cut into words, which is the slow part. */
+    fun isBy(author: String) = by.isEmpty() || plain(author).startsWith(by)
+
     /** Null unless the post has everything you asked for and nothing you ruled out. */
     fun find(author: String, tokens: List<Token>): List<Spot>? {
-        if (by.isNotEmpty() && !plain(author).startsWith(by) || tokens.any { it.plain in without }) return null
+        if (!isBy(author) || tokens.any { it.plain in without }) return null
         return spots(tokens).takeIf { found -> terms.indices.all { term -> found.any { it.term == term } } }
     }
 

@@ -88,9 +88,9 @@ if part('search'): # the forum search itself, and a copy of the forum from befor
     @step('ask it things')
     def _():
         go('ForumSearchActivity'); time.sleep(4); tap('of |reading|topics',0,1.5); tap('^Stop$',0,2)
-        for q in ('escrow','escorw','"xmr bazaar"','monero -escrow','by:SoulReaver','trollbox spam'): ask(q); shot('ask_'+re.sub(r'\W','_',q))
+        for q in ('escrow','escorw','"xmr bazaar"','monero -escrow','by:SoulReaver','by:SoulReaver scam','trollbox spam'): ask(q); shot('ask_'+re.sub(r'\W','_',q))
         tap('^Newest$',0,2); say('newest first',texts()[:9]); shot('newest'); say(pref('forum_newest')); tap('^Best match$',0,2); say(pref('forum_newest'))
-        t=next((b for t,d,b,c in nodes() if t and b[1]>620),None); sh(f'input tap 500 {t[1]+20}'); time.sleep(9); say('opened',page('location.pathname+location.hash')); sh('input keyevent 4'); time.sleep(3); say('back',texts()[:4])
+        t=next((b for t,d,b,c in nodes() if t and b[1]>620),None); sh(f'input tap 500 {t[1]+20}'); time.sleep(9); say('opened',page('location.pathname+location.hash')); sh('input keyevent 4'); time.sleep(3); say('back',texts()[:4]); sh('input keyevent 4'); time.sleep(2); say('and again',page('location.pathname+location.hash')); sh('input keyevent 4'); time.sleep(2); say('and out',texts()[:4])
 if part('extras'):
     @step('themes on one page')
     def _():

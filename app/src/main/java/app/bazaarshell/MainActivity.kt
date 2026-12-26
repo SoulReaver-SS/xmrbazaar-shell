@@ -144,6 +144,8 @@ class MainActivity : AppCompatActivity() {
                 savedInstanceState == null || first.restoreState(savedInstanceState) == null -> first.loadUrl(Alerts.SITE)
             }
         }
+        // Android may have closed this screen while you were searching. Then the result arrives here and not in onNewIntent.
+        if (target != null) tabs.current.fromSearch = intent.getBooleanExtra(FROM_SEARCH, false)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             toast("Update Android System WebView to get themes and the app's other features")
         }
@@ -222,6 +224,7 @@ class MainActivity : AppCompatActivity() {
         when {
             tab.full -> web.evaluateJavascript("window.__bazaarShellTrollbox && __bazaarShellTrollbox(false)", null)
             tab.fromSearch && !web.canGoBack() -> {
+                tab.fromSearch = false // this page stays when none is behind it, and Back must not lead to the search forever
                 tabs.back()
                 startActivity(Intent(this, ForumSearchActivity::class.java))
             }
