@@ -88,15 +88,16 @@ Shell.push = {
       const found = await state('found', { at: 0, count: 0 }), { pushed } = await state('pushes', NO_PUSHES);
       if (found.at >= now) return count({ pushed: pushed + found.count });
     }
-    const found = await state('found', { at: 0, open: 0 });
-    if (found.open > 0 && now - found.at < TOLD_ALREADY && now - (await state('push_test', 0)) > 60000) { // a check was quicker, or one before this found both
+    const found = await state('found', { at: 0, open: 0 }), testing = now - (await state('push_test', 0)) < 60000;
+    if (!testing && found.open > 0 && now - found.at < TOLD_ALREADY) { // a check was quicker, or one before this found both
       const { pushed, missed } = await state('pushes', NO_PUSHES);
       if (found.missed) await count({ pushed: pushed + 1, missed: Math.max(0, missed - 1) });
       return remember({ found: { ...found, open: found.open - 1 } });
     }
     const link = String(said.data?.link || ''), header = (await state('full', 0)) >= now && (await state('header'));
     // The site is fine and says that nothing is new: you read this message already, or were told about this before.
-    if (header && (link.startsWith(SITE + '/messenger') || header.items.some((i) => i.link === link))) return;
+    const known = (i) => i.link === link || link === SITE + '/notifications/';
+    if (!testing && header && (link.startsWith(SITE + '/messenger') || header.items.some(known))) return;
     // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
     const text = [said.title === 'XmrBazaar' ? '' : said.title, said.body].filter((t) => typeof t === 'string' && t).join(': ').slice(0, 500);
     if (text) await show(s, 'push:' + now, 'XmrBazaar', text, link.startsWith(SITE + '/') ? link : SITE + '/notifications/');

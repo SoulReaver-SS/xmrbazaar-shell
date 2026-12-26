@@ -42,7 +42,7 @@ async def main():
     async def deliver(data,origin=None):
         await s.cmd('ServiceWorker.deliverPushMessage',origin='chrome-extension://'+b.id,registrationId=[i for i,u in workers if b.id in u][-1],data=json.dumps(data) if data is not None else '')
     async def arrives(data,wait=2.5): await w.js('shown.length=0'); posts.clear(); n=len(S['log']); await deliver(data); await asyncio.sleep(wait); return await w.js('shown'),len(S['log'])-n
-    note=lambda who='id1',text='You have a new notification': {'title':'XmrBazaar','body':text,'data':{'recipient':who,'link':'https://xmrbazaar.com/notifications/'}}
+    note=lambda who='id1',text='You have a new notification': {'title':'XmrBazaar','body':text,'data':{'recipient':who,'link':'https://xmrbazaar.com/'+('notifications/' if text.startswith('You have') else 'news/')}}
     await s.cmd('ServiceWorker.enable'); await asyncio.sleep(.4)
     t('off at first',(await w.js('Shell.load().then(s=>s.native)'),'Backup' in await rows()),(False,False))
     await flip(); await settle(); x=await rows(); t('logged out','You are logged out' in x and 'normal checks go on' in x); t('nothing sent',posts,[])
@@ -70,14 +70,14 @@ async def main():
         await w.js("remember({found:null})"); got,_=await arrives(note(text='Test notification'),7); t('the site\'s own words when a check finds nothing',got,[['XmrBazaar','Test notification']])
         await w.js("remember({found:{at:Date.now(),count:1,open:0}})"); got,_=await arrives(note(text='Right after an alert'),7); t('also right after an alert',got,[['XmrBazaar','Right after an alert']])
         await w.js("remember({found:{at:Date.now(),count:1,open:1}})"); got,_=await arrives(note(text='Told already'),7); t('quiet once for one that a check was quicker with',got,[]); got,_=await arrives(note(text='And one more'),7); t('but only once',got,[['XmrBazaar','And one more']])
-        await w.js("remember({found:{at:Date.now(),count:1,open:1},push_test:Date.now()})"); got,_=await arrives(note(text='You asked for a test'),7); t('a test always shows',got,[['XmrBazaar','You asked for a test']]); await w.js('remember({push_test:null})')
+        await w.js("remember({found:{at:Date.now(),count:1,open:1},push_test:Date.now()})"); got,_=await arrives(note(text='You have a test'),7); t('a test always shows',got,[['XmrBazaar','You have a test']]); await w.js('remember({push_test:null})')
         read=note(text='Bob wrote'); read['data']['link']='https://xmrbazaar.com/messenger/Bob/'; await w.js("remember({found:null})"); got,_=await arrives(read,7); t('a message you read already: nothing',got,[])
         S['down']=True; await w.js("remember({found:null})"); got,_=await arrives(note(text='Someone wrote'),7); t('also when the site is down',got,[['XmrBazaar','Someone wrote']]); S['down']=False
         # the backup check
         await w.js("remember({full:Date.now(),found:null,started:0})"); n=len(S['log']); l=await w.js("check('clock')"); t('between backups the account is left alone',('waiting for notifications' in l,len(S['log'])-n),(True,0))
         S['account']['items'].append(('Order 8 was funded','https://xmrbazaar.com/order/8/')); posts.clear(); a=await state('pushes'); await w.js("remember({full:Date.now()-3600000}).then(async()=>remember({push:{...await state('push'),asked:Date.now()-3600000}}))")
         await w.js('shown.length=0'); await w.js("check('clock')"); z=await state('pushes'); t('the backup finds it',[g[0] for g in await w.js('shown')],['Order update']); t('and counts it',(z['missed']-a['missed'],z['pushed']-a['pushed']),(1,0)); t('and renews',[p['action'] for p in posts],['ping'])
-        got,_=await arrives(note()); z=await state('pushes'); t('late but not lost',(got,z['missed']-a['missed'],z['pushed']-a['pushed']),([],0,1)); await asyncio.sleep(.5); await s.shot('push_counts.png'); print('    ',(await rows()).split('\n')[2:5])
+        got,_=await arrives(note(),7); z=await state('pushes'); t('late but not lost',(got,z['missed']-a['missed'],z['pushed']-a['pushed']),([],0,1)); await asyncio.sleep(.5); await s.shot('push_counts.png'); print('    ',(await rows()).split('\n')[2:5])
         posts.clear(); await press('Test'); await settle(); t('Test asks the site',[p['action'] for p in posts],['test'])
         # hours without alerts
         await w.js("Shell.save({by_schedule:true,schedule:'[]'})"); got,loads_=await arrives(note()); t('silent in hours without alerts',(got,loads_),([],0)); await w.js("Shell.save({by_schedule:null,schedule:null})")

@@ -145,3 +145,5 @@ body.forum input[type=search] { width: 100%; font-size: 18px; padding: 12px 16px
 #found .post b { margin-right: 4px }
 #found .card > .link { padding: 10px 18px; border-top: 1px solid var(--line); width: 100%; text-align: left; border-radius: 0 }
 mark { background: none; color: var(--link); font-weight: 700 }
+#how p { max-width: none }
+#how p:last-child { margin-bottom: 0 }

@@ -198,13 +198,15 @@ object NativePush {
             }
         }
         val found = prefs.pushes
-        if (found.open > 0 && now - found.foundAt < TOLD_ALREADY && now - found.testAt > 60_000) { // a check was quicker, or one before this found both
+        val testing = now - found.testAt < 60_000
+        if (!testing && found.open > 0 && now - found.foundAt < TOLD_ALREADY) { // a check was quicker, or one before this found both
             prefs.pushes = if (found.foundLate) found.copy(open = found.open - 1, pushed = found.pushed + 1, missed = maxOf(0, found.missed - 1)) else found.copy(open = found.open - 1)
             return
         }
         val link = data.optString("link")
         // The site is fine and says that nothing is new: you read this message already, or were told about this before.
-        if (prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || link in prefs.unreadLinks)) return
+        val known = link in prefs.unreadLinks || link == "${Alerts.SITE}/notifications/" && prefs.unreadLinks.isNotEmpty()
+        if (!testing && prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || known)) return
         // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
         val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
         if (text.isNotEmpty()) Alerts.fromTheSite(context, text, link.takeIf { it.startsWith("${Alerts.SITE}/") } ?: "${Alerts.SITE}/notifications/")
