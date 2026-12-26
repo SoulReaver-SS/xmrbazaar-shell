@@ -265,6 +265,24 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
         look('storm')
     @step('the app installed again by hand')
     def _(): say(adb('install','-r','app-release.apk').strip()); say(state()); time.sleep(62); say(state()); look('by_hand')
+if part('menus'): # every kind of window, in dark, light and black themes
+    @step('the parrot menu')
+    def _():
+        for t in ('site-dark','oled','solarized-light','christmas'):
+            put(S('theme',t)); view('/',14); tap('^App settings$',0,2); shot('menu_'+t); say(t,texts()); sh('input keyevent 4'); time.sleep(1)
+        put(S('theme','oled')+B('show_people','false')); view('/user/SoulReaver/',14); tap('^App settings$',0,2); shot('menu_person'); say(texts()); tap('^Themes and colors$',0,3); shot('themes'); say(texts()[:6])
+    @step('a name, a note, a warning')
+    def _():
+        put(S('theme','site-dark')); view('/forum/topic/29/',14); p=at("document.querySelector('.forum-post-username a')"); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2); shot('name'); say(texts())
+        tap('^Private note$',0,2); shot('note'); say(texts()); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4')
+    @step('questions in the settings')
+    def _():
+        for t in ('site-dark','solarized-light'):
+            put(S('theme',t)+EVERY+S('hidden','Bob')+S('followed','Alice\nDave')+S('replies',json.dumps(['Yes, still available. Ships within 2 days.','Sorry, sold.']))); fresh(); settings('ALERTS'); tap('^How fast$',0,2); shot('how_fast'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^When to check$',0,2); shot('when'); sh('input keyevent 4'); time.sleep(1); shot('alerts')
+            fresh(); settings('WATCH'); shot('watch'); tap('^People you follow$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Watch for new listings$',0,2); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
+            fresh(); settings('HIDDEN'); tap('^What is hidden$',0,2); shot('hidden'); say(texts()); sh('input keyevent 4')
+            fresh(); settings('MESSAGES'); shot('chats'); tap('^Edit saved replies$',0,2); shot('replies'); say(texts()); sh('input keyevent 4')
+            fresh(); go('ThemeActivity','--es theme '+t); time.sleep(3); tap('^Accent$',3,2); shot('color'); say(texts())
 if part('troll'): # closing the trollbox with a finger, and hiding people in it. Names never get written down.
     BOX="document.querySelector('.trollbox')"
     LIVE="(()=>{const m={};document.querySelectorAll('.trollbox-message').forEach(e=>{const n=e.querySelector('.trollbox-message-username a').textContent;(m[n]=m[n]||[]).push(getComputedStyle(e).display!=='none')});return m})()"
@@ -284,7 +302,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         m={n:v for n,v in page(LIVE).items() if all(v)}; return sorted(m,key=lambda n:-len(m[n]))[k]
     def link(name): page('window.__who='+json.dumps(name)); return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent===window.__who&&a.offsetParent).pop()"
     def hold(name):
-        p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide.Everywhere',0,1.5) and tap('^Hide$',0,1.2)
+        p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide$',0,1.5) and tap('^Hide$',0,1.2)
     @step('the X, by finger')
     def _():
         put(S('theme','amber')); view('/',16); opened(); say(box(),row())

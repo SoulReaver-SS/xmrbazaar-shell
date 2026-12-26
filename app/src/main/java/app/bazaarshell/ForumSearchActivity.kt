@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
@@ -95,7 +94,7 @@ class ForumSearchActivity : AppCompatActivity() {
         }
         when {
             !index.isEmpty() -> ForumWorker.start(this)
-            savedInstanceState == null -> AlertDialog.Builder(this)
+            savedInstanceState == null -> Sheet(this)
                 .setTitle("Download the forum?")
                 .setMessage(
                     "The site has no forum search, so the app reads the public forum once and searches it on this phone. " +
@@ -119,7 +118,7 @@ class ForumSearchActivity : AppCompatActivity() {
     }
 
     private fun askToStop() {
-        AlertDialog.Builder(this)
+        Sheet(this)
             .setTitle("Stop the download?")
             .setMessage("What it has so far stays, and next time it goes on from there.")
             .setPositiveButton("Stop") { _, _ -> ForumWorker.stop(this) }

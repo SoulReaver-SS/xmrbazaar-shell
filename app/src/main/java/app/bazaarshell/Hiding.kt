@@ -1,14 +1,18 @@
 package app.bazaarshell
 
 import android.app.Activity
+import android.content.DialogInterface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.ColorUtils
 
 /** Hiding someone, and picking where. They are never told about any of this. */
 object Hiding {
@@ -16,24 +20,31 @@ object Hiding {
     fun ask(activity: Activity, prefs: Prefs, name: String, changed: () -> Unit) {
         val before = prefs.placesHidden(name)
         val ticked = before.ifEmpty { Place.ALL }.toMutableSet()
-        val pad = (16 * activity.resources.displayMetrics.density).toInt()
+        val theme = prefs.theme
+        fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
         fun box(title: String, detail: String = "") = CheckBox(activity).apply {
             text = SpannableStringBuilder(title).apply {
-                if (detail.isNotEmpty()) append("\n").append(detail, RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (detail.isEmpty()) return@apply
+                append("\n").append(detail)
+                setSpan(RelativeSizeSpan(0.82f), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f)), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             textSize = 16f
-            minHeight = pad * 3
+            minHeight = dp(48)
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setPadding(dp(12), dp(8), 0, dp(8))
         }
         val all = box("Everything")
         val boxes = Place.entries.associateWith { box(it.title, it.detail) }
-        val dialog = AlertDialog.Builder(activity)
+        val dialog = Sheet(activity, theme)
             .setTitle(if (before.isEmpty()) "Hide $name?" else "Hiding $name")
             .setMessage("Untick what you still want to see. They are not told.")
             .setView(ScrollView(activity).apply {
                 addView(LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(pad, 0, pad, 0)
+                    setPadding(dp(18), dp(4), dp(18), dp(4))
                     addView(all)
+                    addView(View(activity).apply { setBackgroundColor(ColorUtils.blendARGB(theme.surface, theme.text, 0.18f)) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
                     boxes.values.forEach(::addView)
                 })
             })
@@ -44,7 +55,7 @@ object Hiding {
         fun draw() {
             all.isChecked = ticked == Place.ALL
             boxes.forEach { (place, box) -> box.isChecked = place in ticked }
-            shown.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = ticked.isNotEmpty()
+            shown.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled = ticked.isNotEmpty()
         }
         all.setOnClickListener {
             if (all.isChecked) ticked += Place.ALL else ticked.clear()

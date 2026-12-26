@@ -8,7 +8,13 @@
   const card = (...rows) => el('div.card', {}, rows);
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
-  const words = (title, detail) => el('div', {}, el('b', {}, title), detail && el('small', {}, detail));
+  /** The settings nobody has confirmed in real use yet, by their title. Take one out once someone has. */
+  const EXPERIMENTAL = new Set(['Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'People you follow', 'Their forum posts too',
+    'Watch for new listings', 'Price drops on my wishlist', 'Hidden people', 'Hide comments from flagged people', 'Hide listings older than 30 days', 'Hide the homepage banner',
+    'Hide the featured section', 'Keep drafts', 'Keep listing photos', 'Update the forum search daily', 'Open the trollbox fullscreen', 'Reconnect chats', 'Saved replies button',
+    'Clear all button', 'Copy part of an order note', 'Names for screen readers', 'Your picture', 'Save a backup', 'Restore a backup', 'Check for updates',
+    'New versions come by themselves', 'Tell me when a new version is out']);
+  const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || EXPERIMENTAL.has(title)) && el('small', {}, EXPERIMENTAL.has(title) && el('b.trial', {}, 'Experimental. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
   const button = (text, run, main) => el(main ? 'button.main' : 'button', { type: 'button', onclick: run }, text);
   const toggle = (title, detail, on, set, undo) => el('label.row', {}, words(title, detail), undo, el('input.switch', { type: 'checkbox', role: 'switch', checked: on, onchange: (e) => set(e.target.checked) }));
@@ -44,7 +50,7 @@
       el('p', {}, 'Your browser tells you about new messages, orders, forum replies and more, also when no XmrBazaar page is open. It has to be running, and you have to be logged in to the site in it.'),
       card(
         row('When to check', hours ? 'By the hour, with the hours below.' : 'The same speed all day. By the hour lets you check often at work, less in the evening and not at all at night.',
-          select('When to check', [[false, 'Same speed all day'], [true, 'By the hour']], hours, (on) => Shell.save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }))),
+          select('When to check', [[false, 'Same speed all day'], [true, 'By the hour (experimental)']], hours, (on) => Shell.save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }))),
         hours ? slots(time) : row('How fast', s.allDay ? 'Orders, messages and the rest.' : 'You only see news when you open the site.', select('How fast', speeds, s.allDay, (v) => Shell.save({ check_every: v, instant: null }))),
       ),
       hours && note(hoursNote()),
@@ -312,6 +318,7 @@
     el('p', {}, `XmrBazaar Shell++ for ${FIREFOX ? 'Firefox' : 'Brave and Chrome'}, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
     el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
+    el('p', {}, 'Experimental in front of a description means that nobody has confirmed yet that it works in real use.'),
     heading('Updates'),
     s.raw.state_updated === mine && el('p', {}, `Updated to version ${mine}. Now reload the XmrBazaar pages you have open.`),
     card(

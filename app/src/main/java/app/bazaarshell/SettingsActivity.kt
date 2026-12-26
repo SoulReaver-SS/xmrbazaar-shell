@@ -21,7 +21,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -135,6 +134,7 @@ class SettingsActivity : Screen() {
                 "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
                 "We accept no responsibility for anything that goes wrong."
         )
+        list.note("Experimental in front of a description means that nobody has confirmed yet that it works in real use.")
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
             startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
@@ -166,7 +166,7 @@ class SettingsActivity : Screen() {
     private fun drawAlerts(list: LinearLayout) {
         val on = prefs.alertsOn
         list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
-            choose("When to check", listOf(false to "Same speed all day", true to "By the hour"), prefs.bySchedule) {
+            choose("When to check", listOf(false to "Same speed all day", true to "By the hour (experimental)"), prefs.bySchedule) {
                 if (it && prefs.schedule.isEmpty()) prefs.schedule = Schedule.EXAMPLE
                 prefs.bySchedule = it
                 speedChanged()
@@ -329,7 +329,7 @@ class SettingsActivity : Screen() {
             draw()
         }
         val items = arrayOf("From ${QuietHours.clock(slot.from)}", "To ${QuietHours.clock(slot.to)}", slot.days.title, speedName(slot.speed))
-        val dialog = AlertDialog.Builder(this)
+        val dialog = Sheet(this, theme)
             .setTitle(if (index == null) "New hours" else "Change these hours")
             .setItems(items) { _, i ->
                 when (i) {
@@ -351,7 +351,7 @@ class SettingsActivity : Screen() {
 
     /** Like choose(), for steps on the way to something else. */
     private fun <T> pick(title: String, options: List<Pair<T, String>>, current: T, cancelled: () -> Unit, done: (T) -> Unit) {
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle(title)
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { dialog, i ->
                 dialog.dismiss()
@@ -439,7 +439,7 @@ class SettingsActivity : Screen() {
             }
         }
         if (current == null) return ask()
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle("Quiet hours")
             .setPositiveButton("Change") { _, _ -> ask() }
             .setNegativeButton("Turn off") { _, _ ->
@@ -456,7 +456,7 @@ class SettingsActivity : Screen() {
             hint = "thinkpad\ngift card -amazon"
             setText(prefs.searches.joinToString("\n"))
         }
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle("Watch for new listings")
             .setMessage("One search per line. All its words must appear, and a word with - in front must not.")
             .setView(padded(input))
@@ -493,7 +493,7 @@ class SettingsActivity : Screen() {
             val notes = prefs.notes.values.sortedBy { it.name.lowercase() }
             list.row("Your notes", if (notes.isEmpty()) "None yet." else notes.joinToString(", ") { it.name }) {
                 if (notes.isEmpty()) return@row
-                AlertDialog.Builder(this)
+                Sheet(this, theme)
                     .setTitle("Your notes")
                     .setItems(notes.map { "${it.name}: ${it.text}".take(100) }.toTypedArray()) { _, i -> Notes.edit(this, prefs, notes[i].name, ::draw) }
                     .setNegativeButton("Close", null)
@@ -512,7 +512,7 @@ class SettingsActivity : Screen() {
     /** A list of people to remove from by tapping, or to add to by name. */
     private fun showPeople(title: String, undo: String, verb: String, names: () -> List<String>, set: (String, Boolean) -> Unit) {
         val list = names()
-        val dialog = AlertDialog.Builder(this)
+        val dialog = Sheet(this, theme)
             .setPositiveButton("Add someone") { _, _ -> addPerson(verb, set) }
             .setNegativeButton("Close", null)
         if (list.isEmpty()) {
@@ -557,7 +557,7 @@ class SettingsActivity : Screen() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             hint = "Username"
         }
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle("$verb someone")
             .setView(padded(input))
             .setPositiveButton(verb) { _, _ ->
@@ -653,7 +653,7 @@ class SettingsActivity : Screen() {
             filters = arrayOf(InputFilter.LengthFilter(2000)) // the site's own limit
             setText(prefs.autoReplyText)
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = Sheet(this, theme)
             .setTitle("Auto reply")
             .setMessage(
                 "The app sends this in your name when someone messages you. Each person gets it once in ${AutoReply.AGAIN_HOURS} hours at most, " +
@@ -879,7 +879,7 @@ class SettingsActivity : Screen() {
         return true
     }
 
-    private companion object {
+    companion object {
         const val PAGE = "page"
     }
 }

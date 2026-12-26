@@ -11,10 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
-import android.text.SpannableStringBuilder
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.RelativeSizeSpan
 import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
@@ -35,7 +32,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
@@ -234,7 +230,7 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() = web.evaluateJavascript("!!window.__bazaarShellTyped && __bazaarShellTyped()") { typed ->
         if (typed != "true") return@evaluateJavascript web.reload()
         pull.isRefreshing = false
-        AlertDialog.Builder(this)
+        Sheet(this)
             .setTitle("Refresh this page?")
             .setMessage(
                 if (prefs.keepDrafts) "You have typed something here. Forum posts and listings come back as a draft, anything else is lost."
@@ -402,27 +398,23 @@ class MainActivity : AppCompatActivity() {
     private fun askAbout(name: String) {
         val followed = prefs.isFollowed(name)
         val forumToo = if (prefs.followForum) " or write on the forum" else ""
-        val choices = mutableListOf<Triple<String, String, () -> Unit>>(
-            Triple(if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about what they post." else "Alerts you when they post a new listing$forumToo.") {
-                setFollowed(name, !followed)
-            },
-            Triple("Private note", prefs.noteOn(name)?.text ?: "Only you can read it. Shows on their profile, listings and chat.") { editNote(name) },
+        val choices = mutableListOf(
+            Sheet.Item(
+                if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about what they post." else "Alerts you when they post a new listing$forumToo.", R.drawable.ic_star
+            ) to { setFollowed(name, !followed) },
+            Sheet.Item("Private note", prefs.noteOn(name)?.text.orEmpty().take(120).ifEmpty { "Only you can read it. Shows on their profile, listings and chat." }, R.drawable.ic_page) to { editNote(name) },
         )
         if (prefs.isHidden(name)) {
-            choices += Triple("Change what is hidden", "${Place.summary(prefs.placesHidden(name))}.") { askToHide(name) }
-            choices += Triple("Stop hiding", "Show them again everywhere.") { stopHiding(name) }
+            choices += Sheet.Item("Change what is hidden", "${Place.summary(prefs.placesHidden(name))}.", R.drawable.ic_eye) to { askToHide(name) }
+            choices += Sheet.Item("Stop hiding", "Show them again everywhere.", R.drawable.ic_undo) to { stopHiding(name) }
         } else {
-            choices += Triple("Hide", "Everywhere, or only in places you pick. They are not told, and they can still see and message you.") { askToHide(name) }
+            choices += Sheet.Item("Hide", "Everywhere, or only in places you pick. They are not told, and they can still see and message you.", R.drawable.ic_eye) to { askToHide(name) }
         }
-        AlertDialog.Builder(this)
+        Sheet(this).rows(choices.map { it.first }) { choices[it].second() }
             .setTitle(name)
-            .setItems(choices.map { (title, detail) -> withDetail(title, detail) }.toTypedArray()) { _, i -> choices[i].third() }
             .setNegativeButton("Cancel", null)
             .show()
     }
-
-    private fun withDetail(title: String, detail: String): CharSequence =
-        SpannableStringBuilder(title).append("\n").append(detail.take(120), RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
     private fun askToHide(name: String) = Hiding.ask(this, prefs, name, ::peopleChanged)
 
@@ -486,24 +478,28 @@ class MainActivity : AppCompatActivity() {
     private fun showMenu() {
         // These three are buttons on the profile itself, unless you turned that off.
         val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
-        val actions = listOfNotNull<Pair<String, () -> Unit>>(
-            getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
-            person?.let { (if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it") to { setFollowed(it, !prefs.isFollowed(it)) } },
-            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { if (prefs.isHidden(it)) stopHiding(it) else askToHide(it) } },
-            person?.let { (if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it") to { editNote(it) } },
-            "Trollbox" to ::openTrollbox,
-            getString(R.string.forum_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
-            "Clear notifications" to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
-            "Reload page" to { web.reload() },
-            "Share link" to {
+        val actions = listOfNotNull<Pair<Sheet.Item, () -> Unit>>(
+            Sheet.Item(getString(R.string.settings), "Alerts, people, listings, backup", R.drawable.ic_gear) to { startActivity(Intent(this, SettingsActivity::class.java)) },
+            Sheet.Item("Themes and colors", prefs.theme.name, R.drawable.ic_drop) to {
+                val page = if (prefs.theme.season != null) SettingsPage.THEMES else SettingsPage.SCHEMES
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, page.name))
+            },
+            person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { setFollowed(it, !prefs.isFollowed(it)) } },
+            person?.let { Sheet.Item(if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it", icon = R.drawable.ic_eye) to { if (prefs.isHidden(it)) stopHiding(it) else askToHide(it) } },
+            person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
+            Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
+            Sheet.Item(getString(R.string.forum_search), "Every topic and post", R.drawable.ic_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
+            Sheet.Item("Clear notifications", "Marks everything behind the bell as read", R.drawable.ic_bell) to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
+            Sheet.Item("Reload page", icon = R.drawable.ic_reload) to { web.reload() },
+            Sheet.Item("Share link", icon = R.drawable.ic_share) to {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)
                 startActivity(Intent.createChooser(share, null))
             },
-            (Updates.waiting(this, prefs)?.let { "Update to version $it" } ?: "Check for updates") to { startActivity(Intent(this, UpdateActivity::class.java)) },
+            Sheet.Item(Updates.waiting(this, prefs)?.let { "Update to version $it" } ?: "Check for updates", "You have ${Updates.mine(this)}", R.drawable.ic_download) to {
+                startActivity(Intent(this, UpdateActivity::class.java))
+            },
         )
-        AlertDialog.Builder(this)
-            .setItems(actions.map { it.first }.toTypedArray()) { _, i -> actions[i].second() }
-            .show()
+        Sheet(this).rows(actions.map { it.first }) { actions[it].second() }.showInCorner()
     }
 
     /** Over the whole screen, from any page that has it. */

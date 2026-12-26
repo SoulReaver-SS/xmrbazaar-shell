@@ -4,7 +4,6 @@ import android.app.Activity
 import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
-import androidx.appcompat.app.AlertDialog
 
 /** Dialogs for the replies you use a lot. */
 class Replies(private val activity: Activity, private val prefs: Prefs, private val changed: () -> Unit = {}) {
@@ -13,7 +12,7 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
     fun pick(use: (String) -> Unit) {
         val replies = prefs.replies
         if (replies.isEmpty()) return edit(null) { pick(use) }
-        AlertDialog.Builder(activity)
+        Sheet(activity)
             .setTitle("Saved replies")
             .setItems(replies.map(::short).toTypedArray()) { _, i -> use(replies[i]) }
             .setPositiveButton("Edit replies") { _, _ -> manage() }
@@ -24,7 +23,7 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
     fun manage() {
         val replies = prefs.replies
         if (replies.isEmpty()) return edit(null) { manage() }
-        AlertDialog.Builder(activity)
+        Sheet(activity)
             .setTitle("Tap a reply to change it")
             .setItems(replies.map(::short).toTypedArray()) { _, i -> edit(i) { manage() } }
             .setPositiveButton("Add reply") { _, _ -> edit(null) { manage() } }
@@ -40,7 +39,7 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
             if (index != null) setText(prefs.replies[index])
         }
         val pad = (20 * activity.resources.displayMetrics.density).toInt()
-        val dialog = AlertDialog.Builder(activity)
+        val dialog = Sheet(activity)
             .setTitle(if (index == null) "New saved reply" else "Change reply")
             .setView(FrameLayout(activity).apply {
                 setPadding(pad, pad / 4, pad, 0)

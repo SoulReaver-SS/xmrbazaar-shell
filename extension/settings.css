@@ -37,7 +37,8 @@ h1 + .card { margin-top: 16px }
 .row + .row, .row + .wide, .wide + .row { border-top: 1px solid var(--line) }
 .row > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .row b, .wide b { font-weight: 600; display: block }
-.row small, .wide small { display: block }
+.row small, .wide small { display: block; margin-top: 3px }
+.trial { color: var(--text) }
 .row .side { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
 label.row { cursor: pointer }
 .wide { padding: 14px 18px }

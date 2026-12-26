@@ -3,9 +3,14 @@ package app.bazaarshell
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -104,7 +109,8 @@ abstract class Screen : AppCompatActivity() {
         this.text = text
         textSize = 13f
         setTextColor(ColorUtils.blendARGB(theme.text, theme.bg, 0.3f))
-        setPadding(dp(4), dp(8), dp(4), dp(8))
+        setLineSpacing(dp(2).toFloat(), 1f)
+        setPadding(dp(4), dp(8), dp(4), dp(12))
     })
 
     /**
@@ -122,15 +128,17 @@ abstract class Screen : AppCompatActivity() {
                 setTextColor(theme.text)
             })
             if (!detail.isNullOrEmpty()) addView(TextView(context).apply {
-                text = detail
+                text = if (title in Experimental.TITLES) labeled(detail) else detail
                 textSize = 13f
                 setTextColor(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setPadding(0, dp(4), 0, 0)
             })
         }
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(52)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setPadding(dp(16), dp(13), dp(14), dp(13))
             background = box(theme.surface, theme.surface)
             if (icon != null) addView(image(icon, theme.accent), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(14) })
             addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
@@ -140,6 +148,12 @@ abstract class Screen : AppCompatActivity() {
             setOnClickListener { onClick() }
         }
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
+    }
+
+    private fun labeled(detail: String) = SpannableStringBuilder("Experimental").apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        append(". ").append(detail)
     }
 
     private fun image(@DrawableRes image: Int, tint: Int) = ImageView(this).apply {
@@ -226,7 +240,7 @@ abstract class Screen : AppCompatActivity() {
     // ---- dialogs -----------------------------------------------------------------------------------
 
     protected fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, save: (T) -> Unit) {
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle(title)
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { dialog, i ->
                 save(options[i].first)
@@ -238,7 +252,7 @@ abstract class Screen : AppCompatActivity() {
     }
 
     protected fun ask(title: String, text: String, yes: String, no: (() -> Unit)? = null, action: () -> Unit) {
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle(title)
             .setMessage(text)
             .setPositiveButton(yes) { _, _ -> action() }
@@ -309,12 +323,7 @@ abstract class Screen : AppCompatActivity() {
             setPadding(dp(24), dp(12), dp(24), 0)
         }
         show(fromText = false)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(ScrollView(this).apply { addView(content) })
-            .setPositiveButton("Use color") { _, _ -> done(color) }
-            .setNegativeButton("Cancel", null)
-            .create()
+        var dialog: AlertDialog? = null
         picks.chunked(6).forEach { some ->
             content.addView(LinearLayout(this).apply {
                 some.forEach { pick ->
@@ -323,7 +332,7 @@ abstract class Screen : AppCompatActivity() {
                         contentDescription = "Color ${ShellTheme.hex(pick)}"
                         setOnClickListener {
                             done(pick)
-                            dialog.dismiss()
+                            dialog?.dismiss()
                         }
                     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) })
                 }
@@ -339,7 +348,12 @@ abstract class Screen : AppCompatActivity() {
             content.addView(bar)
         }
         content.addView(code)
-        dialog.show()
+        dialog = Sheet(this, theme)
+            .setTitle(title)
+            .setView(ScrollView(this).apply { addView(content) })
+            .setPositiveButton("Use color") { _, _ -> done(color) }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ---- helpers -------------------------------------------------------------------------------------

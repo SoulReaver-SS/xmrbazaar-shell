@@ -15,7 +15,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 
 /** Everything you can change about one theme. Opens when you hold it in the settings. */
@@ -117,7 +116,7 @@ class ThemeActivity : Screen() {
             setText("My ${theme.name}".take(24))
             selectAll()
         }
-        AlertDialog.Builder(this)
+        Sheet(this, theme)
             .setTitle("Save as a copy")
             .setView(padded(input))
             .setPositiveButton("Save") { _, _ ->
@@ -135,7 +134,7 @@ class ThemeActivity : Screen() {
         val corners = when (theme.chosen(Choice.CORNERS)) { "square" -> 0; "round" -> 18; else -> 6 }
         val accentBar = theme.chosen(Choice.BAR) == "accent"
         val barColor = if (accentBar) theme.accent else theme.surface
-        val onAccent = readableOn(theme.accent)
+        val onAccent = Sheet.readableOn(theme.accent)
         val line = if (theme.chosen(Choice.BORDERS) == "off") theme.surface else ColorUtils.blendARGB(theme.surface, theme.text, 0.2f)
         fun text(value: String, sp: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
             text = value
@@ -175,8 +174,6 @@ class ThemeActivity : Screen() {
             addView(View(context).apply { setBackgroundColor(ColorUtils.blendARGB(theme.bg, theme.text, 0.2f)) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
         }
     }
-
-    private fun readableOn(color: Int) = if (ColorUtils.calculateContrast(Color.WHITE, color) >= 3) Color.WHITE else Color.BLACK
 
     companion object {
         private const val THEME = "theme"
