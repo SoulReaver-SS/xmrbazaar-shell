@@ -20,6 +20,11 @@ sed -i 's#"https"#"http"#g' java/app/bazaarshell/MainActivity.kt java/app/bazaar
 # The pretend site has no encryption, and secure cookies would never reach it.
 sed -i 's#; secure"#"#' java/app/bazaarshell/MainActivity.kt
 sed -i -e 's#usesCleartextTraffic="false"#usesCleartextTraffic="true"#' -e 's#android:scheme="https" android:host="xmrbazaar.com"#android:scheme="http" android:host="localhost"#' AndroidManifest.xml
+# A push only reaches a phone that signed up for the key it is sent with. The pretend site gets one of its own.
+openssl ecparam -name prime256v1 -genkey -noout -out ../../../apks/push.pem
+KEY=$(openssl ec -in ../../../apks/push.pem -pubout -outform DER 2>/dev/null | tail -c 65 | basenc --base64url -w0 | tr -d =)
+sed -i "s#const val SITE_KEY = .*#const val SITE_KEY = \"$KEY\"#" java/app/bazaarshell/NativePush.kt
+grep -c "$KEY" java/app/bazaarshell/NativePush.kt
 cd ../../..
 make 5 real
 UPDATES=app/src/main/java/app/bazaarshell/Updates.kt

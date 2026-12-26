@@ -3,7 +3,7 @@
 The messenger scripts and styles are the site's own, fetched from it once and kept in tests/cache. The server behind them,
 the people, their messages and the orders are not real. Nothing here ever logs in or sends anything to the real site.
 """
-import http.server,json,re,os,sys,hashlib,base64,struct,threading,urllib.request,time
+import http.server,json,re,os,sys,hashlib,base64,struct,threading,urllib.parse,urllib.request,time
 PORT=int(os.environ.get('SPORT','8080')); SITE=f'http://localhost:{PORT}'; LIVE='https://xmrbazaar.com'
 CACHE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache'); os.makedirs(CACHE,exist_ok=True)
 S={'guid':'meguid1','key':True,'unread':{},'items':[],'fetchmarks':False,'ordermarks':False,'ready':False,'secret':{},'log':[],'socks':[],'last':{}}
@@ -46,6 +46,15 @@ window.addEventListener('load',async()=>{ await m_indexed_db_connect(); const st
    for(const [who,id,text] of st.talk){ const other=who==='me'?'aliceguid':who; out.push([who,id,await pgp_encrypt_message(text,[pub,keys[other].pub],who==='me'?prv:keys[who].prv)]) }
    await fetch('/__messages',{method:'POST',body:JSON.stringify({keys:Object.fromEntries(Object.entries(keys).map(([g,k])=>[g,k.text])),out})}) } }
  await websocket_connect(); await action_init(); window.started=true; })</script>'''
+def push(o): # through Google, as the site does. A subscription in o goes before the one that signed up last.
+    import webpush
+    to=o.get('to') or S.get('push')
+    if not to: return 'nobody signed up'
+    r=webpush.send(to,{'title':o.get('title','XmrBazaar'),'body':o['body'],'data':{'link':o.get('link',SITE+'/'),'recipient':o.get('recipient',S['guid'])}},os.environ['PUSH_KEY'],o.get('urgency','normal'))
+    S['log'].append(f'sent a push, Google said {r}'); return r
+def pwa(cookie):
+    on='session=yes' in (cookie or '')
+    return f'''<script>var pwa_globals = {{ user_guid: '{S['guid'] if on else 'guest'}', session_name: '{'name1' if on else ''}', session_token: '{'token1' if on else ''}', push_enabled: '{S.get('allowed','enabled') if on else 'disabled'}' }}</script>'''
 def convos():
     return [{'partner':g,'username':PEOPLE[g],'avatar':'x','public_key':S['secret']['keys'][g],'last_updated':S['last'].get(g,1000),'unread':S['unread'].get(g,0),'badges':'[]'} for g in PEOPLE]
 def messages(g):
@@ -79,7 +88,17 @@ class R(http.server.BaseHTTPRequestHandler):
                 except Exception: S['socks'].remove(p)
             return self.send(200,str(n))
         if self.path.startswith('/update-messenger'): return self.send(200,'{"status":"success","message":"ok"}','application/json')
+        if self.path=='/api/push': return self.signs_up(dict(urllib.parse.parse_qsl(b)))
+        if self.path=='/__webpush': return self.send(200,str(push(json.loads(b))))
         self.send(200,'ok')
+    def signs_up(self,form):
+        S['log'].append('push '+form['action']+('' if form['user_guid']==S['guid'] and form['session_token']=='token1' else ' WRONG ACCOUNT'))
+        if S.get('pushcode'): return self.send(S['pushcode'],'no')
+        if form['action']=='unsubscribe': S['push']=None
+        else: S['push']=json.loads(form['subscription'])
+        self.send(200,'ok')
+        if form['action']=='register': push({'body':'You will now receive push notifications.'})
+        if form['action']=='test': push({'body':'This is a test notification.'})
     # The messenger's socket, as far as the tests need it.
     def ws(self):
         a=base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
@@ -108,7 +127,7 @@ class R(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p=self.path.split('?')[0]
         if p=='/ws/msg/' and self.headers.get('Upgrade'): return self.ws()
-        if p=='/__state': return self.send(200,json.dumps({'key':S['key'],'ready':S['ready'],'people':PEOPLE,'talk':TALK}),'application/json')
+        if p=='/__state': return self.send(200,json.dumps({'push':S.get('push'),'key':S['key'],'ready':S['ready'],'people':PEOPLE,'talk':TALK}),'application/json')
         if p=='/__latest': S['log'].append('latest '+str(self.headers.get('User-Agent'))); self.send_response(302); self.send_header('Location',SITE+('/__renamed' if S.get('moved') else '/releases/tag/'+S.get('tag','v0.1.9-alpha'))); self.send_header('Content-Length','0'); self.end_headers(); return
         if p=='/__renamed': self.send_response(302); self.send_header('Location','/new/releases/tag/'+S.get('tag','v0.1.9-alpha')); self.send_header('Content-Length','0'); self.end_headers(); return
         if p=='/__apk':
@@ -138,6 +157,7 @@ class R(http.server.BaseHTTPRequestHandler):
         m=re.match(r'/forum/topic/\d+/post/(\d+)/$',p)
         if m: return w(header()+post(m[1]))
         if p=='/user/Kevin/': return w(header()+REVIEWS)
+        if p=='/about/': return w(header()+'<h1>Stand-in</h1>'+pwa(self.headers.get('Cookie')))
         if p.startswith('/user/') or p in ('/','/about/'): return w(header()+'<h1>Stand-in</h1>')
         self.send(404,'nothing')
 def start():

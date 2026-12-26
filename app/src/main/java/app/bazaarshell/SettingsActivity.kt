@@ -29,7 +29,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -193,6 +192,7 @@ class SettingsActivity : Screen() {
         if (prefs.bySchedule) drawSchedule(list) else {
             val every = prefs.allDaySpeed
             val detail = when {
+                prefs.nativePush && every == Schedule.OFF -> "Off. The site's own notifications and the backup check below do all of it."
                 prefs.nativePush -> "${speedName(every)}. For what you follow and watch for, at most every 15 minutes, and for everything while native notifications don't work."
                 every == Schedule.OFF -> "Off. You only see news when you open the app."
                 every == Schedule.INSTANT -> "Instant messages, the rest every ${Schedule.FASTEST} minutes. Permanent notification, uses the most battery."
@@ -312,7 +312,7 @@ class SettingsActivity : Screen() {
             signingUp -> list.row("Signing up...", "This takes a few seconds.") {}
             push?.trouble == null && push?.address != null -> {
                 val pushes = prefs.pushes
-                val since = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(push.since))
+                val since = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(push.since))
                 list.row(
                     "Signed up",
                     (if (pushes.pushed + pushes.missed == 0) "Nothing has arrived yet."
