@@ -178,7 +178,7 @@ object Alerts {
         val current = header.notifications.associateBy { it.key }
         // The first check only learns what is already there, so old items don't all fire at once.
         val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values
-            .filterNot { it.isForum && it.mentions(prefs.hidden) }
+            .filterNot { it.isForum && it.mentions(prefs.hiddenIn(Place.FORUM)) }
         fresh.take(8).forEachIndexed { i, item -> showItem(context, prefs, item, header.username, full = i < 4) }
         prefs.seen = current.keys
 
@@ -273,7 +273,7 @@ object Alerts {
         }
         val told = prefs.toldChats
         prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
-        val news = chats.filter { (again || it.at > (told[it.id] ?: 0)) && !prefs.isHidden(it.name) }
+        val news = chats.filter { (again || it.at > (told[it.id] ?: 0)) && !prefs.isHiddenIn(it.name, Place.MESSAGES) }
         if (news.isNotEmpty()) cancel(context, ID_MESSAGES)
         news.reversed().forEach { showChat(context, it) } // the newest ends up on top
         return news.isNotEmpty()
@@ -331,7 +331,7 @@ object Alerts {
         val now = System.currentTimeMillis()
         // A little ahead, because the site's clock may differ from this phone's.
         if (chat.isNotEmpty()) prefs.toldChats += chat to now / 1000 + 30
-        if (prefs.isHidden(from)) return
+        if (prefs.isHiddenIn(from, Place.MESSAGES)) return
         prefs.lastAlert = now
         if (from.isEmpty() || prefs.messageDetail == Prefs.THAT) return showUnread(context)
         val shown = context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == chatId(from) }
@@ -353,7 +353,7 @@ object Alerts {
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
-        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hidden.filterNot(prefs::keepsListings))
+        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hiddenIn(Place.LISTINGS))
         found.take(5).forEach {
             if (prefs.isFollowed(it.seller)) {
                 show(context, CHANNEL_LISTINGS, it.id.hashCode(), "${it.seller} posted a listing", "${it.title}, ${it.price}", it.link)
@@ -404,7 +404,7 @@ object Alerts {
         prefs.forumSeen = seen
         // The site itself already told you about replies to you.
         val told = header?.notifications.orEmpty().filter { it.isForum }.mapNotNull { item -> Regex("\\d+").findAll(item.link).lastOrNull()?.value }
-        val wanted = posts.filter { prefs.isFollowed(it.post.author) && it.post.id.removePrefix("post_") !in told }
+        val wanted = posts.filter { prefs.isFollowed(it.post.author) && !prefs.isHiddenIn(it.post.author, Place.FORUM) && it.post.id.removePrefix("post_") !in told }
         // One alert for each person and topic, however much they write.
         wanted.groupBy { it.post.author to it.topic.id }.values.take(8).forEach { group ->
             val one = group.first()

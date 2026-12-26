@@ -60,7 +60,7 @@
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hidden, keep: s.listingsShown, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
+  const prefs = { ...now, hidden: s.hiddenByPlace, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
 
   const ui = Shell.dialogs(prefs.paint), ears = [];
   let shown = '', about = '';
@@ -91,14 +91,13 @@
     if (what === 'who') { shown = rest; tell(); }
     if (what === 'person') askAbout(rest);
     if (what === 'follow') follow(rest, !s.isFollowed(rest));
-    if (what === 'show') hide(rest, false);
-    if (what === 'listings' && s.isHidden(rest)) hide(rest, true, !s.keepsListings(rest));
-    if (what === 'hide') if (s.isHidden(rest)) hide(rest, false); else askToHide(rest);
+    if (what === 'show') hide(rest, []);
+    if (what === 'change') askToHide(rest);
+    if (what === 'hide') if (s.isHidden(rest)) hide(rest, []); else askToHide(rest);
     if (what === 'edit') edit(rest);
     if (what === 'note') readNote(rest);
   }
 
-  const HIDING = 'Their messages in the trollbox, listings, posts, comments and chats disappear from this browser. They are not told.';
   const day = (note) => (note && note.changed ? new Date(note.changed).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
   const edit = (name) => ui.frame('Your note on ' + name, 'note.html#' + name);
 
@@ -117,22 +116,17 @@
     ]);
   }
   function askAbout(name) {
-    const followed = s.isFollowed(name), keeps = s.keepsListings(name);
+    const followed = s.isFollowed(name);
     ui.menu(name, [
       { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : `Alerts you when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`, run: () => follow(name, !followed) },
       { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
-      ...(!s.isHidden(name) ? waysToHide(name) : [
-        { title: keeps ? 'Hide their listings too' : 'Show their listings', detail: keeps ? 'You see them now.' : 'The rest stays hidden.', run: () => hide(name, true, !keeps) },
-        { title: 'Stop hiding', detail: 'Show them again everywhere.', run: () => hide(name, false) },
+      ...(!s.isHidden(name) ? [{ title: 'Hide', detail: 'Everywhere, or only in places you pick. They are not told, and they can still see and message you.', run: () => askToHide(name) }] : [
+        { title: 'Change what is hidden', detail: Shell.hidingSummary(s.placesHidden(name)) + '.', run: () => askToHide(name) },
+        { title: 'Stop hiding', detail: 'Show them again everywhere.', run: () => hide(name, []) },
       ]),
     ]);
   }
-  /** Some only spam the trollbox and still sell useful things. */
-  const waysToHide = (name) => [
-    { title: 'Hide everything', detail: HIDING, run: () => hide(name, true) },
-    { title: 'Hide, but keep their listings', detail: 'Their messages, posts, comments and chat disappear. You still see what they sell.', run: () => hide(name, true, true) },
-  ];
-  const askToHide = (name) => ui.menu(`Hide ${name}?`, waysToHide(name), [{ label: 'Cancel' }]);
+  const askToHide = (name) => ui.hide(name, s.placesHidden(name), (places) => hide(name, places));
   function readNote(name) {
     const note = s.noteOn(name);
     if (!note) return edit(name);
@@ -143,9 +137,9 @@
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
       : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`);
   }
-  async function hide(name, on, keepListings) {
-    await Shell.setHidden(name, on, keepListings);
-    ui.toast(!on ? `${name} is visible again` : keepListings ? `${name} is hidden, except their listings. Change it on their profile or in the settings.` : `${name} is hidden. Undo it on their profile or in the settings.`);
+  async function hide(name, places) {
+    await Shell.setHidden(name, places);
+    ui.toast(!places.length ? `${name} is visible again` : `${name} is hidden${Shell.hidingTail(places)}. Change it on their profile or in the settings.`);
   }
   function pickReply() {
     const manage = () => ask({ open: 'messages' });
@@ -172,7 +166,7 @@
   function tell() {
     if (!shown) return;
     const note = s.on('show_notes') ? s.noteOn(shown) : null;
-    send({ name: shown, followed: s.isFollowed(shown), hidden: s.isHidden(shown), keeps: s.keepsListings(shown), notes: s.on('show_notes'), note: note?.text, kind: note?.kind, changed: day(note) });
+    send({ name: shown, followed: s.isFollowed(shown), hidden: s.isHidden(shown), hiding: `You're hiding ${shown}${Shell.hidingTail(s.placesHidden(shown))}`, notes: s.on('show_notes'), note: note?.text, kind: note?.kind, changed: day(note) });
   }
   // Profiles and listings show the note in the page. In a chat it goes above the messages.
   let bar = null;
@@ -195,7 +189,7 @@
   async function keepUp() {
     try { s = await Shell.load(); } catch { return; } // the extension was updated or removed
     if (JSON.stringify(made(s)) === stamp) {
-      window.__bazaarShellHide?.(s.hidden, s.listingsShown);
+      window.__bazaarShellHide?.(s.hiddenByPlace);
       send({ marks: marks() });
       tell();
       showBar();

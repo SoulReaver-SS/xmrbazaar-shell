@@ -41,9 +41,9 @@
     if (mine !== turn) return; // you typed on
     const found = [];
     if (words.length) for (const topic of forum) {
-      const posts = topic.posts.map((post) => !s.isHidden(post.author) && { post, spots: find(post, words) }).filter((p) => p && p.spots).reverse();
+      const posts = topic.posts.map((post) => !s.isHiddenIn(post.author, 'forum') && { post, spots: find(post, words) }).filter((p) => p && p.spots).reverse();
       const title = find(topic, words);
-      if (posts.length || (title && !s.isHidden(topic.starter))) found.push({ topic, title: title || [], posts });
+      if (posts.length || (title && !s.isHiddenIn(topic.starter, 'forum'))) found.push({ topic, title: title || [], posts });
     }
     show(words, found);
     scrollTo(0, scroll);

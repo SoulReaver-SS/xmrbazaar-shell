@@ -187,9 +187,9 @@ class MainActivity : AppCompatActivity() {
             "who" -> tell(tab, name)
             "person" -> askAbout(name)
             "follow" -> setFollowed(name, !prefs.isFollowed(name))
-            "show" -> setHidden(name, false)
-            "listings" -> if (prefs.isHidden(name)) setHidden(name, true, !prefs.keepsListings(name))
-            "hide" -> if (prefs.isHidden(name)) setHidden(name, false) else askToHide(name)
+            "show" -> stopHiding(name)
+            "change" -> askToHide(name)
+            "hide" -> if (prefs.isHidden(name)) stopHiding(name) else askToHide(name)
             "edit" -> editNote(name)
             "note" -> Notes.read(this, prefs, name, ::peopleChanged)
         }
@@ -335,8 +335,7 @@ class MainActivity : AppCompatActivity() {
     private fun pageScripts(): String {
         val theme = prefs.theme
         val values = JSONObject()
-            .put("hidden", JSONArray(prefs.hidden))
-            .put("keep", JSONArray(prefs.listingsShown))
+            .put("hidden", hiddenByPlace())
             .put("notes", marks())
             .put("paint", theme.paint())
             .put("people", prefs.showPeople)
@@ -410,11 +409,10 @@ class MainActivity : AppCompatActivity() {
             Triple("Private note", prefs.noteOn(name)?.text ?: "Only you can read it. Shows on their profile, listings and chat.") { editNote(name) },
         )
         if (prefs.isHidden(name)) {
-            val keeps = prefs.keepsListings(name)
-            choices += Triple(if (keeps) "Hide their listings too" else "Show their listings", if (keeps) "You see them now." else "The rest stays hidden.") { setHidden(name, true, !keeps) }
-            choices += Triple("Stop hiding", "Show them again everywhere.") { setHidden(name, false) }
+            choices += Triple("Change what is hidden", "${Place.summary(prefs.placesHidden(name))}.") { askToHide(name) }
+            choices += Triple("Stop hiding", "Show them again everywhere.") { stopHiding(name) }
         } else {
-            choices += waysToHide(name)
+            choices += Triple("Hide", "Everywhere, or only in places you pick. They are not told, and they can still see and message you.") { askToHide(name) }
         }
         AlertDialog.Builder(this)
             .setTitle(name)
@@ -426,19 +424,9 @@ class MainActivity : AppCompatActivity() {
     private fun withDetail(title: String, detail: String): CharSequence =
         SpannableStringBuilder(title).append("\n").append(detail.take(120), RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
-    private fun askToHide(name: String) {
-        AlertDialog.Builder(this)
-            .setTitle("Hide $name?")
-            .setItems(waysToHide(name).map { (title, detail) -> withDetail(title, detail) }.toTypedArray()) { _, i -> waysToHide(name)[i].third() }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
+    private fun askToHide(name: String) = Hiding.ask(this, prefs, name, ::peopleChanged)
 
-    /** Some only spam the trollbox and still sell useful things. */
-    private fun waysToHide(name: String) = listOf<Triple<String, String, () -> Unit>>(
-        Triple("Hide everything", HIDING) { setHidden(name, true) },
-        Triple("Hide, but keep their listings", "Their messages, posts, comments and chat disappear. You still see what they sell.") { setHidden(name, true, true) },
-    )
+    private fun stopHiding(name: String) = Hiding.set(this, prefs, name, emptySet(), ::peopleChanged)
 
     /** Profiles and listings show the note in the page. In a chat it goes above the messages. */
     private fun showNoteBar() {
@@ -464,27 +452,17 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun setHidden(name: String, hide: Boolean, keepListings: Boolean = false) {
-        prefs.setHidden(name, hide, keepListings)
-        peopleChanged()
-        toast(
-            when {
-                !hide -> "$name is visible again"
-                keepListings -> "$name is hidden, except their listings. Change it on their profile or in the app settings."
-                else -> "$name is hidden. Undo it on their profile or in the app settings."
-            }
-        )
-    }
-
     private fun peopleChanged() {
         refreshPeople(tabs.current)
         showNoteBar()
     }
 
+    private fun hiddenByPlace() = JSONObject(Place.entries.associate { it.key to JSONArray(prefs.hiddenIn(it)) })
+
     /** Brings an open page up to date with who you hide, follow or wrote about, without loading it again. */
     private fun refreshPeople(tab: Tab) {
         val web = tab.web ?: return
-        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${JSONArray(prefs.hidden)}, ${JSONArray(prefs.listingsShown)})", null)
+        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${hiddenByPlace()})", null)
         installScripts(tab, web)
         send(tab, JSONObject().put("marks", marks()))
         if (tab.person.isNotEmpty()) tell(tab, tab.person)
@@ -495,7 +473,7 @@ class MainActivity : AppCompatActivity() {
         val note = if (prefs.showNotes) prefs.noteOn(name) else null
         send(
             tab,
-            JSONObject().put("name", name).put("followed", prefs.isFollowed(name)).put("hidden", prefs.isHidden(name)).put("keeps", prefs.keepsListings(name)).put("notes", prefs.showNotes)
+            JSONObject().put("name", name).put("followed", prefs.isFollowed(name)).put("hidden", prefs.isHidden(name)).put("hiding", "You're hiding $name${Place.tail(prefs.placesHidden(name))}").put("notes", prefs.showNotes)
                 .put("note", note?.text).put("kind", note?.kind?.key).put("changed", note?.let(Notes::date)),
         )
     }
@@ -511,7 +489,7 @@ class MainActivity : AppCompatActivity() {
         val actions = listOfNotNull<Pair<String, () -> Unit>>(
             getString(R.string.settings) to { startActivity(Intent(this, SettingsActivity::class.java)) },
             person?.let { (if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it") to { setFollowed(it, !prefs.isFollowed(it)) } },
-            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { setHidden(it, !prefs.isHidden(it)) } },
+            person?.let { (if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it") to { if (prefs.isHidden(it)) stopHiding(it) else askToHide(it) } },
             person?.let { (if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it") to { editNote(it) } },
             "Trollbox" to ::openTrollbox,
             getString(R.string.forum_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
@@ -649,7 +627,6 @@ class MainActivity : AppCompatActivity() {
         /** The link comes from the forum search, and Back should lead there again. */
         const val FROM_SEARCH = "from_search"
         private const val TRAIL = "trail"
-        private const val HIDING = "Everything from them disappears from this app. They are not told, and they can still see and message you."
         private val NAME = Regex("[A-Za-z0-9_]{1,40}")
         private val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")
         private val BLOCKED = setOf("intent", "file", "content", "javascript", "data", "blob")

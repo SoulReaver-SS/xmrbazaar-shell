@@ -106,7 +106,7 @@ async function account(s, header) {
   chrome.notifications.clear('login');
   const now = Date.now(), seen = await state('seen'), wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
   // The first check only learns what is already there, so old items don't all alert at once.
-  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && mentions(i, s.hidden))) : [];
+  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && mentions(i, s.hiddenIn('forum')))) : [];
   /** @param full with everything the site has on it, which takes a page or two */
   const tell = async (i, full) => {
     const { title, text } = await story(i, header.username, full && s.on('full_alerts')).catch(() => story(i, header.username, false));
@@ -182,7 +182,7 @@ async function tellChats(s, first, again = false) {
     if (first) await show(s, 'messages', 'New message', 'You have unread messages.' + setup, SITE + '/messenger/');
     return first;
   }
-  const told = await state('told_chats', {}), wanted = chats.filter((c) => !s.isHidden(c.name));
+  const told = await state('told_chats', {}), wanted = chats.filter((c) => !s.isHiddenIn(c.name, 'messages'));
   await remember({ told_chats: Object.fromEntries(chats.map((c) => [c.chat, Math.max(c.at, told[c.chat] || 0)])), chats: wanted.reduce((sum, c) => sum + c.count, 0) });
   const news = wanted.filter((c) => again || c.at > (told[c.chat] || 0));
   if (news.length) chrome.notifications.clear('messages');
@@ -222,7 +222,7 @@ async function newListings(s, now, speed) {
   const listings = await read('listings', await load('/rss', false));
   if (!listings.length) return 0;
   const seen = await state('listings');
-  const found = seen ? listings.filter((l) => !seen.includes(l.id) && (!s.isHidden(l.seller) || s.keepsListings(l.seller)) && (s.isFollowed(l.seller) || s.searches.some((q) => matches(l, q))))
+  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (s.isFollowed(l.seller) || s.searches.some((q) => matches(l, q))))
     .sort((a, b) => s.isFollowed(b.seller) - s.isFollowed(a.seller)) : [];
   for (const l of found.slice(0, 5)) {
     if (s.isFollowed(l.seller)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
@@ -297,7 +297,7 @@ async function forumPosts(s, now, speed, header) {
   // The site itself already told you about replies to you.
   const told = (header?.items || []).filter((i) => section(i) === 'forum').map((i) => +(i.link.match(/\d+/g) || [0]).pop());
   const groups = new Map(); // one alert for each person and topic, however much they write
-  found.filter((f) => s.isFollowed(f.post.author) && !told.includes(f.post.id)).forEach((f) => {
+  found.filter((f) => s.isFollowed(f.post.author) && !s.isHiddenIn(f.post.author, 'forum') && !told.includes(f.post.id)).forEach((f) => {
     const key = f.post.author + '|' + f.topic.id;
     groups.set(key, [...(groups.get(key) || []), f]);
   });

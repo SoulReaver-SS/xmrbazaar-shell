@@ -51,8 +51,13 @@ input.switch:checked::after { background: var(--onFill); transform: translateX(1
 
 .people { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none }
 .people li { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--border); border-radius: 20px }
-.people label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; cursor: pointer }
 .people button { padding: 0 8px; border: 0; background: none; font-weight: 400; line-height: 1.5 }
+.people button.where { color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px }
+.places { margin: 8px 0 }
+.places label { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; cursor: pointer }
+.places input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--fill) }
+.places small { display: block; color: var(--muted) }
+dialog button:disabled { opacity: .45; cursor: default }
 .add { display: flex; gap: 8px; margin-top: 12px }
 .add input { flex: 1; min-width: 0 }
 .item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line) }

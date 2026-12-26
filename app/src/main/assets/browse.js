@@ -2,7 +2,7 @@
 // part of a note. All of it happens on this phone. Only clearNotifications changes something on the
 // site, by pressing the site's own button.
 //
-// Expects app, the channel to the app, and prefs = {hidden: [names], keep: [names whose listings still show], gone, old, flagged, banner, featured: booleans,
+// Expects app, the channel to the app, and prefs = {hidden: names by place, gone, old, flagged, banner, featured: booleans,
 // mentions, partialCopy, clearButton, forumSearch: booleans, on unless false}.
 (function () {
   'use strict';
@@ -20,29 +20,31 @@
   }
 
   // ---- hidden people -------------------------------------------------------------------------
-  // Everything the site shows about someone, paired with where that thing names its author. Someone
-  // merely mentioned in a post does not get the post hidden.
+  // Everything the site shows about someone, with where that thing names its author, and the box that hides it.
+  // Someone merely mentioned in a post does not get the post hidden.
   var PLACES = [
-    ['.trollbox-message', '.trollbox-message-username'],
-    ['.listings-product', '.listings-product-user'],
-    ['.forum-topic', '.forum-topic-publisher'],
-    ['.forum-post', '.forum-post-username'],
-    ['.comment', '> .comment-header'],
-    ['.review', '> .review-header']
+    ['.trollbox-message', '.trollbox-message-username', 'trollbox'],
+    ['.listings-product', '.listings-product-user', 'listings'],
+    ['.forum-topic', '.forum-topic-publisher', 'forum'],
+    ['.forum-post', '.forum-post-username', 'forum'],
+    ['.comment', '> .comment-header', 'comments'],
+    ['.review', '> .review-header', 'comments']
   ];
   var people = sheet();
-  // Called by the app too, so a change shows at once.
-  window.__bazaarShellHide = function (names, keep) {
+  // Takes the names for each place, like {trollbox: [...], forum: [...]}. Called by the app too, so a change shows at once.
+  window.__bazaarShellHide = function (hidden) {
     people.replaceSync('');
-    keep = (keep || []).map(function (n) { return n.toLowerCase(); });
-    names.filter(function (n) { return NAME.test(n); }).forEach(function (n) {
-      // Someone's own profile stays readable, in case you want to check on them. The trollbox on it is not part of that.
-      var own = location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0;
-      PLACES.forEach(function (p) { if (own ? p[0] === '.trollbox-message' : p[0] !== '.listings-product' || keep.indexOf(n.toLowerCase()) < 0) insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])'); });
-      insert(people, '.msg-convo[title="View ' + n + '" i]');
+    function each(place, run) { (hidden[place] || []).filter(function (n) { return NAME.test(n); }).forEach(run); }
+    PLACES.forEach(function (p) {
+      each(p[2], function (n) {
+        // Someone's own profile stays readable, in case you want to check on them. The trollbox on it is not part of that.
+        if (p[2] !== 'trollbox' && location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0) return;
+        insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])');
+      });
     });
+    each('messages', function (n) { insert(people, '.msg-convo[title="View ' + n + '" i]'); });
   };
-  window.__bazaarShellHide(prefs.hidden || [], prefs.keep);
+  window.__bazaarShellHide(prefs.hidden || {});
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 

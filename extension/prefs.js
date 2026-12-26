@@ -8,7 +8,18 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'watch_prices', 'trollbox_full', 'forum_daily'];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0, message_detail: 2 };
-  const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', 'listings_shown', 'notes', 'replies', 'auto_reply_text'];
+  /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
+   *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */
+  const PLACES = [
+    { id: 'trollbox', title: 'Trollbox', inText: 'the trollbox' },
+    { id: 'forum', title: 'Forum topics and posts', inText: 'the forum' },
+    { id: 'comments', title: 'Comments and reviews', inText: 'comments and reviews' },
+    { id: 'listings', title: 'Their listings', inText: 'their listings' },
+    { id: 'messages', title: 'Private messages', inText: 'private messages', detail: 'Their chat disappears from your messenger, and you get no alert when they write.' },
+  ];
+  const EVERYWHERE = PLACES.map((p) => p.id), FOLLOWED = ['forum', 'listings']; // what following someone tells you about
+  const shown = (place) => place + '_shown';
+  const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
   const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid', ai: 'AI account' };
   const NAME = /^[A-Za-z0-9_]{1,40}$/;
@@ -36,9 +47,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get followed() { return this.lines('followed'); }
     get searches() { return this.lines('searches'); }
     isHidden(name) { return this.hidden.some((n) => same(n, name)); }
-    /** Hidden people whose listings still show. */
-    get listingsShown() { return this.lines('listings_shown'); }
-    keepsListings(name) { return this.isHidden(name) && this.listingsShown.some((n) => same(n, name)); }
+    hiddenIn(place) { const still = this.lines(shown(place)); return this.hidden.filter((n) => !still.some((o) => same(o, n))); }
+    isHiddenIn(name, place) { return this.hiddenIn(place).some((n) => same(n, name)); }
+    /** The places someone is hidden in. */
+    placesHidden(name) { return EVERYWHERE.filter((place) => this.isHiddenIn(name, place)); }
+    /** What browse.js takes: the names for each place. */
+    get hiddenByPlace() { return Object.fromEntries(EVERYWHERE.map((place) => [place, this.hiddenIn(place)])); }
     isFollowed(name) { return this.followed.some((n) => same(n, name)); }
     /** By lower case name: {name, text, kind, changed}. */
     get notes() { return parsed(this.raw.notes, {}); }
@@ -68,14 +82,29 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   };
 
   // ---- people ----------------------------------------------------------------------------------
-  // Following someone also stops hiding them, and the other way around.
-  function lists(s, name, key, on, keepListings) {
-    const others = (k) => s.lines(k).filter((n) => !same(n, name));
-    const other = key === 'hidden' ? 'followed' : 'hidden';
-    return { listings_shown: [...others('listings_shown'), ...(on && keepListings ? [name] : [])].join('\n'), [key]: [...others(key), ...(on ? [name] : [])].join('\n'), ...(on ? { [other]: others(other).join('\n') } : {}) };
-  }
-  Shell.setHidden = async (name, hide, keepListings) => Shell.save(lists(await Shell.load(), name, 'hidden', hide, keepListings));
-  Shell.setFollowed = async (name, follow) => Shell.save(lists(await Shell.load(), name, 'followed', follow));
+  Shell.PLACES = PLACES;
+  const named = (places) => PLACES.filter((p) => places.includes(p.id)).map((p) => p.inText);
+  const mostly = (places) => places.length > PLACES.length / 2;
+  /** What comes after "You're hiding someone". */
+  Shell.hidingTail = (places) => (places.length === PLACES.length ? ''
+    : mostly(places) ? ', except ' + named(EVERYWHERE.filter((p) => !places.includes(p))).join(' and ') : ' only here: ' + named(places).join(', '));
+  Shell.hidingSummary = (places) => (mostly(places) ? 'Everything' + Shell.hidingTail(places).replace(',', '') : 'Only ' + named(places).join(', '));
+  /** What stays hidden when you follow someone. If you could not see anything they post, that comes back. */
+  const whenFollowed = (places) => (places.length === PLACES.length ? [] : FOLLOWED.every((p) => places.includes(p)) ? places.filter((p) => !FOLLOWED.includes(p)) : places);
+  const listed = (s, key, name, on) => [...s.lines(key).filter((n) => !same(n, name)), ...(on ? [name] : [])].join('\n');
+  /** @param places none stops hiding them */
+  const hiding = (s, name, places) => ({
+    hidden: listed(s, 'hidden', name, places.length > 0),
+    ...Object.fromEntries(EVERYWHERE.map((p) => [shown(p), listed(s, shown(p), name, places.length > 0 && !places.includes(p))])),
+  });
+  Shell.setHidden = async (name, places) => {
+    const s = await Shell.load();
+    await Shell.save({ ...hiding(s, name, places), ...(FOLLOWED.every((p) => places.includes(p)) ? { followed: listed(s, 'followed', name, false) } : {}) });
+  };
+  Shell.setFollowed = async (name, follow) => {
+    const s = await Shell.load();
+    await Shell.save({ followed: listed(s, 'followed', name, follow), ...(follow && s.isHidden(name) ? hiding(s, name, whenFollowed(s.placesHidden(name))) : {}) });
+  };
   /** Without any text or kind, the note goes away. */
   Shell.setNote = async (name, text, kind) => {
     const all = (await Shell.load()).notes, words = text.trim() || (kind === 'plain' ? '' : KINDS[kind]);
@@ -149,7 +178,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
         Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
         [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
         ['listings_every', 'forum_every', 'prices_every'].every((k) => !(k in from) || (from[k] >= 15 && from[k] <= 1440)) &&
-        ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && names('hidden') && names('listings_shown') && names('followed') &&
+        ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...EVERYWHERE.map(shown)].every(names) &&
         all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&
         all('schedule', [], (s) => minute(s.from) && minute(s.to) && s.days in Shell.schedule.DAYS && Number.isInteger(s.speed) && s.speed >= -1 && s.speed <= 60) &&
         all('theme_changes', {}, (c) => isObject(c) && Object.values(c).every((v) => typeof v === 'string')) &&

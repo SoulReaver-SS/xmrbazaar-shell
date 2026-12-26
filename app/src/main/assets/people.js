@@ -69,7 +69,7 @@
       write.call(box.get('time'), state.changed || '');
       write.call(box.get('.text'), state.note || 'Nothing yet, tap to add a note');
       box.get('.text').className = state.note ? 'text' : 'text none';
-      warn(state.hidden, state.keeps);
+      warn(state.hidden && state.hiding);
     }
     if (state.marks) { notes = state.marks; mark(document, true); }
   }
@@ -77,15 +77,14 @@
     var span = box.get('.icon');
     return span.held || (span.held = attach.call(span, { mode: 'closed' }));
   }
-  function warn(hidden, keeps) { // "You're hiding them", so you never deal with someone you hid and forgot about
+  function warn(text) { // "You're hiding them", so you never deal with someone you hid and forgot about
     if (bar) { bar.el.remove(); bar = null; }
     var main = document.querySelector('.main');
-    if (!hidden || !main) return;
-    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="listings"></button><button class="on">Show again</button></div>');
+    if (!text || !main) return;
+    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="change">Change</button><button class="on">Show again</button></div>');
     bar.el.id = 'bazaar-shell-hidden';
-    write.call(bar.get('span'), "You're hiding " + who + (keeps ? ', except their listings' : ''));
-    write.call(bar.get('.listings'), keeps ? 'Hide listings too' : 'Show listings');
-    bar.get('.listings').addEventListener('click', send('listings'));
+    write.call(bar.get('span'), text);
+    bar.get('.change').addEventListener('click', send('change'));
     bar.get('.on').addEventListener('click', send('show'));
     main.insertBefore(bar.el, main.firstChild);
   }

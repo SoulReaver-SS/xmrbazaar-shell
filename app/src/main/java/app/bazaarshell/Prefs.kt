@@ -231,11 +231,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     fun isFollowed(name: String) = followed.any { it.equals(name, ignoreCase = true) }
 
-    /** Following someone also stops hiding them. */
+    /** Following someone brings back what they post, if you were hiding it. */
     fun setFollowed(name: String, follow: Boolean) {
         val others = followed.filterNot { it.equals(name, ignoreCase = true) }
         followed = if (follow) others + name else others
-        if (follow) setHidden(name, false)
+        if (follow && isHidden(name)) setHidden(name, Place.whenFollowed(placesHidden(name)))
     }
 
     /** Listings already in the feed at the last look. Null until the first one. */
@@ -262,25 +262,32 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     // ---- browsing ------------------------------------------------------------------------------
 
-    /** People hidden everywhere in the app, in the order they were added. */
+    /** People hidden somewhere or everywhere, in the order they were added. */
     var hidden: List<String>
         get() = store.getString("hidden", null).orEmpty().lines().filter { it.isNotBlank() }
         set(value) = store.edit { putString("hidden", value.joinToString("\n")) }
 
     fun isHidden(name: String) = hidden.any { it.equals(name, ignoreCase = true) }
 
-    /** Hidden people whose listings still show. */
-    var listingsShown: List<String>
-        get() = store.getString("listings_shown", null).orEmpty().lines().filter { it.isNotBlank() }
-        set(value) = store.edit { putString("listings_shown", value.joinToString("\n")) }
+    /** Hidden people who still show there. */
+    fun shownIn(place: Place): List<String> = store.getString(place.shown, null).orEmpty().lines().filter { it.isNotBlank() }
 
-    fun keepsListings(name: String) = isHidden(name) && listingsShown.any { it.equals(name, ignoreCase = true) }
+    fun hiddenIn(place: Place): List<String> = shownIn(place).let { shown -> hidden.filterNot { name -> shown.any { it.equals(name, ignoreCase = true) } } }
 
-    fun setHidden(name: String, hide: Boolean, keepListings: Boolean = false) {
-        val others = hidden.filterNot { it.equals(name, ignoreCase = true) }
-        hidden = if (hide) others + name else others
-        listingsShown = listingsShown.filterNot { it.equals(name, ignoreCase = true) } + listOfNotNull(name.takeIf { hide && keepListings })
-        if (hide) setFollowed(name, false)
+    fun isHiddenIn(name: String, place: Place) = hiddenIn(place).any { it.equals(name, ignoreCase = true) }
+
+    fun placesHidden(name: String): Set<Place> = Place.entries.filter { isHiddenIn(name, it) }.toSet()
+
+    /** @param places none stops hiding them */
+    fun setHidden(name: String, places: Set<Place>) {
+        fun others(list: List<String>) = list.filterNot { it.equals(name, ignoreCase = true) }
+        hidden = others(hidden) + listOfNotNull(name.takeIf { places.isNotEmpty() })
+        store.edit {
+            Place.entries.forEach { place ->
+                putString(place.shown, (others(shownIn(place)) + listOfNotNull(name.takeIf { places.isNotEmpty() && place !in places })).joinToString("\n"))
+            }
+        }
+        if (places.containsAll(Place.FOLLOWED)) setFollowed(name, false)
     }
 
     var hideGone: Boolean
@@ -510,13 +517,13 @@ class Prefs private constructor(private val store: SharedPreferences) {
             scratch.edit(commit = true) { clear() }
             fill(scratch)
             val trial = Prefs(scratch)
-            listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.listingsShown, trial.followed, trial.searches,
+            listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
                 trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
             check(trial.messageDetail in THAT..WHAT)
-            check((trial.hidden + trial.listingsShown + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
+            check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
     }
@@ -534,9 +541,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
-            "searches", "followed", "hidden", "listings_shown", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
+            "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
             "message_detail", "icon_on_alerts",
-        )
+        ) + Place.entries.map { it.shown }
     }
 }

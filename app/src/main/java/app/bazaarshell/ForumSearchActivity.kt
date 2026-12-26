@@ -147,7 +147,7 @@ class ForumSearchActivity : AppCompatActivity() {
         searching = lifecycleScope.launch {
             delay(wait)
             val typed = input.text.toString()
-            val hits = withContext(Dispatchers.IO) { index.search(typed, prefs.hidden) }
+            val hits = withContext(Dispatchers.IO) { index.search(typed, prefs.hiddenIn(Place.FORUM)) }
             results.removeAllViews()
             if (hits.isEmpty() && typed.isNotBlank()) results.addView(text("Nothing found.", 15f, faint))
             hits.forEach { hit -> results.addView(row(hit)) }

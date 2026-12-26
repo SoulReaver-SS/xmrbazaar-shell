@@ -528,43 +528,29 @@ class SettingsActivity : Screen() {
 
     private fun drawHidden(list: LinearLayout) {
         list.note(
-            "Their messages in the trollbox, posts, comments and chats disappear from this app. They are not told. " +
-                "Turn on \"Show their listings\" for someone who only bothers you elsewhere and still sells useful things."
+            "People you hide disappear from this app, everywhere or only in the places you pick. They are not told, and they can still see and message you. " +
+                "Someone may only bother you in the trollbox and still sell useful things."
         )
         prefs.hidden.sortedBy { it.lowercase() }.forEach { name ->
-            val keeps = prefs.keepsListings(name)
             list.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = box(theme.surface, theme.surface)
                 setPadding(0, dp(4), 0, 0)
                 row(name, null, extra = button("Show again", "Show $name again everywhere") { showAgain(name) }) { open(name) }
-                toggle("Show their listings", if (keeps) "You see what they sell, and nothing else of them." else "Off. Everything of them is hidden.", keeps) { prefs.setHidden(name, true, it) }
+                row("What is hidden", Place.summary(prefs.placesHidden(name))) { Hiding.ask(this@SettingsActivity, prefs, name, this@SettingsActivity::draw) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
-        list.row("Hide someone", "Type a username, then pick whether their listings stay.") { addHidden() }
+        list.row("Hide someone", "Type a username, then pick where.") { addHidden() }
     }
 
-    private fun showAgain(name: String) {
-        prefs.setHidden(name, false)
-        toast("$name shows again")
-        draw()
-    }
+    private fun showAgain(name: String) = Hiding.set(this, prefs, name, emptySet(), ::draw)
 
     /** Their profile, in the app. */
     private fun open(name: String) = startActivity(
         Intent(Intent.ACTION_VIEW, "${Alerts.SITE}/user/$name/".toUri(), this, MainActivity::class.java)
     )
 
-    private fun addHidden() = addPerson("Hide") { name, _ ->
-        AlertDialog.Builder(this)
-            .setTitle("Hide $name?")
-            .setItems(arrayOf("Hide everything", "Hide, but keep their listings")) { _, i ->
-                prefs.setHidden(name, true, keepListings = i == 1)
-                draw()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
+    private fun addHidden() = addPerson("Hide") { name, _ -> Hiding.ask(this, prefs, name, ::draw) }
 
     private fun addPerson(verb: String, set: (String, Boolean) -> Unit) {
         val input = EditText(this).apply {
@@ -671,7 +657,7 @@ class SettingsActivity : Screen() {
             .setTitle("Auto reply")
             .setMessage(
                 "The app sends this in your name when someone messages you. Each person gets it once in ${AutoReply.AGAIN_HOURS} hours at most, " +
-                    "and nobody does until ${AutoReply.AFTER_USE_MINUTES} minutes after you last used the messenger here. Groups and hidden people " +
+                    "and nobody does until ${AutoReply.AFTER_USE_MINUTES} minutes after you last used the messenger here. Groups and people whose private messages you hide " +
                     "never get it.\n\nIt needs Instant messages, and your phone has to be on and online."
             )
             .setView(padded(input))

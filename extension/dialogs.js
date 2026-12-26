@@ -1,6 +1,30 @@
 // Menus, questions and short messages on the site's pages. All of it sits in closed shadow roots made in the
 // extension's own world, so the site's code can neither read nor restyle it.
 var Shell = globalThis.Shell || (globalThis.Shell = {});
+/** The boxes for hiding someone, in the settings too. changed gets the ticked places, now and after every click. */
+Shell.placeBoxes = function (ticked, changed) {
+  const list = document.createElement('div'), boxes = [];
+  list.className = 'places';
+  function box(title, detail, run) {
+    const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
+    input.type = 'checkbox';
+    input.addEventListener('change', () => { run(input.checked); draw(); });
+    text.textContent = title;
+    if (detail) text.append(Object.assign(document.createElement('small'), { textContent: detail }));
+    label.append(input, text);
+    list.append(label);
+    return input;
+  }
+  const every = Shell.PLACES.map((p) => p.id), all = box('Everything', '', (on) => { ticked = on ? every : []; });
+  Shell.PLACES.forEach((p) => boxes.push([p.id, box(p.title, p.detail, (on) => { ticked = every.filter((id) => (id === p.id ? on : ticked.includes(id))); })]));
+  function draw() {
+    all.checked = ticked.length === every.length;
+    boxes.forEach(([id, input]) => { input.checked = ticked.includes(id); });
+    changed(ticked);
+  }
+  draw();
+  return list;
+};
 Shell.dialogs = function (paint) {
   'use strict';
   const STYLE = `*{box-sizing:border-box}
@@ -13,6 +37,8 @@ Shell.dialogs = function (paint) {
     li button:hover small{color:inherit}.row{display:flex;justify-content:flex-end;gap:8px;padding:8px 16px 16px}
     .row button{padding:9px 16px;border:1px solid ${paint.border};border-radius:${paint.radius}px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
     .row button.main{background:${paint.fill};border-color:${paint.fill};color:${paint.onFill}}.row button:hover{filter:brightness(1.12)}
+    .row button:disabled{opacity:.45;cursor:default}.places{padding:0 0 8px}.places label{display:flex;gap:12px;align-items:flex-start;padding:8px 20px;cursor:pointer}.places label:hover{background:${paint.border}}
+    .places input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:${paint.fill}}.places label:hover small{color:inherit}
     iframe{display:block;width:100%;height:300px;border:0;color-scheme:normal}
     .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:min(520px,calc(100vw - 32px));padding:12px 18px;border-radius:8px;background:${paint.text};color:${paint.surface};
       font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)}`;
@@ -53,6 +79,7 @@ Shell.dialogs = function (paint) {
       row.append(b);
     });
     box.append(row);
+    return row;
   }
 
   let bread = null;
@@ -74,6 +101,15 @@ Shell.dialogs = function (paint) {
     },
     ask(title, text, label, run) {
       dialog(title, (box) => { box.append(make('p', text)); buttons(box, [{ label: 'Cancel' }, { label, run, main: true }]); });
+    },
+    /** Where to hide someone. Everything is ticked at first, or what is hidden now. */
+    hide(name, places, set) {
+      dialog(places.length ? `Hiding ${name}` : `Hide ${name}?`, (box) => {
+        let picked = [], main = null;
+        box.append(make('p', 'Untick what you still want to see. They are not told.'),
+          Shell.placeBoxes(places.length ? places : Shell.PLACES.map((p) => p.id), (ticked) => { picked = ticked; if (main) main.disabled = !ticked.length; }));
+        main = buttons(box, [...(places.length ? [{ label: 'Stop hiding', run: () => set([]) }] : []), { label: 'Cancel' }, { label: places.length ? 'Save' : 'Hide', run: () => set(picked), main: true }]).querySelector('.main');
+      });
     },
     read(title, text, date, change) {
       dialog(title, (box) => {

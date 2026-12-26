@@ -85,7 +85,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         val chat = message.optString("chat") // empty for groups
         Alerts.instantMessage(context, name, chat, message.optString("text"))
         val prefs = Prefs(context)
-        if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHidden(name)) return
+        if (!prefs.autoReply || prefs.autoReplyText.isBlank() || chat.isEmpty() || prefs.isHiddenIn(name, Place.MESSAGES)) return
         val now = System.currentTimeMillis()
         if (!AutoReply.due(now, prefs.autoReplied[chat], prefs.lastMessengerUse)) return
         prefs.autoReplied += chat to now // before sending, so two quick messages get one answer
