@@ -310,7 +310,7 @@ if part('menus'): # every kind of window, in dark, light and black themes
     def _():
         for t in ('site-dark','black','solarized-light','christmas'):
             put(S('theme',t)); view('/',14); tap('^App settings$',0,2); shot('menu_'+t); say(t,texts()); sh('input keyevent 4'); time.sleep(1)
-        put(S('theme','black')+B('show_people','false')); view('/user/SoulReaver/',14); tap('^App settings$',0,2); shot('menu_person'); say(texts()); tap('^Themes and colors$',0,3); shot('themes'); say(texts()[:6])
+        put(S('theme','black')+B('show_people','false')); view('/user/SoulReaver/',14); tap('^App settings$',0,2); shot('menu_person'); say(texts()); tap('^Themes$',0,3); shot('themes'); say(texts()[:6])
     @step('a name, a note, a warning')
     def _():
         put(S('theme','site-dark')); view('/forum/topic/29/',14); p=at("document.querySelector('.forum-post-username a')"); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2); shot('name'); say(texts())

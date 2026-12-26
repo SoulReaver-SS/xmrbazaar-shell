@@ -348,7 +348,7 @@ The #123 at the top right of a forum post is a link to that post. Hold it to cop
 - **Why:** The site has an address for each post, but nothing that leads to it.
 - **How it works:** The number of the topic and the post make up the address.
 - **Turning it off:** Under Listings and pages, "Links on post numbers".
-- **Tested:** @@POST@@
+- **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the real forum: a tap opened the post, and holding the number copied its link and stayed on the page.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Clear notifications
