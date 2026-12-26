@@ -136,7 +136,18 @@
     '@keyframes bz-glow{0%,100%{opacity:.35}50%{opacity:1}}' +
     '@keyframes bz-haunt{0%,100%{opacity:.12}45%,60%{opacity:1}}' +
     '@keyframes bz-caret{0%,49%{opacity:1}50%,100%{opacity:0}}' +
-    '@keyframes bz-plod{from{transform:rotate(-1.300deg)}to{transform:translateY(-2px) rotate(1.300deg)}}' +
+    // The camel looks to the left, so a positive angle puts a foot forward. A foot on the ground goes back evenly, then the leg swings forward
+    // with a bent knee. Camels pace: both legs of one side go together, and the far side is half a step later. --step is one full step.
+    '.bz-leg{--tilt:-6deg}.bz-front{--tilt:0deg}.bz-far:not(.bz-front){--tilt:5deg}' + // the hind legs don't stand straight in the drawing
+    '.bz-camel path{fill:#4cc414;fill-rule:evenodd}.bz-camel .k{fill:#0a1206}.bz-walk .bz-shade{display:none}' +
+    '.bz-walk .bz-leg{animation:bz-leg var(--step) linear infinite}.bz-walk .bz-shin{animation:bz-shin var(--step) ease-in-out infinite}' +
+    '.bz-walk .bz-front,.bz-walk .bz-front .bz-shin{animation-delay:calc(var(--step)*-.9)}.bz-walk .bz-far,.bz-walk .bz-far .bz-shin{animation-delay:calc(var(--step)*-.5)}' +
+    '.bz-walk .bz-far.bz-front,.bz-walk .bz-far.bz-front .bz-shin{animation-delay:calc(var(--step)*-.4)}' +
+    '@keyframes bz-leg{0%,to{transform:rotate(calc(17deg + var(--tilt,0deg)))}60%{transform:rotate(calc(-17deg + var(--tilt,0deg)));animation-timing-function:ease-in-out}}' +
+    '@keyframes bz-shin{0%,56%{transform:rotate(0)}78%{transform:rotate(-34deg)}to{transform:rotate(0)}}' +
+    '.bz-walk .bz-camel{overflow:visible;animation:bz-sway calc(var(--step)/2) ease-in-out infinite alternate}@keyframes bz-sway{from{transform:rotate(-.8deg)}to{transform:translateY(-3%) rotate(.8deg)}}' +
+    '.bz-walk .bz-head{animation:bz-nod calc(var(--step)/2) ease-in-out infinite alternate}@keyframes bz-nod{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}' +
+    '.bz-rest .bz-head{animation:bz-look 11s ease-in-out infinite}@keyframes bz-look{0%,22%,to{transform:rotate(0)}30%,46%{transform:rotate(-7deg)}56%,80%{transform:rotate(5deg)}}' +
     '@keyframes bz-caravan{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}' +
     '.bz-type{font:13px/19px ui-monospace,monospace;white-space:pre;overflow:hidden}.bz-type::after{content:"\\2588";animation:bz-caret 1.100s infinite}' +
     '.bz-haunt{animation:bz-haunt 15s ease-in-out infinite}.bz-haunt svg,.bz-figure svg{display:block;width:100%;height:auto}' +
@@ -992,11 +1003,17 @@
   function silkroad() {
     if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
       '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
-    if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:52px', 'bz-corner bz-figure'), 40)]);
+    if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:52px', 'bz-corner bz-figure bz-rest'), 40)]);
+    var walking = false;
     function caravan() {
-      var one = function (size, i) { return '<div class="bz-figure" style="width:' + size + 'px;margin-right:' + (i < 3 ? 16 : 0) + 'px;transform-origin:50% 100%;animation:bz-plod .8s ease-in-out ' + (-i * 0.35) + 's infinite alternate">' + ART.camel + '</div>'; };
-      var el = add('<div style="display:flex;align-items:flex-end">' + [34, 31, 34, 29].map(one).join('') + '</div>', 'z-index:94;left:0;bottom:' + (innerHeight - floor) + 'px;animation:bz-caravan 34s linear both');
-      el.addEventListener('animationend', function (e) { if (e.target === el) el.remove(); });
+      if (walking) return;
+      walking = true;
+      var big = innerWidth > 900 ? 1.5 : 1; // and longer legs walk faster
+      // Four camels and the gaps between them. The time follows from the length of a step, so that the feet don't slide over the ground.
+      var one = function (size, i) { return '<div class="bz-figure bz-walk" style="--step:' + (0.93 + i * 0.03) + 's;width:' + size * big + 'px;margin-right:' + (i < 3 ? 18 * big : 0) + 'px">' + ART.camel + '</div>'; };
+      var el = add('<div style="display:flex;align-items:flex-end">' + [34, 31, 34, 29].map(one).join('') + '</div>',
+        'z-index:94;left:0;bottom:' + (innerHeight - floor - 1) + 'px;animation:bz-caravan ' + Math.round((innerWidth + 182 * big) / (17 * big)) + 's linear both');
+      el.addEventListener('animationend', function (e) { if (e.target === el) { el.remove(); walking = false; } });
     }
     if (look.caravan !== false) { setTimeout(caravan, 1500); every(55, 90, caravan); }
   }

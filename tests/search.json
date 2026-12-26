@@ -81,10 +81,10 @@
   {
    "typed": "by:emil laptop",
    "found": [
-    4,
-    5
+    5,
+    4
    ],
-   "why": "one person's posts"
+   "why": "one person's posts, and the shorter one is more about it"
   },
   {
    "typed": "by:@Em",
@@ -145,7 +145,7 @@
   {
    "typed": "guides",
    "text": "I like the new wallet. By the way, a node is a computer that helps the Monero network, and there are many guides about that out there if you search for them.",
-   "from": "the Monero network, and there are many guides about that"
+   "from": "computer that helps the Monero network, and there are many guides"
   }
  ]
 }
