@@ -1,6 +1,6 @@
 # Tests
 
-These are the scripts behind [What was tested, and how](../README.md#what-was-tested-and-how). They were made to find mistakes quickly, not to be pretty.
+These are the scripts behind [What was tested, and how](../README.md#what-was-tested-and-how). How the code they test fits together is in [DESIGN.md](../DESIGN.md). They were made to find mistakes quickly, not to be pretty.
 
 None of them logs in to XmrBazaar or sends anything there. Accounts, messages and orders come from a pretend site on your own machine, [standin.py](standin.py), which runs the real site's messenger scripts against made up people. The scripts and styles of the site are fetched from it once and kept in a `cache` folder.
 
@@ -21,6 +21,8 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 
 `pages.py` fetches a few public pages once. They are not in this repository, because other people wrote what is on them. Each test says at its top what it looks at, and ends with a line like `33 ok 0 bad`. Pictures go to `tests/brave/out`.
 
+- `page.py` is long. `HALF=1` and `HALF=2` run one half each, so both can go at the same time.
+- `search.py` goes through [search.json](search.json), the same questions and answers that the app's unit test uses.
 - On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
 - `BROWSER` is the program file of the browser, if it is not found by itself.
@@ -34,6 +36,7 @@ The easiest way is GitHub: fork the repository, open **Actions**, **phone tests*
 - **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
 - **update:** an old version that installs a newer one
 - **live:** the app as it is on the real site, as a guest and at the pace of a person
+- **Or only these:** single tests by name, like `"live search 35 app", "chats read 35 test"`. The number is the Android version
 - **pictures:** no test, but the phone pictures on the GitHub page, taken from the latest release
 
 They do not say right or wrong. They write what they see into `log.txt` and take pictures, which you find at the bottom of the finished run. You have to read them yourself.

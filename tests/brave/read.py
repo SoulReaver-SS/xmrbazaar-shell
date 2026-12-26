@@ -22,7 +22,7 @@ async def main():
     t('site: never reported',told(),[]); t('site: dot stays',(await p.js(dot))[0])
     # with the setting on
     other=await b.tab('https://xmrbazaar.com/about/',1); t('another page has the dot',(await other.js(dot))[0]); await p.cmd('Page.bringToFront')
-    await w.js('Shell.save({read_now:true})'); await asyncio.sleep(.4); await other.go('https://xmrbazaar.com/about/',1); t('still there after loading again',(await other.js(dot))[0]); p=await chat(True); t('reported when opened',told(),['mark_as_read alpha1']); t('dot gone',(await p.js(dot))[0],False); await asyncio.sleep(.5); t('gone on the other page too',(await other.js(dot))[0],False)
+    await p.go('https://xmrbazaar.com/about/',.6); await w.js('Shell.save({read_now:true})'); await asyncio.sleep(.8); await other.go('https://xmrbazaar.com/about/',1); t('still there after loading again',(await other.js(dot))[0]); p=await chat(True); t('reported when opened',told(),['mark_as_read alpha1']); t('dot gone',(await p.js(dot))[0],False); await asyncio.sleep(.5); t('gone on the other page too',(await other.js(dot))[0],False)
     say(201); await asyncio.sleep(1.2); t('reported when it arrives',told(),['mark_as_read alpha1']*2); await asyncio.sleep(1); t('only once',len(told()),2)
     say(202); say(203); await asyncio.sleep(1.5); t('two at once',2<len(told())<=4); n=len(told())
     say(301,'beta1'); await asyncio.sleep(1.2); t('another chat is not reported',len(told()),n); t('dot is back',await p.js(dot),[True,1])

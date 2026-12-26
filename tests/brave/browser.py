@@ -35,6 +35,8 @@ class Tab:
     async def go(s,u,wait=1.2): await s.cmd('Page.navigate',url=u); await asyncio.sleep(wait)
     async def click(s,x,y,button='left'):
         for t in ('mousePressed','mouseReleased'): await s.cmd('Input.dispatchMouseEvent',type=t,x=x,y=y,button=button,clickCount=1)
+    async def hold(s,x,y,time=.9):
+        for t in ('mousePressed','mouseReleased'): await s.cmd('Input.dispatchMouseEvent',type=t,x=x,y=y,button='left',clickCount=1); await asyncio.sleep(time if t=='mousePressed' else 0)
     async def type(s,text): await s.cmd('Input.insertText',text=text)
     async def key(s,k,code=None):
         for t in ('keyDown','keyUp'): await s.cmd('Input.dispatchKeyEvent',type=t,key=k,code=code or k,windowsVirtualKeyCode={'Escape':27,'Enter':13,'Tab':9}.get(k,0))

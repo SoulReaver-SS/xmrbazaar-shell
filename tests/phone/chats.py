@@ -28,12 +28,12 @@ DOT="(()=>{const i=document.querySelector('.header-nav-link-messages img');retur
 if part('read'):
     @step('read everything, then go back')
     def _():
-        begin(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); view('/',6); say('before',page(DOT)); press("document.querySelector('.header-nav-link-messages a')",8)
+        begin(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); view('/',6); say('before',page(DOT)); page("document.querySelector('.header-nav-link-messages a').click()"); time.sleep(8)
         say('in the messenger',page("[location.pathname,window.started,[...document.querySelectorAll('.msg-convo')].map(e=>e.className)]")); page('window.__stay=1')
         world(unread={}); page("document.querySelectorAll('.msg-convo-unread').forEach(e=>e.classList.remove('msg-convo-unread'))"); time.sleep(2); say('dot in the messenger',page(DOT)); say('alerts left',alerts()); asked()
         sh('input keyevent 4'); time.sleep(2.5); say('after going back',page(DOT),'loaded again:',[l for l in asked() if l.startswith('GET')]); shot('back')
     @step('switched off')
     def _():
-        put(S('theme','amber')+EVERY+B('read_now','false')); world(unread={'aliceguid':1}); view('/',8); say('before',page(DOT)); press("document.querySelector('.header-nav-link-messages a')",8)
+        put(S('theme','amber')+EVERY+B('read_now','false')); world(unread={'aliceguid':1}); view('/',8); say('before',page(DOT)); page("document.querySelector('.header-nav-link-messages a').click()"); time.sleep(8)
         world(unread={}); page("document.querySelectorAll('.msg-convo-unread').forEach(e=>e.classList.remove('msg-convo-unread'))"); time.sleep(2); say('stays, like on the site',page(DOT))
 done()

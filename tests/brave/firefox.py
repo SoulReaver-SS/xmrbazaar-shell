@@ -53,6 +53,7 @@ class Tab:
     async def act(s,*sources): await s.b.bidi('input.performActions',context=s.sid,actions=list(sources))
     async def click(s,x,y,button='left'):
         n={'left':0,'right':2}[button]; await s.act({'type':'pointer','id':'mouse','actions':[{'type':'pointerMove','x':round(x),'y':round(y)},{'type':'pointerDown','button':n},{'type':'pointerUp','button':n}]})
+    async def hold(s,x,y,time=.9): await s.act({'type':'pointer','id':'mouse','actions':[{'type':'pointerMove','x':round(x),'y':round(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':round(time*1000)},{'type':'pointerUp','button':0}]})
     async def type(s,text): await s.act({'type':'key','id':'keys','actions':[{'type':t,'value':KEYS['Enter'] if c=='\n' else c} for c in text for t in ('keyDown','keyUp')]})
     async def key(s,k,code=None): await s.type(KEYS.get(k,k))
     async def cmd(s,m,**k):

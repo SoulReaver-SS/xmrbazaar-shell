@@ -31,12 +31,11 @@ async def main():
     # post numbers
     a="document.querySelector('#post_83 .forum-post-id a')"; t('link',await p.js(f"[{a}.href,{a}.textContent]"),['https://xmrbazaar.com/forum/topic/29/post/83/#post_83','#83']); t('every post has one',await p.js("document.querySelectorAll('.forum-post[id^=post_]').length===document.querySelectorAll('.forum-post-id a').length"))
     await p.cmd('Page.bringToFront'); await p.js("window.__same=2;document.getElementById('post_83').scrollIntoView();0"); x=await p.js(f"(()=>{{const r={a}.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()")
-    m=lambda kind: p.cmd('Input.dispatchMouseEvent',type=kind,x=x[0],y=x[1],button='left',clickCount=1)
     if x[1]<60: await p.js('scrollBy(0,-120);0'); x[1]+=120
     try: await b.cmd('Browser.grantPermissions',origin='https://xmrbazaar.com',permissions=['clipboardReadWrite','clipboardSanitizedWrite'])
     except Exception as e: print('no permission call',e)
-    await m('mousePressed'); await asyncio.sleep(.9); await m('mouseReleased'); await asyncio.sleep(.6); t('holding does not open it',await p.js('[window.__same,location.pathname]'),[2,TOPIC]); print('clipboard',await p.js("navigator.clipboard.readText().catch(e=>'can not read: '+e.message)")); await p.shot('votes.png')
-    await m('mousePressed'); await m('mouseReleased'); await asyncio.sleep(1.2); t('clicking opens it',await p.js('location.pathname+location.hash'),'/forum/topic/29/post/83/#post_83')
+    await p.hold(*x); await asyncio.sleep(.6); t('holding does not open it',await p.js('[window.__same,location.pathname]'),[2,TOPIC]); print('clipboard',await p.js("navigator.clipboard.readText().catch(e=>'can not read: '+e.message)")); await p.shot('votes.png')
+    await p.click(*x); await asyncio.sleep(1.2); t('clicking opens it',await p.js('location.pathname+location.hash'),'/forum/topic/29/post/83/#post_83')
     # off: like the website
     await w.js('Shell.save({quiet_votes:false,post_links:false})'); await asyncio.sleep(.4); await p.go('https://xmrbazaar.com'+TOPIC,1.3); await p.js('window.__same=3'); S['answer']=voted; S['posts'].clear(); await p.js(up); await asyncio.sleep(1.4)
     t('off: the page loads again',(len(S['posts']),await p.js('window.__same||null')),(1,None)); t('off: no links',await p.js("document.querySelectorAll('.forum-post-id a').length"),0)

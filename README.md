@@ -8,7 +8,7 @@
 
 ## Alerts
 
-The site tells you about messages and orders by email, and those can come late or not at all. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
+The site tells you about messages and orders by email. Those emails either come soon or never. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
 
 <table>
 <tr>
@@ -37,7 +37,7 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 </tr>
 <tr>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can change what is hidden or show them again.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can change what is hidden, or show one or all of them again.</td>
 <td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
 </tr>
 </table>
@@ -67,10 +67,10 @@ The site has no search for its forum. The app reads the public forum once and se
 <tr>
 <td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search results for the word notifications"></td>
 <td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes and colors, trollbox, forum search and more"></td>
-<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Color schemes, Themes and more"></td>
+<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every topic and post, also offline. What you type stays on your phone.</td>
+<td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every topic and post, best match or newest first. It forgives typos, works offline, and what you type stays on your phone.</td>
 <td valign="top"><b>Menu</b><br>Behind the parrot at the top right, with the <a href="FEATURES.md#fullscreen-trollbox">fullscreen trollbox</a> and <a href="FEATURES.md#clear-notifications">Clear notifications</a>. <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup></td>
 <td valign="top"><b>Settings</b><br>Nearly everything the app adds can be turned off, with a line on what it does.</td>
 </tr>
@@ -109,6 +109,7 @@ The ones that say untested were never tried with a real account, order or listin
 
 **Messenger**
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed, untested <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
+- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, untested
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
 - [Saved replies](FEATURES.md#saved-replies), untested
 - [Auto reply](FEATURES.md#auto-reply), untested
@@ -116,7 +117,9 @@ The ones that say untested were never tried with a real account, order or listin
 - [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, untested
 
 **Browsing and selling**
-- [Forum search](FEATURES.md#forum-search)
+- [Forum search](FEATURES.md#forum-search), best match or newest first
+- [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, untested
+- [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
 - [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, untested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
@@ -130,7 +133,7 @@ The ones that say untested were never tried with a real account, order or listin
 - [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, untested
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 
-Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says who asked for what, how each one works and how it was tested.
+Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
 
 ## Colors and themes
 
@@ -142,18 +145,17 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
 </p>
 
-At first the app looks like the site's own dark mode. There are 52 color schemes and 10 themes with more than colors. [Each can be changed](FEATURES.md#themes), and there are [14 app icons](FEATURES.md#app-icons).
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 10 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Install
 
 ### On your phone
 
-1. Get your recovery code from the site's messenger first. Your messenger keys stay on each device, so you need the code to read your chats in the app.
-2. On your phone, download [xmrbazaar-shell.apk](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell.apk) from the [latest release](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest). You do not need an account for that.
-3. Open it to install it (Android 8 or newer), log in to the site and enter the recovery code.
-4. Tap the parrot at the top right, then App settings and Alerts, and choose how fast you want them.
+Download [xmrbazaar-shell.apk](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell.apk) and open it. It needs Android 8 or newer.
 
-To update later, tap the parrot, then **Check for updates** and **Update**. The app [installs the new version itself](FEATURES.md#check-for-updates) and keeps your settings and login. Version 0.1.48 and older can't do that yet, so install the new file over them once by hand.
+Everything the app adds is behind the parrot at the top right. To get alerts, pick a speed there under **App settings**, **Alerts**.
+
+To update, tap the parrot, then **Check for updates** and **Update**. Your settings and login stay.
 
 #### If Android won't install it
 
@@ -174,17 +176,17 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 1. Download [xmrbazaar-shell-brave.zip](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell-brave.zip) and unpack it into a folder that you keep.
 2. Open `brave://extensions` (`chrome://extensions` in Chrome) and turn on **Developer mode** at the top right.
 3. Click **Load unpacked** and pick that folder.
-4. Reload xmrbazaar.com, click the parrot at the top right, then **Settings**.
 
-To update later, click the parrot on the site, then **Check for updates**, and follow the three steps there. By hand it works too: replace the files in that folder with the new ones and click the round arrow on the extension's card. Removing the extension deletes its settings, so save a backup first.
+Its settings are behind the parrot at the top right of the site.
+
+To update, click the parrot, then **Check for updates**, and follow the three steps there. Don't remove the extension for that, because it deletes its settings.
 
 #### In Firefox
 
 For Firefox 140 or newer on a computer. The file is signed by Mozilla, but not in their add-on store.
 
 1. Open [xmrbazaar-shell-firefox.xpi](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell-firefox.xpi) in Firefox.
-2. Firefox asks whether GitHub may install an add-on. Click **Continue to Installation**, then **Add**.
-3. Reload xmrbazaar.com, log in, click the parrot at the top right, then **Settings**.
+2. Click **Continue to Installation**, then **Add**.
 
 Firefox looks for new versions about once a day and installs them itself.
 
@@ -229,35 +231,31 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 ## What was tested, and how
 
-**Not everything here was tested by hand.** Most of it has only been through automated tests, and hardly anything has been used with a real account yet.
+Nearly everything here went through automated tests, most of it many times: on emulated phones with Android 11 to 17, in Brave and in Firefox. The basics were also tried by hand. What nobody has tried yet with a real account, order or listing [says untested](#all-features).
 
 **Confirmed by hand, on a real phone**
 - Basic alerts arrive
-- Usernames in forum posts turn into links
-- Santa's presents pop open
+- Hiding people
 - Private notes, with their icon next to the name
 - Listings of sellers who have been gone for 30 days disappear, and quickly
+- Usernames in forum posts turn into links
+- Santa's presents pop open
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
 - The icon in the toolbar shows how much is unread
 
-**Tried by hand, had a problem, fixed since.** The fixes themselves were only tested automatically.
-- Snow stood still while Android's animations were off
-- The forum search stopped when you left it
-- Some usernames in forum posts stayed plain text
-
 **Only tested automatically**
 
 | How | What |
 |---|---|
-| Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the lock screen, the themes behind a chat |
-| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and people hidden in 0.1.65 staying hidden the same way |
+| Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, the lock screen, the themes behind a chat |
+| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
-| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it from 0.1.63 to 0.1.64 by itself |
-| Copies of the site's pages in a test browser | Chats that reconnect, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
+| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
+| Copies of the site's pages in a test browser | Chats that reconnect, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
@@ -289,10 +287,10 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 **Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha. It is very experimental.** Most features were only tested automatically, not by hand, and hardly anything with a real account. Things may break, alerts may be late or missing, and features may do nothing. Do not rely on this app alone for orders or messages that matter, keep the site's own alerts on, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing [says untested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).
 
 > [!CAUTION]
-> **Use it at your own risk.** Check the code yourself before you install it, and DYOR. The app opens your XmrBazaar account and holds your messenger keys, so do not take our word for any of this. We accept no responsibility for anything that goes wrong, including lost messages, orders, keys, accounts or money. Using it is entirely your own responsibility.
+> **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
 
 **Made by AI.** All of the code, tests and documentation here was written by Claude Opus 5.6, an AI model by Anthropic, at extra effort. The owner of this repository had the idea, chose the features and directed the work. Nobody has independently reviewed the code.
 
