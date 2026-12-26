@@ -51,6 +51,8 @@ data class Push(
     val asked: Long = 0,
     val trouble: Trouble? = null,
     val detail: String? = null,
+    /** Whether the site was told about this address when it was no longer new, see [NativePush.SETTLE]. */
+    val sure: Boolean = false,
 ) {
     enum class Trouble { SITE, LOGIN, OFF, PHONE, REFUSED }
 
@@ -61,14 +63,14 @@ data class Push(
         .put("keys", JSONObject().put("p256dh", keys?.public).put("auth", keys?.shared)).toString()
 
     fun save(): String = JSONObject().put("who", who).put("id", id).put("keys", keys?.save()).put("address", address).put("address_at", addressAt)
-        .put("since", since).put("asked", asked).put("trouble", trouble?.name).put("detail", detail).toString()
+        .put("since", since).put("asked", asked).put("trouble", trouble?.name).put("detail", detail).put("sure", sure).toString()
 
     companion object {
         fun load(saved: String) = JSONObject(saved).run {
             fun text(key: String) = if (has(key)) getString(key) else null
             Push(
                 text("who"), text("id"), text("keys")?.let(PushKeys::load), text("address"), getLong("address_at"), getLong("since"), getLong("asked"),
-                text("trouble")?.let(Trouble::valueOf), text("detail"),
+                text("trouble")?.let(Trouble::valueOf), text("detail"), optBoolean("sure"),
             )
         }
     }
@@ -86,6 +88,14 @@ object NativePush {
     private const val AGAIN = 15 * 60_000L
     private const val NEW_ADDRESS = 7 * 24 * 60 * 60_000L // Google may change it now and then
     private const val TOLD_ALREADY = 10 * 60_000L
+
+    /**
+     * Google can refuse what is sent to an address that it gave out only a moment ago, with "410, unsubscribed or expired".
+     * An emulated phone showed that. The site greets you the moment you sign up, and a push server that hears 410 usually
+     * forgets the address for good. So let a new address rest first, and sign up once more at a later check to be sure.
+     */
+    private const val SETTLE = 15_000L
+    private const val SURE_AFTER = 60_000L
     private val lock = Mutex()
 
     /**
@@ -96,7 +106,8 @@ object NativePush {
         val prefs = Prefs(context)
         if (!prefs.nativePush) return
         val push = prefs.push
-        if (System.currentTimeMillis() - (push?.asked ?: 0) >= if (push?.trouble != null) AGAIN else (prefs.renewEvery - 5) * 60_000L) signUp(context)
+        val pause = if (push?.trouble != null) AGAIN else if (push?.sure == false) SURE_AFTER else (prefs.renewEvery - 5) * 60_000L
+        if (System.currentTimeMillis() - (push?.asked ?: 0) >= pause) signUp(context)
     }
 
     /** @param test has the site send its test notification */
@@ -117,7 +128,8 @@ object NativePush {
         if (me.isGuest) return end(push, Push.Trouble.LOGIN)
         if (!me.allowed) return end(push, Push.Trouble.OFF)
 
-        var action = if (test) "test" else "ping"
+        var action = if (test) "test" else if (push.sure) "ping" else "register"
+        var isNew = false
         if (test) prefs.pushes = prefs.pushes.copy(testAt = now)
         if (push.address == null || push.who != me.who) {
             forget(context, push) // for another account it has to be another address
@@ -132,8 +144,13 @@ object NativePush {
                 return end(push, Push.Trouble.PHONE, e.message)
             }
             Logbook.add(context, "sign-up: Google gave ${if (push.address == null) "an address" else if (address == push.address) "the same address" else "another address"}")
-            if (address != push.address) action = "register"
+            isNew = address != push.address
             push = push.copy(address = address, addressAt = now)
+            if (isNew) {
+                action = "register"
+                push = push.copy(sure = false)
+                delay(SETTLE)
+            }
         }
         // Before the site hears of it, because it greets you with a first notification at once.
         if (action == "register" && prefs.nativePush) prefs.push = push.copy(trouble = Push.Trouble.SITE)
@@ -143,7 +160,7 @@ object NativePush {
             return end(push, Push.Trouble.SITE) // no answer at all. A ping signs up as well, so the address stays good.
         }
         Logbook.add(context, "sign-up: sent \"$action\", the site's push server said $code: ${Logbook.clean(answer).ifEmpty { "(nothing)" }}")
-        if (code in 200..299) end(push) else end(push.copy(address = null), Push.Trouble.REFUSED, "error $code")
+        if (code in 200..299) end(push.copy(sure = push.sure || action == "register" && !isNew)) else end(push.copy(address = null), Push.Trouble.REFUSED, "error $code")
     }
 
     private suspend fun forget(context: Context, push: Push?) {

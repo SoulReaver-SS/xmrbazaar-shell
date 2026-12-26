@@ -51,7 +51,9 @@ def push(o): # through Google, as the site does. A subscription in o goes before
     to=o.get('to') or S.get('push')
     if not to: return 'nobody signed up'
     r=webpush.send(to,{'title':o.get('title','XmrBazaar'),'body':o['body'],'data':{'link':o.get('link',SITE+'/'),'recipient':o.get('recipient',S['guid'])}},os.environ['PUSH_KEY'],o.get('urgency','normal'))
-    S['log'].append(f'sent a push, Google said {r}'); return r
+    S['log'].append(f'sent a push, Google said {r}')
+    if str(r)[:3] in ('404','410') and to==S.get('push'): S['push']=None; S['log'].append('sign-up thrown away')
+    return r
 def pwa(cookie):
     on='session=yes' in (cookie or '')
     return f'''<script>var pwa_globals = {{ user_guid: '{S['guid'] if on else 'guest'}', session_name: '{'name1' if on else ''}', session_token: '{'token1' if on else ''}', push_enabled: '{S.get('allowed','enabled') if on else 'disabled'}' }}</script>'''

@@ -22,7 +22,7 @@ if part('push'):
     @step('turning it on')
     def _():
         say('Play services',sh('dumpsys package com.google.android.gms | grep -m1 versionName')); begin(B('keep_log',True))
-        before=alerts(); settings('ALERTS'); switch('Native notifications'); came(before,45); settings('ALERTS'); shot('dimmed'); say(texts('How fast|Replaced|Experimental|Native|Signed|came this|arrived|Backup|answer|address|did not')); since(0); say(state())
+        before=alerts(); settings('ALERTS'); switch('Native notifications'); came(before,60); settings('ALERTS'); shot('dimmed'); say(texts('How fast|Replaced|Experimental|Native|Signed|came this|arrived|Backup|answer|address|did not')); since(0); say(state())
         
         for _ in range(8):
             if find('^Backup check$'): break
@@ -58,7 +58,7 @@ if part('push'):
     def _(): view('/',6); page('document.cookie="session=;path=/;max-age=0"'); settings('ALERTS'); switch('Native notifications'); time.sleep(8); say(texts('logged|Log in|Signed')); shot('logged_out')
 if part('log'):
     @step('turning it on')
-    def _(): begin(B('keep_log',True)); settings('ALERTS'); switch('Native notifications'); time.sleep(25); say(state()['pushes']); since(0)
+    def _(): begin(B('keep_log',True)); settings('ALERTS'); switch('Native notifications'); time.sleep(40); say(state()['pushes']); since(0)
     @step('six minutes after you leave the site')
     def _():
         view('/',7); n=len(lines()); b=alerts(); sh('input keyevent 3'); time.sleep(3); world(items=['new']); asked(); jobs(); time.sleep(6); say('too early',asked()); since(n); n=len(lines())
@@ -68,6 +68,10 @@ if part('log'):
     @step('no backup check')
     def _():
         settings('ALERTS'); tap('^Backup check$',8,2); say(texts('.')[-8:]); tap('^Off$',0,2); shot('ask_off'); say(texts('Turn off|Then only')); tap('^Turn off$',0,2); say(pref('backup_every'),texts('Backup|sends nothing')); n=len(lines()); b=alerts(); world(items=['new','paid']); asked(); later(2.5); jobs(); time.sleep(12); say(asked()); came(b,8); later(1); jobs(); time.sleep(12); say('renewed',asked()); came(b,8); since(n); b=alerts(); say(push('/order/EfGh/',body='Order paid')); came(b,40)
+    @step('signing up five times')
+    def _():
+        for _ in range(5):
+            settings('ALERTS'); switch('Native notifications'); time.sleep(7); asked(); switch('Native notifications'); time.sleep(26); say([a for a in asked() if 'push' in a or 'thrown' in a])
     @step('the log')
     def _():
         settings('ALERTS')

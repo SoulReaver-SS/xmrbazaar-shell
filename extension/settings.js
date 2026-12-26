@@ -99,7 +99,7 @@
     return card(
       toggle('Native notifications', 'XmrBazaar\'s own notifications. They never worked in browsers, and this tries to get them going. So far only its test notification has reached us, never one about a real message, so don\'t rely on this alone. If one comes, the extension looks up who wrote and what. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
         async (on) => { await Shell.save({ native_push: on || null }); await chrome.runtime.sendMessage({ native: on }); again(); }),
-      s.native && (!push ? row('Signing up...', 'This takes a few seconds.') : trouble ? row(trouble[0], trouble[1] + ' Until then the normal checks go on.', ...trouble.slice(2)) : row('Signed up', score, press('Test', { push: 'test' }))),
+      s.native && (!push ? row('Signing up...', 'This takes about 20 seconds.') : trouble ? row(trouble[0], trouble[1] + ' Until then the normal checks go on.', ...trouble.slice(2)) : row('Signed up', score, press('Test', { push: 'test' }))),
       s.native && row('Backup check', backup ? 'Looks at your account anyway, in case a notification gets lost. A check can make you look online, and then the site sends nothing about messages for 5 minutes, so more often is not better here.' : 'Off. If XmrBazaar sends nothing, you hear nothing about messages and orders. The extension only opens a page every 3 hours to renew the sign-up.',
         select('Backup check', [0, 15, 30, 60, 180].map((v) => [v, speedName(v)]), backup, (v) => {
           if (v) return Shell.save({ backup_every: v });

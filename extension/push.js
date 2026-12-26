@@ -12,9 +12,13 @@
 //   those a push may still be on its way for}
 'use strict';
 const PUSH_KEY = 'BIr-vsCZ5A2ZayK5A3J_RcVKLmaqk_Dx8gn7nlXft4fsc74M-h2W9NWYpnvb36NZbUm9jkgdD-3gy3UufxgXpnU'; // public, from the site's file
-const SIGN_UP_AGAIN = 15 * 60000, TOLD_ALREADY = 10 * 60000, NO_PUSHES = { came: 0, last: 0, pushed: 0, missed: 0 };
+const SIGN_UP_AGAIN = 15 * 60000, TOLD_ALREADY = 10 * 60000, SURE_AFTER = 60000, NO_PUSHES = { came: 0, last: 0, pushed: 0, missed: 0 };
 
 Shell.push = {
+  /** Google can refuse what is sent to an address that it gave out only a moment ago, with "410, unsubscribed or expired". The
+   *  site greets you the moment you sign up, and a push server that hears 410 usually forgets the address for good. So let a
+   *  new address rest first, and sign up once more at a later check to be sure. In milliseconds. */
+  settle: 15000,
   /** Whether it is on and nothing is wrong. */
   async signedUp(s) {
     const push = s.native && (await state('push'));
@@ -30,13 +34,14 @@ Shell.push = {
    */
   async renew(s) {
     if (!s.native) return;
-    const { asked = 0, trouble } = (await state('push')) || {};
-    if (Date.now() - asked >= (trouble ? SIGN_UP_AGAIN : (Math.max(60, s.number('backup_every') || RENEW_ALONE) - 5) * 60000)) await this.signUp();
+    const { asked = 0, trouble, sure } = (await state('push')) || {};
+    if (Date.now() - asked >= (trouble ? SIGN_UP_AGAIN : !sure ? SURE_AFTER : (Math.max(60, s.number('backup_every') || RENEW_ALONE) - 5) * 60000)) await this.signUp();
   },
   /** @param test has the site send its test notification */
   async signUp(test = false) {
     const before = (await state('push')) || {}, since = before.since || Date.now();
-    const end = async (who, trouble, detail) => { await remember({ push: { who, since, asked: Date.now(), trouble, detail } }); await Shell.log(`sign-up: ${trouble ? `trouble, ${trouble} ${Shell.clean(detail)}` : 'fine'}`); };
+    let sure = !!before.sure;
+    const end = async (who, trouble, detail) => { await remember({ push: { who, since, asked: Date.now(), trouble, detail, sure } }); await Shell.log(`sign-up: ${trouble ? `trouble, ${trouble} ${Shell.clean(detail)}` : 'fine'}`); };
     const ask = async (push) => {
       const said = (await askReader({ push })) || { found: false };
       await Shell.log(`sign-up: ${!said.found ? 'the page of the site did not load as expected' : said.guest ? 'logged out' : !said.enabled ? 'push is off in the account' : 'status' in said ? `sent "${push.action}", the site's push server said ${said.status}: ${Shell.clean(said.text) || '(nothing)'}` : 'nothing sent yet, the account was only looked at'}`);
@@ -44,16 +49,20 @@ Shell.push = {
     };
     if (test) await remember({ push_test: Date.now() }); // so that it shows, whatever came before
     let mine = await self.registration.pushManager.getSubscription();
-    let me = await ask({ action: mine && before.who ? (test ? 'test' : 'ping') : '', subscription: JSON.stringify(mine), who: before.who });
+    const action = !mine || !before.who ? '' : test ? 'test' : sure ? 'ping' : 'register';
+    let me = await ask({ action, subscription: JSON.stringify(mine), who: before.who });
     if (!me.found) return end(before.who, 'site');
     if (me.guest) return end(before.who, 'login');
     if (!me.enabled) return end(before.who, 'off');
     if (mine && me.who !== before.who) { await mine.unsubscribe(); mine = null; } // for another account it has to be another address
+    if (me.done && action === 'register') sure = true;
     if (!mine) {
       try {
         mine = await this.subscribe();
         await Shell.log('sign-up: the browser gave a new address');
       } catch (e) { return end(null, 'browser', String(e.message || e).slice(0, 200)); }
+      sure = false;
+      await pause(this.settle);
       await remember({ push: { who: me.who, since, asked: Date.now(), trouble: 'site' } }); // before the site hears of it, because it greets you with a first notification at once
       me = await ask({ action: 'register', subscription: JSON.stringify(mine), who: me.who });
     }

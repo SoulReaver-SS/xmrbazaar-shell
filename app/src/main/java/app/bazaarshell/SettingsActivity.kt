@@ -319,7 +319,7 @@ class SettingsActivity : Screen() {
         val again = { native { NativePush.signUp(applicationContext) } }
         fun trouble(title: String, text: String) = list.row(title, "$text Until then the normal checks go on. Tap to try again.") { again() }
         when {
-            signingUp -> list.row("Signing up...", "This takes a few seconds.") {}
+            signingUp -> list.row("Signing up...", "This takes about 20 seconds.") {}
             push?.trouble == null && push?.address != null -> {
                 val pushes = prefs.pushes
                 val since = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(push.since))

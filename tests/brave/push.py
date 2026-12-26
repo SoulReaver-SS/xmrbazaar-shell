@@ -7,6 +7,7 @@ async def main():
     b=browser.B(); await b.start(size=(1100,1500)); w=await b.worker(); await asyncio.sleep(1.5)
     await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([a.title,a.message]);return o(id,a)}};0')
     s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#alerts'"),1.2,size=(1100,1500))
+    await w.js('Shell.push.settle=200;0')
     rows=lambda: s.js("[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Native notifications')).innerText")
     flip=lambda: s.js("[...document.querySelectorAll('label.row')].find(r=>r.textContent.includes('Native notifications')).querySelector('input').click()")
     press=lambda name: s.js("[...document.querySelectorAll('.card button')].find(x=>x.textContent==='%s').click()"%name)

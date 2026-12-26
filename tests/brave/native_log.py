@@ -16,7 +16,7 @@ async def main():
     me.update(user_guid='id1secret',session_name='name1',session_token='tok+/=1',push_enabled='enabled'); S['account']={'items':[],'messages':False}
     answer['words']='{"status":"registered","key":"abcdefghijklmnopqrstuvwxyz0123456789"}'
     p=await b.tab('https://xmrbazaar.com/login-now/',.8); await s.cmd('Page.bringToFront')
-    await w.js('Shell.push.set(true)'); await asyncio.sleep(1); l=await log(); print('    '+l.replace('\n','\n    ')[:1500])
+    await w.js('Shell.push.settle=200;0'); await w.js('Shell.push.set(true)'); await asyncio.sleep(1); l=await log(); print('    '+l.replace('\n','\n    ')[:1500])
     t('what the push server said','sent "register", the site\'s push server said 200: {"status":"registered","key":"[...]"}' in l); t('dimmed',await s.js(row('How fast')+".classList.contains('faded')")); t('and says why','Replaced by native' in await card('How fast'))
     t('hourly',await pace(),60)
     # what arrives
