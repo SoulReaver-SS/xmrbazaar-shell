@@ -115,6 +115,7 @@ object NativePush {
         if (!me.allowed) return end(push, Push.Trouble.OFF)
 
         var action = if (test) "test" else "ping"
+        if (test) prefs.pushes = prefs.pushes.copy(testAt = now)
         if (push.address == null || push.who != me.who) {
             forget(context, push) // for another account it has to be another address
             push = Push(me.who, UUID.randomUUID().toString().take(13), PushKeys.create(), since = push.since)
@@ -195,11 +196,11 @@ object NativePush {
                 prefs.pushes = found.copy(pushed = found.pushed + found.found)
                 return
             }
-            if (now - found.foundAt < TOLD_ALREADY) { // a check was quicker, but it would have come
-                if (found.foundLate) prefs.pushes = found.copy(pushed = found.pushed + 1, missed = maxOf(0, found.missed - 1), foundLate = false)
-                return
-            }
-            if (now - prefs.lastAlert < TOLD_ALREADY) return // instant messages were quicker
+        }
+        val found = prefs.pushes
+        if (found.open > 0 && now - found.foundAt < TOLD_ALREADY && now - found.testAt > 60_000) { // a check was quicker, or one before this found both
+            prefs.pushes = if (found.foundLate) found.copy(open = found.open - 1, pushed = found.pushed + 1, missed = maxOf(0, found.missed - 1)) else found.copy(open = found.open - 1)
+            return
         }
         val link = data.optString("link")
         // The site is fine and says that nothing is new: you read this message already, or were told about this before.

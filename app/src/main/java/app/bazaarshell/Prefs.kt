@@ -175,16 +175,18 @@ class Prefs private constructor(private val store: SharedPreferences) {
      * @property missed how many only the backup check found
      * @property foundAt when a check last found something new, and @property found how much
      * @property foundLate whether that was a backup check, before anything arrived
+     * @property open how many of those a push may still be on its way for
+     * @property testAt when you last asked the site for a test
      */
-    data class Pushes(val last: Long = 0, val pushed: Int = 0, val missed: Int = 0, val foundAt: Long = 0, val found: Int = 0, val foundLate: Boolean = false)
+    data class Pushes(val last: Long = 0, val pushed: Int = 0, val missed: Int = 0, val foundAt: Long = 0, val found: Int = 0, val foundLate: Boolean = false, val open: Int = 0, val testAt: Long = 0)
 
     var pushes: Pushes
         get() = JSONObject(store.getString("pushes", null) ?: "{}").run {
-            Pushes(optLong("last"), optInt("pushed"), optInt("missed"), optLong("found_at"), optInt("found"), optBoolean("found_late"))
+            Pushes(optLong("last"), optInt("pushed"), optInt("missed"), optLong("found_at"), optInt("found"), optBoolean("found_late"), optInt("open"), optLong("test_at"))
         }
         set(value) = store.edit {
             putString("pushes", value.run {
-                JSONObject().put("last", last).put("pushed", pushed).put("missed", missed).put("found_at", foundAt).put("found", found).put("found_late", foundLate).toString()
+                JSONObject().put("last", last).put("pushed", pushed).put("missed", missed).put("found_at", foundAt).put("found", found).put("found_late", foundLate).put("open", open).put("test_at", testAt).toString()
             })
         }
 

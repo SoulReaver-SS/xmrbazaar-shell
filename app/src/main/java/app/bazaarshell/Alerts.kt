@@ -245,7 +245,9 @@ object Alerts {
         if (found > 0) {
             // What came while the phone was off arrives a moment after it starts, so nothing was missed yet.
             val late = by == By.CLOCK && prefs.pushWorks && SystemClock.elapsedRealtime() > 5 * 60_000
-            prefs.pushes = prefs.pushes.run { copy(foundAt = System.currentTimeMillis(), found = found, foundLate = late, missed = if (late) missed + found else missed) }
+            prefs.pushes = prefs.pushes.run {
+                copy(foundAt = System.currentTimeMillis(), found = found, foundLate = late, open = if (by == By.PUSH) found - 1 else found, missed = if (late) missed + found else missed)
+            }
         }
 
         val orders = header.notifications.filter { it.isOrder }

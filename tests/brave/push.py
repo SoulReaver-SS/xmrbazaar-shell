@@ -68,6 +68,9 @@ async def main():
         # someone else's, and nonsense
         n=len(S['log']); got,loads_=await arrives(note('id2')); t('for another account: nothing',(got,loads_),([],0))
         await w.js("remember({found:null})"); got,_=await arrives(note(text='Test notification'),7); t('the site\'s own words when a check finds nothing',got,[['XmrBazaar','Test notification']])
+        await w.js("remember({found:{at:Date.now(),count:1,open:0}})"); got,_=await arrives(note(text='Right after an alert'),7); t('also right after an alert',got,[['XmrBazaar','Right after an alert']])
+        await w.js("remember({found:{at:Date.now(),count:1,open:1}})"); got,_=await arrives(note(text='Told already'),7); t('quiet once for one that a check was quicker with',got,[]); got,_=await arrives(note(text='And one more'),7); t('but only once',got,[['XmrBazaar','And one more']])
+        await w.js("remember({found:{at:Date.now(),count:1,open:1},push_test:Date.now()})"); got,_=await arrives(note(text='You asked for a test'),7); t('a test always shows',got,[['XmrBazaar','You asked for a test']]); await w.js('remember({push_test:null})')
         read=note(text='Bob wrote'); read['data']['link']='https://xmrbazaar.com/messenger/Bob/'; await w.js("remember({found:null})"); got,_=await arrives(read,7); t('a message you read already: nothing',got,[])
         S['down']=True; await w.js("remember({found:null})"); got,_=await arrives(note(text='Someone wrote'),7); t('also when the site is down',got,[['XmrBazaar','Someone wrote']]); S['down']=False
         # the backup check

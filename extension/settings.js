@@ -89,7 +89,7 @@
       refused: ['XmrBazaar did not take the sign-up', `Its push server said error ${push?.detail || 0}. It is asked again at the next check.`, press('Try again', { push: 'renew' })],
     }[push?.trouble];
     const day = (time) => new Date(time).toLocaleDateString([], { dateStyle: 'medium' });
-    const score = !(told.pushed + told.missed) ? 'Nothing has arrived yet.' : `Since ${day(push?.since)}: ${many(told.pushed, 'alert', 'alerts') || 'no alerts'} came this way, and the backup check found ${told.missed || 'none'} that did not.`;
+    const score = !(told.pushed + told.missed) ? (told.last ? 'They reach this browser. No alerts yet.' : 'Nothing has arrived yet.') : `Since ${day(push?.since)}: ${many(told.pushed, 'alert', 'alerts') || 'no alerts'} came this way, and the backup check found ${told.missed || 'none'} that did not.`;
     return card(
       toggle('Native notifications', 'XmrBazaar sends them itself, the moment something happens. The extension then looks up who wrote and what, so alerts say as much as before. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
         async (on) => { await Shell.save({ native_push: on || null }); await chrome.runtime.sendMessage({ native: on }); again(); }),

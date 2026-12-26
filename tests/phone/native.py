@@ -1,14 +1,15 @@
 """Native notifications on the phone: real ones, sent through Google with a key made for this test. Part: push."""
 from phone import *
+import html
 def push(link='/',**k): return site('/__webpush',{'link':SITE+link,**k})
-def state(): return {k:pref(k)[2] or pref(k)[1] for k in ('native_push','push','pushes')}
+def state(): return {k:html.unescape(pref(k)[2] or pref(k)[1] or '') for k in ('native_push','push','pushes')}
 def came(before,wait=60): # waits until an alert is new, and writes down which
     t0=time.time()
     while time.time()-t0<wait:
         new=[a for a in alerts() if a not in before and a[3]!='running' and a[0]]
         if new: time.sleep(3); new=[a for a in alerts() if a not in before and a[3]!='running' and a[0]]; break
         time.sleep(1)
-    say('  after',round(time.time()-t0),'s:'); [say('  ALERT',json.dumps(a,ensure_ascii=False)) for a in new] or say('  NOTHING'); say('  asked',asked()); say('  pushes',pref('pushes')[2])
+    say('  after',round(time.time()-t0),'s:'); [say('  ALERT',json.dumps(a,ensure_ascii=False)) for a in new] or say('  NOTHING'); say('  asked',asked()); say('  pushes',state()['pushes'])
 def forever(): return re.findall(r'isForeground=\w+',sh('dumpsys activity services app.bazaarshell'))
 def jobs(): # lets everything run that waits for its time
     for j in sorted(set(re.findall(r'JOB #u0a\d+/(\d+).*app\.bazaarshell',sh('dumpsys jobscheduler')))): sh(f'cmd jobscheduler run -f app.bazaarshell {j}')
@@ -29,6 +30,8 @@ if part('push'):
     def _(): b=alerts(); world(unread={'aliceguid':2},last={'aliceguid':1004}); say(push('/messenger/alice/',body='New message from Alice')); came(b)
     @step('something its pages do not list')
     def _(): b=alerts(); say(push('/news/',body='Something else happened')); came(b)
+    @step('the test button, soon after an alert')
+    def _(): b=alerts(); settings('ALERTS'); tap('^Signed up$',8,1); came(b,30); sh('input keyevent 3')
     @step('for someone else, and one about nothing new')
     def _(): b=alerts(); say(push('/',body='NOT FOR YOU',recipient='someone')); came(b,15); b=alerts(); say(push('/messenger/alice/',body='New message from Alice')); came(b,25)
     @step('after Android closed the app')
@@ -43,8 +46,6 @@ if part('push'):
     def _():
         flip('check_every',5,'int'); view('/',8); say('works',state()['push'] and json.loads(state()['push']).get('trouble'),'permanent',forever())
         world(pushcode=500); settings('ALERTS'); tap('^Signed up$',8,8); say(texts('did not|answer|Signed')); shot('refused'); say('refused, permanent',forever()); world(pushcode=None); tap('did not take',8,14); say(texts('did not|answer|Signed|came this')); say('again, permanent',forever()); say(asked())
-    @step('the test button')
-    def _(): sh('input keyevent 3'); b=alerts(); settings('ALERTS'); tap('^Signed up$',8,1); came(b,40)
     @step('turning it off')
     def _(): settings('ALERTS'); old=json.loads(site('/__state')).get('push'); switch('Native notifications'); time.sleep(9); say(state(),asked()); b=alerts(); say('sent anyway',site('/__webpush',{'to':old,'body':'TOO LATE','link':SITE+'/'})); came(b,20); say('permanent',forever())
     @step('logged out')

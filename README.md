@@ -25,6 +25,8 @@ The site tells you about messages and orders, and those come only sometimes. The
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
+**[Native notifications](FEATURES.md#native-notifications)** are a switch in the same settings, in the app and in Brave and Chrome, and off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app receives them instead, looks up who wrote and what, and then checks by itself only once an hour as a backup. They pass through Google, which sees that something was sent, but not what. Untested with real messages and orders so far.
+
 ## Hiding people
 
 Hide someone, and their trollbox messages, chats, listings, posts and comments no longer show in the app. They are not told, and nothing changes for others. <sup>[forum](https://xmrbazaar.com/forum/topic/78/)</sup>
@@ -53,9 +55,9 @@ The site keeps showing listings of sellers who have not been online for months. 
 <td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
 </tr>
 <tr>
-<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, and <a href="FEATURES.md#hide-the-homepage-banner-or-the-featured-section">the banner and the featured section</a>.</td>
+<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the banner, the category icons, the featured section, and the lines under the headings.</td>
 <td valign="top"><b>The homepage as it is</b><br>With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.</td>
-<td valign="top"><b>With both hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
+<td valign="top"><b>With two parts hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
 </tr>
 </table>
 
@@ -104,6 +106,7 @@ The ones that say untested were never tried with a real account, order or listin
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
 - [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less, untested
+- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, untested
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
 - [Instant messages](FEATURES.md#instant-messages), untested
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, untested
@@ -134,6 +137,8 @@ The ones that say untested were never tried with a real account, order or listin
 - [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
+- [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
+- [A bigger box to write in](FEATURES.md#bigger-writing-box) for forum posts and listings, that grows with the text
 - [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, untested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) at once, untested
 - [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), untested <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
@@ -241,6 +246,9 @@ Nearly everything here went through automated tests, most of it many times: on e
 - Usernames in forum posts turn into links
 - Santa's presents pop open
 
+**Confirmed by hand, in Brave on a PC with a real account**
+- XmrBazaar's own push reaches the extension: signing up works, and the site's test notification arrived
+
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
 - The icon in the toolbar shows how much is unread
@@ -250,12 +258,13 @@ Nearly everything here went through automated tests, most of it many times: on e
 | How | What |
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with a pretend site and real pushes through Google | Native notifications |
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
-| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, and its unread count |
+| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, and what it does when a native notification arrives |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | Chats that reconnect, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
+| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, chats that reconnect, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
@@ -269,7 +278,7 @@ This is more of a skin over the website than an app of its own. It was put toget
 | | How it works here | If the site did it |
 |---|---|---|
 | **Forum search** | Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed. | One question to the database. Nothing to download, always up to date. |
-| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. |
+| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) make use of it, but what it sends says little. |
 | **Old listings** | Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them. | It knows every date, so it could simply leave them out. |
 | **Sellers who are gone** | Opens each seller's profile to see when they were last online. | The same: one more filter. |
 
@@ -280,11 +289,29 @@ Two more things follow from that:
 
 Nearly all of this would work better as a part of XmrBazaar. If they build something in, the workaround here can go.
 
+## How much JavaScript this uses
+
+Quite a lot, and that is not ideal. Less of it would be easier to check, and some people keep JavaScript off for good reasons.
+
+| | JavaScript of ours | Of the site |
+|---|---|---|
+| Every page | about 100 KB for hiding, links, notes, drafts and colors. A moving theme takes another 100 KB, a color scheme does not | two small files, for the trollbox and its push notifications |
+| Messenger | the same, and 8 KB that read who wrote | all of it: it encrypts and decrypts your chats on your device |
+| Alerts, settings, forum search | none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else | |
+
+None of it is minified or loaded from somewhere else, and there are no libraries in it.
+
+- **With the site's own JavaScript blocked** in Brave's settings, the extension goes on working: colors, themes, hiding, links and the notes on profiles. A change of who you hide then shows after you load the page again. Reading listings and the forum needs no JavaScript from the site either. In the app it can't be blocked.
+- **What could go:** colors and hiding are style rules in the end, and only a script puts them on the page. They could be made when the app is built and added without one. That would be the largest part people use every day. The moving themes could have a still version.
+- **What will stay:** a chat that is encrypted on your device needs code on your device. As long as the site's messenger is JavaScript, so is everything that touches a message. Names that become links, drafts and saved photos have to change the page or watch what you type, and that takes a script as well.
+
+This is a possible improvement and not a promise. [The design document](DESIGN.md#how-much-javascript-and-what-could-go) goes through it file by file, for whoever wants to start.
+
 ## Please read before you use it
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing [says untested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).

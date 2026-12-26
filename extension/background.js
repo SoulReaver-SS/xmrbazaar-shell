@@ -143,7 +143,7 @@ async function account(s, header, by) {
   if (fresh.length || newMessage) {
     // What came while the browser was closed arrives a moment after it starts, so nothing was missed yet.
     const count = fresh.length + newMessage, missed = by === 'clock' && !!(await Shell.push?.works(s)) && now - (await state('started', 0)) > 5 * 60000;
-    await remember({ found: { at: Date.now(), count, missed } });
+    await remember({ found: { at: Date.now(), count, missed, open: by === 'push' ? count - 1 : count } }); // open: a push for these may still be on its way
     if (missed) { const pushes = await state('pushes', { last: 0, pushed: 0, missed: 0 }); await remember({ pushes: { ...pushes, missed: pushes.missed + count } }); }
   }
 

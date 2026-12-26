@@ -4,11 +4,11 @@ What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, and how
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
-- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
-- **Selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts)
+- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
+- **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box)
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
@@ -20,11 +20,28 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them.
 
-- **Why:** The site's emails either come soon or never, and its own push notifications did not start when this app was made.
+- **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
 - **Asked for by:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
 - **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
 - **Tested:** Basic alerts are **confirmed on a real phone**. Fast checks, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
+
+### Native notifications
+
+*Untested*
+
+XmrBazaar's own push notifications, received by this app. An alert comes the moment something happens, and says as much as before. Off until you turn it on under Alerts. In the app and in the extension for Brave and Chrome.
+
+- **Why:** The site has a push server. But the file that should receive its messages in a browser, [service-worker.js](https://xmrbazaar.com/service-worker.js), has a semicolon in a place where it is an error, so no browser ever starts it.
+- **Reported by:** SoulReaver in [post 1972](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972).
+- **How it works:** The app does that file's part. It asks Google Play services on the phone, or the browser, for an address that only XmrBazaar can send to, and gives it to the site with your login, as the site's own page would. What arrives is encrypted for your device and says little, like "New message". So the app takes it as the signal to look, and a normal check finds out [who wrote and what](#alerts-that-say-who-and-what). The site's own words only show if that check finds nothing and it is not about a message, or if the site does not answer.
+- **Backup check:** The app still looks by itself, every hour unless you pick 15 minutes to 3 hours, in case a notification gets lost. That also renews the sign-up, because the site forgets everyone when its server restarts. The settings count how many alerts came this way and how many only the backup check found. If signing up fails, the normal checks go on, and the settings say what is wrong.
+- **What it saves:** The permanent notification on the phone, and most of the checks. People you follow, new listings and prices are still looked up every 15 minutes at most, because the site sends nothing about those.
+- **What Google sees:** That XmrBazaar sent something to this device, and when. Not what it says, and not from whom. The app contains no library of Google's and needs no Google account, but the phone needs Google Play services. Brave has them turned off at first: its privacy settings have a switch called "Use Google services for push messaging".
+- **Turning it off:** The same switch. It signs you out at the site's push server and throws the address away.
+- **Not in Firefox:** Signing up for push takes a service worker, and Firefox does not give extensions one.
+- **Tested:** NATIVE_TESTED
+- **Code:** [NativePush.kt](app/src/main/java/app/bazaarshell/NativePush.kt), [PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt), [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt), [PushKeysTest.kt](app/src/test/java/app/bazaarshell/PushKeysTest.kt), [push.js](extension/push.js), [signup.js](extension/signup.js)
 
 ### Alerts that say who and what
 
@@ -237,7 +254,7 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
-Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them. The button there opens the same boxes, so you can show some of it again or all of it. App settings, People, Hidden people has everyone you hide, with the same boxes for each, and a button that shows everyone again after asking.
+Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them. The button there opens the same boxes, so you can show some of it again or all of it. App settings, People, Hidden people has everyone you hide, with the same boxes for each, and on top of the list a button that shows everyone again after asking.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
 - **Asked for by:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/).
@@ -306,6 +323,7 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 - **How it works:** Downloads the public forum once, about 8 MB, one page at a time with a pause between, and only after you say yes. It goes on in the background, with a notification that shows how far it is and a button to stop it, and picks up where it left off. After that only what is new, if you like once a day on wifi. The search runs on the phone, without a connection, and skips people you hide. Going back from a result returns to your results.
 - **What it finds first:** Every word has to be in the same post or title, and the start of a word is enough. Posts are ranked with BM25, the formula that most search engines build on: rare words count more than common ones, and a short post about your words beats a long one that mentions them. Words in the title count extra, and so do words that stand close together.
 - **What you can type:** "words in quotes" for exactly these, -word to leave a word out, and by:name for one person's posts. If nobody wrote a word, it takes the closest one that exists and says so.
+- **In the app itself:** A short text under the empty search says the same.
 - **Why no AI:** A search by meaning needs a language model of hundreds of megabytes on your phone, or a server that sees what you search for. For a forum of this size, words do the job.
 - **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. On emulated Android 11 and 15 phones with part of the real forum, both orders, typos, quotes, -word and by:name found the right posts, and a copy made by an older version was taken over without a new download. In the browser, with 1,403 real posts, every answer took less than 0.2 seconds. The app and the extension have to give the same results for a shared list of examples.
 - **Code:** [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt), [ForumWorker.kt](app/src/main/java/app/bazaarshell/ForumWorker.kt), [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt), [ForumQuery.kt](app/src/main/java/app/bazaarshell/ForumQuery.kt), [search.js](extension/search.js), [the examples](tests/search.json), [ForumPages.kt](app/src/main/java/app/bazaarshell/ForumPages.kt), [ForumPagesTest.kt](app/src/test/java/app/bazaarshell/ForumPagesTest.kt)
@@ -334,7 +352,7 @@ Voting on a post or a listing and subscribing to a topic no longer load the page
 
 ### Links on post numbers
 
-The #123 at the top right of a forum post is a link to that post. Hold it to copy the link.
+The #1234 at the top right of a forum post is a link to that post. Hold it to copy the link.
 
 - **Why:** The site has an address for each post, but nothing that leads to it.
 - **How it works:** The number of the topic and the post make up the address.
@@ -366,13 +384,19 @@ Select just the address or the tracking number.
 - **Tested:** On copies of the site's pages. Never on a real order.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
-### Hide the homepage banner or the featured section
+<a id="hide-the-homepage-banner-or-the-featured-section"></a>
+### Hide parts of the homepage
 
-The homepage starts with what you want to see. Off until you turn it on.
+Four switches, all off until you turn them on:
+
+- **Banner:** the picture on top with the sponsor.
+- **Shop with Monero and the category icons:** the heading and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.
+- **Featured section:** the paid listings that come before the new ones. Boosted listings still show among the others.
+- **Lines under the headings:** like "Browse a selection of boosted listings".
 
 - **Why:** Personal taste.
-- **How it works:** Two style rules.
-- **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#old-listings-and-the-homepage).
+- **How it works:** A style rule for each.
+- **Tested:** The banner and the featured section work on an emulated Android 15 phone with the live site, the other two in Brave and Firefox on a copy of the homepage. [Before and after](README.md#old-listings-and-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Instant back
@@ -418,11 +442,21 @@ Half written forum posts and listings come back when you open the same form agai
 - **Tested:** Saving, bringing back and throwing away work on copies of the site's pages. The real forms need an account, so they are not tested.
 - **Code:** [drafts.js](app/src/main/assets/drafts.js)
 
+### Bigger writing box
+
+The box for forum posts and listings is nearly half the window high from the start, when you write and when you edit. All boxes to write in grow with the text, up to most of the window. You can still drag the corner.
+
+- **Why:** The site makes every box 120 pixels high, however long the post is.
+- **How it works:** Style rules. Browsers that can't let a box grow by themselves get a few lines of script for it.
+- **Turning it off:** Under Listings and pages, "Bigger writing box".
+- **Tested:** In Brave and Firefox on a copy of a forum topic with a form added, because the real forms need an account.
+- **Code:** [browse.js](app/src/main/assets/browse.js)
+
 ## Looks
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 10 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a caravan of camels that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 10 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a big camel behind the page and a caravan that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Asked for by:** SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
@@ -498,6 +532,7 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 - **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
 - **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
 - **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
+- **Native notifications:** As [in the app](#native-notifications), in Brave and Chrome.
 - **What it may do:** It can only read and change pages on xmrbazaar.com. Besides that it asks for storage, notifications, alarms and an entry in the right click menu.
 - **Good to know:** Alerts are checked every 15 minutes at first. If the app also runs on your phone, both alert you, so you may want to turn one off.
 - **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. The detailed alerts and the unread count with a pretend site that runs the real messenger's code: two people writing, a third one later, orders, a review, a forum post, hidden people, less detail, and a messenger that is not set up. Nothing was marked as read. The forum search with a stand-in forum made of 1,403 real posts, including stopping it, going on after a restart, a site that does not answer and deleted topics. **Not tested with a real account**, and not in Chrome.
@@ -527,7 +562,7 @@ The technical side, with every file, message and stored setting, is in [DESIGN.m
 
 The app is a browser window for the real site. Before a page's own code runs, the app adds the small scripts linked above. The site's encryption runs unchanged, and its server is not involved in any of these features beyond the pages the app reads.
 
-- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button.
+- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button. Only with [native notifications](#native-notifications) on does something come through Google.
 - **What stays on the phone:** hidden people, people you follow, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
 - **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out who you hide, because they are missing from the page, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
 - **It is gentle with the site.** One request at a time with pauses, answers are remembered, and features that need more than a few requests are off until you turn them on.

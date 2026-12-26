@@ -38,7 +38,7 @@ if part('settings'):
         put(DEFAULT+EVERY+S('hidden','Bob\nCarol\nZed')+S('listings_shown','Bob\nZed')+''.join(S(p+'_shown','Zed') for p in ('forum','comments','messages'))+S('followed','Alice\nDave')+S('searches','thinkpad')); go('SettingsActivity'); time.sleep(3); tidy(); time.sleep(1); shot('settings'); say(texts())
         turn('SITE')
         for i in range(8):
-            if find('^Hide the homepage banner$') and find('^Hide the featured section$') and find('^Hide sellers gone'): break
+            if find('^Banner$') and find('^Featured section$') and find('^Hide sellers gone'): break
             sh('input swipe 500 1500 500 1150 500'); time.sleep(1)
         shot('switches')
         turn('ALERTS')

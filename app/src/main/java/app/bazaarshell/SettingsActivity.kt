@@ -315,7 +315,7 @@ class SettingsActivity : Screen() {
                 val since = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(push.since))
                 list.row(
                     "Signed up",
-                    (if (pushes.pushed + pushes.missed == 0) "Nothing has arrived yet."
+                    (if (pushes.pushed + pushes.missed == 0) (if (pushes.last > 0) "They reach this phone. No alerts yet." else "Nothing has arrived yet.")
                     else "Since $since: ${pushes.pushed} ${if (pushes.pushed == 1) "alert" else "alerts"} came this way, and the backup check found ${pushes.missed.takeIf { it > 0 } ?: "none"} that did not.") +
                         " Tap to have the site send a test.",
                 ) {

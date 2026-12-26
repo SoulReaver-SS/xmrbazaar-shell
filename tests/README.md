@@ -23,17 +23,20 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 
 - `page.py` is long. `HALF=1` and `HALF=2` run one half each, so both can go at the same time.
 - `search.py` goes through [search.json](search.json), the same questions and answers that the app's unit test uses.
+- `push.py` is about native notifications, only in Brave. `PUSH=off` is a browser that does not allow them. No real push is sent, the test plays the part of the push service.
+- `parts.py` can run in pieces: `ONLY=home`, `ONLY=write`, `ONLY=camel`.
 - On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
 - `BROWSER` is the program file of the browser, if it is not found by itself.
 
-The same tests run in Firefox 140 or newer, also with an empty profile of their own: `BROWSER=firefox python alerts.py`, with `FIREFOX` for its program file. `version.py` and `update.py` are only for Brave. `version_firefox.py`, `sleep.py forum` and `sleep.py alarm` are only for Firefox. `signed.py FILE` installs a file that Mozilla signed, the way people do, and looks for it again after a restart. `live.py FILE PART` tries that file on the real site as a guest, where PART is `look`, `people`, `old`, `troll` or `forum`. `update_firefox.py OLD.xpi NEW` installs an older signed file and lets Firefox update it from GitHub.
+The same tests run in Firefox 140 or newer, also with an empty profile of their own: `BROWSER=firefox python alerts.py`, with `FIREFOX` for its program file. `version.py`, `update.py` and `push.py` are only for Brave. `version_firefox.py`, `sleep.py forum` and `sleep.py alarm` are only for Firefox. `signed.py FILE` installs a file that Mozilla signed, the way people do, and looks for it again after a restart. `live.py FILE PART` tries that file on the real site as a guest, where PART is `look`, `people`, `old`, `troll` or `forum`. `update_firefox.py OLD.xpi NEW` installs an older signed file and lets Firefox update it from GitHub.
 
 ## The app, on emulated phones
 
 The easiest way is GitHub: fork the repository, open **Actions**, **phone tests**, **Run workflow**, and pick what to test.
 
 - **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
+  With it runs `native push`: native notifications with real pushes. They go through Google to the emulated phone, with a key made for that one run ([webpush.py](webpush.py))
 - **update:** an old version that installs a newer one
 - **live:** the app as it is on the real site, as a guest and at the pace of a person
 - **Or only these:** single tests by name, like `"live search 35 app", "chats read 35 test"`. The number is the Android version

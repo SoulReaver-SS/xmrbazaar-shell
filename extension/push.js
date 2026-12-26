@@ -8,6 +8,8 @@
 //   'site' its page did not load as expected, 'login' logged out, 'off' push is off in your account, 'browser' the browser
 //   does not allow it, 'refused' the push server did not take it}
 // state_pushes: {last: when something last arrived, pushed: how many alerts that led to, missed: how many only the backup found}
+// state_found, from background.js: {at, count: what a check last found, missed: whether that was a backup check, open: how many of
+//   those a push may still be on its way for}
 'use strict';
 const PUSH_KEY = 'BIr-vsCZ5A2ZayK5A3J_RcVKLmaqk_Dx8gn7nlXft4fsc74M-h2W9NWYpnvb36NZbUm9jkgdD-3gy3UufxgXpnU'; // public, from the site's file
 const RENEW = 55 * 60000; // the site forgets everyone when its push server restarts, and its own pages also renew it every hour
@@ -30,6 +32,7 @@ Shell.push = {
     const before = (await state('push')) || {}, since = before.since || Date.now();
     const end = (who, trouble, detail) => remember({ push: { who, since, asked: Date.now(), trouble, detail } });
     const ask = async (push) => (await askReader({ push })) || { found: false };
+    if (test) await remember({ push_test: Date.now() }); // so that it shows, whatever came before
     let mine = await self.registration.pushManager.getSubscription();
     let me = await ask({ action: mine && before.who ? (test ? 'test' : 'ping') : '', subscription: JSON.stringify(mine), who: before.who });
     if (!me.found) return end(before.who, 'site');
@@ -82,12 +85,14 @@ Shell.push = {
     for (const wait of [0, 4000]) { // in case the site sent it before its pages know of it
       await pause(wait);
       await check('push');
-      const found = await state('found', { at: 0, count: 0 }), { pushed, missed } = await state('pushes', NO_PUSHES);
+      const found = await state('found', { at: 0, count: 0 }), { pushed } = await state('pushes', NO_PUSHES);
       if (found.at >= now) return count({ pushed: pushed + found.count });
-      if (now - found.at < TOLD_ALREADY) { // a check was quicker, but it would have come
-        if (found.missed) await count({ pushed: pushed + 1, missed: Math.max(0, missed - 1) });
-        return;
-      }
+    }
+    const found = await state('found', { at: 0, open: 0 });
+    if (found.open > 0 && now - found.at < TOLD_ALREADY && now - (await state('push_test', 0)) > 60000) { // a check was quicker, or one before this found both
+      const { pushed, missed } = await state('pushes', NO_PUSHES);
+      if (found.missed) await count({ pushed: pushed + 1, missed: Math.max(0, missed - 1) });
+      return remember({ found: { ...found, open: found.open - 1 } });
     }
     const link = String(said.data?.link || ''), header = (await state('full', 0)) >= now && (await state('header'));
     // The site is fine and says that nothing is new: you read this message already, or were told about this before.
