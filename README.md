@@ -202,13 +202,13 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 
 ### Check that a release is this code
 
-**You don't need to trust us.** From version 0.1.51 on, the same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key: the one of the app and, from 0.1.58 on, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons). The file for Firefox, from 0.1.63 on, has a signature from Mozilla. The script below leaves all of these out and compares everything else. So build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
+**You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.63-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.77-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=63 gradle assembleRelease
-python extension/build.py 0.1.63
+GITHUB_RUN_NUMBER=77 gradle assembleRelease
+python extension/build.py 0.1.77
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi
@@ -287,7 +287,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 **Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing [says untested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters, and keep a backup of your messenger's recovery code. [What was tested, and how](#what-was-tested-and-how).
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing [says untested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.

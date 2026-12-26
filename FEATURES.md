@@ -45,11 +45,10 @@ The alert itself has the story: who wrote you and what, who ordered which item f
 
 ### Alert speed by the hour
 
-Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each row has its hours, its days and its speed.
+Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each row has its hours, its days and its speed. Until you set it up, the speed is the same all day.
 
 - **Why:** Active sellers need fast alerts during the day, and nobody needs them at 4 in the morning.
 - **How it works:** An alarm switches to the next speed when its hours begin, and checks right away for what came in before. Hours that no row covers count as off, and the settings list them. The permanent notification is only there during fast hours.
-- **At first:** Off, the same speed all day.
 - **Tested:** On an emulated Android 15 phone with a moved clock, the app switched by itself at 17:00, 23:00 and 8:00. Unit tests cover nights, weekdays and gaps.
 - **Code:** [Schedule.kt](app/src/main/java/app/bazaarshell/Schedule.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
@@ -94,11 +93,10 @@ A button that looks for a newer version. In the app you press Update, and it dow
 
 *Untested*
 
-Every message alerts within seconds.
+Every message alerts within seconds. Off until you turn it on.
 
 - **Why:** The other checks run every 5 minutes at most, and a deal can depend on a quick answer.
 - **How it works:** A hidden page keeps the site's own messenger open on the chat list and reports who wrote and what. It never opens a chat. The site hangs up when its page is hidden, so this one always says that it is visible. If the connection is lost or silent for 5 minutes, the next check loads the page again, and waits longer after each failure, up to 30 minutes. The page has to tell the site every 50 seconds that it is still there, so the phone wakes up once a minute for that, while everything else is checked every 5 minutes. You look online the whole time, and the site holds back its own alerts while the messenger is open.
-- **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server, never with a real account. On an emulated Android 15 phone the other checks ran 5 minutes apart while it was on.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt)
 
@@ -106,12 +104,11 @@ Every message alerts within seconds.
 
 *Untested*
 
-Answers new messages for you while you are away.
+Answers new messages for you while you are away. Off until you turn it on.
 
 - **Why:** Buyers should know that the seller is not ignoring them.
 - **Asked for by:** sepia in [Add Automated Message Reply](https://xmrbazaar.com/forum/topic/150/).
 - **How it works:** Works on top of Instant messages. The site's own code encrypts and sends the text you wrote, without opening the chat, so the message stays unread for you. One person gets it once in 12 hours at most, nobody gets it until 30 minutes after you last used the messenger in the app, and groups and people whose private messages you hide never do.
-- **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server. It has never sent a real message. The timing rules have unit tests, and turning it on works on emulated Android 14 and 15 phones.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt), [AutoReplyTest.kt](app/src/test/java/app/bazaarshell/AutoReplyTest.kt)
 
@@ -141,11 +138,10 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 *Untested*
 
-"Now $100.00, was $120.00" when a seller lowers a price.
+"Now $100.00, was $120.00" when a seller lowers a price. Off until you turn it on.
 
 - **Why:** The site does not tell you.
 - **How it works:** Reads your wishlist page as often as you pick, from every hour to once a day, and compares it with the prices from last time. Only a lower price in the same currency counts. It covers the first page of the wishlist.
-- **At first:** Off.
 - **Tested:** Unit tests only. No real price drop has been seen yet.
 - **Code:** [Wishlist.kt](app/src/main/java/app/bazaarshell/Wishlist.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [WishlistTest.kt](app/src/test/java/app/bazaarshell/WishlistTest.kt)
 
@@ -195,12 +191,11 @@ The red dot on the messages icon goes away once you have read everything.
 
 ### Fullscreen trollbox
 
-A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way.
+A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way, which is off until you turn it on.
 
 - **Why:** The site shows it in a small box, even on a phone.
 - **How it works:** One style class on the page. Hidden people stay hidden, and it reconnects like before.
   - **The X:** It stays in its corner and is as wide as a fingertip. Browsers move a finger's tap to the nearest thing that listens for one, and the site listens on the whole bar, not on the X. So the app makes the X listen too.
-- **At first:** The button is there. Opening it fullscreen by itself is off.
 - **Tested:** Opening it from the menu, and going back to the small one, work on an emulated Android 16 phone with the live trollbox. Tapping the X, small and fullscreen, works on emulated Android 16 and 17 phones. The site's trollbox only connects with a web view from 2024 or newer.
 - **Code:** [trollbox.js](app/src/main/assets/trollbox.js)
 
@@ -272,12 +267,11 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 
 ### Hide comments from flagged people
 
-Comments by accounts that carry the site's warning badge disappear.
+Comments by accounts that carry the site's warning badge disappear. Off until you turn it on.
 
 - **Why:** A warning only helps those who notice it.
 - **Related:** SoulReaver in [A Case for Banning Verified Scammer Accounts](https://xmrbazaar.com/forum/topic/284/).
 - **How it works:** A style rule that looks for the badge.
-- **At first:** Off.
 - **Tested:** On copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -285,29 +279,27 @@ Comments by accounts that carry the site's warning badge disappear.
 
 ### Hide sellers gone for 30 days
 
-Listings of sellers who have not been online for a month disappear from the homepage, search and categories. A line says how many, and shows them on tap.
+Listings of sellers who have not been online for a month disappear from the homepage, search and categories. A line says how many, and shows them on tap. Off until you turn it on.
 
 - **Why:** Search is full of listings from people who left.
 - **Asked for by:** SoulReaver in [Filter to hide listings from sellers offline over 30/x days](https://xmrbazaar.com/forum/topic/409/); shortwavesurfer2009 in [Auto Cleanup](https://xmrbazaar.com/forum/topic/272/); Sammy in [Auto-delete stale/dead ads](https://xmrbazaar.com/forum/topic/303/).
 - **How it works:** Cards show a badge for sellers who were online recently. For the rest the app looks at the public profile, at most four at a time, a little ahead of where you scroll, and remembers the answer for days.
-- **At first:** Off.
 - **Tested:** On copies of the site's pages.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Hide listings older than 30 days
 
-The same, by the age of the listing.
+The same, by the age of the listing. Off until you turn it on.
 
 - **Why:** Listings never expire.
 - **Asked for by:** SoulReaver in [Listing expiration and renewal, like Craigslist](https://xmrbazaar.com/forum/topic/415/).
 - **How it works:** Cards carry no date. The app reads the newest first search once, about four pages, to learn which listings are recent, then keeps that current from the RSS feed. Anything not on that list is older, so later pages need no lookup at all.
-- **At first:** Off.
 - **Tested:** On the live site without an account, on an emulated Android 15 phone and in Brave: a search page full of old listings was cleared within about two seconds in Brave and five on the phone the first time, and right away after that.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Forum search
 
-Search every topic and post, best match or newest first. It forgives typos, and the words you looked for are marked in the results.
+Search every topic and post, best match or newest first. It forgives typos, and the words you looked for are marked in the results. It downloads only when you ask, and the daily update is off until you turn it on.
 
 - **Why:** The forum has no search.
 - **Asked for by:** coffee in [forum search feature](https://xmrbazaar.com/forum/topic/330/).
@@ -315,7 +307,6 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 - **What it finds first:** Every word has to be in the same post or title, and the start of a word is enough. Posts are ranked with BM25, the formula that most search engines build on: rare words count more than common ones, and a short post about your words beats a long one that mentions them. Words in the title count extra, and so do words that stand close together.
 - **What you can type:** "words in quotes" for exactly these, -word to leave a word out, and by:name for one person's posts. If nobody wrote a word, it takes the closest one that exists and says so.
 - **Why no AI:** A search by meaning needs a language model of hundreds of megabytes on your phone, or a server that sees what you search for. For a forum of this size, words do the job.
-- **At first:** The button is there. It downloads only when you ask, and the daily update is off.
 - **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. On emulated Android 11 and 15 phones with part of the real forum, both orders, typos, quotes, -word and by:name found the right posts, and a copy made by an older version was taken over without a new download. In the browser, with 1,403 real posts, every answer took less than 0.2 seconds. The app and the extension have to give the same results for a shared list of examples.
 - **Code:** [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt), [ForumWorker.kt](app/src/main/java/app/bazaarshell/ForumWorker.kt), [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt), [ForumQuery.kt](app/src/main/java/app/bazaarshell/ForumQuery.kt), [search.js](extension/search.js), [the examples](tests/search.json), [ForumPages.kt](app/src/main/java/app/bazaarshell/ForumPages.kt), [ForumPagesTest.kt](app/src/test/java/app/bazaarshell/ForumPagesTest.kt)
 
@@ -377,11 +368,10 @@ Select just the address or the tracking number.
 
 ### Hide the homepage banner or the featured section
 
-The homepage starts with what you want to see.
+The homepage starts with what you want to see. Off until you turn it on.
 
 - **Why:** Personal taste.
 - **How it works:** Two style rules.
-- **At first:** Off.
 - **Tested:** Both work on an emulated Android 15 phone with the live site. [Before and after](README.md#old-listings-and-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -432,12 +422,11 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 10 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a caravan of camels that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 10 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a caravan of camels that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Asked for by:** SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. In your messages everything moves behind the text: the scene shows through the chat, while the bubbles, the names in the list and the field you type in stay solid. Orders and forms stay plain. The wallpaper is faint unless you make it stronger. Santa loses a present now and then: tap it, and it pops open with a little confetti and an XMR coin. A link or button under a falling present still gets the tap. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme. In Lich Witch you choose the picture yourself: hold the theme, or press its gear in the extension, then **Choose a picture**. A smaller copy without the photo's own details stays on your device, only pages the app opens can show it, and it is not part of a backup. The app looks how bright the picture is and darkens it until the text on it is easy to read, more so in posts, listings and chats. Without a picture there is a ruined tower in a storm.
-- **At first:** The website's own colors in its dark mode, called Site dark.
 - **Tested:** All 60 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. In Lich Witch, choosing a picture, seeing it on the pages, darker on a forum topic, and removing it again work in Brave and on an emulated Android 15 phone. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js), [OwnPicture.kt](app/src/main/java/app/bazaarshell/OwnPicture.kt)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
@@ -464,7 +453,7 @@ Half written forum posts and listings come back when you open the same form agai
 
 ### App icons
 
-Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own logo, both in orange, black and white. XmrBazaar's logo belongs to XmrBazaar and does not make this app official.
+Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own logo, both in orange, black and white. XmrBazaar's logo belongs to XmrBazaar and does not make this app official. It starts with the full pirate logo in orange.
 
 ![All fourteen app icons](docs/app-icons.png)
 
@@ -475,7 +464,6 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 14 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
 - **What you notice:** The first time, Android asks you to allow the app to install, which is the same permission that updates need. All alerts disappear for about four seconds, because Android holds on to the old icon as long as any alert is there. They come back without a sound, though in one of our tests two of them did not. From the second change on, Android also closes the app for that, and then the alerts that were open are gone for good. A new alert tells you when it is done, with the new icon on it.
 - **You can turn it off** under App icon. Before Android 15 it is off until you turn it on, because those phones have little use for it. Before Android 12 it is not there, since Android would ask you each time.
-- **At first:** The full pirate logo in orange.
 - **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, several icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. Opening the app over and over during a change did it no harm. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
@@ -557,7 +545,7 @@ Everything here depends on the site's page layout. When the site changes, things
 XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar. Being named on this page does not mean that someone knows or endorses this app.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing says untested. Things can still break, above all when the site changes. Keep the site's own alerts on for what matters, and keep a backup of your messenger's recovery code.
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing says untested. Things can still break, above all when the site changes. Keep the site's own alerts on for what matters.
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
