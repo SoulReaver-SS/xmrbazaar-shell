@@ -6,7 +6,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   /** On until you turn them off. */
   const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
     'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version',
-    'read_now', 'quiet_votes', 'post_links', 'tall_box'];
+    'read_now', 'quiet_votes', 'post_links', 'tall_box', 'check_after'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'hide_categories', 'hide_subtitles', 'watch_prices', 'trollbox_full', 'forum_daily', 'forum_newest'];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
@@ -66,10 +66,11 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get slots() { return parsed(this.raw.schedule, []).map((s) => ({ ...s, speed: Shell.schedule.allowed(s.speed) })); }
     /** Native notifications. Not in a backup, because each browser has to sign up by itself. */
     get native() { return !Shell.firefox && this.raw.native_push === true; }
-    speedAt(time) { return this.on('by_schedule') ? Shell.schedule.speedAt(this.slots, time) : this.allDay || (this.native ? this.number('backup_every') : 0); }
+    /** The speed you picked. While native notifications work, pace() in background.js decides. */
+    speedAt(time) { return this.on('by_schedule') ? Shell.schedule.speedAt(this.slots, time) : this.allDay; }
     /** Every speed in use at some time of the week, without off. */
     get speeds() { return (this.on('by_schedule') ? this.slots.map((s) => s.speed) : [this.speedAt(0)]).filter(Boolean); }
-    get alertsOn() { return this.speeds.length > 0; }
+    get alertsOn() { return this.speeds.length > 0 || (this.native && !this.on('by_schedule')); }
     get quiet() { return Number.isInteger(this.raw.quiet_from) ? { from: this.raw.quiet_from, to: this.number('quiet_to') } : null; }
   }
 
@@ -183,7 +184,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       fine = SWITCHES.every((k) => !(k in from) || typeof from[k] === 'boolean') && TEXTS.every((k) => !(k in from) || typeof from[k] === 'string') &&
         Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
         [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
-        ['listings_every', 'forum_every', 'prices_every', 'backup_every'].every((k) => !(k in from) || (from[k] >= 15 && from[k] <= 1440)) &&
+        ['listings_every', 'forum_every', 'prices_every', 'backup_every'].every((k) => !(k in from) || (k === 'backup_every' && from[k] === 0) || (from[k] >= 15 && from[k] <= 1440)) &&
         ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...EVERYWHERE.map(shown)].every(names) &&
         all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&
         all('schedule', [], (s) => minute(s.from) && minute(s.to) && s.days in Shell.schedule.DAYS && Number.isInteger(s.speed) && s.speed >= -1 && s.speed <= 60) &&

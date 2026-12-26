@@ -104,7 +104,7 @@ def firefox(manifest):
     del manifest['key'], manifest['minimum_chrome_version']
     manifest['permissions'].remove('offscreen')
     manifest['content_scripts'] = [c for c in manifest['content_scripts'] if c['js'] != ['signup.js']]  # Firefox has no push for extensions
-    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'background.js']}
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'background.js']}
     manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
     manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {

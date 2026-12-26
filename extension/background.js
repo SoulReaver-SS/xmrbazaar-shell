@@ -2,9 +2,11 @@
 // The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js. With native
 // notifications on, push.js starts a check whenever the site sends something, and the clock is the backup.
 'use strict';
-globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js', 'push.js'); // in Firefox the manifest names them
+globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'push.js'); // in Firefox the manifest names them
 const SITE = 'https://xmrbazaar.com';
-const CHECK = 'check', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
+const CHECK = 'check', AFTER = 'after', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
+const AFTER_MINUTES = 6; // the site says five, see afterVisit
+const RENEW_ALONE = 180; // minutes between sign-ups at the site's push server without a backup check that does it along the way
 const LOOK_AGAIN = 15 * 60000; // for someone else who wrote while a message is still unread
 const PER_PAGE = 20, MOST_TOPICS = 15; // forum posts on a page, and topics opened in one go
 
@@ -23,11 +25,31 @@ async function plan() {
   else await chrome.alarms.clear(CHECK);
 }
 /** Minutes until the next look. The account can wait for the backup check while the site sends notifications by itself, but
- *  what you follow and watch for is on public pages the site sends nothing about, so that keeps its speed. */
+ *  what you follow and watch for is on public pages the site sends nothing about. */
 async function pace(s, now) {
-  const speed = s.speedAt(now);
-  if (!speed || !(await Shell.push?.works(s)) || s.searches.length || s.followed.length || s.on('watch_prices') || (await waiting(s))) return speed;
-  return Math.max(speed, s.number('backup_every'));
+  const speed = s.speedAt(now), account = s.number('backup_every') || RENEW_ALONE; // that one only renews the sign-up
+  if (!s.native || (s.on('by_schedule') && !speed)) return speed;
+  if (!(await Shell.push.works(s))) return speed || Math.min(60, account);
+  return s.searches.length || s.followed.length || s.on('watch_prices') || (await waiting(s)) ? 15 : account;
+}
+/**
+ * The site sends nothing about a message while you are online, which it says means that you had a page of it open in the last
+ * five minutes. This extension's own look at your account may count as that as well. So while native notifications are on, look
+ * once more when that time is over: after you left a page, and after a check that a notification or this very look brought, if
+ * it found something. A conversation is then followed until nothing new comes.
+ */
+async function afterVisit(s) {
+  if (!s.on('check_after') || !(await Shell.push?.signedUp(s)) || !(await pace(s, Date.now()))) return;
+  const planned = await chrome.alarms.get(AFTER);
+  await chrome.alarms.create(AFTER, { delayInMinutes: AFTER_MINUTES });
+  if (!planned) await Shell.log(`one more look planned in ${AFTER_MINUTES} min, because the site may think you are online until then`);
+}
+async function lookAfter() {
+  const s = await Shell.load(), started = Date.now();
+  if (!s.on('check_after') || !(await Shell.push?.signedUp(s)) || (s.on('by_schedule') && !s.speedAt(started))) return;
+  if (await Shell.push.messengerTab()) return Shell.log('the look after a visit waits, the messenger is still open in a tab');
+  await check('after');
+  if ((await state('found', { at: 0 })).at >= started) await afterVisit(s);
 }
 /** Whether something is unread that you want to be reminded of. */
 const waiting = async (s) => { const unread = s.number('remind_every') && (await state('count')); return !!unread && unread.items + unread.messages > 0; };
@@ -42,6 +64,7 @@ async function rang() {
 /** @param signedIn false reads a public page as a stranger, without your session */
 async function load(path, signedIn = true) {
   const r = await fetch(SITE + path, { credentials: signedIn ? 'include' : 'omit', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  Shell.log(`page ${Shell.pageOf(SITE + path)} ${signedIn ? 'with your login' : 'as a guest'}: ${r.status}`);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   if (new URL(r.url).origin !== SITE) throw new Error('sent to another site');
   return r.text();
@@ -80,29 +103,34 @@ async function read(what, source, about) {
 
 // ---- one check -----------------------------------------------------------------------------------------
 let running = null;
-/** @param by what asked for it: the 'clock', 'you', or 'push' when the site sent something */
+/** @param by what asked for it: the 'clock', 'you', 'push' when the site sent something, or 'after' a visit */
 const check = (by = 'you') => (running ||= look(by).finally(() => { running = null; return closeReader(); }));
 
 /** Everything that is due right now. What it found goes into the line under Alerts in the settings. */
 async function look(by) {
-  const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now) || Shell.schedule.FASTEST;
+  const s = await Shell.load(), now = Date.now(), speed = (await pace(s, now)) || Shell.schedule.FASTEST, backup = s.number('backup_every');
+  const works = await Shell.push?.works(s);
+  const full = by !== 'clock' || (await waiting(s)) || (works ? backup > 0 && now - (await state('full', 0)) >= backup * 60000 - speed * 30000 : !s.native || s.speedAt(now) > 0 || backup > 0);
   await remember({ run: now });
+  await Shell.log(`check, asked for by ${{ clock: 'the clock', you: 'you', push: 'a notification from the site', after: 'the look after a visit' }[by]}, ${full ? 'looks at the account' : 'account not due'}`);
   let result;
   try {
     const said = [];
     let header = await state('header');
-    if (by !== 'clock' || !(await Shell.push?.works(s)) || now - (await state('full', 0)) >= s.number('backup_every') * 60000 - speed * 30000 || (await waiting(s))) {
+    if (full) {
       header = await read('header', await load('/about/')); // a small page, only its header matters
+      if (header) await Shell.log(!header.loggedIn ? 'account: logged out' : `account: unread messages: ${header.messages ? 'yes' : 'no'} (last time: ${(await state('unread', false)) ? 'yes' : 'no'}), notifications: ${kinds(header.items)}`);
       said.push(header ? await account(s, header, by) : 'page layout not recognized, alerts need an update');
       await remember({ full: now, header: header?.loggedIn ? { username: header.username, items: header.items } : null });
-      if (by !== 'push') await Shell.push?.renew(s);
     } else said.push('waiting for notifications from the site');
+    if (by !== 'push') await Shell.push?.renew(s);
     // A page that fails here must not hide what the others found.
     const count = async (work, text) => {
       try { const n = await work; if (n) said.push(`${n} ${text}`); } catch (e) { said.push(`could not look for ${text} (${e.message})`); }
     };
     await count(newListings(s, now, speed), 'new listings you watch for');
-    await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
+    // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
+    if (full || !works || !backup) await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
     await count(forumPosts(s, now, speed, header), 'new forum posts by people you follow');
     result = said.join(', ');
   } catch (e) {
@@ -110,7 +138,14 @@ async function look(by) {
   }
   const line = `${new Date(now).toLocaleTimeString([], { timeStyle: 'short' })}: ${result}`;
   await remember({ line });
+  await Shell.log(`check done after ${Date.now() - now} ms: ${Shell.clean(result)}`);
   return line;
+}
+/** How many of each kind, like "2 about /order/". */
+function kinds(items) {
+  const count = {};
+  for (const { link } of items) count[Shell.pageOf(link)] = (count[Shell.pageOf(link)] || 0) + 1;
+  return Object.entries(count).map(([page, n]) => `${n} about ${page}`).join(', ') || 'none';
 }
 
 const section = (item) => new URL(item.link).pathname.split('/')[1];
@@ -201,6 +236,7 @@ async function tellChats(s, first, again = false) {
   await remember({ look: Date.now() });
   const detail = s.number('message_detail'), marks = await state('text_marks');
   const found = detail && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null } }) : null;
+  await Shell.log(`messenger, to find out who wrote: ${!detail ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
   if (typeof found?.marks === 'boolean') await remember({ text_marks: found.marks });
   const chats = (found?.chats || []).filter((c) => Shell.isName(c.name));
   if (!chats.length) {
@@ -381,6 +417,7 @@ async function show(s, id, title, message, link, later = true) {
   const quiet = id !== 'test' && Shell.schedule.isQuiet(s.quiet, Date.now());
   // Firefox has no alerts without a sound, and none with buttons. In quiet hours they wait until those are over.
   if (Shell.firefox && quiet) return chrome.alarms.create(LATER + id, { when: Shell.schedule.quietEnds(s.quiet, Date.now()) });
+  await Shell.log(`alert (${/^(messages|chat|listing|price|post|push|version|login|test)\b/.exec(id)?.[0] || Shell.pageOf(id.split('|')[0])})${(await chrome.notifications.getPermissionLevel()) === 'granted' ? '' : ', NOT visible: the browser does not allow them'}${quiet ? ', without a sound because of quiet hours' : ''}`);
   await chrome.notifications.create(id, {
     type: 'basic', iconUrl: 'icons/128.png', title, message,
     ...(Shell.firefox ? {} : { silent: quiet, ...(later ? { buttons: [{ title: 'Remind me in an hour' }] } : {}) }),
@@ -408,6 +445,7 @@ chrome.notifications.onButtonClicked.addListener(async (id) => {
 });
 chrome.alarms.onAlarm.addListener(async ({ name }) => {
   if (name === CHECK) return rang();
+  if (name === AFTER) { await lookAfter(); return plan(); }
   if (name === FORUM) return copyForum();
   if (name === VERSION) { await askForVersion(); return planVersion(); }
   const id = name.slice(LATER.length), alert = (await state('alerts', {}))[id];
@@ -475,6 +513,15 @@ async function onPage(header) {
   if (header.dot) await remember({ dot: { at: Date.now(), on: header.messages } }); // the messenger, for the other pages you have open
   if (header.loggedIn && !header.messages && (await state('unread', false))) { await clearMessages(); await remember({ unread: false }); }
   await counted(header);
+  if (header.loggedIn && !header.dot) await visited('you opened a page of the site');
+}
+/** @param what happened, for the log. Opening and leaving a page both start the five minutes again. */
+async function visited(what) {
+  const s = await Shell.load();
+  if (!s.native) return;
+  await Shell.log(what);
+  await afterVisit(s);
+  await plan(); // an open messenger changes who has to look
 }
 
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
@@ -512,6 +559,7 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
   if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
+  if (message.left) visited(`you left a page of the site (${Shell.pageOf(SITE + message.left)})`);
   if (message.version) askForVersion(true).then(answer);
   if (message.header || message.version) return true;
   if ('open' in message) { openSettings(message.open); answer(true); }

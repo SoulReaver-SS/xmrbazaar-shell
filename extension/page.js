@@ -160,6 +160,8 @@
     if (header && chrome.runtime?.id) chrome.runtime.sendMessage({ header: { loggedIn: header.loggedIn, count: header.count, messages: header.messages, ...change } }).catch(() => {});
   }
   if (document.readyState === 'loading') listen.call(document, 'DOMContentLoaded', () => tellCount()); else tellCount();
+  // The site sends nothing for some minutes after you were on it, see afterVisit in background.js.
+  addEventListener('pagehide', () => { if (s.native && chrome.runtime?.id) chrome.runtime.sendMessage({ left: location.pathname }).catch(() => {}); });
   /** @param post the numbers of the topic and the post, like 12/29. */
   async function copyPostLink(post) {
     const [, topic, id] = post.match(/^(\d{1,9})\/(\d{1,9})$/) || [];

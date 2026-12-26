@@ -9,10 +9,14 @@
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
   /** Settings that were never tried with a real account, order or listing, by their title. Take one out once it has been seen to work. */
-  const UNTESTED = new Set(['Native notifications', 'Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
+  const EXPERIMENTS = new Set(['Native notifications']); // more than untested: nobody knows whether these can work at all
+  const UNTESTED = new Set(['Check after you close the site', 'Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
     'Keep drafts', 'Keep listing photos', 'Vote and subscribe in place', 'Clear the red dot for messages you read', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
-  const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || UNTESTED.has(title)) && el('small', {}, UNTESTED.has(title) && el('b.trial', {}, 'Untested. '), detail));
+  const label = (title) => (EXPERIMENTS.has(title) ? 'Experimental' : UNTESTED.has(title) ? 'Untested' : '');
+  const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || label(title)) && el('small', {}, label(title) && el('b.trial', {}, label(title) + '. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
+  /** For a setting that something else has taken over for now. It can still be changed. */
+  const faded = (line, on) => { if (on) line.classList.add('faded'); return line; };
   const button = (text, run, main) => el(main ? 'button.main' : 'button', { type: 'button', onclick: run }, text);
   const toggle = (title, detail, on, set, undo) => el('label.row', {}, words(title, detail), undo, el('input.switch', { type: 'checkbox', role: 'switch', checked: on, onchange: (e) => set(e.target.checked) }));
   /** A switch for one of the saved settings. */
@@ -43,14 +47,14 @@
 
   // ---- alerts ----------------------------------------------------------------------------------------
   function alerts() {
-    const hours = s.on('by_schedule'), quiet = s.quiet;
+    const hours = s.on('by_schedule'), quiet = s.quiet, push = s.raw.state_push, replaced = s.native && !!push?.who && !push.trouble;
     const time = (name, value, set) => el('input', { type: 'time', 'aria-label': name, value: Time.clock(value), onchange: (e) => { const [h, m] = e.target.value.split(':').map(Number); if (h >= 0) set(h * 60 + m); } });
     return [
       el('p', {}, 'Your browser tells you about new messages, orders, forum replies and more, also when no XmrBazaar page is open. It has to be running, and you have to be logged in to the site in it.'),
       card(
         row('When to check', hours ? 'By the hour, with the hours below.' : 'The same speed all day. By the hour lets you check often at work, less in the evening and not at all at night.',
           select('When to check', [[false, 'Same speed all day'], [true, 'By the hour']], hours, (on) => Shell.save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }))),
-        hours ? slots(time) : row('How fast', s.native ? 'For what you follow and watch for, and for everything while native notifications don\'t work.' : s.allDay ? 'Orders, messages and the rest.' : 'You only see news when you open the site.', select('How fast', speeds, s.allDay, (v) => Shell.save({ check_every: v, instant: null }))),
+        hours ? slots(time) : faded(row('How fast', replaced ? 'Replaced by native notifications. ' + (s.allDay ? 'Takes over again if they stop working, and while the messenger is open in a tab.' : 'Off, so nothing takes over if they stop working.') : s.allDay ? 'Orders, messages and the rest.' : 'You only see news when you open the site.', select('How fast', speeds, s.allDay, (v) => Shell.save({ check_every: v, instant: null }))), replaced),
       ),
       hours && note(hoursNote()),
       native(),
@@ -72,13 +76,14 @@
         row('Test alert', 'Nothing to see? Open Windows Settings > System > Notifications and allow them for ' + BROWSER + '. Focus assist can hold them back too.',
           button('Send', async () => { const said = await chrome.runtime.sendMessage({ test: true }); if (said !== true) toast('It did not work: ' + said); })),
       ),
+      log(),
       note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.' + (FIREFOX ? ' Native notifications, which the site sends by itself, need Brave, Chrome or the app: Firefox has none for extensions.' : '')),
     ];
   }
   /** XmrBazaar's own notifications, see push.js: the switch, how it goes, and what to do when it does not. */
   function native() {
     if (FIREFOX) return null;
-    const push = s.raw.state_push, told = s.raw.state_pushes || { pushed: 0, missed: 0 }, brave = 'brave' in navigator;
+    const push = s.raw.state_push, told = { came: 0, pushed: 0, missed: 0, ...s.raw.state_pushes }, backup = s.number('backup_every'), brave = 'brave' in navigator;
     const press = (text, message, main) => button(text, async (e) => { e.target.disabled = true; e.target.textContent = 'One moment...'; await chrome.runtime.sendMessage(message); again(); }, main);
     const trouble = {
       site: ['XmrBazaar did not answer', 'It is asked again at the next check.', press('Try again', { push: 'renew' })],
@@ -89,14 +94,36 @@
       refused: ['XmrBazaar did not take the sign-up', `Its push server said error ${push?.detail || 0}. It is asked again at the next check.`, press('Try again', { push: 'renew' })],
     }[push?.trouble];
     const day = (time) => new Date(time).toLocaleDateString([], { dateStyle: 'medium' });
-    const score = !(told.pushed + told.missed) ? (told.last ? 'They reach this browser. No alerts yet.' : 'Nothing has arrived yet.') : `Since ${day(push?.since)}: ${many(told.pushed, 'alert', 'alerts') || 'no alerts'} came this way, and the backup check found ${told.missed || 'none'} that did not.`;
+    const score = `Since ${day(push?.since)}: ${told.came || 'nothing'} arrived from XmrBazaar${told.came ? ', tests included' : ''}. ${told.pushed} ${told.pushed === 1 ? 'alert' : 'alerts'} came this way${backup || told.missed ? `, and the backup check found ${told.missed || 'none'} that did not` : ''}.` +
+      (!told.pushed && told.missed >= 3 ? ' So for now you hear about news sooner with this turned off.' : '');
     return card(
-      toggle('Native notifications', 'XmrBazaar sends them itself, the moment something happens. The extension then looks up who wrote and what, so alerts say as much as before. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
+      toggle('Native notifications', 'XmrBazaar\'s own notifications. They never worked in browsers, and this tries to get them going. So far only its test notification has reached us, never one about a real message, so don\'t rely on this alone. If one comes, the extension looks up who wrote and what. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
         async (on) => { await Shell.save({ native_push: on || null }); await chrome.runtime.sendMessage({ native: on }); again(); }),
       s.native && (!push ? row('Signing up...', 'This takes a few seconds.') : trouble ? row(trouble[0], trouble[1] + ' Until then the normal checks go on.', ...trouble.slice(2)) : row('Signed up', score, press('Test', { push: 'test' }))),
-      s.native && row('Backup check', 'Looks at your account anyway, in case a notification gets lost. It also renews the sign-up, because the site forgets it when its server restarts.',
-        select('Backup check', [15, 30, 60, 180].map((v) => [v, speedName(v)]), s.number('backup_every'), (v) => Shell.save({ backup_every: v }))),
+      s.native && row('Backup check', backup ? 'Looks at your account anyway, in case a notification gets lost. A check can make you look online, and then the site sends nothing about messages for 5 minutes, so more often is not better here.' : 'Off. If XmrBazaar sends nothing, you hear nothing about messages and orders. The extension only opens a page every 3 hours to renew the sign-up.',
+        select('Backup check', [0, 15, 30, 60, 180].map((v) => [v, speedName(v)]), backup, (v) => {
+          if (v) return Shell.save({ backup_every: v });
+          const box = dialog('Turn off the backup check?', el('p', {}, 'Then only XmrBazaar\'s own notifications can tell you about messages and orders. If it sends none, you find out when you open the site.'), 'Turn off', () => Shell.save({ backup_every: 0 }));
+          box.addEventListener('close', again); // so the list shows what counts
+        })),
+      s.native && flag('check_after', 'Check after you close the site', 'XmrBazaar sends nothing about new messages while you use it and for 5 minutes after. So the extension looks once by itself, about 6 minutes after you leave. If it finds something, it looks again 6 minutes later.'),
     );
+  }
+  /** For finding out why an alert did not come, see log.js. */
+  function log() {
+    const lines = (s.raw.state_log || []).length, on = s.raw.keep_log === true;
+    const save = async () => {
+      const link = el('a', { href: URL.createObjectURL(new Blob([await Shell.exportLog()], { type: 'text/plain' })), download: 'xmrbazaar-shell-log.txt' });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    };
+    return [heading('When something doesn\'t work'), card(
+      toggle('Keep a log', 'Writes down every check, everything that arrives from XmrBazaar, what its server answers and what the extension does with it. Never who wrote, what they wrote, your name or your login. It stays in this browser until you take it out.', on,
+        async (v) => { if (!v) await Shell.log('log turned off'); await Shell.save({ keep_log: v || null }); await Shell.log('log turned on'); again(); }),
+      (on || lines > 0) && row('Take it out', `${lines} ${lines === 1 ? 'line' : 'lines'}. Also puts your browser's version and your alert settings on top.`,
+        button('Copy', async () => { await navigator.clipboard.writeText(await Shell.exportLog()); toast('Copied'); }, true), button('Save as a file', save),
+        button('Empty it', () => dialog('Empty the log?', el('p', {}, 'What is in it now can\'t be brought back.'), 'Empty it', async () => { await Shell.save({ state_log: null }); again(); }))),
+    )];
   }
   /** The table with a speed for each part of the day. */
   function slots(time) {

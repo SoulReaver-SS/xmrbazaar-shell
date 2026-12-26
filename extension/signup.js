@@ -20,7 +20,7 @@
       const body = new URLSearchParams({ action, subscription, user_guid: me.who, session_name: value('session_name'), session_token: value('session_token'), date: Math.round(Date.now() / 1000) });
       try {
         const r = await fetch('/api/push', { method: 'POST', body, signal: AbortSignal.timeout(20000) });
-        return { ...me, done: r.ok, status: r.status };
+        return { ...me, done: r.ok, status: r.status, text: (await r.text().catch(() => '')).slice(0, 2000) };
       } catch { return { ...me, done: false, status: 0 }; }
     };
     window.addEventListener('message', async (e) => { if (e.source === window.parent && e.origin === HOME && e.data) window.parent.postMessage({ said: await ask(e.data) }, HOME); });
