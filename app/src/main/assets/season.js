@@ -1051,7 +1051,7 @@
   // ---- silk road --------------------------------------------------------------------------------------
   /** A big camel behind the page, dunes at the bottom, a camel in the corner, and a caravan that comes by. */
   function silkroad() {
-    if (look.symbol !== 'off') hangPicture('<div class="bz-rest">' + ART.camel + '</div>', Math.min(innerWidth * 0.72, 330, (floor - top) * 0.5), 128 / 84, 0.4,
+    if (look.symbol !== 'off') hangPicture('<div class="bz-rest">' + ART.camel + '</div>', Math.min(innerWidth * 0.72, 330, (floor - top) * 0.5), 128 / 84, 0.75,
       { light: 0.16, heavy: 0.5 }[look.symbol] || 0.3, true);
     if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
       '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
