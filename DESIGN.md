@@ -292,7 +292,12 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 [NativePush.kt](app/src/main/java/app/bazaarshell/NativePush.kt) in the app, [push.js](extension/push.js) in the extension, with the same rules. Off at first (`native_push`).
 
-The site has a push server, `POST /api/push`. Its own `service-worker.js` should receive what that sends, but a semicolon inside an expression keeps it from starting. So we do its part:
+The site has a push server, `POST /api/push`. Its own `service-worker.js` should receive what that sends, but it can't. Two mistakes, both still there on 26 December 2026:
+
+- **It never starts.** In `event.waitUntil( ... );` at the end of the function that shows a notification, there is a semicolon inside the brackets. Browsers refuse the whole file for that ("missing ) after argument list").
+- **It would forget you.** `sw_globals.user_guid` is only a variable. Browsers stop a service worker when it has nothing to do and start it anew when something arrives, and then it is empty. The file compares it with the `recipient` of the notification, takes it for someone else's, drops it and signs off. We keep the account's id in storage (`push`, `state_push`).
+
+The server itself is fine, so nothing has to be changed or got around there. We do the file's part:
 
 1. **Get an address.** The extension asks the browser (`pushManager.subscribe`), the app asks Google Play services ([PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt)). Both hand over the public key of the site's push server, `SITE_KEY`, so nobody else can send there. The app talks to Play services directly, with the same few messages that Google's library uses, because that library would bring a lot of code along and wants a project at Google.
 2. **Sign up.** `/about/` holds who you are and the session (`pwa_globals`). The app sends them with the address to `/api/push`: `register` for a new one, `ping` to renew, `test`, `unsubscribe`. The extension must not see the login cookie, so its content script does it in a frame of `/about/` that nobody sees ([signup.js](extension/signup.js)). That frame has a `sandbox` without scripts of the site, and the session never leaves it.
