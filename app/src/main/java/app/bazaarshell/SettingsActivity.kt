@@ -97,7 +97,7 @@ class SettingsActivity : Screen() {
 
     /** The list of pages. Each line says how things are set, so you often don't have to open it. */
     private fun drawFirst(list: LinearLayout) {
-        list.note("ALPHA, very experimental. Do not rely on this app alone for anything important, and use it at your own risk. More under About.")
+        list.note("This is an alpha. Keep the site's own alerts on for what matters, and use it at your own risk. More under About.")
         SettingsPage.entries.filter { it.block > 0 }.groupBy { it.block }.values.forEach { pages ->
             pages.forEach { page -> list.row(page.title, summary(page), icon = page.icon) { open(page) } }
             list.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
@@ -142,9 +142,9 @@ class SettingsActivity : Screen() {
     private fun drawAbout(list: LinearLayout) {
         list.note("${getString(R.string.app_name)} ${version()}. Unofficial, not made by or affiliated with XmrBazaar.")
         list.note(
-            "ALPHA, very experimental. Many features have never been tested on a real phone and may fail or miss messages. " +
-                "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
-                "We accept no responsibility for anything that goes wrong."
+            "This is an alpha. Most of it was tested many times by automated tests, and the basics by hand on a real phone. " +
+                "Keep the site's own alerts on for what matters.\n\nCheck the code yourself and use it at your own risk. " +
+                "We take no responsibility for anything that goes wrong."
         )
         list.note("Untested in front of a description means that it was never tried with a real account, order or listing.")
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {

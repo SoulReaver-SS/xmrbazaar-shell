@@ -341,7 +341,7 @@
   }
   const about = (newer = s.raw.state_version) => [
     el('p', {}, `XmrBazaar Shell++ for ${FIREFOX ? 'Firefox' : 'Brave and Chrome'}, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
-    el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
+    el('p.warn', {}, 'This is an alpha. Most of it was tested many times by automated tests, and the basics by hand. What nobody has tried with a real account, order or listing says untested. Keep the site\'s own alerts on for what matters. Check the code yourself and use it at your own risk. We take no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
     el('p', {}, 'Untested in front of a description means that it was never tried with a real account, order or listing.'),
     heading('Updates'),
