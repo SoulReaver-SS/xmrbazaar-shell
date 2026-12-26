@@ -139,13 +139,85 @@ class Prefs private constructor(private val store: SharedPreferences) {
         set(value) = store.edit { putString("schedule", JSONArray(value.map { it.write() }).toString()) }
 
     /** What the schedule says for that moment, or the one speed for the whole day. */
-    fun speedAt(time: Long): Int = if (bySchedule) Schedule.speedAt(schedule, time) else allDaySpeed
+    fun speedAt(time: Long): Int = when {
+        bySchedule -> Schedule.speedAt(schedule, time)
+        allDaySpeed == Schedule.OFF && nativePush -> backupEvery
+        else -> allDaySpeed
+    }
 
     /** How often to check right now. */
     val speed: Int get() = speedAt(System.currentTimeMillis())
 
     /** Every speed in use at some time of the week. */
-    val speeds: Set<Int> get() = if (bySchedule) schedule.map { it.speed }.toSet() else setOf(allDaySpeed)
+    val speeds: Set<Int> get() = if (bySchedule) schedule.map { it.speed }.toSet() else setOf(speedAt(0))
+
+    /** Native notifications, see NativePush.kt. Not in a backup, because each phone has to sign up by itself. */
+    var nativePush: Boolean
+        get() = store.getBoolean("native_push", false)
+        set(value) = store.edit { putBoolean("native_push", value) }
+
+    /** Minutes between looks at your account while the site sends notifications by itself. */
+    var backupEvery: Int
+        get() = store.getInt("backup_every", 60)
+        set(value) = store.edit { putInt("backup_every", value) }
+
+    var push: Push?
+        get() = store.getString("push", null)?.let(Push::load)
+        set(value) = store.edit { putString("push", value?.save()) }
+
+    /** Whether native notifications are on and nothing is wrong, so that looking by the clock can wait. */
+    val pushWorks: Boolean get() = nativePush && push?.works == true
+
+    /**
+     * How the site's push does.
+     * @property last when something last arrived
+     * @property pushed how many alerts that led to
+     * @property missed how many only the backup check found
+     * @property foundAt when a check last found something new, and @property found how much
+     * @property foundLate whether that was a backup check, before anything arrived
+     */
+    data class Pushes(val last: Long = 0, val pushed: Int = 0, val missed: Int = 0, val foundAt: Long = 0, val found: Int = 0, val foundLate: Boolean = false)
+
+    var pushes: Pushes
+        get() = JSONObject(store.getString("pushes", null) ?: "{}").run {
+            Pushes(optLong("last"), optInt("pushed"), optInt("missed"), optLong("found_at"), optInt("found"), optBoolean("found_late"))
+        }
+        set(value) = store.edit {
+            putString("pushes", value.run {
+                JSONObject().put("last", last).put("pushed", pushed).put("missed", missed).put("found_at", foundAt).put("found", found).put("found_late", foundLate).toString()
+            })
+        }
+
+    /** When a check last read your account. In between it can look at public pages only. */
+    var lastFull: Long
+        get() = store.getLong("last_full", 0)
+        set(value) = store.edit { putLong("last_full", value) }
+
+    /** From that check: the addresses of your unread notifications, and your name. */
+    var unreadLinks: Set<String>
+        get() = store.getStringSet("unread_links", null)?.toSet().orEmpty()
+        set(value) = store.edit { putStringSet("unread_links", value) }
+
+    var username: String?
+        get() = store.getString("username", null)
+        set(value) = store.edit { putString("username", value) }
+
+    /**
+     * How often this app itself has to look. While native notifications work, the account can wait for the backup check, but
+     * what you follow and watch for is on public pages the site sends nothing about, and reminders need to know whether
+     * something is still unread. Never so often that it takes a permanent notification.
+     */
+    fun paceAt(time: Long): Int {
+        val speed = speedAt(time)
+        if (speed == Schedule.OFF || speed == Schedule.INSTANT || !pushWorks) return speed
+        val busy = searches.isNotEmpty() || followed.isNotEmpty() || watchPrices || waits
+        return maxOf(speed, if (busy) 15 else backupEvery)
+    }
+
+    val pace: Int get() = paceAt(System.currentTimeMillis())
+
+    /** Something is unread that you want to be reminded of. */
+    val waits: Boolean get() = remindEvery > 0 && status.let { it != null && (it.messages || it.orders > 0) }
 
     val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF }
 
@@ -331,6 +403,16 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("hide_featured", false)
         set(value) = store.edit { putBoolean("hide_featured", value) }
 
+    /** Shop with Monero and the category icons on the homepage. */
+    var hideCategories: Boolean
+        get() = store.getBoolean("hide_categories", false)
+        set(value) = store.edit { putBoolean("hide_categories", value) }
+
+    /** The lines under the headings on the homepage. */
+    var hideSubtitles: Boolean
+        get() = store.getBoolean("hide_subtitles", false)
+        set(value) = store.edit { putBoolean("hide_subtitles", value) }
+
     /** Alert when something on your wishlist gets cheaper. */
     var watchPrices: Boolean
         get() = store.getBoolean("watch_prices", false)
@@ -422,6 +504,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var readNow by flag("read_now")
     var quietVotes by flag("quiet_votes")
     var postLinks by flag("post_links")
+    var tallBox by flag("tall_box")
     var keepPhotos by flag("keep_photos")
     var access by flag("access")
     var forumSearch by flag("forum_search")
@@ -565,11 +648,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
             "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
-            "post_links",
+            "post_links", "tall_box",
         )
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
-            "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
+            "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "hide_categories",
+            "hide_subtitles", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
             "message_detail", "icon_on_alerts", "forum_newest",
         ) + Place.entries.map { it.shown }

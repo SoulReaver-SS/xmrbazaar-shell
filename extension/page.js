@@ -57,9 +57,9 @@
   const made = (from) => ({
     paint: from.theme.paint(), season: from.theme.season, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
     picture: from.theme.season === 'lich' ? from.raw.picture?.at || 0 : 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
-    featured: from.on('hide_featured'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
+    featured: from.on('hide_featured'), categories: from.on('hide_categories'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
-    readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'),
+    readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
   });
   const now = made(s), stamp = JSON.stringify(now);
   const prefs = { ...now, hidden: s.hiddenByPlace, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };

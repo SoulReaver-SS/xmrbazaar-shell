@@ -1,0 +1,234 @@
+package app.bazaarshell
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.work.CoroutineWorker
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.util.UUID
+
+/** What a page of the site says about who is logged in, for its push server. The session in it is never stored. */
+class PushAccount private constructor(val who: String, private val name: String, private val token: String, val allowed: Boolean) {
+    val isGuest get() = who.isEmpty() || who == "guest"
+
+    fun form(action: String, subscription: String, now: Long) = mapOf(
+        "action" to action, "subscription" to subscription, "user_guid" to who, "session_name" to name, "session_token" to token, "date" to "${now / 1000}",
+    )
+
+    companion object {
+        /** Null when it is no page of the site, or changed too much. */
+        fun parse(html: String): PushAccount? {
+            val code = Regex("pwa_globals\\s*=").find(html)?.let { html.substring(it.range.last) } ?: return null
+            fun value(name: String) = Regex("$name\\s*:\\s*['\"]([^'\"]*)['\"]").find(code)?.groupValues?.get(1).orEmpty().replace(Regex("[^\\w\\-+=/]"), "")
+            return PushAccount(value("user_guid"), value("session_name"), value("session_token"), value("push_enabled") == "enabled")
+        }
+    }
+}
+
+/** This phone's sign-up at the site's push server. */
+data class Push(
+    /** An id for your account on the site. */
+    val who: String? = null,
+    /** Ours, for Google Play services. Another account gets another one. */
+    val id: String? = null,
+    val keys: PushKeys? = null,
+    val address: String? = null,
+    val addressAt: Long = 0,
+    val since: Long = 0,
+    /** When this last talked to the push server. */
+    val asked: Long = 0,
+    val trouble: Trouble? = null,
+    val detail: String? = null,
+) {
+    enum class Trouble { SITE, LOGIN, OFF, PHONE, REFUSED }
+
+    val works get() = address != null && trouble == null
+
+    /** Like the one a browser hands out. */
+    fun subscription(): String = JSONObject().put("endpoint", "https://fcm.googleapis.com/fcm/send/$address").put("expirationTime", JSONObject.NULL)
+        .put("keys", JSONObject().put("p256dh", keys?.public).put("auth", keys?.shared)).toString()
+
+    fun save(): String = JSONObject().put("who", who).put("id", id).put("keys", keys?.save()).put("address", address).put("address_at", addressAt)
+        .put("since", since).put("asked", asked).put("trouble", trouble?.name).put("detail", detail).toString()
+
+    companion object {
+        fun load(saved: String) = JSONObject(saved).run {
+            fun text(key: String) = if (has(key)) getString(key) else null
+            Push(
+                text("who"), text("id"), text("keys")?.let(PushKeys::load), text("address"), getLong("address_at"), getLong("since"), getLong("asked"),
+                text("trouble")?.let(Trouble::valueOf), text("detail"),
+            )
+        }
+    }
+}
+
+/**
+ * Native notifications: XmrBazaar's own push, received by this app. The site has a push server, but its service-worker.js, which
+ * should receive what that sends, never starts because of a stray semicolon. So this does that file's part. What arrives is only
+ * the signal to look: a normal check then finds out who wrote and what. The checks by the clock go on as a backup, less often,
+ * see Prefs.pace. The same rules as push.js in the browser extension.
+ */
+object NativePush {
+    /** The public key of the site's push server, from its service-worker.js. */
+    const val SITE_KEY = "BIr-vsCZ5A2ZayK5A3J_RcVKLmaqk_Dx8gn7nlXft4fsc74M-h2W9NWYpnvb36NZbUm9jkgdD-3gy3UufxgXpnU"
+    private const val RENEW = 55 * 60_000L // the site forgets everyone when its push server restarts, and its own pages also renew it every hour
+    private const val AGAIN = 15 * 60_000L
+    private const val NEW_ADDRESS = 7 * 24 * 60 * 60_000L // Google may change it now and then
+    private const val TOLD_ALREADY = 10 * 60_000L
+    private val lock = Mutex()
+
+    /** Tells the site that this phone is still here, or signs it up when it is not. Does nothing while that is recent enough. */
+    suspend fun renew(context: Context) {
+        val prefs = Prefs(context)
+        if (!prefs.nativePush) return
+        val push = prefs.push
+        if (System.currentTimeMillis() - (push?.asked ?: 0) >= if (push?.trouble != null) AGAIN else RENEW) signUp(context)
+    }
+
+    /** @param test has the site send its test notification */
+    suspend fun signUp(context: Context, test: Boolean = false): Unit = lock.withLock {
+        val prefs = Prefs(context)
+        val now = System.currentTimeMillis()
+        var push = prefs.push ?: Push(since = now)
+        fun end(result: Push, trouble: Push.Trouble? = null, detail: String? = null) {
+            if (prefs.nativePush) prefs.push = result.copy(asked = System.currentTimeMillis(), trouble = trouble, detail = detail) // not if you turned it off meanwhile
+        }
+        val me = try {
+            withContext(Dispatchers.IO) { PushAccount.parse(Alerts.fetch(prefs, "${Alerts.SITE}/about/")) }
+        } catch (e: IOException) {
+            null
+        }
+        if (me == null) return end(push, Push.Trouble.SITE)
+        if (me.isGuest) return end(push, Push.Trouble.LOGIN)
+        if (!me.allowed) return end(push, Push.Trouble.OFF)
+
+        var action = if (test) "test" else "ping"
+        if (push.address == null || push.who != me.who) {
+            forget(context, push) // for another account it has to be another address
+            push = Push(me.who, UUID.randomUUID().toString().take(13), PushKeys.create(), since = push.since)
+            action = "register"
+        }
+        if (push.address == null || now - push.addressAt > NEW_ADDRESS) {
+            val address = try {
+                PlayServices.address(context, SITE_KEY, push.id!!)
+            } catch (e: IOException) {
+                return end(push, Push.Trouble.PHONE, e.message)
+            }
+            if (address != push.address) action = "register"
+            push = push.copy(address = address, addressAt = now)
+        }
+        // Before the site hears of it, because it greets you with a first notification at once.
+        if (action == "register" && prefs.nativePush) prefs.push = push.copy(trouble = Push.Trouble.SITE)
+        val code = try {
+            withContext(Dispatchers.IO) { Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form(action, push.subscription(), now)) }
+        } catch (e: IOException) {
+            return end(push, Push.Trouble.SITE) // no answer at all. A ping signs up as well, so the address stays good.
+        }
+        if (code in 200..299) end(push) else end(push.copy(address = null), Push.Trouble.REFUSED, "error $code")
+    }
+
+    private suspend fun forget(context: Context, push: Push?) {
+        if (push?.address == null || push.id == null) return
+        try {
+            PlayServices.forget(context, SITE_KEY, push.id)
+        } catch (e: IOException) {
+            // It gets another address in any case.
+        }
+    }
+
+    /** You turned it on or off. */
+    suspend fun set(context: Context, on: Boolean) {
+        val prefs = Prefs(context)
+        prefs.nativePush = on
+        prefs.pushes = Prefs.Pushes()
+        if (on) {
+            signUp(context)
+            Alerts.check(context, Alerts.By.PUSH) // what is there already did not come too late
+        } else {
+            val push = prefs.push
+            prefs.push = null
+            if (push?.address != null) try {
+                withContext(Dispatchers.IO) {
+                    val me = PushAccount.parse(Alerts.fetch(prefs, "${Alerts.SITE}/about/"))
+                    if (me != null && me.who == push.who) Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form("unsubscribe", push.subscription(), System.currentTimeMillis()))
+                }
+            } catch (e: IOException) {
+                // Without its address nothing arrives anyway.
+            }
+            forget(context, push)
+        }
+        Alerts.applyMode(context)
+    }
+
+    /** Something arrived. The site says little in it, so the check says the rest. */
+    suspend fun arrived(context: Context, message: ByteArray?) {
+        val prefs = Prefs(context)
+        val push = prefs.push
+        if (!prefs.nativePush || push == null) return
+        val said = try {
+            JSONObject(push.keys!!.decrypt(message!!))
+        } catch (e: Exception) { // damaged or in another format, still a signal
+            JSONObject()
+        }
+        val data = said.optJSONObject("data") ?: JSONObject()
+        if (data.optString("recipient").let { it.isNotEmpty() && it != push.who }) return // for an account that was logged in before
+        val now = System.currentTimeMillis()
+        prefs.pushes = prefs.pushes.copy(last = now)
+        if (prefs.bySchedule && prefs.speed == Schedule.OFF) return // hours without alerts. The first check after them finds it.
+        for (wait in listOf(0L, 4_000L)) { // in case the site sent it before its pages know of it
+            delay(wait)
+            Alerts.check(context, Alerts.By.PUSH)
+            val found = prefs.pushes
+            if (found.foundAt >= now) {
+                prefs.pushes = found.copy(pushed = found.pushed + found.found)
+                return
+            }
+            if (now - found.foundAt < TOLD_ALREADY) { // a check was quicker, but it would have come
+                if (found.foundLate) prefs.pushes = found.copy(pushed = found.pushed + 1, missed = maxOf(0, found.missed - 1), foundLate = false)
+                return
+            }
+            if (now - prefs.lastAlert < TOLD_ALREADY) return // instant messages were quicker
+        }
+        val link = data.optString("link")
+        // The site is fine and says that nothing is new: you read this message already, or were told about this before.
+        if (prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || link in prefs.unreadLinks)) return
+        // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
+        val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
+        if (text.isNotEmpty()) Alerts.fromTheSite(context, text, link.takeIf { it.startsWith("${Alerts.SITE}/") } ?: "${Alerts.SITE}/notifications/")
+    }
+}
+
+/** Gets a push from Google Play services. Nobody else is allowed to send one, see the manifest. */
+class PushReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = Prefs(context).push?.id ?: return
+        if (intent.getStringExtra("subtype") != PlayServices.subtype(id)) return
+        // A check can take longer than a receiver may.
+        val work = OneTimeWorkRequestBuilder<PushWorker>().setInputData(workDataOf(PushWorker.MESSAGE to intent.getByteArrayExtra("rawData")))
+        if (Build.VERSION.SDK_INT >= 31) work.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) // before that it would need a notification of its own
+        WorkManager.getInstance(context).enqueue(work.build())
+    }
+}
+
+class PushWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        NativePush.arrived(applicationContext, inputData.getByteArray(MESSAGE))
+        return Result.success()
+    }
+
+    companion object {
+        const val MESSAGE = "message"
+    }
+}

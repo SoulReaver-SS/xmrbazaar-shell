@@ -979,12 +979,12 @@
   }
   // The picture of a theme stands behind the middle of the page. On a wide window the cards would cover
   // nearly all of it, so there it goes into the space beside them, and may be stronger.
-  /** A large, faint drawing in the middle of the page, behind everything. */
-  function hangPicture(art, wide, ratio, height, strong) {
+  /** A large, faint drawing in the middle of the page, behind everything. It fades in and out, unless it is steady. */
+  function hangPicture(art, wide, ratio, height, strong, steady) {
     var all = document.documentElement.clientWidth, side = (all - Math.min(1600, innerWidth - 160)) / 2, beside = side >= 130;
     if (beside) wide = Math.min(wide, side - 20);
     var x = beside ? all - side / 2 : innerWidth / 2, y = top + Math.max(10, (floor - top - wide * ratio) * height);
-    var el = add('<div class="bz-haunt">' + art + '</div>', 'left:' + (x - wide / 2) + 'px;top:' + y + 'px;width:' + wide + 'px;opacity:' + (beside ? Math.min(0.85, strong * 2) : strong), 'bz-back');
+    var el = add('<div class="' + (steady ? 'bz-figure' : 'bz-haunt') + '">' + art + '</div>', 'left:' + (x - wide / 2) + 'px;top:' + y + 'px;width:' + wide + 'px;opacity:' + (beside ? Math.min(0.85, strong * 2) : strong), 'bz-back');
     return { el: el, under: y + wide * ratio, css: beside ? 'left:' + (all - side) + 'px;width:' + side + 'px;font-size:12px;' : 'left:0;right:0;' };
   }
   function tear(el) { // slices of a picture slip sideways for a moment
@@ -1049,8 +1049,10 @@
   }
 
   // ---- silk road --------------------------------------------------------------------------------------
-  /** Dunes at the bottom, a camel in the corner, and a caravan that comes by. */
+  /** A big camel behind the page, dunes at the bottom, a camel in the corner, and a caravan that comes by. */
   function silkroad() {
+    if (look.symbol !== 'off') hangPicture('<div class="bz-rest">' + ART.camel + '</div>', Math.min(innerWidth * 0.72, 330, (floor - top) * 0.5), 128 / 84, 0.4,
+      { light: 0.16, heavy: 0.5 }[look.symbol] || 0.3, true);
     if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
       '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
     if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:52px', 'bz-corner bz-figure bz-rest'), 40)]);

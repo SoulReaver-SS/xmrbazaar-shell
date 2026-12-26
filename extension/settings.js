@@ -9,7 +9,7 @@
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
   /** Settings that were never tried with a real account, order or listing, by their title. Take one out once it has been seen to work. */
-  const UNTESTED = new Set(['Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
+  const UNTESTED = new Set(['Native notifications', 'Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
     'Keep drafts', 'Keep listing photos', 'Vote and subscribe in place', 'Clear the red dot for messages you read', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
   const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || UNTESTED.has(title)) && el('small', {}, UNTESTED.has(title) && el('b.trial', {}, 'Untested. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
@@ -50,9 +50,10 @@
       card(
         row('When to check', hours ? 'By the hour, with the hours below.' : 'The same speed all day. By the hour lets you check often at work, less in the evening and not at all at night.',
           select('When to check', [[false, 'Same speed all day'], [true, 'By the hour']], hours, (on) => Shell.save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }))),
-        hours ? slots(time) : row('How fast', s.allDay ? 'Orders, messages and the rest.' : 'You only see news when you open the site.', select('How fast', speeds, s.allDay, (v) => Shell.save({ check_every: v, instant: null }))),
+        hours ? slots(time) : row('How fast', s.native ? 'For what you follow and watch for, and for everything while native notifications don\'t work.' : s.allDay ? 'Orders, messages and the rest.' : 'You only see news when you open the site.', select('How fast', speeds, s.allDay, (v) => Shell.save({ check_every: v, instant: null }))),
       ),
       hours && note(hoursNote()),
+      native(),
       s.alertsOn && card(
         row('Remind me until I read it', 'Repeats the alert for messages and orders you have not read yet.',
           select('Remind me', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), s.number('remind_every'), (v) => Shell.save({ remind_every: v }))),
@@ -71,8 +72,31 @@
         row('Test alert', 'Nothing to see? Open Windows Settings > System > Notifications and allow them for ' + BROWSER + '. Focus assist can hold them back too.',
           button('Send', async () => { const said = await chrome.runtime.sendMessage({ test: true }); if (said !== true) toast('It did not work: ' + said); })),
       ),
-      note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.'),
+      note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.' + (FIREFOX ? ' Native notifications, which the site sends by itself, need Brave, Chrome or the app: Firefox has none for extensions.' : '')),
     ];
+  }
+  /** XmrBazaar's own notifications, see push.js: the switch, how it goes, and what to do when it does not. */
+  function native() {
+    if (FIREFOX) return null;
+    const push = s.raw.state_push, told = s.raw.state_pushes || { pushed: 0, missed: 0 }, brave = 'brave' in navigator;
+    const press = (text, message, main) => button(text, async (e) => { e.target.disabled = true; e.target.textContent = 'One moment...'; await chrome.runtime.sendMessage(message); again(); }, main);
+    const trouble = {
+      site: ['XmrBazaar did not answer', 'It is asked again at the next check.', press('Try again', { push: 'renew' })],
+      login: ['You are logged out', 'Log in to XmrBazaar in this browser first.', press('Try again', { push: 'renew' })],
+      off: ['Push is off in your XmrBazaar account', 'On the site, open your settings, turn on push notifications and save. Then come back here.', press('Try again', { push: 'renew' })],
+      browser: brave ? ['Brave does not allow it yet', 'Open Brave\'s privacy settings, turn on "Use Google services for push messaging" and restart Brave.', button('Open them', () => chrome.tabs.create({ url: 'brave://settings/privacy' })), press('Try again', { push: 'renew' })]
+        : ['The browser does not allow it', push?.detail || '', press('Try again', { push: 'renew' })],
+      refused: ['XmrBazaar did not take the sign-up', `Its push server said error ${push?.detail || 0}. It is asked again at the next check.`, press('Try again', { push: 'renew' })],
+    }[push?.trouble];
+    const day = (time) => new Date(time).toLocaleDateString([], { dateStyle: 'medium' });
+    const score = !(told.pushed + told.missed) ? 'Nothing has arrived yet.' : `Since ${day(push?.since)}: ${many(told.pushed, 'alert', 'alerts') || 'no alerts'} came this way, and the backup check found ${told.missed || 'none'} that did not.`;
+    return card(
+      toggle('Native notifications', 'XmrBazaar sends them itself, the moment something happens. The extension then looks up who wrote and what, so alerts say as much as before. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
+        async (on) => { await Shell.save({ native_push: on || null }); await chrome.runtime.sendMessage({ native: on }); again(); }),
+      s.native && (!push ? row('Signing up...', 'This takes a few seconds.') : trouble ? row(trouble[0], trouble[1] + ' Until then the normal checks go on.', ...trouble.slice(2)) : row('Signed up', score, press('Test', { push: 'test' }))),
+      s.native && row('Backup check', 'Looks at your account anyway, in case a notification gets lost. It also renews the sign-up, because the site forgets it when its server restarts.',
+        select('Backup check', [15, 30, 60, 180].map((v) => [v, speedName(v)]), s.number('backup_every'), (v) => Shell.save({ backup_every: v }))),
+    );
   }
   /** The table with a speed for each part of the day. */
   function slots(time) {
@@ -237,10 +261,10 @@
     return [
       card(
         el('div.wide', {}, words('Hidden people', 'They disappear from this browser, everywhere or only in the places you pick. They are not told, and they can still see and message you. Click Hide on someone\'s profile, or add them here.'),
+          s.hidden.length > 1 && el('p', { style: 'margin:12px 0' }, button('Show everyone again', () => dialog(`Show all ${s.hidden.length} people again?`,
+            el('p', {}, 'You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.'), 'Show everyone', Shell.unhideAll))),
           people('hidden', 'Hide', 'Show again', (name, on) => (on ? editHidden(name) : Shell.setHidden(name, [])),
-            (name) => el('button.where', { type: 'button', title: 'Change what is hidden', 'aria-label': `What is hidden of ${name}: ${Shell.hidingSummary(s.placesHidden(name))}`, onclick: () => editHidden(name) }, Shell.hidingSummary(s.placesHidden(name)))),
-          s.hidden.length > 1 && el('p', { style: 'margin:12px 0 0' }, button('Show everyone again', () => dialog(`Show all ${s.hidden.length} people again?`,
-            el('p', {}, 'You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.'), 'Show everyone', Shell.unhideAll)))),
+            (name) => el('button.where', { type: 'button', title: 'Change what is hidden', 'aria-label': `What is hidden of ${name}: ${Shell.hidingSummary(s.placesHidden(name))}`, onclick: () => editHidden(name) }, Shell.hidingSummary(s.placesHidden(name))))),
         flag('show_people', 'Follow, hide and note on profiles', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. They are always there when you right click a username.'),
         flag('link_mentions', 'Link @names', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.'),
         flag('hide_flagged', 'Hide comments from flagged people', 'On listings: comments by people the site itself marks with a warning badge.'),
@@ -259,11 +283,17 @@
     card(
       flag('hide_gone', 'Hide sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll.'),
       flag('hide_old', 'Hide listings older than 30 days', 'In lists and search, by the date they were posted. Reads those dates once. Boosted listings stay.'),
-      flag('hide_banner', 'Hide the homepage banner', 'The artwork and sponsor at the top of the homepage, so listings come first.'),
-      flag('hide_featured', 'Hide the featured section', 'The homepage block with listings that sellers paid to boost. They still show in search.'),
+    ),
+    heading('On the homepage, hide'),
+    card(
+      flag('hide_banner', 'Banner', 'The artwork and sponsor at the top.'),
+      flag('hide_categories', 'Shop with Monero and the category icons', 'The heading "Shop with Monero" and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.'),
+      flag('hide_featured', 'Featured section', 'The block with listings that sellers paid to boost. They still show in search.'),
+      flag('hide_subtitles', 'Lines under the headings', 'The small lines under the headings, like "Buy and sell products and services peer-to-peer with Monero".'),
     ),
     heading('Writing'),
     card(
+      flag('tall_box', 'Bigger writing box', 'The box you write in opens tall and grows with your text, for new forum posts, replies, edits and listings. Comments grow too. Off keeps the site\'s small box.'),
       flag('keep_drafts', 'Keep drafts', 'Half written forum posts and listings come back when you open the same form again, even after closing the browser. They stay on this computer for two weeks at most.'),
       flag('keep_photos', 'Keep listing photos', 'When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.'),
     ),
@@ -369,7 +399,7 @@
 
   // ---- the page itself ------------------------------------------------------------------------------------------
   const PAGES = {
-    alerts: ['Alerts', alerts, () => (!s.alertsOn ? 'Off' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay))],
+    alerts: ['Alerts', alerts, () => (!s.alertsOn ? 'Off' : s.native && s.raw.state_push && !s.raw.state_push.trouble ? 'Native notifications' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay))],
     follow: ['Follow and watch', follow, () => [many(s.followed.length, 'person', 'people'), many(s.searches.length, 'search', 'searches'), s.on('watch_prices') && 'wishlist prices'].filter(Boolean).join(', ') || 'New listings, forum posts, prices'],
     themes: ['Themes', themes, () => s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme'), true],
     people: ['People', persons, () => [s.hidden.length && s.hidden.length + ' hidden', many(Object.keys(s.notes).length, 'note', 'notes')].filter(Boolean).join(', ') || 'Hide people, private notes', true],
@@ -406,7 +436,7 @@
     if ($('main').contains(typing) && /^(TEXTAREA|INPUT)$/.test(typing.tagName) && /text/.test(typing.type) && typing.value !== typing.defaultValue && typing.value) return;
     draw();
   }
-  chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || k === 'state_line' || k === 'state_version')) again(); });
+  chrome.storage.onChanged.addListener((changes) => { if (Object.keys(changes).some((k) => !k.startsWith('state_') || ['state_line', 'state_version', 'state_push', 'state_pushes'].includes(k))) again(); });
   addEventListener('hashchange', draw);
   if (!FIREFOX) setInterval(watchFiles, 3000);
   else {

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -87,7 +89,7 @@ object Alerts {
     fun applyMode(context: Context): Boolean {
         val work = WorkManager.getInstance(context)
         val prefs = Prefs(context)
-        val speed = prefs.speed
+        val speed = prefs.pace
         Watchdog.plan(context, prefs)
         ScheduleReceiver.plan(context, prefs)
         fun checkEvery(minutes: Int) = work.enqueueUniquePeriodicWork(
@@ -107,19 +109,22 @@ object Alerts {
         return true
     }
 
-    /** Checks the account once and shows whatever is new. Returns a line for the settings screen. */
-    suspend fun check(context: Context): String = lock.withLock {
+    /** What asked for a check. PUSH: the site sent something. */
+    enum class By { CLOCK, YOU, PUSH }
+
+    /** Checks once and shows whatever is new. Returns a line for the settings screen. */
+    suspend fun check(context: Context, by: By = By.YOU): String = lock.withLock {
         val prefs = Prefs(context)
-        prefs.lastRun = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        val pace = prefs.pace
+        prefs.lastRun = now
         val result = try {
-            val html = withContext(Dispatchers.IO) { fetch(prefs, PAGE) }
-            val header = SiteHeader.parse(html, SITE)
-            if (header != null) prefs.lastSuccess = System.currentTimeMillis()
-            val account = if (header == null) "page layout not recognized, alerts need an app update"
-            else handle(context, prefs, header)
+            // While the site sends notifications by itself, the clock only looks at the account now and then.
+            val full = by != By.CLOCK || !prefs.pushWorks || prefs.waits || Schedule.isDue(now, prefs.lastFull, prefs.backupEvery, pace)
+            val account = if (full) checkAccount(context, prefs, by) else "waiting for notifications from the site"
             val listings = checkListings(context, prefs)
-            val drops = checkWishlist(context, prefs, header?.username)
-            val posts = checkForum(context, prefs, header)
+            val drops = checkWishlist(context, prefs)
+            val posts = checkForum(context, prefs)
             listOfNotNull(
                 account,
                 "$listings new listings you watch for".takeIf { listings > 0 },
@@ -132,8 +137,21 @@ object Alerts {
         val line = "${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())}: $result"
         prefs.lastCheck = line
         StatusWidget.update(context)
+        if (by != By.PUSH) NativePush.renew(context)
+        if (prefs.pace != pace) applyMode(context) // native notifications began or stopped to work, or something waits for you now
         Updates.look(context)
         line
+    }
+
+    private suspend fun checkAccount(context: Context, prefs: Prefs, by: By): String {
+        val started = System.currentTimeMillis()
+        val header = SiteHeader.parse(withContext(Dispatchers.IO) { fetch(prefs, PAGE) }, SITE) ?: return "page layout not recognized, alerts need an app update"
+        prefs.lastSuccess = System.currentTimeMillis()
+        val result = handle(context, prefs, header, by)
+        prefs.username = header.username
+        prefs.unreadLinks = header.notifications.map { it.link }.toSet()
+        if (header.loggedIn) prefs.lastFull = started
+        return result
     }
 
     /** @param signedIn false reads a public page as a stranger, without your session */
@@ -168,11 +186,33 @@ object Alerts {
         }
     }
 
+    /** Sends a form with your session, as a page of the site would. Returns the number the site answers with. */
+    suspend fun post(prefs: Prefs, page: String, form: Map<String, String>): Int {
+        val cookies = withContext(Dispatchers.Main) { CookieManager.getInstance() }
+        val connection = URL(page).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 20_000
+            connection.instanceFollowRedirects = false
+            connection.doOutput = true
+            cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
+            prefs.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
+            connection.setRequestProperty("Origin", SITE)
+            connection.setRequestProperty("Referer", PAGE)
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
+            val body = form.entries.joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
+            connection.outputStream.use { it.write(body.toByteArray()) }
+            return connection.responseCode
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /**
      * Compares what the page header says with last time, and alerts about what is new.
      * @return a line for the settings screen
      */
-    private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader): String {
+    private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader, by: By): String {
         if (!header.loggedIn) {
             if (!prefs.toldLoggedOut) {
                 show(context, CHANNEL_OTHER, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
@@ -198,8 +238,15 @@ object Alerts {
         val nothingBefore = !prefs.messagesUnread
         var newMessage = false
         if (!header.messagesUnread) clearMessages(context)
-        else if (nothingBefore || prefs.messageDetail != Prefs.THAT && now - prefs.lastLook >= LOOK_AGAIN) newMessage = tellChats(context, prefs, first = nothingBefore)
+        else if (nothingBefore || prefs.messageDetail != Prefs.THAT && (by == By.PUSH || now - prefs.lastLook >= LOOK_AGAIN)) newMessage = tellChats(context, prefs, first = nothingBefore)
         prefs.messagesUnread = header.messagesUnread // only now, so a check that Android stops halfway starts over
+
+        val found = fresh.size + if (newMessage) 1 else 0
+        if (found > 0) {
+            // What came while the phone was off arrives a moment after it starts, so nothing was missed yet.
+            val late = by == By.CLOCK && prefs.pushWorks && SystemClock.elapsedRealtime() > 5 * 60_000
+            prefs.pushes = prefs.pushes.run { copy(foundAt = System.currentTimeMillis(), found = found, foundLate = late, missed = if (late) missed + found else missed) }
+        }
 
         val orders = header.notifications.filter { it.isOrder }
         prefs.status = Prefs.Status(header.messagesUnread, orders.size, header.count - orders.size)
@@ -374,7 +421,7 @@ object Alerts {
             prefs.lastFeed = 0
             return 0
         }
-        if (!Schedule.isDue(now, prefs.lastFeed, prefs.listingsEvery, prefs.speed)) return 0
+        if (!Schedule.isDue(now, prefs.lastFeed, prefs.listingsEvery, prefs.pace)) return 0
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss")) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
@@ -392,14 +439,15 @@ object Alerts {
     }
 
     /** Looks for lower prices on your wishlist. Returns how many things got cheaper. */
-    private suspend fun checkWishlist(context: Context, prefs: Prefs, username: String?): Int {
+    private suspend fun checkWishlist(context: Context, prefs: Prefs): Int {
         if (!prefs.watchPrices) {
             prefs.wishPrices = null // old prices would alert about changes from long ago
             prefs.lastWishlist = 0
             return 0
         }
         val now = System.currentTimeMillis()
-        if (username == null || !Schedule.isDue(now, prefs.lastWishlist, prefs.pricesEvery, prefs.speed)) return 0
+        val username = prefs.username
+        if (username == null || !Schedule.isDue(now, prefs.lastWishlist, prefs.pricesEvery, prefs.pace)) return 0
         prefs.lastWishlist = now // first, so a page that fails is not fetched again at every check
         val items = withContext(Dispatchers.IO) { Wishlist.parse(fetch(prefs, "$SITE/wishlist/$username/"), SITE) } ?: return 0
         val drops = Wishlist.drops(prefs.wishPrices.orEmpty(), items)
@@ -411,14 +459,14 @@ object Alerts {
     }
 
     /** Looks for forum posts of people you follow. Returns how many there are. */
-    private suspend fun checkForum(context: Context, prefs: Prefs, header: SiteHeader?): Int {
+    private suspend fun checkForum(context: Context, prefs: Prefs): Int {
         if (!prefs.followForum || prefs.followed.isEmpty()) {
             prefs.forumSeen = null // start fresh next time, instead of alerting about everything since
             prefs.lastForum = 0
             return 0
         }
         val now = System.currentTimeMillis()
-        if (!Schedule.isDue(now, prefs.lastForum, prefs.forumEvery, prefs.speed)) return 0
+        if (!Schedule.isDue(now, prefs.lastForum, prefs.forumEvery, prefs.pace)) return 0
         prefs.lastForum = now // first, so a page that fails is not fetched again at every check
         val (seen, posts) = withContext(Dispatchers.IO) {
             ForumFeed.look(prefs.forumSeen) { path ->
@@ -428,7 +476,7 @@ object Alerts {
         } ?: return 0
         prefs.forumSeen = seen
         // The site itself already told you about replies to you.
-        val told = header?.notifications.orEmpty().filter { it.isForum }.mapNotNull { item -> Regex("\\d+").findAll(item.link).lastOrNull()?.value }
+        val told = prefs.unreadLinks.filter { Uri.parse(it).pathSegments.firstOrNull() == "forum" }.mapNotNull { link -> Regex("\\d+").findAll(link).lastOrNull()?.value }
         val wanted = posts.filter { prefs.isFollowed(it.post.author) && !prefs.isHiddenIn(it.post.author, Place.FORUM) && it.post.id.removePrefix("post_") !in told }
         // One alert for each person and topic, however much they write.
         wanted.groupBy { it.post.author to it.topic.id }.values.take(8).forEach { group ->
@@ -448,6 +496,9 @@ object Alerts {
         val time = Calendar.getInstance()
         return prefs.quiet?.covers(time.get(Calendar.HOUR_OF_DAY) * 60 + time.get(Calendar.MINUTE)) == true
     }
+
+    /** What the site's own push says, when a check could not find out more. */
+    fun fromTheSite(context: Context, text: String, link: String) = show(context, CHANNEL_OTHER, "push:$text".hashCode(), "XmrBazaar", text, link)
 
     /** Makes a sound even in quiet hours, otherwise it would not tell you much. */
     fun test(context: Context) = show(context, CHANNEL_MESSAGES, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
@@ -622,7 +673,7 @@ object Alerts {
  */
 class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        Alerts.check(applicationContext)
+        Alerts.check(applicationContext, Alerts.By.CLOCK)
         return Result.success()
     }
 }

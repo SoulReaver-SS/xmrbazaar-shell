@@ -65,6 +65,8 @@ enum class Choice(
     GLITCH("glitch", "Glitches", "A short flicker every now and then.", ON_OFF, ON, "robot"),
     HELLO("hello", "Hello, friend", "A greeting on the homepage.", ON_OFF, ON, "robot"),
 
+    SYMBOL("symbol", "Big camel", "Stands behind the middle of the page, never over a card.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "silkroad"),
     CARAVAN("caravan", "Caravan", "Walks along the bottom now and then.", ON_OFF, ON, "silkroad"),
     CAMEL("camel", "Camel", "Stands in the corner, and steps aside while you scroll.", ON_OFF, ON, "silkroad"),
     DUNES("dunes", "Dunes", "Behind the page, along the bottom.", ON_OFF, ON, "silkroad"),

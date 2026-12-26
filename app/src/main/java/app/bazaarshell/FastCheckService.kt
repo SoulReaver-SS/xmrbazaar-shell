@@ -49,9 +49,9 @@ class FastCheckService : Service() {
             return START_NOT_STICKY
         }
         val prefs = Prefs(this)
-        val speed = prefs.speed
+        val speed = prefs.pace
         if (!Schedule.isFast(speed)) {
-            Alerts.applyMode(this) // slower hours began
+            Alerts.applyMode(this) // slower hours began, or the site sends notifications by itself now
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -76,7 +76,7 @@ class FastCheckService : Service() {
         wake.acquire(120_000) // looking up who wrote can take a moment
         scope.launch {
             try {
-                Alerts.check(applicationContext)
+                Alerts.check(applicationContext, Alerts.By.CLOCK)
             } finally {
                 if (wake.isHeld) wake.release()
             }

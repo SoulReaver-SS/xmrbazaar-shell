@@ -61,7 +61,7 @@ object Watchdog {
         val online = isOnline(context)
         val stayedOnline = online && prefs.wasOnline
         prefs.wasOnline = online
-        if (!online || !isLate(worked, now, prefs::speedAt)) return
+        if (!online || !isLate(worked, now, prefs::paceAt)) return
 
         val result = Alerts.check(context)
         if (now - prefs.lastWarning < DAY) return
@@ -71,7 +71,7 @@ object Watchdog {
                 prefs.lastWarning = now
                 Alerts.tell(context, ID, "Your alerts are not working", "No check has worked since $since. The last one said: ${result.substringAfter(": ")}.", null)
             }
-            stayedOnline && isLate(ran, now, prefs::speedAt) -> {
+            stayedOnline && isLate(ran, now, prefs::paceAt) -> {
                 prefs.lastWarning = now
                 val free = isExempt(context)
                 Alerts.tell(

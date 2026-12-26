@@ -83,6 +83,7 @@
     $('count').textContent = query.isEmpty ? 'Every word has to be in the same post or title. "Words in quotes" are looked up exactly like that, -word leaves a word out, and by:name finds one person\'s posts.'
       : instead + (!found.length ? (copy.busy ? 'Nothing found yet. It is still reading the forum.' : forum.length ? 'Nothing found.' : '')
         : `${posts ? count(posts, 'post', 'posts') + ' in ' : ''}${count(found.length, 'topic', 'topics')}.`);
+    $('how').hidden = !query.isEmpty;
     $('orders').replaceChildren(...[[false, 'Best match'], [true, 'Newest']].map(([value, name]) =>
       el('button', { type: 'button', 'aria-pressed': value === newest(), onclick: () => Shell.save({ forum_newest: value }) }, name)));
     $('found').replaceChildren(...found.slice(0, many).map(({ topic, title, posts: list }) => {

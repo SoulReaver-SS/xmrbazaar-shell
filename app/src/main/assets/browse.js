@@ -2,8 +2,9 @@
 // copy part of a note. All of that happens on this phone. Two things change something on the site, both by
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
-// Expects app, the channel to the app, and prefs = {hidden: names by place, gone, old, flagged, banner, featured: booleans,
-// mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks: booleans, on unless false}.
+// Expects app, the channel to the app, and prefs = {hidden: names by place, gone, old, flagged, banner, featured,
+// categories, subtitles: booleans, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
+// on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
@@ -54,6 +55,26 @@
 
   if (prefs.banner) insert(sheet(), '.home-banner');
   if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
+  // The heading Shop with Monero and the row of icons. The buttons under them are in the same box and stay.
+  if (prefs.categories) ['.listings-gallery-title', '.listings-gallery-subtitle', '.homepage-subcategories-icons'].forEach(function (part) {
+    insert(sheet(), '.homepage-listings-group-cats > ' + part);
+  });
+  if (prefs.subtitles) insert(sheet(), '.homepage .listings-gallery-subtitle');
+
+  // ---- writing ---------------------------------------------------------------------------------
+  // The site makes every box to write in 120 pixels high. This gives forum posts and listings more room, and all of them
+  // grow with the text. You can still drag the corner of a box, because that sets a height of its own.
+  if (prefs.tallBox !== false) {
+    var room = sheet(), tall = /^\/(forum\/|new-listing|edit-listing)/.test(location.pathname);
+    var BOX = 'html .main textarea.input:not(.input-textarea-single)';
+    room.insertRule(BOX + '{height:auto;min-height:' + (tall ? 'min(45vh,420px)' : '120px') + ';max-height:80vh;field-sizing:content}');
+    // Older browsers don't know field-sizing, so there the height is measured.
+    if (!CSS.supports('field-sizing', 'content')) {
+      var grow = function (box) { if (box.matches && box.matches(BOX)) { box.style.height = 'auto'; box.style.height = box.scrollHeight + 2 + 'px'; } };
+      document.addEventListener('input', function (e) { grow(e.target); });
+      document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll(BOX).forEach(grow); });
+    }
+  }
 
   // Holding a username anywhere offers to hide or follow that person.
   document.addEventListener('contextmenu', function (e) {
@@ -247,7 +268,8 @@
       a.textContent = '#' + id;
       a.title = 'Link to this post. Hold to copy it.';
       a.draggable = false;
-      a.style.cssText = 'color:inherit;display:inline-block;padding:8px;margin:-8px;-webkit-touch-callout:none;user-select:none';
+      // The site's box is 50 pixels wide and its links may not be wider than that, padding included. That broke #1000 and up in two.
+      a.style.cssText = 'color:inherit;display:inline-block;max-width:none;white-space:nowrap;padding:8px;margin:-8px;-webkit-touch-callout:none;user-select:none';
       function copy() { copied = true; if (app) app.postMessage('copy:' + topic + '/' + id); }
       // A finger that rests on a link asks for its menu. With a mouse that would be the right button, which keeps its own.
       a.addEventListener('contextmenu', function (e) { if (e.pointerType === 'mouse') return; e.preventDefault(); copy(); });
@@ -287,7 +309,7 @@
     button.id = 'bazaar-shell-forum';
     button.textContent = 'Search the forum';
     button.style.cssText = 'display:block;margin:10px 10px 10px auto;padding:9px 14px;background:none;border:1px solid;' +
-      'border-radius:5px;color:inherit;font:inherit;font-size:14px';
+      'border-radius:5px;color:inherit;font:inherit;font-size:14px;cursor:pointer';
     button.addEventListener('click', function () { app.postMessage('forum'); });
     main.insertBefore(button, main.firstChild);
   }

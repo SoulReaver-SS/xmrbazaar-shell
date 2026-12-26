@@ -1,7 +1,8 @@
 // Alerts. Checks the site at the speed you picked, for as long as the browser runs, and shows what is new.
-// The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js.
+// The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js. With native
+// notifications on, push.js starts a check whenever the site sends something, and the clock is the backup.
 'use strict';
-globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js'); // in Firefox the manifest names them
+globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'news.js', 'push.js'); // in Firefox the manifest names them
 const SITE = 'https://xmrbazaar.com';
 const CHECK = 'check', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
 const LOOK_AGAIN = 15 * 60000; // for someone else who wrote while a message is still unread
@@ -14,17 +15,26 @@ const remember = (values) => Shell.save(Object.fromEntries(Object.entries(values
 // ---- when ------------------------------------------------------------------------------------------
 /** Sets the clock for the next check. */
 async function plan() {
-  const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now), last = Math.min(now, await state('run', 0));
+  const s = await Shell.load(), now = Date.now(), speed = await pace(s, now), last = Math.min(now, await state('run', 0));
   const times = [];
   if (speed) times.push(Math.max(now, last + speed * 60000));
   if (s.on('by_schedule')) { const change = Shell.schedule.nextChange(s.slots, now); if (change) times.push(change + 1000); }
   if (times.length) await chrome.alarms.create(CHECK, { when: Math.max(now + 1000, Math.min(...times)) });
   else await chrome.alarms.clear(CHECK);
 }
+/** Minutes until the next look. The account can wait for the backup check while the site sends notifications by itself, but
+ *  what you follow and watch for is on public pages the site sends nothing about, so that keeps its speed. */
+async function pace(s, now) {
+  const speed = s.speedAt(now);
+  if (!speed || !(await Shell.push?.works(s)) || s.searches.length || s.followed.length || s.on('watch_prices') || (await waiting(s))) return speed;
+  return Math.max(speed, s.number('backup_every'));
+}
+/** Whether something is unread that you want to be reminded of. */
+const waiting = async (s) => { const unread = s.number('remind_every') && (await state('count')); return !!unread && unread.items + unread.messages > 0; };
 /** The clock rang: a check is due, or other hours began. */
 async function rang() {
-  const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now);
-  if (speed && now - (await state('run', 0)) >= speed * 60000 - 20000) await check();
+  const s = await Shell.load(), now = Date.now(), speed = await pace(s, now);
+  if (speed && now - (await state('run', 0)) >= speed * 60000 - 20000) await check('clock');
   await plan();
 }
 
@@ -70,16 +80,23 @@ async function read(what, source, about) {
 
 // ---- one check -----------------------------------------------------------------------------------------
 let running = null;
-const check = () => (running ||= look().finally(() => { running = null; return closeReader(); }));
+/** @param by what asked for it: the 'clock', 'you', or 'push' when the site sent something */
+const check = (by = 'you') => (running ||= look(by).finally(() => { running = null; return closeReader(); }));
 
 /** Everything that is due right now. What it found goes into the line under Alerts in the settings. */
-async function look() {
+async function look(by) {
   const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now) || Shell.schedule.FASTEST;
   await remember({ run: now });
   let result;
   try {
-    const header = await read('header', await load('/about/')); // a small page, only its header matters
-    const said = [header ? await account(s, header) : 'page layout not recognized, alerts need an update'];
+    const said = [];
+    let header = await state('header');
+    if (by !== 'clock' || !(await Shell.push?.works(s)) || now - (await state('full', 0)) >= s.number('backup_every') * 60000 - speed * 30000 || (await waiting(s))) {
+      header = await read('header', await load('/about/')); // a small page, only its header matters
+      said.push(header ? await account(s, header, by) : 'page layout not recognized, alerts need an update');
+      await remember({ full: now, header: header?.loggedIn ? { username: header.username, items: header.items } : null });
+      if (by !== 'push') await Shell.push?.renew(s);
+    } else said.push('waiting for notifications from the site');
     // A page that fails here must not hide what the others found.
     const count = async (work, text) => {
       try { const n = await work; if (n) said.push(`${n} ${text}`); } catch (e) { said.push(`could not look for ${text} (${e.message})`); }
@@ -100,7 +117,7 @@ const section = (item) => new URL(item.link).pathname.split('/')[1];
 const mentions = (item, names) => names.some((n) => new RegExp(`\\b${n}\\b`, 'i').test(item.text));
 
 /** Notifications and messages, from the header that every page of the site has when you are logged in. */
-async function account(s, header) {
+async function account(s, header, by) {
   if (!header.loggedIn) {
     if (!(await state('told'))) await show(s, 'login', "You're logged out", 'Alerts are paused until you log in again.', SITE + '/login/', false);
     await remember({ told: true, count: null });
@@ -120,9 +137,15 @@ async function account(s, header) {
   // messenger, so that gets asked, and again now and then in case someone else wrote as well.
   let newMessage = false;
   if (!header.messages) await clearMessages();
-  else if (!wasUnread || (s.number('message_detail') && now - (await state('look', 0)) >= LOOK_AGAIN)) newMessage = await tellChats(s, !wasUnread);
+  else if (!wasUnread || (s.number('message_detail') && (by === 'push' || now - (await state('look', 0)) >= LOOK_AGAIN))) newMessage = await tellChats(s, !wasUnread);
   await remember({ told: null, seen: header.items.map(key), unread: header.messages }); // only now, so a check that is cut off starts over
   await counted(header);
+  if (fresh.length || newMessage) {
+    // What came while the browser was closed arrives a moment after it starts, so nothing was missed yet.
+    const count = fresh.length + newMessage, missed = by === 'clock' && !!(await Shell.push?.works(s)) && now - (await state('started', 0)) > 5 * 60000;
+    await remember({ found: { at: Date.now(), count, missed } });
+    if (missed) { const pushes = await state('pushes', { last: 0, pushed: 0, missed: 0 }); await remember({ pushes: { ...pushes, missed: pushes.missed + count } }); }
+  }
 
   const orders = header.items.filter((i) => section(i) === 'order'), again = s.number('remind_every');
   if (newMessage || fresh.some((i) => section(i) === 'order')) await remember({ alert: now });
@@ -471,14 +494,14 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   // The restart closed the page you pressed the button on.
   if (await state('restarting')) { await remember({ restarting: false }); await openSettings('about'); }
 });
-chrome.runtime.onStartup.addListener(async () => { await remember({ updated: null }); await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
+chrome.runtime.onStartup.addListener(async () => { await remember({ updated: null, started: Date.now() }); await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
 chrome.action.onClicked.addListener(() => openSettings(''));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
   if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
 });
 chrome.storage.onChanged.addListener(async (changes) => {
-  if (['check_every', 'by_schedule', 'schedule'].some((k) => k in changes)) await plan();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push'].some((k) => k in changes)) await plan();
   if ('reconnect' in changes || 'read_now' in changes) await among();
   if ('forum_daily' in changes) await planForum();
   if ('new_version' in changes) await planVersion();
@@ -492,6 +515,8 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.version) askForVersion(true).then(answer);
   if (message.header || message.version) return true;
   if ('open' in message) { openSettings(message.open); answer(true); }
+  if ('native' in message) { Shell.push.set(message.native).then(() => answer(true)); return true; }
+  if (message.push) { Shell.push.signUp(message.push === 'test').then(closeReader).then(() => answer(true)); return true; }
   if (message.check) { check().then(async (line) => { await plan(); answer(line); }); return true; }
   if (message.test) { Shell.load().then((s) => show(s, 'test', 'Test alert', 'Alerts can reach you.', SITE + '/')).then(() => answer(true), (e) => answer(String(e))); return true; }
 });

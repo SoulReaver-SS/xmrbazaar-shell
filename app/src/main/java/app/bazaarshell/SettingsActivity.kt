@@ -26,7 +26,10 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -60,6 +63,7 @@ class SettingsActivity : Screen() {
 
     /** On the themes page: the ones with a scene, or the ones that only change colors. Starts with the kind you use. */
     private var picked: Boolean? = null
+    private var signingUp = false
     private val scenes get() = picked ?: (prefs.theme.season != null)
 
     /** Which color schemes are shown. */
@@ -110,7 +114,7 @@ class SettingsActivity : Screen() {
     private fun summary(page: SettingsPage): String {
         fun count(number: Int, one: String, more: String) = if (number == 0) null else "$number ${if (number == 1) one else more}"
         return when (page) {
-            SettingsPage.ALERTS -> if (!prefs.alertsOn) "Off" else if (prefs.bySchedule) "By the hour. Now: ${speedName(prefs.speed).lowercase()}" else speedName(prefs.speed)
+            SettingsPage.ALERTS -> if (!prefs.alertsOn) "Off" else if (prefs.pushWorks) "Native notifications, backup check every ${minutes(prefs.backupEvery)}" else if (prefs.bySchedule) "By the hour. Now: ${speedName(prefs.speed).lowercase()}" else speedName(prefs.speed)
             SettingsPage.WATCH -> listOfNotNull(
                 count(prefs.followed.size, "person", "people"), count(prefs.searches.size, "search", "searches"), "wishlist prices".takeIf { prefs.watchPrices }
             ).joinToString(", ").ifEmpty { "New listings, forum posts and lower prices" }
@@ -189,6 +193,7 @@ class SettingsActivity : Screen() {
         if (prefs.bySchedule) drawSchedule(list) else {
             val every = prefs.allDaySpeed
             val detail = when {
+                prefs.nativePush -> "${speedName(every)}. For what you follow and watch for, at most every 15 minutes, and for everything while native notifications don't work."
                 every == Schedule.OFF -> "Off. You only see news when you open the app."
                 every == Schedule.INSTANT -> "Instant messages, the rest every ${Schedule.FASTEST} minutes. Permanent notification, uses the most battery."
                 Schedule.isFast(every) -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
@@ -203,7 +208,8 @@ class SettingsActivity : Screen() {
                 }
             }
         }
-        if (prefs.speeds.any(Schedule::isFast)) {
+        drawNative(list)
+        if (prefs.speeds.any(Schedule::isFast) && (!prefs.pushWorks || Schedule.INSTANT in prefs.speeds)) {
             // Android only lets you flip this one yourself, so go straight to its switch.
             val shown = Alerts.serviceNotificationShown(this)
             list.row(
@@ -284,6 +290,70 @@ class SettingsActivity : Screen() {
         }
         list.row("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
         if (on) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
+    }
+
+    /** XmrBazaar's own notifications, see NativePush.kt: the switch, how it goes, and what to do when it does not. */
+    private fun drawNative(list: LinearLayout) {
+        list.toggle(
+            "Native notifications",
+            "XmrBazaar sends them itself, the moment something happens. The app then looks up who wrote and what, so alerts say as much as before, without a permanent notification. " +
+                "Google Play services carries them: Google sees that XmrBazaar sent something to this phone and when, but not what it says.",
+            prefs.nativePush,
+        ) { on ->
+            prefs.nativePush = on // at once, so the switch moves
+            native { NativePush.set(applicationContext, on) }
+            if (on) askForNotifications()
+        }
+        if (!prefs.nativePush) return
+        val push = prefs.push
+        val again = { native { NativePush.signUp(applicationContext) } }
+        fun trouble(title: String, text: String) = list.row(title, "$text Until then the normal checks go on. Tap to try again.") { again() }
+        when {
+            signingUp -> list.row("Signing up...", "This takes a few seconds.") {}
+            push?.trouble == null && push?.address != null -> {
+                val pushes = prefs.pushes
+                val since = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(push.since))
+                list.row(
+                    "Signed up",
+                    (if (pushes.pushed + pushes.missed == 0) "Nothing has arrived yet."
+                    else "Since $since: ${pushes.pushed} ${if (pushes.pushed == 1) "alert" else "alerts"} came this way, and the backup check found ${pushes.missed.takeIf { it > 0 } ?: "none"} that did not.") +
+                        " Tap to have the site send a test.",
+                ) {
+                    native { NativePush.signUp(applicationContext, test = true) }
+                    toast("Asked the site for a test")
+                }
+            }
+            push?.trouble == Push.Trouble.LOGIN -> trouble("You are logged out", "Log in to XmrBazaar in this app first.")
+            push?.trouble == Push.Trouble.OFF -> trouble("Push is off in your XmrBazaar account", "On the site, open your settings, turn on push notifications and save.")
+            push?.trouble == Push.Trouble.PHONE -> trouble("This phone gets no address for them", "They need Google Play services, which said: ${push.detail}.")
+            push?.trouble == Push.Trouble.REFUSED -> trouble("XmrBazaar did not take the sign-up", "Its push server said ${push.detail}.")
+            else -> trouble("XmrBazaar did not answer", "It is asked again at the next check.")
+        }
+        val every = prefs.backupEvery
+        list.row(
+            "Backup check",
+            "Every ${minutes(every)}. Looks at your account anyway, in case a notification gets lost. It also renews the sign-up, because the site forgets it when its server restarts.",
+        ) {
+            choose("Backup check", listOf(15, 30, 60, 180).map { it to "Every ${minutes(it)}" }, every) {
+                prefs.backupEvery = it
+                Alerts.applyMode(this)
+            }
+        }
+    }
+
+    /** Goes on when you leave this screen, because half a sign-up would be worse than none. */
+    private fun native(work: suspend () -> Unit) {
+        signingUp = true
+        lifecycleScope.launch {
+            try {
+                withContext(NonCancellable) { work() }
+                Alerts.applyMode(applicationContext)
+            } finally {
+                signingUp = false
+                draw()
+            }
+        }
+        draw()
     }
 
     /** Things nobody would tell you about otherwise. */
@@ -552,6 +622,14 @@ class SettingsActivity : Screen() {
             "People you hide disappear from this app, everywhere or only in the places you pick. They are not told, and they can still see and message you. " +
                 "Someone may only bother you in the trollbox and still sell useful things."
         )
+        list.row("Hide someone", "Type a username, then pick where.") { addHidden() }
+        val many = prefs.hidden.size
+        if (many > 1) list.row("Show everyone again", "Empties this list.") {
+            ask("Show all $many people again?", "You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.", "Show everyone") {
+                prefs.unhideAll()
+                draw()
+            }
+        }
         prefs.hidden.sortedBy { it.lowercase() }.forEach { name ->
             list.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -560,14 +638,6 @@ class SettingsActivity : Screen() {
                 row(name, null, extra = button("Show again", "Show $name again everywhere") { showAgain(name) }) { open(name) }
                 row("What is hidden", Place.summary(prefs.placesHidden(name))) { Hiding.ask(this@SettingsActivity, prefs, name, this@SettingsActivity::draw) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
-        }
-        list.row("Hide someone", "Type a username, then pick where.") { addHidden() }
-        val many = prefs.hidden.size
-        if (many > 1) list.row("Show everyone again", "Empties this list.") {
-            ask("Show all $many people again?", "You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.", "Show everyone") {
-                prefs.unhideAll()
-                draw()
-            }
         }
     }
 
@@ -606,8 +676,6 @@ class SettingsActivity : Screen() {
         list.toggle("Hide listings older than 30 days", "In lists and search, by the date they were posted. Reads those dates once, under 1 MB. Boosted listings stay.", prefs.hideOld) {
             prefs.hideOld = it
         }
-        list.toggle("Hide the homepage banner", "The artwork and sponsor at the top of the homepage, so listings come first.", prefs.hideBanner) { prefs.hideBanner = it }
-        list.toggle("Hide the featured section", "The homepage block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
         list.toggle(
             "Instant back", "Keeps the last pages you came from ready, so going back shows them at once, right where you were. Uses more memory. Off loads them again, like the website.", prefs.keepPages
         ) { prefs.keepPages = it }
@@ -615,7 +683,20 @@ class SettingsActivity : Screen() {
             prefs.pullRefresh = it
         }
 
+        list.heading("On the homepage, hide")
+        list.toggle("Banner", "The artwork and sponsor at the top.", prefs.hideBanner) { prefs.hideBanner = it }
+        list.toggle(
+            "Shop with Monero and the category icons", "The heading \"Shop with Monero\" and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.", prefs.hideCategories
+        ) { prefs.hideCategories = it }
+        list.toggle("Featured section", "The block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
+        list.toggle("Lines under the headings", "The small lines under the headings, like \"Buy and sell products and services peer-to-peer with Monero\".", prefs.hideSubtitles) {
+            prefs.hideSubtitles = it
+        }
+
         list.heading("Writing")
+        list.toggle("Bigger writing box", "The box you write in opens tall and grows with your text, for new forum posts, replies, edits and listings. Comments grow too. Off keeps the site's small box.", prefs.tallBox) {
+            prefs.tallBox = it
+        }
         list.toggle(
             "Keep drafts", "Half written forum posts and listings come back when you open the same form again, even after closing the app. They stay on this phone for two weeks at most.", prefs.keepDrafts
         ) { prefs.keepDrafts = it }

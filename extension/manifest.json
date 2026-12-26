@@ -25,6 +25,12 @@
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"
+    },
+    {
+      "matches": ["https://xmrbazaar.com/about/*"],
+      "js": ["signup.js"],
+      "run_at": "document_end",
+      "all_frames": true
     }
   ],
   "web_accessible_resources": [{ "resources": ["note.html"], "matches": ["https://xmrbazaar.com/*"] }]

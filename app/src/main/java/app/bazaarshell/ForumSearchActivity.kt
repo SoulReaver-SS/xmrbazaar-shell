@@ -177,6 +177,10 @@ class ForumSearchActivity : AppCompatActivity() {
             results.removeAllViews()
             results.addView(text(line(typed, found), 14f, faint).apply { setPadding(dp(4), 0, dp(4), dp(6)) })
             found.hits.forEach { hit -> results.addView(row(hit)) }
+            if (typed.isBlank()) {
+                results.addView(text("How this search works", 15f, theme.text).apply { setPadding(dp(4), dp(18), dp(4), dp(4)) })
+                results.addView(text(HOW, 14f, faint).apply { setPadding(dp(4), 0, dp(4), dp(16)); setLineSpacing(dp(2).toFloat(), 1f) })
+            }
             scroll.post { scroll.scrollTo(0, scrollTo) }
         }
     }
@@ -232,6 +236,7 @@ class ForumSearchActivity : AppCompatActivity() {
 
     /** Opening a result closes this screen, so going back finds everything as it was. Never written down anywhere. */
     private companion object {
+        const val HOW = "The site has no forum search, so a copy of every public post is kept on this phone and searched right here. What you type is never sent anywhere.\n\nEvery result gets a score, with BM25, a formula many search engines use: rare words count more than common ones, and a word in a short post more than in a long one. A word in the title counts extra, so do words that stand close together, and newer posts win when two fit equally well. The beginning of a word is enough, so ship also finds shipping. If nobody wrote a word, it looks for the most similar one instead."
         var lastTyped = ""
         var lastScroll = 0
     }
