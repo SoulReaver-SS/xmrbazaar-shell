@@ -79,7 +79,10 @@ class Sheet(private val activity: Activity, private val theme: ShellTheme = Pref
         listOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL).forEach { which ->
             dialog.getButton(which)?.let { button(it, which == DialogInterface.BUTTON_POSITIVE) }
         }
-        (dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.parent as? View)?.setPadding(dp(16), dp(10), dp(16), dp(16))
+        (dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.parent as? LinearLayout)?.run {
+            isBaselineAligned = false // it pushes buttons with a margin up, and out of view
+            setPadding(dp(16), dp(10), dp(16), dp(16))
+        }
     }
 
     private fun button(button: Button, main: Boolean) = button.run {

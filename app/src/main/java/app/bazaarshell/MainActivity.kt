@@ -489,7 +489,7 @@ class MainActivity : AppCompatActivity() {
             person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
             Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
             Sheet.Item(getString(R.string.forum_search), "Every topic and post", R.drawable.ic_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
-            Sheet.Item("Clear notifications", "Marks everything behind the bell as read", R.drawable.ic_bell) to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
+            Sheet.Item("Clear notifications", "Marks all of them as read", R.drawable.ic_bell) to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
             Sheet.Item("Reload page", icon = R.drawable.ic_reload) to { web.reload() },
             Sheet.Item("Share link", icon = R.drawable.ic_share) to {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)
