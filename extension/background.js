@@ -424,15 +424,20 @@ async function openPage(file, page) {
   await chrome.tabs.update(open.tabId, { active: true, url });
   await chrome.windows.update(open.windowId, { focused: true });
 }
-/** Reconnecting works with the site's own functions, so that one file runs among the site's scripts. */
-async function reconnecting() {
-  const on = (await Shell.load()).on('reconnect'), [there] = await chrome.scripting.getRegisteredContentScripts({ ids: ['reconnect'] });
-  if (on && !there) await chrome.scripting.registerContentScripts([{ id: 'reconnect', matches: [SITE + '/*'], js: ['reconnect.js'], runAt: 'document_start', world: 'MAIN' }]);
-  if (!on && there) await chrome.scripting.unregisterContentScripts({ ids: ['reconnect'] });
+/** These two work with the site's own functions, so they run among the site's scripts. That needs them to be registered here, and only while
+ *  their setting is on, because over there they can't read your settings. Each has the setting's name and its pages. */
+const AMONG = { reconnect: ['reconnect', '/*'], read: ['read_now', '/messenger/*'] };
+async function among() {
+  const now = await Shell.load(), there = (await chrome.scripting.getRegisteredContentScripts({ ids: Object.keys(AMONG) })).map((script) => script.id);
+  for (const [id, [key, pages]] of Object.entries(AMONG)) {
+    if (now.on(key) && !there.includes(id)) await chrome.scripting.registerContentScripts([{ id, matches: [SITE + pages], js: [id + '.js'], runAt: 'document_start', world: 'MAIN' }]);
+    if (!now.on(key) && there.includes(id)) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+  }
 }
 
 /** You opened a page of the site, which says what is unread right now. */
 async function onPage(header) {
+  if (header.dot) await remember({ dot: { at: Date.now(), on: header.messages } }); // the messenger, for the other pages you have open
   if (header.loggedIn && !header.messages && (await state('unread', false))) { await clearMessages(); await remember({ unread: false }); }
   await counted(header);
 }
@@ -444,7 +449,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   if (reason === 'update' && previousVersion !== version) await remember({ updated: version });
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
-  await reconnecting();
+  await among();
   await plan();
   await planForum();
   await planVersion();
@@ -462,7 +467,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 });
 chrome.storage.onChanged.addListener(async (changes) => {
   if (['check_every', 'by_schedule', 'schedule'].some((k) => k in changes)) await plan();
-  if ('reconnect' in changes) await reconnecting();
+  if ('reconnect' in changes || 'read_now' in changes) await among();
   if ('forum_daily' in changes) await planForum();
   if ('new_version' in changes) await planVersion();
   if ('state_count' in changes || 'show_count' in changes) await paintCount();

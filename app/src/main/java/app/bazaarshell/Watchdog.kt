@@ -22,7 +22,8 @@ import java.util.concurrent.TimeUnit
 /** Notices when alerts have quietly stopped, which some phones do to save battery, and says so. */
 object Watchdog {
     private const val WORK = "watchdog"
-    private const val ID = 4
+    /** Not one of the numbers in Alerts, or one alert would replace the other. */
+    private const val ID = 5
     private const val STEP = 10 // minutes
     private const val DAY = 24 * 3_600_000L
 

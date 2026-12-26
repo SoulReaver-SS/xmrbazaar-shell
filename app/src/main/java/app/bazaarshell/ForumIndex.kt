@@ -9,9 +9,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** The forum's text on this phone, so it can be searched. The site itself has no forum search. */
-class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(context, "forum.db", null, 1) {
+class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(context, "forum.db", null, 2) {
+    /** @param marks what to mark in the text, as from and to */
+    data class Text(val text: String, val marks: List<Pair<Int, Int>>)
+
     /** @param author empty when only the title of the topic matches */
-    data class Hit(val title: String, val author: String, val text: String, val link: String)
+    data class Hit(val title: Text, val author: String, val text: Text, val link: String)
+
+    /** @param meant for a word that is nowhere on the forum, the one it searched for in its place */
+    data class Found(val hits: List<Hit>, val total: Int, val meant: List<Pair<String, String>>)
+
+    /** What the order of the results needs to know about the forum as a whole. @param last the newest post of each topic */
+    private class Forum(val posts: Int, val length: Double, val last: Map<Int, Int>) {
+        val newest = last.values.maxOrNull() ?: 0
+    }
+
+    @Volatile private var forum: Forum? = null
 
     init {
         setWriteAheadLoggingEnabled(true) // searching works while the download writes
@@ -24,42 +37,95 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
             "CREATE VIRTUAL TABLE posts USING fts4(topic, page, post, author, body, " +
                 "notindexed=topic, notindexed=page, notindexed=post, notindexed=author, tokenize=unicode61)"
         )
+        listWords(db)
     }
 
-    /** It is only a copy of public pages, so starting over is simpler than converting. */
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS topics")
-        db.execSQL("DROP TABLE IF EXISTS posts")
-        onCreate(db)
+    /** Every word on the forum with the number of posts that have it. It reads the search table itself, so it takes no space. */
+    private fun listWords(db: SQLiteDatabase) {
+        runCatching { db.execSQL("CREATE VIRTUAL TABLE words USING fts4aux(posts)") } // without it, only the help with typos is missing
     }
+
+    /** Version 2 only added the list of words, so nothing has to be downloaded again. */
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = listWords(db)
 
     fun isEmpty() = count("SELECT count(*) FROM topics") == 0
     /** Topics that are known by title but were not read to the end. */
     fun unreadTopics() = count("SELECT count(*) FROM topics WHERE read < posts")
     private fun count(sql: String) = readableDatabase.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) }
 
-    /** Newest topics first. What you type stays in this database query and is never sent or saved. */
-    fun search(typed: String, hidden: List<String>): List<Hit> {
-        val query = ForumPages.query(typed) ?: return emptyList()
+    /** What you type stays in these database queries and is never sent or saved. ForumQuery has the rules. */
+    fun search(typed: String, hidden: List<String>, newest: Boolean): Found {
+        var query = ForumQuery.parse(typed)
+        if (query.isEmpty) return Found(emptyList(), 0, emptyList())
+        val all = forum ?: readForum().also { forum = it }
+        fun having(match: String) = readableDatabase.rawQuery("SELECT count(*) FROM posts WHERE posts MATCH ?", arrayOf(match)).use { it.moveToFirst(); it.getInt(0) }
+
+        val meant = query.words.filter { having("$it*") == 0 }.mapNotNull { word -> ForumQuery.meant(word, words().asSequence())?.let { word to it } }
+        if (meant.isNotEmpty()) query = query.copy(words = query.words.map { word -> meant.toMap()[word] ?: word }.distinct())
+        val rarity = query.words.map { having("$it*") }.plus(query.phrases.map { having("\"${it.joinToString(" ")}\"") }).map { ForumQuery.rarity(all.posts, it) }
+
+        class Match(val topic: Int, val page: String, val post: String, val author: String, val body: String, val title: String, val spots: List<ForumQuery.Spot>) {
+            val number = post.removePrefix("post_").toIntOrNull() ?: 0
+            var score = 0.0
+        }
         // p.posts is the search table itself. Plain "posts" would also match the column in topics.
-        val sql = "SELECT t.title, p.author, snippet(p.posts, '', '', '...', 4, 28), p.topic, p.page, p.post " +
-            "FROM posts p JOIN topics t ON t.id = CAST(p.topic AS INTEGER) WHERE p.posts MATCH ? " +
-            "ORDER BY t.id DESC, CAST(p.page AS INTEGER) DESC LIMIT 200"
-        val hits = readableDatabase.rawQuery(sql, arrayOf(query)).use { row ->
+        val match = query.match()
+        val sql = "SELECT CAST(p.topic AS INTEGER), p.page, p.post, p.author, p.body, t.title FROM posts p JOIN topics t ON t.id = CAST(p.topic AS INTEGER)" +
+            if (match == null) "" else " WHERE p.posts MATCH ?"
+        val found = readableDatabase.rawQuery(sql, match?.let { arrayOf(it) }).use { row ->
             buildList {
                 while (row.moveToNext()) {
-                    val author = row.getString(1)
+                    val author = row.getString(3)
                     if (hidden.any { it.equals(author, ignoreCase = true) }) continue
-                    val topic = "${Alerts.SITE}/forum/topic/${row.getString(3)}/"
-                    val link = if (row.getString(4) == TITLE) topic else "${topic}page/${row.getString(4)}/#${row.getString(5)}"
-                    add(Hit(row.getString(0), author, row.getString(2), link))
+                    val spots = query.find(author, ForumQuery.tokens(row.getString(4))) ?: continue
+                    add(Match(row.getInt(0), row.getString(1), row.getString(2), author, row.getString(4), row.getString(5), spots))
                 }
             }
         }
-        // A title on its own only helps when no post of that topic is listed.
-        val listed = hits.filter { it.author.isNotEmpty() }.map { it.title }.toSet()
-        return hits.filter { it.author.isNotEmpty() || it.title !in listed }
+        val titles = found.map { it.title }.distinct().associateWith { query.spots(ForumQuery.tokens(it)) }
+        // A title on its own only helps when no post of that topic is listed. A deleted post moves the later ones up a page, so one can be on two.
+        val (alone, posts) = found.partition { it.page == TITLE }
+        val listed = posts.map { it.topic }.toSet()
+        val hits = posts.distinctBy { it.post } + alone.filter { it.topic !in listed }
+        hits.forEach {
+            it.score = query.score(it.spots, it.body.length, all.length, titles.getValue(it.title), rarity, it.number.toDouble() / maxOf(all.newest, 1))
+        }
+        fun age(it: Match) = if (it.page == TITLE) all.last[it.topic] ?: 0 else it.number
+        val best = if (newest) hits.sortedByDescending(::age) else hits.sortedWith(compareByDescending<Match> { it.score }.thenByDescending(::age))
+        return Found(best.take(MOST).map {
+            val title = Text(it.title, titles.getValue(it.title).map { spot -> spot.from to spot.to })
+            val topic = "${Alerts.SITE}/forum/topic/${it.topic}/"
+            if (it.page == TITLE) Hit(title, "", Text("", emptyList()), topic)
+            else Hit(title, it.author, part(it.body, query, it.spots), "${topic}page/${it.page}/#${it.post}")
+        }, hits.size, meant)
     }
+
+    /** The words around what was found. */
+    private fun part(body: String, query: ForumQuery, spots: List<ForumQuery.Spot>): Text {
+        val (from, to) = query.around(body, spots)
+        val before = if (from > 0) "... " else ""
+        val marks = spots.filter { it.from >= from && it.to <= to }.map { it.from - from + before.length to it.to - from + before.length }
+        return Text(before + body.substring(from, to) + if (to < body.length) " ..." else "", marks)
+    }
+
+    private fun readForum(): Forum {
+        var posts = 0
+        var length = 0L
+        val last = mutableMapOf<Int, Int>()
+        val sql = "SELECT CAST(topic AS INTEGER), max(CAST(substr(post, 6) AS INTEGER)), count(*), sum(length(body)) FROM posts WHERE page != ? GROUP BY topic" // post is like post_29
+        readableDatabase.rawQuery(sql, arrayOf(TITLE)).use { row ->
+            while (row.moveToNext()) {
+                last[row.getInt(0)] = row.getInt(1)
+                posts += row.getInt(2)
+                length += row.getLong(3)
+            }
+        }
+        return Forum(posts, length.toDouble() / maxOf(posts, 1), last)
+    }
+
+    private fun words(): List<Pair<String, Int>> = runCatching {
+        readableDatabase.rawQuery("SELECT term, documents FROM words WHERE col = '*'", null).use { buildList { while (it.moveToNext()) add(it.getString(0) to it.getInt(1)) } }
+    }.getOrDefault(emptyList())
 
     /** Fetches what is new, one page at a time with a pause between. Can be stopped at any point and picks up from there. */
     suspend fun update(prefs: Prefs, progress: suspend (String) -> Unit) = withContext(Dispatchers.IO) {
@@ -113,6 +179,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         } finally {
             db.endTransaction()
         }
+        forum = null // counted again by the next search
     }
 
     /** As text, see onCreate. */
@@ -128,6 +195,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
 
     companion object {
         private const val PAUSE = 350L
+        private const val MOST = 200 // results that are shown
         private const val TITLE = "0" // not a page of the topic, but its title
         private var one: ForumIndex? = null
 

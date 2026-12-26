@@ -303,6 +303,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
         if (places.containsAll(Place.FOLLOWED)) setFollowed(name, false)
     }
 
+    fun unhideAll() {
+        hidden = emptyList()
+        store.edit { Place.entries.forEach { remove(it.shown) } }
+    }
+
     var hideGone: Boolean
         get() = store.getBoolean("hide_gone", false)
         set(value) = store.edit { putBoolean("hide_gone", value) }
@@ -413,6 +418,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var linkMentions by flag("link_mentions")
     var partialCopy by flag("partial_copy")
     var clearButton by flag("clear_button")
+    var readNow by flag("read_now")
+    var quietVotes by flag("quiet_votes")
+    var postLinks by flag("post_links")
     var keepPhotos by flag("keep_photos")
     var access by flag("access")
     var forumSearch by flag("forum_search")
@@ -432,6 +440,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var forumDaily: Boolean
         get() = store.getBoolean("forum_daily", false)
         set(value) = store.edit { putBoolean("forum_daily", value) }
+
+    /** Forum search results by date, not by how well they fit. */
+    var forumNewest: Boolean
+        get() = store.getBoolean("forum_newest", false)
+        set(value) = store.edit { putBoolean("forum_newest", value) }
 
     /** A setting that is on until you turn it off. */
     private fun flag(key: String) = object : ReadWriteProperty<Any?, Boolean> {
@@ -532,7 +545,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             val trial = Prefs(scratch)
             listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
-                trial.trollboxFull, trial.forumDaily, FLAGS.map { scratch.getBoolean(it, true) })
+                trial.trollboxFull, trial.forumDaily, trial.forumNewest, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
             check(trial.messageDetail in THAT..WHAT)
@@ -550,13 +563,14 @@ class Prefs private constructor(private val store: SharedPreferences) {
         /** On until turned off, see flag(). */
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
-            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version",
+            "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
+            "post_links",
         )
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
-            "message_detail", "icon_on_alerts",
+            "message_detail", "icon_on_alerts", "forum_newest",
         ) + Place.entries.map { it.shown }
     }
 }

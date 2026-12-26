@@ -3,13 +3,17 @@ package app.bazaarshell
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.DownloadManager
-import android.content.ComponentCallbacks2
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.text.TextUtils
 import android.util.Base64
@@ -59,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private val web: WebView get() = tabs.current.web!!
     private var resumed = false
+
+    /** What the messenger page said last about unread chats, and when. */
+    private var chats: Pair<Long, Boolean>? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     /** For the photo and file buttons of the site. A web view has no file picker of its own. */
@@ -185,14 +192,14 @@ class MainActivity : AppCompatActivity() {
             "full" -> tab.full = data.endsWith("1")
             "cleared" -> cleared(data.removePrefix("cleared:"))
             "save" -> saveFile(data.removePrefix("save:"))
+            "unread" -> chatsRead(unread = data.endsWith("1"))
+            "copy" -> copyPostLink(data.removePrefix("copy:"))
         }
         if (name.isNotEmpty()) when (data.substringBefore(':')) {
             "who" -> tell(tab, name)
             "person" -> askAbout(name)
             "follow" -> setFollowed(name, !prefs.isFollowed(name))
-            "show" -> stopHiding(name)
-            "change" -> askToHide(name)
-            "hide" -> if (prefs.isHidden(name)) stopHiding(name) else askToHide(name)
+            "hide" -> askToHide(name)
             "edit" -> editNote(name)
             "note" -> Notes.read(this, prefs, name, ::peopleChanged)
         }
@@ -204,6 +211,9 @@ class MainActivity : AppCompatActivity() {
         showNoteBar()
         uncover()
         if (tab.installed != null && tab.installed != pageScripts()) refreshPeople(tab)
+        // You came back to a page from before you read your messages, or before a new one came.
+        val (at, unread) = chats ?: return
+        if (tab.leftAt in 1 until at) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot($unread)", null)
     }
 
     /** What is on top closes first: the full trollbox, then this page, then the app goes to the background instead of closing. */
@@ -356,6 +366,9 @@ class MainActivity : AppCompatActivity() {
             .put("mentions", prefs.linkMentions)
             .put("partialCopy", prefs.partialCopy)
             .put("clearButton", prefs.clearButton)
+            .put("readNow", prefs.readNow)
+            .put("quietVotes", prefs.quietVotes)
+            .put("postLinks", prefs.postLinks)
             .put("forumSearch", prefs.forumSearch)
             .put("keepPhotos", prefs.keepPhotos)
             .put("drafts", prefs.keepDrafts)
@@ -367,7 +380,7 @@ class MainActivity : AppCompatActivity() {
             .put("light", !theme.isDark)
             .put("picture", if (theme.season == "lich") OwnPicture.address(this) else null)
         val files = listOfNotNull(
-            "theme.js".takeIf { theme.recolor }, "shell.js", "reconnect.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
+            "theme.js".takeIf { theme.recolor }, "shell.js", "reconnect.js", "read.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.season != null },
         )
         return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
@@ -387,6 +400,20 @@ class MainActivity : AppCompatActivity() {
     /** Puts it into the message box. Sending is up to you. */
     private fun insertReply(text: String) =
         web.evaluateJavascript("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})", null)
+
+    /** The messenger page says whether any chat still has something unread. */
+    private fun chatsRead(unread: Boolean) {
+        chats = SystemClock.elapsedRealtime() to unread
+        if (!unread) Alerts.messagesRead(this)
+    }
+
+    /** @param post the numbers of the topic and the post, like 12/29. Anything else is dropped, so a page can't choose what gets copied. */
+    private fun copyPostLink(post: String) {
+        val (topic, id) = Regex("(\\d{1,9})/(\\d{1,9})").matchEntire(post)?.destructured ?: return
+        val link = "${Alerts.SITE}/forum/topic/$topic/post/$id/#post_$id"
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Link to post #$id", link))
+        if (Build.VERSION.SDK_INT < 33) toast("Link to post #$id copied") // newer phones say so themselves
+    }
 
     /** 'open' means that the site's page looked different than expected, so nothing was pressed. Then you see that page yourself. */
     private fun cleared(result: String) {
@@ -502,12 +529,11 @@ class MainActivity : AppCompatActivity() {
         val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
         val actions = listOfNotNull<Pair<Sheet.Item, () -> Unit>>(
             Sheet.Item(getString(R.string.settings), "Alerts, people, listings, backup", R.drawable.ic_gear) to { startActivity(Intent(this, SettingsActivity::class.java)) },
-            Sheet.Item("Themes and colors", prefs.theme.name, R.drawable.ic_drop) to {
-                val page = if (prefs.theme.season != null) SettingsPage.THEMES else SettingsPage.SCHEMES
-                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, page.name))
+            Sheet.Item("Themes", prefs.theme.name, R.drawable.ic_drop) to {
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, SettingsPage.THEMES.name))
             },
             person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { setFollowed(it, !prefs.isFollowed(it)) } },
-            person?.let { Sheet.Item(if (prefs.isHidden(it)) "Stop hiding $it" else "Hide $it", icon = R.drawable.ic_eye) to { if (prefs.isHidden(it)) stopHiding(it) else askToHide(it) } },
+            person?.let { Sheet.Item(if (prefs.isHidden(it)) "Change what is hidden of $it" else "Hide $it", icon = R.drawable.ic_eye) to { askToHide(it) } },
             person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
             Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
             Sheet.Item(getString(R.string.forum_search), "Every topic and post", R.drawable.ic_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },

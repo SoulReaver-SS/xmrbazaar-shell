@@ -1,0 +1,151 @@
+{
+ "comment": "Examples that the forum search has to get right, in the app (ForumQueryTest.kt) and in the browser (tests/brave/search.py). Made up, not from the forum.",
+ "posts": [
+  {
+   "author": "Anna",
+   "text": "How do I run my own Monero node at home?",
+   "title": "Node at home"
+  },
+  {
+   "author": "Bob",
+   "text": "I like the new wallet. By the way, a node is a computer that helps the Monero network, and there are many guides about that out there if you search for them.",
+   "title": "Wallet talk"
+  },
+  {
+   "author": "Carl",
+   "text": "Nodes, nodes and more nodes.",
+   "title": "Off topic"
+  },
+  {
+   "author": "Dora",
+   "text": "The café sells XMR stickers.",
+   "title": "Stickers"
+  },
+  {
+   "author": "Emil",
+   "text": "Escrow protects both sides. I used escrow for a laptop.",
+   "title": "How escrow works"
+  },
+  {
+   "author": "Emil",
+   "text": "I sent the laptop without escrow and it went well.",
+   "title": "My first sale"
+  }
+ ],
+ "searches": [
+  {
+   "typed": "monero node",
+   "found": [
+    0,
+    1
+   ],
+   "why": "both words, and close together or in the title first"
+  },
+  {
+   "typed": "NODE",
+   "found": [
+    0,
+    2,
+    1
+   ],
+   "why": "no difference between capitals, the start of a longer word counts, a word in the title counts extra"
+  },
+  {
+   "typed": "cafe",
+   "found": [
+    3
+   ],
+   "why": "accents don't matter"
+  },
+  {
+   "typed": "\"monero node\"",
+   "found": [
+    0
+   ],
+   "why": "exactly in this order"
+  },
+  {
+   "typed": "“monero node”",
+   "found": [
+    0
+   ],
+   "why": "quotes as a phone writes them"
+  },
+  {
+   "typed": "laptop -protects",
+   "found": [
+    5
+   ],
+   "why": "without a word"
+  },
+  {
+   "typed": "by:emil laptop",
+   "found": [
+    4,
+    5
+   ],
+   "why": "one person's posts"
+  },
+  {
+   "typed": "by:@Em",
+   "found": [
+    4,
+    5
+   ],
+   "why": "the start of a name is enough, and no word is needed"
+  },
+  {
+   "typed": "escrow",
+   "found": [
+    4,
+    5
+   ],
+   "why": "more often, and in the title"
+  },
+  {
+   "typed": "monreo node",
+   "found": [
+    0,
+    1
+   ],
+   "why": "two swapped letters",
+   "meant": [
+    "monreo",
+    "monero"
+   ]
+  },
+  {
+   "typed": "stikers",
+   "found": [
+    3
+   ],
+   "why": "a missing letter",
+   "meant": [
+    "stikers",
+    "stickers"
+   ]
+  },
+  {
+   "typed": "xmq",
+   "found": [],
+   "why": "too short to guess"
+  },
+  {
+   "typed": " -- * \"",
+   "found": [],
+   "why": "nothing to look for"
+  },
+  {
+   "typed": "a OR b",
+   "found": [],
+   "why": "no secret commands: these are three words, and no post has all of them"
+  }
+ ],
+ "parts": [
+  {
+   "typed": "guides",
+   "text": "I like the new wallet. By the way, a node is a computer that helps the Monero network, and there are many guides about that out there if you search for them.",
+   "from": "the Monero network, and there are many guides about that"
+  }
+ ]
+}

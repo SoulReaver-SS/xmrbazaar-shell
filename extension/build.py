@@ -157,7 +157,7 @@ def build(version, browser):
             '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
             f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),
         'site.js': page_code(),
-        'reconnect.js': f'(function (prefs) {{\n{read(ASSETS / "reconnect.js")}\n}})({{}});\n',
+        **{name: f'(function (prefs) {{\n{read(ASSETS / name)}\n}})({{}});\n' for name in ('reconnect.js', 'read.js')},  # among the site's own scripts
         'listen.js': messenger_code(manifest),
     }
     for name, text in made.items():

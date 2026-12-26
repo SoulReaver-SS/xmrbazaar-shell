@@ -6,8 +6,7 @@ import androidx.annotation.DrawableRes
 enum class SettingsPage(val block: Int, val title: String, @DrawableRes val icon: Int) {
     ALERTS(1, "Alerts", R.drawable.ic_bell),
     WATCH(1, "Follow and watch", R.drawable.ic_eye),
-    SCHEMES(2, "Color schemes", R.drawable.ic_drop),
-    THEMES(2, "Themes", R.drawable.ic_star),
+    THEMES(2, "Themes", R.drawable.ic_drop),
     ICON(2, "App icon", R.drawable.ic_app),
     PEOPLE(3, "People", R.drawable.ic_person),
     SITE(3, "Listings and pages", R.drawable.ic_page),

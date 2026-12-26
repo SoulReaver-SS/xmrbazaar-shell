@@ -10,7 +10,7 @@
   const heading = (text) => el('h2', {}, text);
   /** Settings that were never tried with a real account, order or listing, by their title. Take one out once it has been seen to work. */
   const UNTESTED = new Set(['Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
-    'Keep drafts', 'Keep listing photos', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
+    'Keep drafts', 'Keep listing photos', 'Vote and subscribe in place', 'Clear the red dot for messages you read', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
   const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || UNTESTED.has(title)) && el('small', {}, UNTESTED.has(title) && el('b.trial', {}, 'Untested. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
   const button = (text, run, main) => el(main ? 'button.main' : 'button', { type: 'button', onclick: run }, text);
@@ -142,18 +142,27 @@
       return box;
     }));
   }
-  const resetAll = () => s.themes.some((t) => t.changed && !t.copy) && el('p', { style: 'margin-top:20px' }, button('Reset all color schemes and themes', () =>
-    dialog('Reset all of them?', el('p', {}, 'Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.'), 'Reset', Shell.resetAllThemes)));
+  const resetAll = () => s.themes.some((t) => t.changed && !t.copy) && el('p', { style: 'margin-top:20px' }, button('Reset all themes', () =>
+    dialog('Reset all of them?', el('p', {}, 'Everything you changed about any color scheme or scene goes away. Only the copies you saved stay.'), 'Reset', Shell.resetAllThemes)));
+  /** The ones with a scene, or the ones that only change colors. Starts with the kind you use. */
+  let scenes = null;
+  function themes() {
+    const now = scenes ?? !!s.theme.season;
+    return [
+      el('div.halves', {}, [[false, 'Color schemes'], [true, 'Scenes']].map(([value, name]) => el('button', { type: 'button', 'aria-pressed': value === now, onclick: () => { scenes = value; draw(); } }, name))),
+      now ? drawScenes() : schemes(),
+    ];
+  }
   function schemes() {
     const plain = s.themes.filter((t) => !t.season), groups = Object.keys(Shell.data.groups).filter((g) => plain.some((t) => t.group === g));
     const shown = groups.includes(group) ? group : groups.includes(s.theme.group) ? s.theme.group : groups[0];
     return [
-      el('p', {}, 'Only colors. Click one to use it, and its gear to change colors, corners and more. A dot marks the ones you changed.'),
+      el('p', {}, 'These only change colors. Click one to use it, and its gear to change colors, corners and more. A dot marks the ones you changed.'),
       el('div.tabs', {}, groups.map((g) => el('button', { type: 'button', 'aria-pressed': g === shown, onclick: () => { group = g; draw(); } }, Shell.data.groups[g]))),
       cards(plain.filter((t) => t.group === shown)), resetAll(),
     ];
   }
-  function themes() {
+  function drawScenes() {
     return [el('p', {}, 'Colors plus something going on behind and around the page. Click one to use it, and its gear to choose what shows. In your messages it stays behind the text. Orders and forms always stay clear.'), cards(s.themes.filter((t) => t.season)), resetAll()];
   }
   function ownPicture() {
@@ -184,7 +193,7 @@
     const own = t.choices.filter((c) => c.season);
     const name = el('input', { type: 'text', maxLength: 24, value: ('My ' + t.name).slice(0, 24), 'aria-label': 'Name', style: 'width:100%' });
     return [
-      el('p', {}, el('a', { href: t.season ? '#themes' : '#schemes' }, `All ${kind}s`)),
+      el('p', {}, el('a', { href: '#themes', onclick: () => { scenes = !!t.season; } }, 'All themes')),
       el('h1', {}, t.name), preview,
       t.id !== s.themeId && el('p', { style: 'margin-top:14px' }, button(`Use this ${kind}`, () => Shell.save({ theme: t.id }), true)),
       own.length > 0 && [heading('What shows'), card(t.season === 'lich' && ownPicture(), own.map(option))],
@@ -195,7 +204,7 @@
       card(
         row('Save as a copy', 'Keeps the way it looks now under its own name, so you can have both.', button('Save a copy', () => dialog('Save as a copy', name, 'Save', async () => { location.hash = 'theme-' + (await Shell.copyTheme(t.id, name.value.trim() || 'My ' + kind)); }))),
         t.changed && row(`Reset this ${kind}`, t.copy ? `Back to the ${s.themeOf(t.base).name} it was copied from.` : 'Back to exactly how it came.', button('Reset', () => Shell.resetTheme(t.id))),
-        t.copy && row('Delete this copy', `The ${kind} it was copied from stays.`, button('Delete', () => dialog(`Delete ${t.name}?`, el('p', {}, 'This cannot be undone.'), 'Delete', async () => { await Shell.deleteCopy(t.id); location.hash = t.season ? 'themes' : 'schemes'; }))),
+        t.copy && row('Delete this copy', `The ${kind} it was copied from stays.`, button('Delete', () => dialog(`Delete ${t.name}?`, el('p', {}, 'This cannot be undone.'), 'Delete', async () => { await Shell.deleteCopy(t.id); scenes = !!t.season; location.hash = 'themes'; }))),
       ),
     ];
   }
@@ -217,7 +226,9 @@
       card(
         el('div.wide', {}, words('Hidden people', 'They disappear from this browser, everywhere or only in the places you pick. They are not told, and they can still see and message you. Click Hide on someone\'s profile, or add them here.'),
           people('hidden', 'Hide', 'Show again', (name, on) => (on ? editHidden(name) : Shell.setHidden(name, [])),
-            (name) => el('button.where', { type: 'button', title: 'Change what is hidden', 'aria-label': `What is hidden of ${name}: ${Shell.hidingSummary(s.placesHidden(name))}`, onclick: () => editHidden(name) }, Shell.hidingSummary(s.placesHidden(name))))),
+            (name) => el('button.where', { type: 'button', title: 'Change what is hidden', 'aria-label': `What is hidden of ${name}: ${Shell.hidingSummary(s.placesHidden(name))}`, onclick: () => editHidden(name) }, Shell.hidingSummary(s.placesHidden(name)))),
+          s.hidden.length > 1 && el('p', { style: 'margin:12px 0 0' }, button('Show everyone again', () => dialog(`Show all ${s.hidden.length} people again?`,
+            el('p', {}, 'You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.'), 'Show everyone', Shell.unhideAll)))),
         flag('show_people', 'Follow, hide and note on profiles', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. They are always there when you right click a username.'),
         flag('link_mentions', 'Link @names', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.'),
         flag('hide_flagged', 'Hide comments from flagged people', 'On listings: comments by people the site itself marks with a warning badge.'),
@@ -248,6 +259,8 @@
     card(
       row('Search the forum', 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', button('Open', () => chrome.runtime.sendMessage({ forum: 'open' }))),
       flag('forum_search', 'Forum search button', 'At the top of forum pages. The search is also in the parrot menu.'),
+      flag('quiet_votes', 'Vote and subscribe in place', 'The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.'),
+      flag('post_links', 'Links on post numbers', 'Click the #123 in the corner of a forum post to open that post\'s own address. Hold the mouse button on it to copy the link.'),
       flag('forum_daily', 'Update the forum search daily', 'Gets new posts once a day while the browser runs, so the search is ready when you open it. Off gets them when you open the search.'),
     ),
     heading('Trollbox'),
@@ -262,6 +275,7 @@
     return [
       card(
         flag('reconnect', 'Reconnect chats', 'When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.'),
+        flag('read_now', 'Clear the red dot for messages you read', 'The website does not report messages that arrive while their chat is open, so the red dot can stay after you read them. With this on they are reported as read, and the dot goes away once nothing is unread.'),
         flag('show_replies', 'Saved replies button', 'Above the message box in a chat. Click it to fill in a message you wrote before. You still press send yourself.'),
         s.on('show_replies') && el('div.wide', {}, list.map((r, i) => el('div.item', {}, el('div', {}, r), el('button.link', { type: 'button', onclick: () => edit(i) }, 'Change'), el('button.link', { type: 'button', onclick: () => save(list.filter((_, k) => k !== i)) }, 'Delete'))),
           button('Add a reply', () => edit(null))),
@@ -343,8 +357,7 @@
   const PAGES = {
     alerts: ['Alerts', alerts, () => (!s.alertsOn ? 'Off' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay))],
     follow: ['Follow and watch', follow, () => [many(s.followed.length, 'person', 'people'), many(s.searches.length, 'search', 'searches'), s.on('watch_prices') && 'wishlist prices'].filter(Boolean).join(', ') || 'New listings, forum posts, prices'],
-    schemes: ['Color schemes', schemes, () => (s.theme.season ? 'Only colors' : s.theme.name), true],
-    themes: ['Themes', themes, () => (s.theme.season ? s.theme.name : 'Matrix, Christmas and more')],
+    themes: ['Themes', themes, () => s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme'), true],
     people: ['People', persons, () => [s.hidden.length && s.hidden.length + ' hidden', many(Object.keys(s.notes).length, 'note', 'notes')].filter(Boolean).join(', ') || 'Hide people, private notes', true],
     listings: ['Listings and pages', listings, () => 'Hide old listings, forum search'],
     messages: ['Chats and orders', messages, () => 'Saved replies, reconnect'],
@@ -354,8 +367,8 @@
   const SITE = { origins: ['https://xmrbazaar.com/*'] };
   let drawn = '', allowed = true;
   function draw() {
-    const hash = location.hash.slice(1), editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
-    const page = editing ? (s.themeOf(editing).season ? 'themes' : 'schemes') : hash in PAGES ? hash : 'alerts';
+    const hash = location.hash.slice(1).replace('schemes', 'themes'), editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
+    const page = editing ? 'themes' : hash in PAGES ? hash : 'alerts';
     Shell.dress(s.theme);
     document.title = PAGES[page][0] + ' - XmrBazaar Shell++';
     const nav = $('nav').scrollTop, focus = document.activeElement?.dataset?.key;

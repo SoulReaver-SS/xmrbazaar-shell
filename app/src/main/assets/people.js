@@ -61,7 +61,7 @@
       write.call(follow, state.followed ? 'Following' : 'Follow');
       follow.className = state.followed ? 'follow on' : 'follow';
       follow.setAttribute('aria-pressed', !!state.followed);
-      write.call(hide, state.hidden ? 'Hidden, show again' : 'Hide');
+      write.call(hide, state.hidden ? 'Hidden, change' : 'Hide');
       hide.className = state.hidden ? 'hide on' : 'hide';
       note.hidden = state.notes === false;
       note.style.display = state.notes === false ? 'none' : '';
@@ -81,11 +81,10 @@
     if (bar) { bar.el.remove(); bar = null; }
     var main = document.querySelector('.main');
     if (!text || !main) return;
-    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="change">Change</button><button class="on">Show again</button></div>');
+    bar = closed('div', 'display:block;margin:10px;font-family:inherit', STYLE + '<div class="bar" role="status"><span></span><button class="change">Change</button></div>');
     bar.el.id = 'bazaar-shell-hidden';
     write.call(bar.get('span'), text);
-    bar.get('.change').addEventListener('click', send('change'));
-    bar.get('.on').addEventListener('click', send('show'));
+    bar.get('.change').addEventListener('click', send('hide'));
     main.insertBefore(bar.el, main.firstChild);
   }
   // Android passes a plain object with the data, not a real message event.

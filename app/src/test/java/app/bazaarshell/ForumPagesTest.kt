@@ -1,7 +1,6 @@
 package app.bazaarshell
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ForumPagesTest {
@@ -33,11 +32,5 @@ class ForumPagesTest {
         assertEquals(8..8, ForumPages.pagesToRead(155, 156))
         assertEquals(9..9, ForumPages.pagesToRead(160, 161))
         assertEquals(1..1, ForumPages.pagesToRead(0, 0))
-    }
-
-    @Test fun `typed text cannot break the search`() {
-        assertEquals("push* notif*", ForumPages.query(" Push, \"NOTIF\"* "))
-        assertEquals("a* or* b*", ForumPages.query("a OR b"))
-        assertNull(ForumPages.query(" -- * "))
     }
 }

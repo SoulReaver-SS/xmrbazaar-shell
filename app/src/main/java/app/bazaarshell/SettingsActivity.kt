@@ -58,24 +58,34 @@ class SettingsActivity : Screen() {
     /** Null is the first page, which lists the others. */
     private val page by lazy { SettingsPage.entries.find { it.name == intent.getStringExtra(PAGE) } }
 
+    /** On the themes page: the ones with a scene, or the ones that only change colors. Starts with the kind you use. */
+    private var picked: Boolean? = null
+    private val scenes get() = picked ?: (prefs.theme.season != null)
+
     /** Which color schemes are shown. */
     private var group: Group? = null
 
     override fun top(): View {
-        val schemes = prefs.themes.filter { it.season == null }.map { it.group }.distinct().sorted()
-        val groups = if (page == SettingsPage.SCHEMES) tabs(schemes.map { it to it.title }, shownGroup(schemes)) {
-            group = it
-            draw(fromTop = true)
+        val below = if (page == SettingsPage.THEMES) LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(halves(listOf(false to "Color schemes", true to "Scenes"), scenes) {
+                picked = it
+                draw(fromTop = true)
+            })
+            val schemes = prefs.themes.filter { it.season == null }.map { it.group }.distinct().sorted()
+            if (!scenes) addView(tabs(schemes.map { it to it.title }, shownGroup(schemes)) {
+                group = it
+                draw(fromTop = true)
+            })
         } else null
-        return titleBar(page?.title ?: getString(R.string.settings), groups)
+        return titleBar(page?.title ?: getString(R.string.settings), below)
     }
 
     override fun fill(list: LinearLayout) = when (page) {
         null -> drawFirst(list)
         SettingsPage.ALERTS -> drawAlerts(list)
         SettingsPage.WATCH -> drawWatch(list)
-        SettingsPage.SCHEMES -> drawSchemes(list)
-        SettingsPage.THEMES -> drawThemes(list)
+        SettingsPage.THEMES -> if (scenes) drawScenes(list) else drawSchemes(list)
         SettingsPage.ICON -> drawIcons(list)
         SettingsPage.PEOPLE -> drawPeople(list)
         SettingsPage.SITE -> drawBrowsing(list)
@@ -103,8 +113,7 @@ class SettingsActivity : Screen() {
             SettingsPage.WATCH -> listOfNotNull(
                 count(prefs.followed.size, "person", "people"), count(prefs.searches.size, "search", "searches"), "wishlist prices".takeIf { prefs.watchPrices }
             ).joinToString(", ").ifEmpty { "New listings, forum posts and lower prices" }
-            SettingsPage.SCHEMES -> prefs.theme.run { if (season == null) name else "Only colors: Amber terminal, Monero, Dracula and more" }
-            SettingsPage.THEMES -> prefs.theme.run { if (season != null) name else "More than colors: Anonymous, Matrix, Christmas and more" }
+            SettingsPage.THEMES -> prefs.theme.run { "$name, ${if (season == null) "a color scheme" else "with a scene"}" }
             SettingsPage.ICON -> AppIcon.current(this).run { "$set, ${title.lowercase()}" }
             SettingsPage.PEOPLE -> listOfNotNull(prefs.hidden.size.takeIf { it > 0 }?.let { "$it hidden" }, count(prefs.notes.size, "note", "notes"))
                 .joinToString(", ").ifEmpty { "Hide people, private notes" }
@@ -541,6 +550,13 @@ class SettingsActivity : Screen() {
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         list.row("Hide someone", "Type a username, then pick where.") { addHidden() }
+        val many = prefs.hidden.size
+        if (many > 1) list.row("Show everyone again", "Empties this list.") {
+            ask("Show all $many people again?", "You see everything they write and sell again, and this list is empty afterwards. There is no undo, so you would have to hide each of them again.", "Show everyone") {
+                prefs.unhideAll()
+                draw()
+            }
+        }
     }
 
     private fun showAgain(name: String) = Hiding.set(this, prefs, name, emptySet(), ::draw)
@@ -603,6 +619,10 @@ class SettingsActivity : Screen() {
             prefs.forumDaily = it
             ForumWorker.planDaily(this, it)
         }
+        list.toggle(
+            "Vote and subscribe in place", "The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.", prefs.quietVotes
+        ) { prefs.quietVotes = it }
+        list.toggle("Links on post numbers", "Tap the #123 in the corner of a forum post to open that post's own address. Hold it to copy the link.", prefs.postLinks) { prefs.postLinks = it }
 
         list.heading("Trollbox")
         list.toggle(
@@ -616,6 +636,12 @@ class SettingsActivity : Screen() {
         list.toggle("Reconnect chats", "When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) {
             prefs.reconnect = it
         }
+        list.toggle(
+            "Clear the red dot for messages you read",
+            "The website does not report messages that arrive while their chat is open, so the red dot can stay after you read them. " +
+                "With this on they are reported as read, and the dot goes away once nothing is unread.",
+            prefs.readNow,
+        ) { prefs.readNow = it }
         list.toggle("Saved replies button", "Above the message box in a chat. Tap it to fill in a message you wrote before. You still press send yourself.", prefs.showReplies) {
             prefs.showReplies = it
         }
@@ -679,21 +705,21 @@ class SettingsActivity : Screen() {
     private fun shownGroup(groups: List<Group>) = group?.takeIf { it in groups } ?: prefs.theme.group.takeIf { it in groups } ?: groups.first()
 
     private fun drawSchemes(list: LinearLayout) {
-        list.note("Only colors. Tap one to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
+        list.note("These only change colors. Tap one to use it. Hold it, or tap the gear on the one in use, to change its colors, text size, corners and more. A dot marks the ones you changed.")
         val schemes = prefs.themes.filter { it.season == null }.groupBy { it.group }
         schemes.getValue(shownGroup(schemes.keys.sorted())).chunked(2).forEach { list.addView(themeCards(it)) }
         drawReset(list)
     }
 
-    private fun drawThemes(list: LinearLayout) {
+    private fun drawScenes(list: LinearLayout) {
         list.note("Colors plus something going on behind and around the page: the Anonymous mask, code rain, falling snow, bats and more. Tap one to use it. Hold one to choose what shows.")
         prefs.themes.filter { it.season != null }.chunked(2).forEach { list.addView(themeCards(it)) }
         drawReset(list)
     }
 
     private fun drawReset(list: LinearLayout) {
-        if (prefs.anyThemeChanged) list.row("Reset all color schemes and themes", "Puts every one back to how it came. Copies you saved stay.") {
-            ask("Reset all of them?", "Everything you changed about any color scheme or theme goes away. Only the copies you saved stay.", "Reset") {
+        if (prefs.anyThemeChanged) list.row("Reset all themes", "Puts every one back to how it came. Copies you saved stay.") {
+            ask("Reset all of them?", "Everything you changed about any color scheme or scene goes away. Only the copies you saved stay.", "Reset") {
                 prefs.resetAllThemes()
                 draw()
             }

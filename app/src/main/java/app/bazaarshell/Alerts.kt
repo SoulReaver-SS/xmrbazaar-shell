@@ -328,6 +328,16 @@ object Alerts {
         clear(context, CHANNEL_MESSAGES)
     }
 
+    /** The messenger in the app shows nothing unread anymore. The next check would find that too, but only then. */
+    fun messagesRead(context: Context) {
+        val prefs = Prefs(context)
+        if (!prefs.messagesUnread) return
+        prefs.messagesUnread = false
+        clearMessages(context)
+        prefs.status = prefs.status?.copy(messages = false)
+        StatusWidget.update(context)
+    }
+
     /** After the site's own notifications were marked as read. Messages are not among them. */
     fun clearNotifications(context: Context) {
         clear(context, CHANNEL_ORDERS, CHANNEL_FORUM, CHANNEL_OTHER)

@@ -1,6 +1,7 @@
 // Runs the app's page code on the site, and does what the Android app does for it: menus, notes, follow and hide.
 //
-// This is the extension's own world. The site sees what changes on the page, but not the code, who you hide or your notes.
+// This is the extension's own world. The site can't read the code or your notes here. It could look at what changes on its page, though,
+// and so work out who is missing from it.
 (async function () {
   'use strict';
   if (window.top !== window) return;
@@ -58,6 +59,7 @@
     picture: from.theme.season === 'lich' ? from.raw.picture?.at || 0 : 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
+    readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'),
   });
   const now = made(s), stamp = JSON.stringify(now);
   const prefs = { ...now, hidden: s.hiddenByPlace, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
@@ -86,14 +88,14 @@
     if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();
     if (what === 'cleared') return cleared(rest);
+    if (what === 'unread') return tellCount({ messages: rest === '1', dot: true });
+    if (what === 'copy') return copyPostLink(rest);
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
     if (!Shell.isName(rest)) return;
     if (what === 'who') { shown = rest; tell(); }
     if (what === 'person') askAbout(rest);
     if (what === 'follow') follow(rest, !s.isFollowed(rest));
-    if (what === 'show') hide(rest, []);
-    if (what === 'change') askToHide(rest);
-    if (what === 'hide') if (s.isHidden(rest)) hide(rest, []); else askToHide(rest);
+    if (what === 'hide') askToHide(rest);
     if (what === 'edit') edit(rest);
     if (what === 'note') readNote(rest);
   }
@@ -106,7 +108,7 @@
     const person = s.on('show_people') ? '' : (location.pathname.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
     ui.menu('XmrBazaar Shell++', [
       { title: 'Settings', detail: 'Alerts, people, listings, backup', run: () => ask({ open: '' }) },
-      { title: 'Themes and colors', detail: theme.name, run: () => ask({ open: theme.season ? 'themes' : 'schemes' }) },
+      { title: 'Themes', detail: theme.name, run: () => ask({ open: 'themes' }) },
       { title: 'Search the forum', detail: 'Every topic and post, on this computer', run: () => ask({ forum: 'open' }) },
       ...(person ? [{ title: 'Follow, hide or note', detail: person, run: () => askAbout(person) }] : []),
       ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
@@ -153,6 +155,15 @@
     if (header && chrome.runtime?.id) chrome.runtime.sendMessage({ header: { loggedIn: header.loggedIn, count: header.count, messages: header.messages, ...change } }).catch(() => {});
   }
   if (document.readyState === 'loading') listen.call(document, 'DOMContentLoaded', () => tellCount()); else tellCount();
+  /** @param post the numbers of the topic and the post, like 12/29. */
+  async function copyPostLink(post) {
+    const [, topic, id] = post.match(/^(\d{1,9})\/(\d{1,9})$/) || [];
+    if (!id) return;
+    try {
+      await navigator.clipboard.writeText(`https://xmrbazaar.com/forum/topic/${topic}/post/${id}/#post_${id}`);
+      ui.toast(`Link to post #${id} copied`);
+    } catch { ui.toast('The browser did not allow copying'); }
+  }
   function cleared(result) {
     if (result === 'done') tellCount({ count: 0 });
     if (result === 'open') { location.href = '/notifications/'; return; }
@@ -204,6 +215,9 @@
   }
   let soon;
   chrome.storage.onChanged.addListener((changes) => {
+    // The messenger in another tab, or a check, found out whether there is something unread. The messenger page itself knows better.
+    const dot = changes.state_dot?.newValue?.on ?? changes.state_unread?.newValue;
+    if (typeof dot === 'boolean' && !location.pathname.startsWith('/messenger')) window.__bazaarShellDot?.(dot);
     if (Object.keys(changes).every((key) => key.startsWith('state_'))) return;
     clearTimeout(soon);
     soon = setTimeout(keepUp, 150);

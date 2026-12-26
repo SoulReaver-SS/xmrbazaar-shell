@@ -1,9 +1,9 @@
-// Browsing helpers: hides people, stale listings and the banner, links @mentions, and lets you copy
-// part of a note. All of it happens on this phone. Only clearNotifications changes something on the
-// site, by pressing the site's own button.
+// Browsing helpers: hides people, stale listings and the banner, links @mentions and post numbers, and lets you
+// copy part of a note. All of that happens on this phone. Two things change something on the site, both by
+// sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
 // Expects app, the channel to the app, and prefs = {hidden: names by place, gone, old, flagged, banner, featured: booleans,
-// mentions, partialCopy, clearButton, forumSearch: booleans, on unless false}.
+// mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
@@ -136,6 +136,118 @@
     clearer.addEventListener('click', function () { window.__bazaarShellClear(); });
     row.append(line, clearer);
     showClearer();
+  }
+
+  // ---- the red dot on the messages icon --------------------------------------------------------
+  // The site draws it while a page loads and never touches it again. In the messenger it follows the list of
+  // chats from here on. Other open pages are told by the app.
+  window.__bazaarShellDot = function (on) {
+    var link = document.querySelector('.header-nav-link-messages a');
+    if (!link || prefs.readNow === false) return;
+    link.querySelectorAll('.icon-read, .icon-unread').forEach(function (icon) {
+      icon.classList.toggle('icon-unread', on);
+      icon.classList.toggle('icon-read', !on);
+    });
+    var badges = link.parentElement.querySelectorAll('.unread-badge');
+    if (!on) badges.forEach(function (badge) { badge.remove(); });
+    else if (!badges.length) link.append(Object.assign(document.createElement('span'), { className: 'unread-badge' }));
+  };
+  function followChats() {
+    var list = document.getElementById('convos_container'), last = null;
+    if (!list || !app) return;
+    function look() {
+      if (!list.querySelector('.msg-convo')) return; // still loading
+      var unread = Array.prototype.slice.call(list.querySelectorAll('.msg-convo-unread'));
+      // Someone you hide can write too, but a dot you can't get rid of helps nobody. A chat the page itself put away still counts.
+      window.__bazaarShellDot(unread.some(function (chat) { return getComputedStyle(chat).display !== 'none' || chat.style.display === 'none'; }));
+      if (last !== unread.length > 0) app.postMessage('unread:' + ((last = unread.length > 0) ? 1 : 0));
+    }
+    new MutationObserver(look).observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    look();
+  }
+
+  // ---- voting and subscribing ------------------------------------------------------------------
+  // These are plain forms, so the site loads the whole page again after each press and jumps to the post. Here the
+  // same form goes out in the background, and the new numbers and buttons come out of the page the site answers with.
+  var QUIET = /^[a-z_]*((up|down)vote|subscribe)[a-z_]*$/, SUBSCRIBE = /subscribe/;
+  function actionOf(form) { var a = form.querySelector('input[name=action]'); return a ? a.value : ''; }
+  function subscribeForms(doc) { return Array.prototype.filter.call(doc.querySelectorAll('.main form'), function (f) { return SUBSCRIBE.test(actionOf(f)); }); }
+  // Everything on this page that a vote or subscription can change, next to its new version. Without one it is null.
+  function versions(doc) {
+    var found = [], forms = subscribeForms(doc);
+    document.querySelectorAll('.forum-post[id] .forum-post-rating').forEach(function (old) {
+      var post = doc.getElementById(old.closest('.forum-post').id);
+      found.push([old, post && post.querySelector('.forum-post-rating')]);
+    });
+    ['.view-listing-upvotes', '.view-listing-downvotes'].forEach(function (css) {
+      if (document.querySelector(css)) found.push([document.querySelector(css), doc.querySelector(css)]);
+    });
+    subscribeForms(document).forEach(function (old, i) { found.push([old, forms[i] || null]); });
+    return found;
+  }
+  function say(form, text) { // under the post, or beside a button that belongs to none
+    document.querySelectorAll('.bazaar-shell-said').forEach(function (el) { el.remove(); });
+    if (!text) return;
+    var line = Object.assign(document.createElement('p'), { className: 'bazaar-shell-said', textContent: text });
+    line.setAttribute('role', 'status');
+    line.style.cssText = 'margin:6px 10px;font-size:14px';
+    (form.closest('.forum-post') || form.parentElement).append(line);
+  }
+  async function press(form) {
+    var target = new URL(form.getAttribute('action') || location.href, location.href);
+    if (target.origin !== location.origin) { form.submit(); return; }
+    say(form, '');
+    form.style.opacity = 0.4;
+    form.inert = true;
+    var answer, doc;
+    try {
+      answer = await fetch(target.href, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+      doc = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    } catch (e) {
+      form.style.opacity = '';
+      form.inert = false;
+      say(form, 'Could not reach the site. Refresh the page to see whether it went through.');
+      return;
+    }
+    var found = versions(doc), mine = found.filter(function (v) { return v[0].contains(form); })[0];
+    var refused = doc.querySelector('.main-error:not(.admin-warning)'), token = doc.querySelector('.main input[name=validation]');
+    if (!answer.ok || !mine || !mine[1]) { // for example the login page, or a page that looks different than expected
+      if (answer.redirected) location.href = answer.url; else location.reload();
+      return;
+    }
+    if (refused) say(form, refused.textContent.replace(/\s+/g, ' ').trim().slice(0, 200));
+    found.forEach(function (v) { if (v[1]) v[0].replaceWith(document.importNode(v[1], true)); });
+    // Every form carries the same code, and the answer may bring a new one. A reply you are writing needs it too.
+    if (token) document.querySelectorAll('.main input[name=validation]').forEach(function (input) { input.value = token.value; });
+  }
+  if (prefs.quietVotes !== false) document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !form.matches('.main form[method=post]') || !QUIET.test(actionOf(form))) return;
+    e.preventDefault();
+    press(form);
+  });
+
+  // ---- post numbers ------------------------------------------------------------------------------
+  // The #123 on a forum post leads to that post. Holding it copies the link.
+  function linkPosts() {
+    var topic = (location.pathname.match(/^\/forum\/topic\/(\d+)\//) || [])[1];
+    if (topic) document.querySelectorAll('.forum-post[id^=post_] .forum-post-id').forEach(function (box) {
+      var id = box.closest('.forum-post').id.slice(5), a = document.createElement('a'), timer = 0, copied = false;
+      if (box.textContent.trim() !== '#' + id) return;
+      a.href = '/forum/topic/' + topic + '/post/' + id + '/#post_' + id;
+      a.textContent = '#' + id;
+      a.title = 'Link to this post. Hold to copy it.';
+      a.draggable = false;
+      a.style.cssText = 'color:inherit;display:inline-block;padding:8px;margin:-8px;-webkit-touch-callout:none;user-select:none';
+      function copy() { copied = true; if (app) app.postMessage('copy:' + topic + '/' + id); }
+      // A finger that rests on a link asks for its menu. With a mouse that would be the right button, which keeps its own.
+      a.addEventListener('contextmenu', function (e) { if (e.pointerType === 'mouse') return; e.preventDefault(); copy(); });
+      a.addEventListener('pointerdown', function (e) { copied = false; if (e.pointerType === 'mouse' && !e.button) timer = setTimeout(copy, 600); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (type) { a.addEventListener(type, function () { clearTimeout(timer); }); });
+      a.addEventListener('click', function (e) { if (copied) e.preventDefault(); copied = false; });
+      box.textContent = '';
+      box.append(a);
+    });
   }
 
   // ---- who the page is about -------------------------------------------------------------------
@@ -413,6 +525,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (prefs.mentions !== false) startMentions();
     if (prefs.clearButton !== false) addClearButton();
+    if (prefs.postLinks !== false) linkPosts();
+    if (prefs.readNow !== false) followChats();
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;

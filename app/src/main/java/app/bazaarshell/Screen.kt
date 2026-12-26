@@ -185,6 +185,28 @@ abstract class Screen : AppCompatActivity() {
         addView(View(context).apply { setBackgroundColor(ColorUtils.blendARGB(theme.surface, theme.text, 0.15f)) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
     }
 
+    /** One of two or three kinds, side by side over the whole width. */
+    protected fun <T> halves(items: List<Pair<T, String>>, current: T, pick: (T) -> Unit): View = LinearLayout(this).apply {
+        val edge = ColorUtils.blendARGB(theme.surface, theme.text, 0.25f)
+        background = box(ColorUtils.blendARGB(theme.surface, theme.text, 0.06f), edge)
+        setPadding(dp(3), dp(3), dp(3), dp(3))
+        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(12), 0, dp(12), dp(10)) }
+        items.forEach { (item, name) ->
+            val on = item == current
+            addView(TextView(context).apply {
+                text = name
+                textSize = 15f
+                gravity = Gravity.CENTER
+                minHeight = dp(42)
+                contentDescription = name + if (on) ", selected" else ""
+                typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (on) theme.text else ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
+                if (on) background = ColorUtils.blendARGB(theme.surface, theme.accent, 0.3f).let { box(it, theme.accent) }
+                setOnClickListener { pick(item) }
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }
+    }
+
     /** Tabs in one line that can be pushed sideways. */
     protected fun <T> tabs(items: List<Pair<T, String>>, current: T, pick: (T) -> Unit): View = HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false

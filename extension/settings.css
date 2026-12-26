@@ -66,6 +66,9 @@ dialog button:disabled { opacity: .45; cursor: default }
 .item > div { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap }
 .item button { flex: none }
 
+.halves { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; max-width: 440px; margin: 0 0 18px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface) }
+.halves button { border-color: transparent; background: none; font-weight: 400; padding: 9px 12px }
+.halves button[aria-pressed=true] { background: var(--fill); border-color: var(--fill); color: var(--onFill); font-weight: 600 }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px }
 .tabs button { border-radius: 20px; font-weight: 400 }
 .tabs button[aria-pressed=true] { background: var(--fill); border-color: var(--fill); color: var(--onFill) }

@@ -37,8 +37,4 @@ object ForumPages {
 
     /** Pages that can hold something new, given how many posts were already read. */
     fun pagesToRead(read: Int, posts: Int): IntRange = read / PER_PAGE + 1..maxOf(1, (posts + PER_PAGE - 1) / PER_PAGE)
-
-    /** All words must appear, each may be the start of a longer word. Null when there is nothing to look for. */
-    fun query(typed: String): String? = typed.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
-        .joinToString(" ") { "$it*" }.ifEmpty { null }
 }

@@ -5,8 +5,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   'use strict';
   /** On until you turn them off. */
   const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
-    'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version'];
-  const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'watch_prices', 'trollbox_full', 'forum_daily'];
+    'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version',
+    'read_now', 'quiet_votes', 'post_links'];
+  const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'watch_prices', 'trollbox_full', 'forum_daily', 'forum_newest'];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, quiet_from: 0, quiet_to: 0, message_detail: 2 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */
@@ -101,6 +102,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     const s = await Shell.load();
     await Shell.save({ ...hiding(s, name, places), ...(FOLLOWED.every((p) => places.includes(p)) ? { followed: listed(s, 'followed', name, false) } : {}) });
   };
+  Shell.unhideAll = () => Shell.save(Object.fromEntries(['hidden', ...EVERYWHERE.map(shown)].map((key) => [key, null])));
   Shell.setFollowed = async (name, follow) => {
     const s = await Shell.load();
     await Shell.save({ followed: listed(s, 'followed', name, follow), ...(follow && s.isHidden(name) ? hiding(s, name, whenFollowed(s.placesHidden(name))) : {}) });

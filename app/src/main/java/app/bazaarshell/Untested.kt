@@ -9,6 +9,6 @@ object Untested {
     val TITLES = setOf(
         "Messages", "Full details", "Remind me until I read it", "Quiet hours", "Tell me when alerts stop", "Home screen widget",
         "Watch for new listings", "Price drops on my wishlist", "Keep drafts", "Keep listing photos",
-        "Reconnect chats", "Saved replies button", "Auto reply", "Clear all button", "Copy part of an order note", "Names for screen readers",
+        "Vote and subscribe in place", "Clear the red dot for messages you read", "Reconnect chats", "Saved replies button", "Auto reply", "Clear all button", "Copy part of an order note", "Names for screen readers",
     )
 }

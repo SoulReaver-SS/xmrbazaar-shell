@@ -2,10 +2,17 @@ package app.bazaarshell
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
@@ -34,6 +41,7 @@ class ForumSearchActivity : AppCompatActivity() {
     private lateinit var index: ForumIndex
     private lateinit var input: EditText
     private lateinit var status: TextView
+    private lateinit var orders: List<TextView>
     private lateinit var scroll: ScrollView
     private lateinit var results: LinearLayout
     private val theme by lazy { prefs.theme }
@@ -65,12 +73,28 @@ class ForumSearchActivity : AppCompatActivity() {
             setPadding(dp(4), dp(12), dp(4), dp(12))
             setOnClickListener { if (state?.isFinished != false) download() else askToStop() }
         }
+        orders = listOf(false to "Best match", true to "Newest").map { (newest, name) ->
+            text(name, 14f, theme.text).apply {
+                minHeight = dp(40)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), 0, dp(14), 0)
+                setOnClickListener {
+                    prefs.forumNewest = newest
+                    showOrder()
+                    search()
+                }
+            }
+        }
+        showOrder()
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll = ScrollView(this).apply { addView(results) }
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(theme.bg)
             addView(input, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(LinearLayout(context).apply {
+                orders.forEach { addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8); topMargin = dp(4) }) }
+            })
             addView(status, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
@@ -149,11 +173,40 @@ class ForumSearchActivity : AppCompatActivity() {
         searching = lifecycleScope.launch {
             delay(wait)
             val typed = input.text.toString()
-            val hits = withContext(Dispatchers.IO) { index.search(typed, prefs.hiddenIn(Place.FORUM)) }
+            val found = withContext(Dispatchers.IO) { index.search(typed, prefs.hiddenIn(Place.FORUM), prefs.forumNewest) }
             results.removeAllViews()
-            if (hits.isEmpty() && typed.isNotBlank()) results.addView(text("Nothing found.", 15f, faint))
-            hits.forEach { hit -> results.addView(row(hit)) }
+            results.addView(text(line(typed, found), 14f, faint).apply { setPadding(dp(4), 0, dp(4), dp(6)) })
+            found.hits.forEach { hit -> results.addView(row(hit)) }
             scroll.post { scroll.scrollTo(0, scrollTo) }
+        }
+    }
+
+    private fun line(typed: String, found: ForumIndex.Found): String {
+        if (typed.isBlank()) return "Every word has to be in the same post or title. \"Words in quotes\" are looked up exactly like that, -word leaves a word out, and by:name finds one person's posts."
+        val meant = found.meant.joinToString("") { (typed, meant) -> "Nobody wrote \"$typed\", so this is for \"$meant\". " }
+        return meant + when {
+            found.total == 0 -> "Nothing found."
+            found.total > found.hits.size -> "The first ${found.hits.size} of ${found.total} results."
+            else -> "${found.total} ${if (found.total == 1) "result" else "results"}."
+        }
+    }
+
+    /** Which of the two orders is on. */
+    private fun showOrder() = orders.forEachIndexed { i, button ->
+        val on = prefs.forumNewest == (i == 1)
+        button.contentDescription = "${button.text}${if (on) ", selected" else ""}"
+        button.background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(if (on) ColorUtils.blendARGB(theme.bg, theme.accent, 0.3f) else theme.bg)
+            setStroke(dp(1), if (on) theme.accent else ColorUtils.blendARGB(theme.bg, theme.text, 0.25f))
+        }
+    }
+
+    /** What was found stands out, by color and by weight. */
+    private fun marked(before: String, text: ForumIndex.Text) = SpannableString(before + text.text).apply {
+        text.marks.forEach { (from, to) ->
+            setSpan(StyleSpan(Typeface.BOLD), before.length + from, before.length + to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(BackgroundColorSpan(ColorUtils.blendARGB(theme.bg, theme.accent, 0.25f)), before.length + from, before.length + to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -162,14 +215,14 @@ class ForumSearchActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL
         minimumHeight = dp(48)
         setPadding(dp(4), dp(10), dp(4), dp(10))
-        addView(text(hit.title, 16f, theme.accent))
-        if (hit.author.isNotEmpty()) addView(text("${hit.author}: ${hit.text}", 14f, theme.text))
+        addView(text(marked("", hit.title), 16f, theme.accent))
+        if (hit.author.isNotEmpty()) addView(text(marked("${hit.author}: ", hit.text), 14f, theme.text))
         setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(hit.link), context, MainActivity::class.java).putExtra(MainActivity.FROM_SEARCH, true))
         }
     }
 
-    private fun text(value: String, size: Float, color: Int) = TextView(this).apply {
+    private fun text(value: CharSequence, size: Float, color: Int) = TextView(this).apply {
         text = value
         textSize = size
         setTextColor(color)
