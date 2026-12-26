@@ -11,7 +11,7 @@ def came(before,wait=60): # waits until an alert is new, and writes down which
         time.sleep(1)
     say('  after',round(time.time()-t0),'s:'); [say('  ALERT',json.dumps(a,ensure_ascii=False)) for a in new] or say('  NOTHING'); say('  asked',asked()); say('  pushes',state()['pushes'])
 def forever(): return re.findall(r'isForeground=\w+',sh('dumpsys activity services app.bazaarshell'))
-def lines(): return sh('cat /data/data/app.bazaarshell/files/log.txt').split('\n')
+def lines(): return sh('cat /data/data/app.bazaarshell/files/log.txt').strip().split('\n')
 def since(n): [say('  LOG',l[25:]) for l in lines()[n:] if l]
 def flipped(k,on): # a switch that was never touched is not in the file yet
     fresh(); f='/data/data/app.bazaarshell/shared_prefs/shell.xml'; sh(f"sed -i '/name=\"{k}\"/d; s#</map>#<boolean name=\"{k}\" value=\"{str(on).lower()}\" /></map>#' {f}")
@@ -45,7 +45,9 @@ if part('push'):
         sh('input keyevent 223; dumpsys battery unplug'); say(sh('dumpsys deviceidle force-idle')); b=alerts(); world(items=['new','paid','review']); say(push('/order/IjKl/',body='A review',urgency='high')); came(b,60)
         sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent 224'); sh('wm dismiss-keyguard'); time.sleep(2); say('awake',[a[0] for a in alerts()])
     @step('what the backup check finds, two hours later')
-    def _(): asked(); b=alerts(); world(items=['new','paid','review','forum']); jobs(); time.sleep(8); say('too early',asked()); later(2); jobs(); came(b,30); say(state()['pushes'])
+    def _():
+        flipped('check_after',False); view('/',7); sh('input keyevent 3'); time.sleep(2); n=len(lines()) # or that look would be quicker
+        asked(); b=alerts(); world(items=['new','paid','review','forum']); jobs(); time.sleep(8); say('too early',asked()); later(2); jobs(); came(b,30); say(state()['pushes']); since(n)
     @step('fast checks need no permanent notification any more')
     def _():
         flip('check_every',5,'int'); view('/',8); say('works',state()['push'] and json.loads(state()['push']).get('trouble'),'permanent',forever())
