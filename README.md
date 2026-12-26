@@ -192,6 +192,8 @@ You don't need to trust us with any of these files: read the code and build them
 
 ## Build it yourself
 
+[DESIGN.md](DESIGN.md) explains how the code fits together and why it was built this way, for anyone who wants to check it or keep working on it.
+
 The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the results in `build/extension` for Brave and Chrome, and `build/firefox`.
 
 The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.11, or fork the repository and let its workflow run. Without the signing secrets the build is signed with a throwaway key, so it cannot update an app from here.

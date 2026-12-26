@@ -1,0 +1,639 @@
+# Design document
+
+This is for anyone who wants to check this code, change it, or take it over. It says how the parts fit together, why they are the way they are, what is easy to break, and how to build, test and release it.
+
+- What each feature does for people, and where the wish for it came from: [FEATURES.md](FEATURES.md)
+- How to install it, and its limits: [README.md](README.md)
+- How to run the tests: [tests/README.md](tests/README.md)
+
+It describes version 0.1.71 of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
+
+**Contents**
+
+1. [The idea](#1-the-idea)
+2. [The big picture](#2-the-big-picture)
+3. [Where things are](#3-where-things-are)
+4. [How the code gets into a page](#4-how-the-code-gets-into-a-page)
+5. [How a page and the app talk](#5-how-a-page-and-the-app-talk)
+6. [The page scripts](#6-the-page-scripts)
+7. [The Android app](#7-the-android-app)
+8. [Alerts](#8-alerts)
+9. [Who wrote, and what: the unseen messenger](#9-who-wrote-and-what-the-unseen-messenger)
+10. [Themes and scenes](#10-themes-and-scenes)
+11. [People: hide, follow, notes](#11-people-hide-follow-notes)
+12. [Forum search](#12-forum-search)
+13. [Updates and the app icon](#13-updates-and-the-app-icon)
+14. [The browser extension](#14-the-browser-extension)
+15. [What is stored, and where](#15-what-is-stored-and-where)
+16. [For auditors: what to check](#16-for-auditors-what-to-check)
+17. [What we rely on from the site](#17-what-we-rely-on-from-the-site)
+18. [Being gentle with the site](#18-being-gentle-with-the-site)
+19. [Traps that cost us time](#19-traps-that-cost-us-time)
+20. [How to add something](#20-how-to-add-something)
+21. [Build, test, release](#21-build-test-release)
+22. [Taking it over](#22-taking-it-over)
+23. [Known problems and open points](#23-known-problems-and-open-points)
+
+---
+
+## 1. The idea
+
+XmrBazaar has no app and no public API. So this is a **wrapper**: it shows the real website and adds to it from the outside. There is no server of ours. That one decision explains most of what follows.
+
+What it wants to be:
+
+- **Useful alerts.** The site's own notifications did not reach people reliably. This is why the project exists.
+- **A nicer site.** Themes, hiding people, private notes, drafts, forum search.
+- **Easy to check.** No tracking, no server, few dependencies, no minified code, and builds that anyone can repeat byte for byte.
+
+What it is not:
+
+- **Not official**, and it must never look like it is.
+- **Not a new client.** Logging in, encryption, orders and payments are the site's own pages and scripts, unchanged.
+- **Not a bot.** It never posts, buys or messages by itself. The one exception is the auto reply, which is off until you write one and turn it on.
+
+Rules the code follows, and that changes should keep:
+
+1. Every extra can be turned off, and says in the settings what it does and what it costs.
+2. Everything you set up stays on your device.
+3. A page of the site must never learn what you wrote in a note, who you follow or what you search for.
+4. When something can't be done safely, nothing happens and the app says so. For example, no alert claims a sender it could not confirm.
+5. What was never tried with a real account says "Untested" in the settings.
+
+## 2. The big picture
+
+```
+ Android app (Kotlin)                          Extension (JavaScript)
+ ┌───────────────────────────────┐             ┌───────────────────────────────┐
+ │ MainActivity: a WebView with  │             │ page.js: runs on every page   │
+ │ the real site                 │             │ of the site, own world        │
+ │   ┌─────────────────────────┐ │             │   ┌─────────────────────────┐ │
+ │   │ page scripts (shared)   │ │             │   │ page scripts (shared)   │ │
+ │   └─────────────────────────┘ │             │   └─────────────────────────┘ │
+ │ Alerts: checks in background  │             │ background.js: the same rules │
+ │ InstantListener: the site's   │             │ messenger.js: the site's      │
+ │ messenger, unseen             │             │ messenger, unseen             │
+ │   └ listen.js (shared)        │             │   └ listen.js (shared)        │
+ │ Prefs: settings on the phone  │             │ prefs.js: settings in browser │
+ └───────────────┬───────────────┘             └───────────────┬───────────────┘
+                 │                                             │
+                 └──────────── https://xmrbazaar.com ──────────┘
+                              github.com (new versions only)
+```
+
+**One source for each thing.** The page scripts, the themes and the theme options exist once, in the app's folder. [extension/build.py](extension/build.py) copies them into the extension. The rules behind alerts exist twice, in Kotlin and in JavaScript, because the two sides can't share that code. Each JavaScript file names its Kotlin twin at the top. **Change both together.**
+
+| Kotlin | JavaScript | What |
+|---|---|---|
+| `Alerts.kt` | `background.js` | one check, what alerts |
+| `SiteHeader.kt`, `ListingFeed.kt`, `Wishlist.kt`, `ForumPages.kt`, `Order` in `News.kt` | `parser.js` | reading the site's pages |
+| `ForumFeed.kt` | `forumPosts()` in `background.js` | new posts of people you follow |
+| `News.kt` | `news.js` | the words of an alert |
+| `Schedule.kt`, `QuietHours.kt` | `schedule.js` | when to check, when to be silent |
+| `Prefs.kt`, `Place.kt`, `Backup.kt` | `prefs.js` | settings, hiding, the backup file |
+| `ShellTheme.kt`, `Look.kt` | `themes.js`, with data made by `build.py` | colors and theme options |
+| `ForumIndex.kt`, `ForumWorker.kt` | `store.js`, `copy.js` | the copy of the forum |
+| `Untested.kt` | `UNTESTED` in `settings.js` | which settings say "Untested" |
+
+## 3. Where things are
+
+```
+app/src/main/assets/         page scripts, shared with the extension (section 6)
+app/src/main/java/app/bazaarshell/   the Android app (section 7)
+app/src/main/res/            icons, the widget, texts
+app/src/test/                unit tests for everything that reads the site or decides about alerts
+buildSrc/                    IconPieces.java: makes the small parts that change the app's icon (section 13)
+extension/                   the browser extension, and build.py which puts it together (section 14)
+tests/                       tests in Brave, Firefox and on emulated phones, and a pretend site
+tools/                       compare.py: is this the same build? signed.py: gets a file Mozilla signed
+docs/                        pictures for the GitHub pages
+.github/workflows/           build, sign for Firefox, verify a release, phone tests
+```
+
+Libraries in the app: AndroidX (appcompat, activity, core, lifecycle, swiperefreshlayout, webkit, work) and [jsoup](https://jsoup.org) to read HTML. The extension and the page scripts use none.
+
+The app needs Android 8 (`minSdk 26`). Themes and all page features also need an up to date Android System WebView: they use scripts at document start, style sheets added by script, and `:has()` in CSS (Chromium 105 and newer). The site's own trollbox needs one from 2024. With an older one the app says so and shows the plain site.
+
+## 4. How the code gets into a page
+
+### In the app
+
+`MainActivity.pageScripts()` builds one long text and hands it to `WebViewCompat.addDocumentStartJavaScript`, only for `https://xmrbazaar.com`. The WebView runs it before the site's own code. It looks like this:
+
+```js
+(function (app, prefs, theme) {
+  delete window.bazaarShell;
+  /* theme.js, shell.js, reconnect.js, browse.js, people.js, trollbox.js,
+     drafts.js, listing.js, access.js, art-SCENE.js, season.js */
+})(window.bazaarShell, {...settings...}, {...theme...});
+```
+
+Three things matter here:
+
+- **`app`** is the line to the Kotlin side (section 5). The closure takes it and deletes the public name. Since this runs first, the site's code never gets hold of it.
+- **`prefs`** and **`theme`** are written into the text. Nothing asks for settings later, so pages don't wait for anything.
+- **Order.** `theme.js` goes first so that no page shows up in the wrong colors. `reconnect.js` must replace `WebSocket` before the site opens one. `season.js` goes last, because it draws on top of the others.
+
+When a setting changes, the new text differs from the one that is installed (`Tab.installed`), and `onResume` loads the page again. Who you hide or wrote about is the exception: `refreshPeople()` updates the open page without loading it.
+
+### In the extension
+
+Brave and Firefox give an extension its own **world**: it sees the same page, but the site's code can't see its variables. `build.py` wraps each file into a function in `site.js`, and `page.js` calls them with the same three arguments. There `app` is a plain object with the same `postMessage` and `addEventListener`, so the shared files don't notice the difference.
+
+Two files need the site's own functions, so they run among the site's scripts (`world: MAIN`): `reconnect.js`, only while that setting is on, and `listen.js`, only inside the unseen messenger.
+
+Settings arrive a moment after a page starts, because `chrome.storage` answers later. Until then `page.js` hides the page, for at most 1.5 seconds.
+
+## 5. How a page and the app talk
+
+### From the page to the app
+
+`app.postMessage(text)`, received by `MainActivity.heard()` in the app and by `heard()` in `page.js`. Always short text: a word, or a word, a colon and something. Names must match `[A-Za-z0-9_]{1,40}`, anything else is dropped.
+
+| Message | Meaning |
+|---|---|
+| `menu` | the parrot was pressed |
+| `replies` | the saved replies button in a chat |
+| `forum` | open the forum search |
+| `about:NAME` | this page, profile, listing or chat is about NAME. Empty when it is about nobody |
+| `who:NAME` | the box on a profile is ready and asks what it may show |
+| `person:NAME` | a name was held |
+| `follow:NAME`, `hide:NAME`, `show:NAME`, `change:NAME`, `edit:NAME`, `note:NAME` | buttons in that box |
+| `pull:1`, `pull:0` | whether pulling down may refresh here |
+| `full:1`, `full:0` | the trollbox fills the screen, so Back makes it small first |
+| `cleared:done`, `cleared:none`, `cleared:open` | how clearing the notifications went |
+| `save:{name, data}` | a file the site offered as a download, in base64, for example the messenger backup |
+
+### From the app to the page
+
+Two ways:
+
+- **`tab.line.postMessage(json)`**, the answer side of the same line. It carries `{marks}`, the kinds of notes by name, and `{name, followed, hidden, hiding, notes, note, kind, changed}` for the box on a profile. The text of a note only ever travels this way.
+- **`evaluateJavascript`** on functions the page scripts put on `window`: `__bazaarShellHide(lists)`, `__bazaarShellReply(text)`, `__bazaarShellClear()`, `__bazaarShellTrollbox(on)`, `__bazaarShellTyped()`.
+
+In the app those functions are visible to the site's code, on normal pages as well as in the unseen messenger of section 9. That is accepted: they do nothing the site could not do itself, and none of them gives anything back that is private.
+
+The unseen messenger has messages of its own, see section 9.
+
+## 6. The page scripts
+
+All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style of 2017 with a few newer parts, no build step. Each file begins with what it does and which `prefs` it expects, and stops at once inside frames.
+
+| File | What it does | Good to know |
+|---|---|---|
+| [theme.js](app/src/main/assets/theme.js) | gives the site other colors | section 10 |
+| [shell.js](app/src/main/assets/shell.js) | parrot button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
+| [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
+| [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, sellers who are gone, banner, featured section, forum search button | hiding is only CSS, see section 11 |
+| [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
+| [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, and an X that a finger can hit | |
+| [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
+| [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form | photos wait in IndexedDB on the site's address |
+| [access.js](app/src/main/assets/access.js) | names for screen readers on buttons that have none | |
+| [season.js](app/src/main/assets/season.js) | snow, bats, Matrix rain and the other scenes | section 10 |
+| `art-*.js` | drawings some scenes need, with source and license at the top | loaded only for that theme |
+| [listen.js](app/src/main/assets/listen.js) | reads the messenger for the alerts | never on a page you see, section 9 |
+
+**How notes stay private.** `people.js` draws them inside a *closed shadow root*, a part of the page the site's code has no handle on. It also takes the browser functions it needs (`attachShadow`, `postMessage` and so on) before the site's code runs, so the site can't swap them for its own. The note arrives over the line from section 5 and is never written into the script text or the normal page. What the site can see is which names have an icon, not what you wrote.
+
+**Reading other pages.** `browse.js` asks for profiles, search pages and the RSS feed to learn how old a listing is or whether its seller is gone. It asks without your login (`credentials: 'omit'`), so those visits are not tied to your account. Only clearing the notifications uses the login, because it presses the site's own button.
+
+**What we call ourselves in pages.** Names on `window` and storage keys start with `__bazaarShell`, CSS classes and ids with `bazaar-shell` or `bz`. The name is from before the project was renamed. Keep it, or drafts and caches of existing installs are lost.
+
+## 7. The Android app
+
+All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
+
+**Screens**
+
+| File | What |
+|---|---|
+| [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt) | the site itself, the parrot menu, everything a page asks for |
+| [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt) | going back without loading: opening a listing from a list gets a WebView of its own, and the list waits in memory |
+| [Screen.kt](app/src/main/java/app/bazaarshell/Screen.kt) | base of all other screens: rows, switches, tabs, questions, in the theme's colors |
+| [Sheet.kt](app/src/main/java/app/bazaarshell/Sheet.kt) | every window that opens over a page. Use this, never Android's own grey dialogs |
+| [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt) | the settings: a first page with a list, each entry a page of its own |
+| [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt) | changing one theme, with a preview |
+| [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt) | the forum search |
+| [UpdateActivity.kt](app/src/main/java/app/bazaarshell/UpdateActivity.kt) | looking for and installing a new version |
+| [Hiding.kt](app/src/main/java/app/bazaarshell/Hiding.kt), [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [Replies.kt](app/src/main/java/app/bazaarshell/Replies.kt) | their questions and windows |
+| [StatusWidget.kt](app/src/main/java/app/bazaarshell/StatusWidget.kt) | home screen widget. Shows what the last check found, never checks itself |
+
+**`Tabs` in short.** Only pages that are safe to keep are kept (`KEPT`: lists, listings, profiles, the forum). Only known pages open in front of a kept one (`OPENED`), because an unknown address could be an action like logging out. Two pages wait, one on phones with little memory. A kept page loads again after ten minutes, or when the site's cookies changed in between, for example because you logged out.
+
+**The WebView is closed off.** No file or content access, no unencrypted traffic, no backup of the app's data. Links to other sites and `monero:` links go to the app that handles them, and only after a tap. `intent:`, `file:`, `content:`, `javascript:`, `data:` and `blob:` links are never passed on.
+
+**Settings** are all in [Prefs.kt](app/src/main/java/app/bazaarshell/Prefs.kt), see section 15.
+
+## 8. Alerts
+
+### When
+
+`Alerts.applyMode()` looks at the settings and the time and picks one of three ways. It runs when the app opens, when a setting changes, after a restart of the phone, after an update and when the clock changes.
+
+| Speed | How | Why |
+|---|---|---|
+| off | nothing runs | |
+| 15 minutes or slower | WorkManager (`AlertWorker`) | Android decides the exact moment, almost no battery |
+| 5 or 10 minutes, or instant | `FastCheckService`, a foreground service with exact alarms | Android runs nothing more often than every 15 minutes, unless a permanent notification shows. This is why there is one |
+
+- **5 minutes is the fastest check**, out of respect for the site's server. Older settings with 1 to 3 minutes count as 5 (`Schedule.allowed`).
+- **Hours of the day** ([Schedule.kt](app/src/main/java/app/bazaarshell/Schedule.kt)): each row has a from, a to, days and a speed. Where rows overlap the upper one counts. Hours without a row are off. `ScheduleReceiver` wakes the app when the speed changes.
+- **Quiet hours** ([QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt)) only take the sound away. Checks go on.
+- **Things with a rhythm of their own** (new listings, forum posts, prices) are part of a normal check, when they are due. `Schedule.isDue` allows for half a check, since checks are never exactly on time.
+
+### One check
+
+`Alerts.check()` in the app, `look()` in the extension. Only one runs at a time.
+
+1. **Load `/about/`** with your login. It is a small page, and every page has the same header.
+2. **Read the header** ([SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt)): logged in or not, whether messages are unread, the list behind the bell, your name. If there is no such header, the site has changed, and the line in the settings says that alerts need an update.
+3. **Compare with last time.** The very first check only learns what is there. Otherwise everything old would alert at once.
+4. **For something new, find out more** if full details are on: the order's page, the review on your public profile, the forum post. At most 8 alerts per check, the first 4 with details.
+5. **Unread messages:** the header only says *that* there are some. Who wrote is asked of the unseen messenger (section 9), at the first sign and then every 15 minutes while something stays unread.
+6. **Reminders**, if you turned them on and something is still unread.
+7. **What is due:** the RSS feed with the newest 100 listings for saved searches and people you follow, your wishlist for lower prices, the forum for new posts.
+8. **Write down** the result for the settings page and the widget, and look for a new version once a day.
+
+**Does looking mark things as read?** Nobody can see that from the outside, so the app finds out. The first time it opens an order or reads a message for an alert, it looks again whether the site now counts it as read (`orderMarksRead`, `textMarksRead`). If so, it never does it again: orders then come from the lists of sales and purchases, and messages only say who wrote.
+
+**Forum posts of people you follow** ([ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt)). The front page of the forum says how many posts each section has. When nothing changed, that one page is all it loads. Otherwise only the topics that grew are opened, at most 15 at a time. It reads as a guest.
+
+### What an alert says
+
+[News.kt](app/src/main/java/app/bazaarshell/News.kt) turns the site's sentence and the details into a title and a text. All words of alerts are in this file. The lock screen gets a version without names and content.
+
+### Showing it
+
+- **Channels**, so Android's own settings can silence one kind: messages, orders, forum, listings and prices, posts by people you follow, everything else, the fast checking status, the forum download. Channels are made again before each alert, because after an update an alert can come before the app was ever opened.
+- **Numbers.** Fixed ones: 1 messages without a sender, 2 logged out, 3 test, 4 new version, 100 permanent notification, 101 forum download. The others are made from the link or the name, so news about the same thing replaces the old alert.
+- **Stacks.** Android puts several alerts of one app into a stack. A tap on a stack made by Android opens the start page, so the app makes its own (`stack:` and the channel). They open the messenger, the notifications, What's new or the forum.
+- **Buttons** ([AlertButtons.kt](app/src/main/java/app/bazaarshell/AlertButtons.kt)): Mark as read, and Remind me in an hour. The reminder only comes if it is still unread by then.
+
+### When nothing comes
+
+[Watchdog.kt](app/src/main/java/app/bazaarshell/Watchdog.kt) looks every two hours whether checks really happened. Many phones stop apps in the background to save power. If nothing was checked for four hours, or eight times the chosen speed, it says so, at most once a day.
+
+## 9. Who wrote, and what: the unseen messenger
+
+Messages are encrypted between people. The key sits in the site's storage on your device and only the site's own scripts use it. So the app opens **the site's own messenger page** in a WebView nobody sees, on the list of chats with no chat open, and adds [listen.js](app/src/main/assets/listen.js). [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt) owns that WebView. In the extension it is a hidden frame ([messenger.js](extension/messenger.js)).
+
+**It is used in two ways.** With Instant messages it stays open, and the site pushes each message. Otherwise it opens for a few seconds to answer one question and closes again. It steps aside while you have the messenger open yourself.
+
+**What `listen.js` can be asked**
+
+| Function | What it does | Answer |
+|---|---|---|
+| `__bazaarShellLook(id, texts, check)` | who has unread messages, with `texts` also the last five of each. `check` looks whether reading counted as read | `answer:{id, state, chats, marks}` |
+| `__bazaarShellAutoReply(chat, text)` | sends one message the way the site's send button does | `replied:CHAT` or `notreplied:CHAT` |
+| `__bazaarShellMarkRead(id, chat)` | tells the site you have seen a chat | `answer:{id, ok}` |
+| `__bazaarShellAlive()` | whether the connection still lives | true or false, directly |
+
+It also says `here` once it is ready, and `message:{name, chat, text}` for each message that comes in. `state` is `yes`, `setup` when the site asks for the recovery code because this device has no key yet, or `no`.
+
+**Why it does not mark anything as read:** only opening a chat does that, with a separate `mark_as_read` command. `listen.js` sends that one only for the Mark as read button.
+
+**Decrypting** happens in that page, with the site's `pgp_decrypt_private_message`, on a copy of the message. The text goes to the alert and nowhere else. The key itself is never read, copied or stored by our code.
+
+**Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
+
+**Auto reply** ([AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt)): once per person in 12 hours, never within 30 minutes after you used the messenger yourself, never to someone whose messages you hide, and never after restoring a backup until you turn it on again.
+
+## 10. Themes and scenes
+
+### Colors
+
+The site has no variables for its colors, only hundreds of fixed values. Listing them all would break with every small change. So [theme.js](app/src/main/assets/theme.js) **reads the site's own style sheets**, works out what each color is used for (page, card, text, border, accent) and writes the same rules again in the theme's colors. They go into a style sheet of their own that comes last, so they win without tricks. Red, green, blue and gold that mean something stay as they are.
+
+- **A theme is four colors:** page, card, text, accent. Everything else is worked out from these.
+- **Fast from the second page on.** The result is kept in `localStorage` under `__bazaarShellCss` with a stamp. **Raise the number at the end of the stamp when you change how colors are worked out**, or people keep the old result.
+- **Light or dark** comes from the site's own `dark_mode` cookie, which the app sets to match, so icons match too.
+- **Site dark and Site light** leave the colors alone. Then `theme` is `null`.
+- Style elements added by us get recolored like the site's. Rules that already have the right colors belong in an adopted style sheet.
+
+[ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt) lists all themes. [Look.kt](app/src/main/java/app/bazaarshell/Look.kt) has the options you get when you hold one. Whatever you pick, text is moved toward black or white until its contrast is at least 4.5. `build.py` reads both files with regular expressions, so keep the shape of these lines, and it stops with an error if one doesn't fit.
+
+### Scenes
+
+A theme whose id begins with `christmas`, `halloween`, `matrix`, `anonymous`, `robot`, `silkroad`, `onion` or `lich` gets a scene from [season.js](app/src/main/assets/season.js).
+
+- **Where:** everywhere, but toned down behind chats, and not on orders, forms, login and account pages (`calm`).
+- **Animations turned off in Android don't stop them.** Pages can see that switch as `prefers-reduced-motion`, and the scenes leave it unread on purpose. Many people turn it off to make a phone feel faster, and then wondered why no snow fell. Whoever picks a Christmas theme wants snow. Someone who can't stand movement has all the color schemes, and most scenes can be toned down.
+- **Clicks go through.** Nothing in a scene catches a tap, except presents.
+- **Nothing runs while the page is hidden**, and slow phones get fewer flakes.
+- **Snow** is kept as heights in columns three pixels wide, one list for each thing it settles on (`ledge`). Pushing moves height sideways and rolls it into a ball. What lies on the ground is remembered for half an hour, so it doesn't start over on each page.
+- **Your own background** for Lich Witch stays on the device. The app answers `/__bazaar-shell/picture-…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
+
+Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared.
+
+## 11. People: hide, follow, notes
+
+### Hiding
+
+**Places** ([Place.kt](app/src/main/java/app/bazaarshell/Place.kt)): trollbox, forum, comments and reviews, listings, private messages.
+
+**How it is stored.** One list `hidden` with names, and for each place a list of hidden people who *still show there*: `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`. Exceptions instead of places, for two reasons:
+
+- Someone hidden everywhere is on `hidden` and on no other list. If a new place comes along, they are hidden there too, without converting anything.
+- Versions before 0.1.71 had only `hidden` and `listings_shown`. Their lists and backups mean the same as before.
+
+**On the page** it is one CSS rule per person and place, like `.forum-post:has(.forum-post-username a[href*="/user/NAME/" i])`. No script goes through the posts, so messages that arrive later are hidden before you see them. Two exceptions: a person's own profile stays readable, with a bar on top, and nothing about an order is ever hidden, since you could miss an address. Their trollbox messages stay hidden on those pages too.
+
+**In alerts** the lists are asked again, for each kind.
+
+**Following and hiding** can go together: you can follow someone's listings and hide them in the trollbox. If everything they post was hidden, following brings that back, and hiding both their forum posts and listings ends following (`Prefs.setFollowed`, `Prefs.setHidden`).
+
+The site is not told about any of this. Its code on the page could work out who you hide, though, because they are missing and the rules have their names in them.
+
+### Notes
+
+Stored by the name in lower case: the text, a kind (just a note, good, careful, avoid, AI account) and the date. The kind is also an icon beside the name. The shapes differ, not only the colors, so they can be told apart without seeing color.
+
+## 12. Forum search
+
+The site has no forum search, so the app loads the public forum once, as a guest, and searches that copy. The words you type never leave the device.
+
+- **Loading:** [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt) and [ForumWorker.kt](app/src/main/java/app/bazaarshell/ForumWorker.kt), or [copy.js](extension/copy.js). One page at a time with a pause of 350 ms. The first time takes a while and starts only when you press the button.
+- **It can stop anywhere.** Titles are saved first, so they can be found at once. Then topics one by one, each marked with the number of posts that were read. The next run goes on from there, and later runs only open topics that grew.
+- **Searching:** a full text table of SQLite (FTS4) in the app, the text in memory in the extension. Accents don't matter, and the start of a word is enough.
+- **Deleted topics** go when their page says so.
+
+## 13. Updates and the app icon
+
+### Updates
+
+[Updates.kt](app/src/main/java/app/bazaarshell/Updates.kt) asks GitHub once a day, unless you turn it off, and when you press the button. It opens `releases/latest` and reads the version from the address it is sent on to. GitHub's API would be cleaner, but allows only 60 questions an hour for one internet address, which people share on a VPN or Tor.
+
+Pressing Update loads the APK from the same place straight into Android's installer. **Android only accepts it if it is signed with the same key**, which is what makes this safe. On Android 12 and newer it installs without another question once you have allowed it.
+
+The extension in Brave can't replace its own files. Its About page has three steps for that, and it restarts by itself once the files are new. Firefox updates by itself from [firefox-updates.json](extension/firefox-updates.json).
+
+### The app icon
+
+The icon on your home screen is easy: 14 `activity-alias` entries in the manifest, one of them on ([AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)).
+
+The icon on **alerts** is not. Up to about Android 15, alerts show an outline the app draws itself. Newer phones (seen on 16.1 and 17) show the icon of the installed app there, and an app can't change that while it is installed. But an app may add parts to itself, the way the Play Store delivers an app in pieces. So the app carries 14 tiny parts in `assets/icons`, each with one line in it, "app_icon is now this one", and installs the one you pick ([BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt)). They are made and signed during the build by [IconPieces.java](buildSrc/src/main/java/IconPieces.java) and contain no code.
+
+## 14. The browser extension
+
+In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or newer.
+
+| File | Runs where | What |
+|---|---|---|
+| `background.js` | background | checks, alerts, the unread count, new versions, starting the forum copy |
+| `parser.js` | unseen page and site pages | reads the site's HTML |
+| `reader.js`, `parser.html` | unseen page, Chromium only | takes questions from the background |
+| `messenger.js` | unseen page | opens the hidden messenger |
+| `frame.js` | in that messenger, Firefox only | makes sure only we get answers |
+| `copy.js`, `store.js` | unseen page | copies the forum into IndexedDB |
+| `page.js`, `dialogs.js` | site pages, own world | runs the page scripts, menus, windows |
+| `note.html`, `note.js` | frame in a site page | where you type a note |
+| `settings.*`, `forum.*`, `ui.js` | their own tabs | settings and forum search |
+| `prefs.js`, `themes.js`, `schedule.js`, `news.js` | everywhere | shared rules |
+
+**Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `listen.js`, and the final `manifest.json`.
+
+**The unseen page.** In Chromium the background part has no `DOMParser`, so it opens `parser.html` as an *offscreen document* while there is work. In Firefox the background part is a page itself and does this alone. `Shell.firefox` tells the two apart.
+
+**Firefox sleeps.** Its background part stops after half a minute. A call to the browser every ten seconds keeps it awake during long work, and `alarms` wake it for checks. Anything that must survive is in `chrome.storage.local` under `state_…`, never only in a variable. The same is true for Brave.
+
+**Who may talk to the hidden messenger.** `listen.js` answers in a frame, so another page must not be able to put the messenger in a frame and ask. In Chromium the extension's address is known in advance from the key in the manifest, so `listen.js` only runs under that parent. In Firefox each installation has another address, so `frame.js`, in the extension's own world, checks it.
+
+**Typing a note** happens in a page of the extension (`note.html`) inside the site's page, so the site's code can't listen to the keys. It is the only file web pages may load.
+
+**Not in the extension:** instant messages, auto reply, the Mark as read button, pulling down, keeping pages, the widget.
+
+**Firefox has no** buttons on alerts and no silent alerts. In quiet hours alerts wait until those are over.
+
+## 15. What is stored, and where
+
+**The app, in `SharedPreferences` "shell"** ([Prefs.kt](app/src/main/java/app/bazaarshell/Prefs.kt)). The extension uses the same names in `chrome.storage.local`, so one backup file fits both.
+
+| Group | Keys |
+|---|---|
+| Look | `theme`, `theme_changes`, `theme_copies` |
+| When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every` |
+| Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
+| People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `notes` |
+| Watching | `searches` |
+| Pages | `hide_gone`, `hide_old`, `hide_flagged`, `hide_banner`, `hide_featured`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `forum_search`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full` |
+| Messages | `replies`, `auto_reply`, `auto_reply_text` |
+| What checks remember | `seen`, `messages_unread`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. In the extension these begin with `state_` |
+
+Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds.
+
+**A backup** ([Backup.kt](app/src/main/java/app/bazaarshell/Backup.kt)) is a readable JSON file: `{app, format: 1, settings, icon}`. Never in it: your login, the messenger's keys, or what the checks remember. Reading one tries every value first and changes nothing if one is wrong.
+
+**On the site's address in the WebView or browser**, where the site's code could read it too:
+
+| Name | What |
+|---|---|
+| `__bazaarShellCss` | the finished theme colors |
+| `__bazaarShellAges`, `__bazaarShellGone` | which listings are old, which sellers were not online |
+| `__bazaarShellDraft:PATH`, `__bazaarShellDraftSent` | drafts |
+| `__bazaarShellDraft`, `__bazaarShellReload` | what you were typing when a dropped chat loads the page again, only for that tab |
+| `__bazaarShellSnow` | snow on the ground, only for that tab |
+| IndexedDB `bazaar-shell` | photos of a listing you are writing |
+
+They are there because page scripts can use nothing else directly, and because it is all either public or typed into the site anyway. **Notes, people you follow, searches and replies must never go there.**
+
+**Files of the app:** `forum.db` with the forum copy, `picture.jpg` with your own background. Pictures lose their place and date when they are saved.
+
+## 16. For auditors: what to check
+
+The app opens your account, so here is the short way to check the claims.
+
+**Which addresses are contacted?** Search for `http` in `app/src/main` and `extension`. Two hosts: `xmrbazaar.com`, and `github.com` (in the extension also `api.github.com` and `raw.githubusercontent.com`) for new versions. The rest are links in comments and names of XML formats. The manifest of the extension only asks for `https://xmrbazaar.com/*`.
+
+**Where does the login cookie go?** Only `Alerts.fetch()` and `MainActivity.download()` add it to a request, both only for `xmrbazaar.com`. `fetch()` follows redirects by hand and refuses any other host.
+
+**Where do the messenger keys go?** Nowhere. Search for `prepared_private_key`: it is handed to the site's own encryption functions inside the page. `indexedDB` is only opened by us for `bazaar-shell` and `forum`.
+
+**What does the app send in your name?**
+
+| What | When | Where in the code |
+|---|---|---|
+| an auto reply | only if you wrote one and turned it on | `__bazaarShellAutoReply` |
+| `mark_as_read` for a chat | only when you press Mark as read | `__bazaarShellMarkRead` |
+| the site's own "mark as read" form | only when you press Clear | `clearNotifications` in `browse.js` |
+| opening the page of a notification, which the site counts as reading it | when you press Mark as read. For full details also once by itself, to find out whether it counts, see section 8 | `ReadWorker`, `Alerts.words` |
+
+Everything else is loading pages.
+
+**Can the site's code reach the app?** The line is deleted before the site's code runs, and only the top page may use it (`isMainFrame`). What comes in is compared with fixed words, and names with a pattern. What the site's code *can* see: that this app is in use, the storage names from section 15, who you hide, and which names have an icon.
+
+**Can other apps reach it?** Exported are the start screen and the 14 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported.
+
+**What does each Android permission do?** Each one that isn't obvious has a comment in [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
+
+| Extension permission | Why |
+|---|---|
+| `storage` | your settings |
+| `alarms` | the next check |
+| `notifications` | alerts |
+| `scripting` | turning reconnecting on and off |
+| `offscreen` | reading pages (Chromium) |
+| `contextMenus` | the line in the right click menu on names |
+
+**Is the download made from this code?** `python tools/compare.py` compares your own build with it, see section 21.
+
+**Limits of all this.** The code was written by an AI, and nobody has reviewed it independently. Whoever holds the signing key can publish an update. The site's own code runs with full access to your account, with or without this app.
+
+## 17. What we rely on from the site
+
+None of this is promised by the site. When something here breaks after a change of the site, look here first.
+
+| What | Used for |
+|---|---|
+| `.header`, `.header-nav-link-messages`, `.header-nav-link-notifications`, `.header-nav-link-login`, `.icon-unread`, `.unread-badge`, `.header-notifications li a` | every alert, the unread count |
+| the site's sentences in the notifications, like `New order #… for …` | the words of alerts (`News.kt`). An unknown sentence is shown as it is |
+| `.order-page-…`, `.view-order-status-…`, `/my-sales/`, `/my-purchases/`, `.review` | full details in alerts |
+| `/rss`, `/wishlist/NAME/`, `.listings-product`, `.listings-boosted` | watching listings and prices |
+| `/search/?action=search_listings&sort_by_form=new…`, `Published on:`, `Last online:` | old listings, sellers who are gone |
+| `/forum/`, `.forum-category`, `.forum-topic`, `.forum-post[id^=post_]`, `.forum-mention` | forum search, followed people, links on names |
+| `.trollbox-…`, `.comment`, `.msg-convo`, links to `/user/NAME/` | hiding, notes |
+| functions and variables of the messenger: `messenger_globals`, `message_store`, `websocket_connect`, `websocket_send_message`, `action_…`, `pgp_…`, `trollbox_…` | reconnecting, who wrote, auto reply |
+| sockets at `/ws/msg/` and `/ws/tb/`, commands `fetch_convos_list`, `fetch_messages`, `mark_as_read` | the same |
+| the cookie `dark_mode` | light or dark |
+
+**How it fails:** quietly, and without guessing. An unknown header stops alerts and says so. A page that can't be read is skipped. Hiding old listings stops when the search page looks different.
+
+## 18. Being gentle with the site
+
+It is a small site, and it is not ours.
+
+- No check more often than every 5 minutes. Watching things starts at 15, wishlists at 60.
+- Forum pages one at a time with a pause of 350 ms. The full copy is loaded once, and only if you ask for it.
+- Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days.
+- Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
+- After an error it waits longer each time instead of trying again at once.
+- Pages that need no login are read as a guest.
+
+Please keep it that way. If the site ever says no, respect it.
+
+## 19. Traps that cost us time
+
+**Android**
+
+- **A foreground service that is stopped while its start is still on the way crashes the app.** `FastCheckService` stops itself by the number of the start instead (`unwanted`, `held`).
+- **An app can get an alarm or a check after an update without having been opened.** Nothing may rely on `MainActivity` having run, like notification channels.
+- **A tap goes to the nearest thing that listens for one.** The site listens on the whole bar of the trollbox, not on its X, so taps on the X went to our button beside it. Buttons next to the site's need room and a listener of their own.
+- **Messages from the app reach a page as a plain object**, not as a real `MessageEvent`. Only read `data`.
+- **The icon part for alerts** has to be marked by Android version. Marked by screen size it is ignored. Android takes one silent change every 30 seconds, and alerts must be gone for about four seconds or they keep the old icon.
+- **A button row in a dialog** lines up by text and pushes buttons with a margin out of view. `Sheet.kt` turns that off.
+- **A grid with an odd number of theme cards** once hid the last one.
+
+**The site**
+
+- **Mentions come in two kinds:** typed `@name`, and the site's own `<span class="forum-mention">name</span>`, whose @ is drawn by CSS. Searching the text for @ finds only the first.
+- **Some people show no time when they were last online.** They stay visible.
+- **A deleted post moves all later ones up**, so places in a topic shift. The number of a post only ever grows. Compare numbers.
+- **When you are logged out, `/wishlist/NAME/` answers with all listings.** `Wishlist.parse` looks for the heading first.
+- **Boosted listings are out of order** in the newest first search, so their age is unknown.
+
+**Browsers**
+
+- **After an update, old page scripts live on in open tabs** and can't reach the new extension. `page.js` tells you to reload, or does it if you typed nothing.
+- **Firefox starts the new version in open tabs as well**, on pages the old one has already changed.
+- **Mozilla writes `manifest.json` anew without the last line break.** `build.py` does the same, so the files can be compared.
+- **A zip comes out differently** with each version of the compression library. `build.py` stores files uncompressed, with a fixed date and order.
+- **An update by a click only works** if GitHub serves the xpi as `application/x-xpinstall`, which has to be said when it is uploaded.
+
+**Tests**
+
+- Test browsers show real notifications on your computer. The tests mute them.
+- Emulated phones run most scenes at a few frames a second, since they have no graphics chip. That says nothing about a real one.
+- Reading the screen with `uiautomator` hangs while a snow storm is on the page.
+
+## 20. How to add something
+
+**A setting**
+
+1. `Prefs.kt`: a property with its key. On by default means adding the key to `FLAGS`. Add it to `YOURS` so backups have it.
+2. `extension/prefs.js`: the same key in `FLAGS`, `SWITCHES` or `NUMBERS`.
+3. `SettingsActivity.kt` and `extension/settings.js`: a row on the page it belongs to, never on the first page. Say what it does, where you see it, and what it costs.
+4. If a page script needs it: `pageScripts()` in `MainActivity.kt`, `made()` in `page.js`, and the list at the top of that script.
+5. If nobody has tried it for real: its title in `Untested.kt` and in `UNTESTED`.
+6. `FEATURES.md`: why, how, what was tested. This document, if it changes how things work.
+
+**A color scheme:** one line in `ShellTheme.kt`. Check the contrast on the search page, a listing, the forum and a chat.
+
+**A scene:** the prefix in `ShellTheme.season`, a branch in `season.js`, its options in `Look.kt` with the season's name. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
+
+**A place to hide people in:** an entry in `Place.kt` and `PLACES` in `prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11.
+
+**A kind of alert:** read it in a parser with a unit test, add it to `Alerts.check()` and to `look()` in `background.js`, its words to both News files. The first check may only learn. Hidden people must not alert.
+
+**An app icon:** the picture as `mipmap/ic_launcher_NAME`, an `activity-alias`, an entry in `AppIcon.kt`. Its part for alerts is made by the build.
+
+**Things to leave alone:** the names of storage keys, the application id, the extension's key in the manifest, the Firefox id, the `__bazaarShell` names. Existing installs depend on them.
+
+**Style.** Comments say *why*, and what would go wrong otherwise. What a line does should be clear from the code. Texts for people are plain English, with "hide" rather than block or mute, and without promises.
+
+## 21. Build, test, release
+
+### Build
+
+```
+python extension/build.py 0.1.71                                   # Brave, Chrome and Firefox, into build/
+GITHUB_RUN_NUMBER=71 gradle testReleaseUnitTest assembleRelease    # the app, JDK 17, Gradle 8.11
+```
+
+The number of the GitHub build is the last part of the version, and the version code. Without the signing secrets the app gets a throwaway key.
+
+**The same code gives the same files.** That is why nothing may depend on the time, the commit or chance. In `build.gradle.kts` Google's encrypted list of libraries (`dependenciesInfo`) and the commit id (`vcsInfo`) are off.
+
+### Test
+
+| What | How | Covers |
+|---|---|---|
+| unit tests | run in every build | reading the site, hours, words of alerts, places, versions |
+| [tests/brave](tests/brave) | on your PC, in Brave or Firefox with an empty profile | the extension and all page scripts |
+| [tests/phone](tests/phone) | the workflow **phone tests** | the app on emulated Android phones |
+| [tests/standin.py](tests/standin.py) | used by both | a pretend site with made up people that runs the real messenger scripts |
+
+No test logs in to the real site or sends anything there. That means nothing here proves that a feature works with a real account. The README says what was tried by hand.
+
+### Release
+
+1. Put the change on a branch and run **build** there. Its number becomes the version.
+2. Test the files of that build, not another one.
+3. Run **sign for Firefox** with the same version. Mozilla signs each version number once, which took a few minutes so far. Compare the result with your own build (`tools/compare.py`).
+4. Move the branch to `main`. Only documents and tests may change between the build and the tag.
+5. Make a release `v0.1.NN-alpha` as a draft with `xmrbazaar-shell.apk`, `xmrbazaar-shell-brave.zip` and `xmrbazaar-shell-firefox.xpi`, the last one uploaded as `application/x-xpinstall`. The names are fixed, because the app looks for them. Publish it as the latest release. **Installed copies notice it within a day.**
+6. Add version, link and hash to `extension/firefox-updates.json` on `main`. Without that, Firefox updates nobody.
+7. Run **verify a release**. It builds the version again on other systems and compares it with what people download.
+
+Commits that only change documents have `[skip ci]` in their message.
+
+### Secrets of the repository
+
+`SIGNING_KEY` (a PKCS12 file in base64) and `SIGNING_PASSWORD` for the app, `MOZILLA_KEY` and `MOZILLA_SECRET` for Firefox. **Without the signing key nobody can update an installed app**, so keep a copy of it somewhere safe.
+
+## 22. Taking it over
+
+The code is under the [MIT license](LICENSE). The site's logo and the drawings listed in FEATURES.md have their own terms.
+
+**In a fork with your own keys** Android sees another app. People have to uninstall the old one and install yours, and need their messenger recovery code. Or give yours its own id, so both can be installed. Change these:
+
+| What | Where |
+|---|---|
+| application id | `applicationId` and the icon task in `app/build.gradle.kts`, `AppIcon.kt`, `shortcuts.xml` |
+| where new versions come from | `RELEASES` in `Updates.kt` and in `background.js`, the links in `settings.js` and `SettingsActivity.kt` |
+| the extension in Brave and Chrome | `key` and `homepage_url` in `manifest.json` |
+| the extension in Firefox | `id` and `update_url` in `build.py`, `ADDON` in `tools/signed.py`, `firefox-updates.json` |
+| the repository in the checks | `.github/workflows/verify.yml` |
+
+A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all of them, those in the tests included.
+
+**Where to begin reading:** `MainActivity.pageScripts()` and `heard()`, then `browse.js`, then `Alerts.check()`, then `listen.js`. That is most of what matters.
+
+## 23. Known problems and open points
+
+- **Two alerts share the number 4:** the one about a new version, and the watchdog's warning that alerts stopped. If both are due, the later one replaces the other. `Watchdog.ID` needs a number of its own.
+- **Never tried with a real account:** what the settings mark as Untested. Whoever sees one of these work for real can take the mark away (`Untested.kt`, `UNTESTED`, FEATURES.md, README.md).
+- **Comments on listings by people you follow** don't alert, only listings and forum posts.
+- **Android 11 and older:** updating asks each time, and the app can't change the icon Android has for it.
+- **From 2027 on** Google wants developers of apps outside its store to register. The README says what that means for installing this one. The app is not registered.
+- **The names in the code** are still from an earlier name of the project, Bazaar Shell.
+- **Not reviewed** by anyone independent so far.

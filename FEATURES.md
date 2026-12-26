@@ -541,6 +541,8 @@ The same extension for Firefox 140 or newer, signed by Mozilla. [Install steps](
 
 ## How all of it works
 
+The technical side, with every file, message and stored setting, is in [DESIGN.md](DESIGN.md).
+
 The app is a browser window for the real site. Before a page's own code runs, the app adds the small scripts linked above. The site's encryption runs unchanged, and its server is not involved in any of these features beyond the pages the app reads.
 
 - **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button.
