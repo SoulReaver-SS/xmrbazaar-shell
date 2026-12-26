@@ -214,10 +214,10 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 **You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.86-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.87-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
 GITHUB_RUN_NUMBER=77 gradle assembleRelease
-python extension/build.py 0.1.86
+python extension/build.py 0.1.87
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi

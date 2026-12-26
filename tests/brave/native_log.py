@@ -18,7 +18,7 @@ async def main():
     p=await b.tab('https://xmrbazaar.com/login-now/',.8); await s.cmd('Page.bringToFront')
     await w.js('Shell.push.settle=200;0'); await w.js('Shell.push.set(true)'); await asyncio.sleep(1); l=await log(); print('    '+l.replace('\n','\n    ')[:1500])
     t('what the push server said','sent "register", the site\'s push server said 200: {"status":"registered","key":"[...]"}' in l); t('dimmed',await s.js(row('How fast')+".classList.contains('faded')")); t('and says why','Replaced by native' in await card('How fast'))
-    t('hourly',await pace(),60)
+    t('hourly',await pace(),60); await w.js("state('push').then(p=>remember({push:{...p,asked:Date.now()-61000}})).then(()=>Shell.load()).then(s=>Shell.push.renew(s))"); t('sure of the address now',(await state('push'))['sure'])
     # what arrives
     S['account']['items']=[('Bob asks: Order 7 was funded','https://xmrbazaar.com/order/7/')]; await w.js('shown.length=0')
     await deliver({'title':'XmrBazaar','body':'Order 7 was funded by Bob','data':{'recipient':'id1secret','link':'https://xmrbazaar.com/order/7/'}}); await asyncio.sleep(3); l=await log()

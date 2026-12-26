@@ -7,7 +7,7 @@ async def main():
     b=browser.B(); await b.start(size=(1100,1500)); w=await b.worker(); await asyncio.sleep(1.5)
     await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([a.title,a.message]);return o(id,a)}};0')
     s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#alerts'"),1.2,size=(1100,1500))
-    await w.js('Shell.push.settle=200;0')
+    await w.js('Shell.push.settle=0;0')
     rows=lambda: s.js("[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Native notifications')).innerText")
     flip=lambda: s.js("[...document.querySelectorAll('label.row')].find(r=>r.textContent.includes('Native notifications')).querySelector('input').click()")
     press=lambda name: s.js("[...document.querySelectorAll('.card button')].find(x=>x.textContent==='%s').click()"%name)
@@ -34,6 +34,7 @@ async def main():
         await press('Try again'); await settle(60); x=await rows(); t('signed up','Signed up' in x and 'nothing arrived from XmrBazaar' in x); await s.shot('push_on.png')
         t('once',[p['action'] for p in posts],['register']); p=posts[0]; t('as yourself',[p['user_guid'],p['session_name'],p['session_token']],['id1','name1','tok+/=1'])
         q=plain(p['subscription']); t('a whole address',[q['endpoint'].split('/')[2],sorted(q['keys'])],['fcm.googleapis.com',['auth','p256dh']]); first=q['endpoint']
+        posts.clear(); await w.js("state('push').then(p=>remember({push:{...p,asked:Date.now()-61000}}))"); await w.js('Shell.load().then(s=>Shell.push.renew(s))'); t('once more when the address is a minute old',[p['action'] for p in posts],['register']); posts.clear(); await w.js("state('push').then(p=>remember({push:{...p,asked:Date.now()-61000}}))"); await w.js('Shell.load().then(s=>Shell.push.renew(s))'); t('and not again',posts,[])
         t('the session is not kept',await w.js("chrome.storage.local.get().then(x=>/tok\\+|name1/.test(JSON.stringify(x)))"),False)
         t('the clock slows down',await w.js("Shell.load().then(s=>pace(s,Date.now()))"),60); t('but not for what you follow',await w.js("Shell.save({followed:'Bob'}).then(()=>Shell.load()).then(s=>pace(s,Date.now()))"),15); await w.js("Shell.save({followed:null})")
         # an order
@@ -61,7 +62,7 @@ async def main():
         await w.js("Shell.save({by_schedule:true,schedule:'[]'})"); got,loads_=await arrives(note()); t('silent in hours without alerts',(got,loads_),([],0)); await w.js("Shell.save({by_schedule:null,schedule:null})")
         # another account
         me.update(user_guid='id2',session_token='tok2'); posts.clear(); await w.js('Shell.push.signUp()'); t('another account gets another address',([p['user_guid'] for p in posts],plain(posts[0]['subscription'])['endpoint']!=first),(['id2'],True))
-        S['answer']=None; S['answer']=lambda path,sent: None if path=='/api/push' else 'ok'; mine=await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)"); await w.js('Shell.push.signUp()'); t('no answer keeps the address',(await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)")==mine,(await state('push'))['trouble']),(True,'site')); S['answer']=said; posts.clear(); await w.js('Shell.push.signUp()'); t('and goes on',([p['action'] for p in posts],(await state('push')).get('trouble')),(['ping'],None))
+        S['answer']=None; S['answer']=lambda path,sent: None if path=='/api/push' else 'ok'; mine=await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)"); await w.js('Shell.push.signUp()'); t('no answer keeps the address',(await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)")==mine,(await state('push'))['trouble']),(True,'site')); S['answer']=said; posts.clear(); await w.js('Shell.push.signUp()'); t('and goes on',([p['action'] for p in posts],(await state('push')).get('trouble')),(['register'],None))
         answer['code']=500; await w.js('Shell.push.signUp()'); await asyncio.sleep(.5); t('refused','error 500' in await rows()); t('normal speed again',await w.js("Shell.load().then(s=>pace(s,Date.now()))"),15); answer['code']=200; posts.clear(); await press('Try again'); await settle(60); t('and back',([p['action'] for p in posts],'Signed up' in await rows()),(['register'],True))
         posts.clear(); await flip(); await settle(); await asyncio.sleep(1); t('off signs off',[p['action'] for p in posts],['unsubscribe']); t('at both ends',await w.js("self.registration.pushManager.getSubscription().then(x=>x===null)")); t('nothing stays',[await state('push'),await state('pushes')],[None,None])
     print('errors',[e for e in b.errs if 'service-worker.js' not in e][:3]); print(len(bad),'bad'); await b.stop()
