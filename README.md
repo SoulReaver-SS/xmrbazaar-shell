@@ -25,7 +25,7 @@ The site tells you about messages and orders, and those come only sometimes. The
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
-**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. So far the site's own test notification arrives, but not one about a real message has, so the app keeps checking by itself as well. They pass through Google, which sees that something was sent, but not what.
+**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone only the site's own test notification has so far, so the app keeps checking by itself as well. They pass through Google, which sees that something was sent, but not what.
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
@@ -103,7 +103,7 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
-The ones that say untested were never tried with a real account, order or listing. Experimental means that nobody knows yet whether it can work. The settings say so too.
+The ones that say untested were never tried with a real account, order or listing. Experimental means that it was hardly tried for real yet, so nobody can say how reliable it is. The settings say so too.
 
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
@@ -250,10 +250,10 @@ Nearly everything here went through automated tests, most of it many times: on e
 - Listings of sellers who have been gone for 30 days disappear, and quickly
 - Usernames in forum posts turn into links
 - Santa's presents pop open
-- Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. None about a real message has so far
+- Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. One about a real message was not confirmed there yet
 
 **Confirmed by hand, in Brave on a PC with a real account**
-- Signing up for XmrBazaar's own push works, and the site's test notification arrived
+- Native notifications: XmrBazaar sent one for each of two real messages, and the alert with the name and the text was there about 6 seconds after it
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
@@ -284,7 +284,7 @@ This is more of a skin over the website than an app of its own. It was put toget
 | | How it works here | If the site did it |
 |---|---|---|
 | **Forum search** | Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed. | One question to the database. Nothing to download, always up to date. |
-| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) try to make use of it, but so far nothing about a real message came from there. |
+| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) make use of it, which is still an experiment. |
 | **Old listings** | Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them. | It knows every date, so it could simply leave them out. |
 | **Sellers who are gone** | Opens each seller's profile to see when they were last online. | The same: one more filter. |
 
