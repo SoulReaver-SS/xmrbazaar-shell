@@ -11,7 +11,7 @@ if part('people'):
         tap('^Follow$',2); say(texts('^Follow')); tap('Nothing yet|Your private note',1); sh("input text 'Paid%slate'"); time.sleep(1); shot('note_edit'); say(texts())
         tap('Careful'); tap('^Save$',wait=2); shot('note_saved'); say(texts('Paid|Nothing'))
         say('note readable by the page:',page('document.documentElement.outerHTML.includes("Paid late")||JSON.stringify({...localStorage}).includes("Paid late")'))
-        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide$',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Hidden, change$',wait=2); tap('^Everything$'); shot('unticked'); tap('^Save$',wait=2); say('after:',texts('hiding|^Hid'),pref('hidden'))
+        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide$',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Hidden, change$',wait=2); tap('^Stop hiding$',wait=2); say('after:',texts('hiding|^Hid'),pref('hidden'))
     @step('label an AI account')
     def _():
         tap('Paid late',1); time.sleep(1); tap('^Paid late$',1); sh('input keyevent KEYCODE_MOVE_END'); sh('input keyevent '+' '.join(['67']*12)); time.sleep(1); tap('^AI account$'); shot('note_ai'); say(texts('note|Good|Careful|Avoid|AI')); tap('^Save$',wait=2); shot('note_ai_saved'); say('label alone:',texts('AI account|Paid'))
