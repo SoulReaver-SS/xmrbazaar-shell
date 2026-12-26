@@ -134,8 +134,9 @@
   }
   async function follow(name, on) {
     await Shell.setFollowed(name, on);
+    const rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
-      : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`);
+      : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.${rest}`);
   }
   async function hide(name, places) {
     await Shell.setHidden(name, places);

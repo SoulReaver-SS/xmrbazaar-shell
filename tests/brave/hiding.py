@@ -43,6 +43,11 @@ async def main():
         await put(NONE); await p.go('https://xmrbazaar.com/',2); n=count('.trollbox-message','.trollbox-message-username','spammer'); chat="document.querySelector('.main').insertAdjacentHTML('beforeend','<button class=\"msg-convo\" title=\"View spammer\">x</button>')"; m="document.querySelector('.msg-convo').offsetHeight>0"
         await p.js("trollbox_action_init();trollbox_display_message({id:901,sender:'x',username:'spammer',content:'hello',date:1700000000});"+chat); there=await p.js(n)
         for place,want_ in (('trollbox',(0,True)),('messages',(1,False)),('forum',(1,True))): await put(only('spammer',place)); await asyncio.sleep(.35); t('only '+place+', seen on the homepage',(await p.js(n),await p.js(m)),want_)
+        # nothing goes missing from an order, whoever it is with
+        put_card="document.body.insertAdjacentHTML('beforeend','<div class=\"comment\" id=\"note\"><div class=\"comment-header\"><a href=\"/user/spammer/\">x</a></div>address</div>')"; note="getComputedStyle(document.querySelector('#note')).display!=='none'"
+        await put({**NONE,'hidden':'spammer'}); await p.js(put_card); await asyncio.sleep(.35); t('a comment elsewhere is hidden',await p.js(note),False)
+        await p.js("history.replaceState(0,'','/order/AbCd/')"); await put({**NONE,'hidden':'spammer\nalice'}); await asyncio.sleep(.35); t('not on an order',await p.js(note))
+        t('the trollbox still is',await p.js(n),0)
         # following
         await put(only('x_1',*PLACES)); await w.js("Shell.setFollowed('x_1',true)"); t('following ends hiding everything',stored(await get()),[[]]*6)
         await put(only('x_1','trollbox','forum','listings')); await w.js("Shell.setFollowed('X_1',true)"); t('following brings back what they post',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['trollbox'],['X_1']])
@@ -50,7 +55,7 @@ async def main():
         await w.js("Shell.setHidden('x_1',['forum','listings'])"); t('hiding all they post ends following',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['forum','listings'],[]])
     if want('dialog'):
         ALL=['Everything','Trollbox','Forum topics and posts','Comments and reviews','Their listings','Private messages']
-        async def boxes(): return {v.split('Their chat')[0].strip():c for r,v,i,c in [(n['role']['value'],(n.get('name') or {}).get('value',''),0,next((q['value']['value'] for q in n.get('properties',[]) if q['name']=='checked'),None)) for n in (await p.cmd('Accessibility.getFullAXTree'))['nodes'] if n.get('role') and not n.get('ignored')] if r=='checkbox'}
+        async def boxes(): return {v.split('Their chat')[0].strip():c for r,v,i,c in [(n['role']['value'],(n.get('name') or {}).get('value',''),0,next((q['value']['value'] for q in n.get('properties',[]) if q['name']=='checked'),None)) for n in (await p.cmd('Accessibility.getFullAXTree'))['nodes'] if n.get('role') and not n.get('ignored')] if r=='checkbox' and v}
         async def tick(name):
             for r,v,i in await ax():
                 if r=='checkbox' and v.startswith(name): await p.cmd('DOM.scrollIntoViewIfNeeded',backendNodeId=i); c=(await p.cmd('DOM.getBoxModel',backendNodeId=i))['model']['content']; await p.click((c[0]+c[2])/2,(c[1]+c[5])/2); await asyncio.sleep(.15); return

@@ -31,13 +31,13 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone: hide everything, or hide but keep their listings"></td>
-<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, each with a switch for their listings and a button to show them again"></td>
+<td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages"></td>
+<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, each with what is hidden of them and a button to show them again"></td>
 <td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 </tr>
 <tr>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or everything except their listings, for people who are only a nuisance in the trollbox.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can show their listings or show them again.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can change what is hidden or show them again.</td>
 <td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
 </tr>
 </table>
@@ -100,7 +100,7 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 - [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders
 
 **People**
-- [Hide people](FEATURES.md#hide-people), with or without their listings
+- [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
 - [Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles), like LocalMonero had
 - [Private notes](FEATURES.md#private-notes)
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)

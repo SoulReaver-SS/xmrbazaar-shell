@@ -37,8 +37,9 @@
     function each(place, run) { (hidden[place] || []).filter(function (n) { return NAME.test(n); }).forEach(run); }
     PLACES.forEach(function (p) {
       each(p[2], function (n) {
-        // Someone's own profile stays readable, in case you want to check on them. The trollbox on it is not part of that.
-        if (p[2] !== 'trollbox' && location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0) return;
+        // Someone's own profile stays readable, in case you want to check on them, and nothing goes missing from an order.
+        // The trollbox on those pages is not part of that.
+        if (p[2] !== 'trollbox' && (location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0 || /^\/order/.test(location.pathname))) return;
         insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])');
       });
     });

@@ -107,7 +107,7 @@ Answers new messages for you while you are away.
 
 - **Why:** Buyers should know that the seller is not ignoring them.
 - **Where it came from:** sepia in [Add Automated Message Reply](https://xmrbazaar.com/forum/topic/150/).
-- **How it works:** Works on top of Instant messages. The site's own code encrypts and sends the text you wrote, without opening the chat, so the message stays unread for you. One person gets it once in 12 hours at most, nobody gets it until 30 minutes after you last used the messenger in the app, and groups and hidden people never do.
+- **How it works:** Works on top of Instant messages. The site's own code encrypts and sends the text you wrote, without opening the chat, so the message stays unread for you. One person gets it once in 12 hours at most, nobody gets it until 30 minutes after you last used the messenger in the app, and groups and people whose private messages you hide never do.
 - **At first:** Off.
 - **Tested:** With the site's real messenger code and a pretend server. It has never sent a real message. The timing rules have unit tests, and turning it on works on emulated Android 14 and 15 phones.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt), [AutoReplyTest.kt](app/src/test/java/app/bazaarshell/AutoReplyTest.kt)
@@ -224,14 +224,17 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
-Their listings, posts, comments, reviews, trollbox messages and chat disappear. Their profile stays readable, with a bar on top that says you are hiding them and a button to show them again. If you only want the noise gone, you can hide someone but keep their listings, for each person separately. App settings, People, Hidden people has everyone you hide, with a switch for their listings and a button to show them again.
+Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them, a button to change it and one to show them again. App settings, People, Hidden people has everyone you hide, with the same boxes for each.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
-- **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); keeping the listings of someone who only spams the trollbox was SoulReaver's idea.
-- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. On their own profile only the rule for the trollbox applies. Up to 0.1.58 none did there, so their messages stayed in the trollbox until you opened another page. For people whose listings you keep, the rule for listing cards is left out, and searches you watch can still alert you to what they post. It is called hide and not block because that is all it does: they can still see and message you.
+- **Where it came from:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/); picking the places was SoulReaver's idea.
+- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. On their own profile only the rule for the trollbox applies. With private messages ticked, their chat is gone from the messenger and they cause no alert and get no auto reply. It is called hide and not block because that is all it does: they can still see and message you.
+- **Following and hiding:** You can follow someone and hide the rest of them, for example the trollbox. Following someone whose posts and listings are both hidden brings those back, and hiding both ends the following.
+- **Older versions:** There is a list of hidden people, and for each place a list of the hidden people who still show there. Up to 0.1.65 there was such a list for the listings only, so nobody had to be converted: whoever was hidden stays hidden everywhere, and whoever was hidden except their listings stays that way. The same goes for backups.
+- **What stays visible:** Orders, with everything in them, whoever they are with.
 - **At first:** On, with an empty list.
-- **Tested:** Hiding someone, keeping their listings, the bar on their profile and showing them again work on emulated Android 15 and 16 phones, on profiles and in the list. That their trollbox messages disappear at once and stay gone after a refresh was tested in the live trollbox on an emulated Android 16 phone, by holding a name and with the button on a profile. That their listings and posts disappear was tested on copies of the site's pages.
-- **Code:** [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
+- **Tested:** @TESTED@
+- **Code:** [Place.kt](app/src/main/java/app/bazaarshell/Place.kt), [Hiding.kt](app/src/main/java/app/bazaarshell/Hiding.kt), [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [prefs.js](extension/prefs.js)
 
 ### Buttons on profiles
 

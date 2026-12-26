@@ -448,7 +448,7 @@ class MainActivity : AppCompatActivity() {
                 !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear from them."
                 prefs.followForum -> "Following $name. You get an alert when they post a new listing or write on the forum."
                 else -> "Following $name. You get an alert when they post a new listing."
-            }
+            } + if (follow && prefs.isHidden(name)) " What you hide of them stays hidden, without alerts." else ""
         )
     }
 
