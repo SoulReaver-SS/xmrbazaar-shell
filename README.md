@@ -65,8 +65,8 @@ The site has no search for its forum. The app reads the public forum once and se
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search results for the word notifications"></td>
-<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes and colors, trollbox, forum search and more"></td>
+<td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search with the best match first and the found words marked"></td>
+<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes, trollbox, forum search and more"></td>
 <td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more"></td>
 </tr>
 <tr>

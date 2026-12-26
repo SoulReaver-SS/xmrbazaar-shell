@@ -120,6 +120,7 @@ EVERY='<int name="check_every" value="30" />'
 def L(k,v): return I(k,v,'long')
 def I(k,v,t='int'): return f'<{t} name="{k}" value="{v}" />'
 def settings(page,wait=2): go('SettingsActivity',f'--es page {page}'); time.sleep(wait)
+def schemes(): settings('THEMES'); tap('^Color schemes$',0,1.5) # the page opens on the half of the theme in use
 def site(path,data=None): return urllib.request.urlopen(urllib.request.Request(SITE+path,json.dumps(data).encode() if data is not None else None),timeout=20).read().decode()
 def world(**k): site('/__set',k)
 def asked(): return json.loads(site('/__log'))

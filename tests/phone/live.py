@@ -167,12 +167,12 @@ BG="getComputedStyle(document.documentElement).backgroundColor+' '+getComputedSt
 if part('change'):
     scale(0)
     def pick(name,path,where):
-        view(path,11); say(name,'before',page(BG)); go('SettingsActivity'); time.sleep(2); tap('^'+where+'$',3,1.5)
+        view(path,11); say(name,'before',page(BG)); go('SettingsActivity'); time.sleep(2); tap('^Themes$',3,1.5); tap('^'+where+'$',0,1.5)
         if where=='Color schemes': tap('^Dark',0,1)
         tap('^'+name+'$',14,1.2); sh('input keyevent 4'); time.sleep(.7); shot('first_'+name.split()[0]); sh('input keyevent 4'); shot('back0_'+name.split()[0]); time.sleep(.5); shot('back1_'+name.split()[0]); time.sleep(8); say(name,'after',page(BG)); shot('done_'+name.split()[0])
     @step('theme changes on several pages')
     def _():
-        put(S('theme','amber')); pick('Nord','/','Color schemes'); pick('Anonymous','/forum/topic/29/','Themes'); pick('Silk Road','/search/','Themes'); pick('Matrix','/user/SoulReaver/','Themes')
+        put(S('theme','amber')); pick('Nord','/','Color schemes'); pick('Anonymous','/forum/topic/29/','Scenes'); pick('Silk Road','/search/','Scenes'); pick('Matrix','/user/SoulReaver/','Scenes')
     @step('change on the hold screen')
     def _():
         view('/',11); say('before',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); settings('THEMES')
@@ -184,12 +184,12 @@ if part('pages'):
         put(S('theme','amber')+S('followed','Somebody\nSoulReaver')+S('searches','thinkpad')+B('watch_prices','true')+S('hidden','Somebody')); view('/',9); tap('^App settings$',0,2); shot('menu'); tap('App settings',0,2); shot('first'); say(texts('.'))
     @step('every page by tapping')
     def _():
-        for t in ('Alerts','Follow and watch','Color schemes','Themes','App icon','People','Listings and pages','Chats and orders','Backup','About'):
+        for t in ('Alerts','Follow and watch','Themes','App icon','People','Listings and pages','Chats and orders','Backup','About'):
             go('SettingsActivity'); time.sleep(1.2); ok=tap('^'+t+'$',3,1.5); shot(t.split()[0]); say(t,ok,'title and back:',find('^'+t+'$'),find('^Back$'),texts('.')[:7])
             sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^Follow and watch$')))
     @step('odd rows')
     def _():
-        put(S('theme','amber')); settings('THEMES'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); settings('SCHEMES')
+        put(S('theme','amber')); settings('THEMES'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); schemes()
         for t in ('Your own','Black','Light','Dark'):
             for _ in range(3):
                 if find('^'+t+'(, selected)?$'): break
@@ -200,14 +200,14 @@ if part('pages'):
             say(t,len(seen),seen[-6:]); shot('own_'+t.split()[0]); sh('input swipe 500 500 500 2300 200'); time.sleep(.5); sh('input swipe 500 500 500 2300 200'); time.sleep(.5)
     @step('tabs of the color schemes')
     def _():
-        settings('SCHEMES')
+        schemes()
         for t in ('Black','Light','Original site colors','Dark'):
             p=find('^'+t+'(, selected)?$')
             if not p: sh('input swipe 900 330 200 330 300'); time.sleep(.6)
             say(t,tap('^'+t+'(, selected)?$',0,1),texts('.')[:12]); shot('tab_'+t.split()[0])
     @step('big text')
     def _():
-        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); settings('SCHEMES'); shot('big_schemes'); settings('WATCH'); shot('big_watch'); sh('settings put system font_scale 1.0')
+        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); schemes(); shot('big_schemes'); settings('WATCH'); shot('big_watch'); sh('settings put system font_scale 1.0')
     @step('light and dark themes')
     def _():
         for t in ('silkroad','christmas','dracula'): put(S('theme',t)); go('SettingsActivity'); time.sleep(2); shot('look_'+t)
@@ -371,7 +371,7 @@ if part('first'): # the look of a new install, and of an old one that never pick
     @step('new install')
     def _():
         sh('pm clear app.bazaarshell; pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS; cmd uimode night no'); view('/',18); say(pref('theme')[2],page(LOOK)); shot('new')
-        settings('SCHEMES'); shot('schemes'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
+        schemes(); shot('schemes'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
     @step('old install, nothing picked')
     def _():
         put(EVERY+S('hidden','Somebody')); view('/',16); say(pref('theme')[2],page(LOOK)); shot('old'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
