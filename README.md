@@ -19,7 +19,7 @@ The site tells you about messages and orders by email, and those can come late o
 <tr>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are experimental.</td>
+<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are untested.</td>
 </tr>
 </table>
 
