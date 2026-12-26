@@ -88,6 +88,8 @@ async def main():
     n1=[x['url'] for x in await b.targets() if x['type']=='page']; await w.js("visit('https://xmrbazaar.com/forum/')"); await asyncio.sleep(.6); n2=[x['url'] for x in await b.targets() if x['type']=='page']
     t('opens the page once',(n1.count('https://xmrbazaar.com/forum/'),len(n1)==len(n2)),(1,True))
     t('test alert',await w.js("(async()=>{shown.length=0; const s=await Shell.load(); await show(s,'test','Test alert','Alerts can reach you.','https://xmrbazaar.com/'); return shown[0].slice(0,4)})()"),['test','Test alert','Alerts can reach you.',None if browser.FF else False])
+    # the log, which must not say who or what
+    await put({'keep_log':True}); await w.js("check('you')"); x=await w.js('Shell.exportLog()'); t('the log says what happened',[k for k in ('check, asked for by you','page /about/ with your login: 200','check done after','own checks: ') if k not in x],[]); t('and nobody\'s name',[k for k in ('Bob','Alice','SoulReaver','tok') if k in x],[]); await put({'keep_log':None}); n=x.count('\n'); await w.js("check('you')"); t('off again',(await w.js('Shell.exportLog()')).count('\n'),n)
     t('offscreen closed',[x['url'] for x in await b.targets() if 'parser.html' in x['url'] and x['type']!='page' and x['type']!='tab'],[])
     print(ok,'ok',bad,'bad','errs',b.errs[:6],'logs',b.logs[:6]); await b.stop()
 browser.run(main)

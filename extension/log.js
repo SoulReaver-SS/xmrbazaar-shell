@@ -30,16 +30,19 @@
   /** Which page, without what comes after its kind: that can be a name or an order. */
   Shell.pageOf = (link) => { try { const [, first] = new URL(link, 'https://xmrbazaar.com').pathname.split('/'); return first ? `/${first}/` : '/'; } catch { return 'no page'; } };
 
+  /** Whether alerts may show. Firefox can't be asked. */
+  Shell.alertsAllowed = async () => (chrome.notifications.getPermissionLevel ? (await chrome.notifications.getPermissionLevel()) === 'granted' : null);
+
   /** All of it, after how the browser and the alerts are set up right now, which is often the answer. */
   Shell.exportLog = async () => {
     const s = await Shell.load(), now = Date.now(), { state_push: push, state_pushes: pushes, state_log: log = [], state_push_test: test } = s.raw;
     const yes = (v) => (v ? 'yes' : 'no'), every = (v) => (v ? `every ${v} min` : 'off'), ago = (at) => (at ? `${time(at).slice(5, 19)} (${Math.round((now - at) / 60000)} min ago)` : 'never');
     const tabs = await chrome.tabs.query({ url: 'https://xmrbazaar.com/*' }), messengers = tabs.filter((t) => Shell.pageOf(t.url) === '/messenger/').length;
-    const clock = await chrome.alarms.get('check'), after = await chrome.alarms.get('after'), extension = chrome.runtime.getManifest();
+    const allowed = await Shell.alertsAllowed(), clock = await chrome.alarms.get('check'), after = await chrome.alarms.get('after'), extension = chrome.runtime.getManifest();
     return [
       `XmrBazaar Shell++ ${extension.version}, log taken out ${time(now)}, times are this computer's`,
       `browser: ${navigator.userAgent}${'brave' in navigator ? ' (Brave)' : ''}`,
-      `alerts allowed: ${yes((await chrome.notifications.getPermissionLevel()) === 'granted')}, open tabs of the site: ${tabs.length}, with the messenger: ${messengers}`,
+      `alerts allowed: ${allowed === null ? 'unknown' : yes(allowed)}, open tabs of the site: ${tabs.length}, with the messenger: ${messengers}`,
       `own checks: ${s.on('by_schedule') ? 'by the hour, now ' : ''}${every(s.speedAt(now))}, next one ${clock ? time(clock.scheduledTime).slice(5, 19) : 'not planned'}, last check ${ago(s.raw.state_run)}, last look at the account ${ago(s.raw.state_full)}`,
       ...(s.native ? [
         `native notifications: ${!push ? 'signing up' : push.trouble ? `not working, ${push.trouble} ${Shell.clean(push.detail)}` : 'signed up'} since ${ago(push?.since)}, last talked to the site's push server ${ago(push?.asked)}`,

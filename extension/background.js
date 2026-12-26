@@ -417,7 +417,7 @@ async function show(s, id, title, message, link, later = true) {
   const quiet = id !== 'test' && Shell.schedule.isQuiet(s.quiet, Date.now());
   // Firefox has no alerts without a sound, and none with buttons. In quiet hours they wait until those are over.
   if (Shell.firefox && quiet) return chrome.alarms.create(LATER + id, { when: Shell.schedule.quietEnds(s.quiet, Date.now()) });
-  await Shell.log(`alert (${/^(messages|chat|listing|price|post|push|version|login|test)\b/.exec(id)?.[0] || Shell.pageOf(id.split('|')[0])})${(await chrome.notifications.getPermissionLevel()) === 'granted' ? '' : ', NOT visible: the browser does not allow them'}${quiet ? ', without a sound because of quiet hours' : ''}`);
+  await Shell.log(`alert (${/^(messages|chat|listing|price|post|push|version|login|test)\b/.exec(id)?.[0] || Shell.pageOf(id.split('|')[0])})${(await Shell.alertsAllowed()) === false ? ', NOT visible: the browser does not allow them' : ''}${quiet ? ', without a sound because of quiet hours' : ''}`);
   await chrome.notifications.create(id, {
     type: 'basic', iconUrl: 'icons/128.png', title, message,
     ...(Shell.firefox ? {} : { silent: quiet, ...(later ? { buttons: [{ title: 'Remind me in an hour' }] } : {}) }),
