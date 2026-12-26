@@ -5,6 +5,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
 Shell.placeBoxes = function (ticked, changed) {
   const list = document.createElement('div'), boxes = [];
   list.className = 'places';
+  /** One line with its box. */
   function box(title, detail, run) {
     const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
     input.type = 'checkbox';
@@ -43,6 +44,7 @@ Shell.dialogs = function (paint) {
     .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:min(520px,calc(100vw - 32px));padding:12px 18px;border-radius:8px;background:${paint.text};color:${paint.surface};
       font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)}`;
 
+  /** Its own corner of the page, with a closed shadow root. So the site's styles don't reach in, and its scripts can't read your notes. */
   function host() {
     const el = document.createElement('div'), root = el.attachShadow({ mode: 'closed' }), style = document.createElement('style');
     el.style.cssText = 'all:initial;position:fixed;z-index:2147483000;left:0;top:0';
@@ -51,6 +53,7 @@ Shell.dialogs = function (paint) {
     document.documentElement.append(el);
     return { el, root };
   }
+  /** Always as text, so nothing someone wrote can turn into HTML. */
   function make(tag, text, name) {
     const el = document.createElement(tag);
     if (text) el.textContent = text;
@@ -58,6 +61,7 @@ Shell.dialogs = function (paint) {
     return el;
   }
   let open = null;
+  /** A window with a title. fill puts the rest into it. */
   function dialog(title, fill) {
     if (open) open.close();
     const { el, root } = host(), box = document.createElement('dialog');
@@ -71,6 +75,7 @@ Shell.dialogs = function (paint) {
     box.showModal();
     return box;
   }
+  /** The row at the end. Each one closes the window first. */
   function buttons(box, list) {
     const row = make('div', '', 'row');
     list.forEach(({ label, run, main }) => {

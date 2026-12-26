@@ -117,6 +117,7 @@
       { title: 'Check for updates', detail: 'Whether a newer version of this extension is out', run: () => ask({ open: 'about' }) },
     ]);
   }
+  /** What a right click on a username offers. */
   function askAbout(name) {
     const followed = s.isFollowed(name);
     ui.menu(name, [
@@ -129,21 +130,25 @@
     ]);
   }
   const askToHide = (name) => ui.hide(name, s.placesHidden(name), (places) => hide(name, places));
+  /** Shows a note, or lets you write the first one. */
   function readNote(name) {
     const note = s.noteOn(name);
     if (!note) return edit(name);
     ui.read(`Your note on ${note.name}` + Shell.kindText(note), note.text, day(note), () => edit(name));
   }
+  /** Says what it does now, since that depends on other settings. */
   async function follow(name, on) {
     await Shell.setFollowed(name, on);
     const rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
       : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.${rest}`);
   }
+  /** No places means that they show again. */
   async function hide(name, places) {
     await Shell.setHidden(name, places);
     ui.toast(!places.length ? `${name} is visible again` : `${name} is hidden${Shell.hidingTail(places)}. Change it on their profile or in the settings.`);
   }
+  /** Puts a saved reply into the message field. Sending stays up to you. */
   function pickReply() {
     const manage = () => ask({ open: 'messages' });
     if (!s.replies.length) return ui.ask('No saved replies yet', 'Write the ones you use a lot in the settings, for example: Yes, still available. Ships within 2 days.', 'Write one', manage);
@@ -164,6 +169,7 @@
       ui.toast(`Link to post #${id} copied`);
     } catch { ui.toast('The browser did not allow copying'); }
   }
+  /** 'open' means that the site did not do as expected, so you get its own list instead. */
   function cleared(result) {
     if (result === 'done') tellCount({ count: 0 });
     if (result === 'open') { location.href = '/notifications/'; return; }
@@ -182,6 +188,7 @@
   }
   // Profiles and listings show the note in the page. In a chat it goes above the messages.
   let bar = null;
+  /** A note above the page, where there is no better place for it. Your messages are one of those. */
   function showBar() {
     if (bar) { bar.remove(); bar = null; }
     const inPage = s.on('show_people') && !location.pathname.startsWith('/messenger'), note = about && !inPage && s.on('show_notes') ? s.noteOn(about) : null;

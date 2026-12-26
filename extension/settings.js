@@ -22,12 +22,14 @@
     const list = options.some(([v]) => v === now) ? options : [...options, [now, 'Every ' + Time.minutes(now)]];
     return el('select', { 'aria-label': name, onchange: (e) => set(list[e.target.selectedIndex][0]) }, list.map(([value, text]) => el('option', { selected: value === now }, text)));
   }
+  /** A short line at the bottom that goes away by itself. */
   function toast(text) {
     $('toast').textContent = text;
     $('toast').hidden = false;
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => { $('toast').hidden = true; }, 4000);
   }
+  /** run may return false to keep the window open, for example when a field is still empty. */
   function dialog(title, body, label, run) {
     const box = el('dialog', { onclose: () => box.remove() }, el('h2', {}, title), body,
       el('div.buttons', {}, button('Cancel', () => box.close()), button(label, async () => { if ((await run()) !== false) box.close(); }, true)));
@@ -72,6 +74,7 @@
       note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.'),
     ];
   }
+  /** The table with a speed for each part of the day. */
   function slots(time) {
     const list = s.slots, save = (all) => Shell.save({ schedule: JSON.stringify(all) }), change = (i, values) => save(list.map((x, k) => (k === i ? { ...x, ...values } : x)));
     return el('div.wide', {},
@@ -82,6 +85,7 @@
         el('td', {}, el('button.link', { type: 'button', onclick: () => save(list.filter((_, k) => k !== i)) }, 'Delete'))))),
       button('Add hours', () => save([...list, { from: 9 * 60, to: 17 * 60, days: 'EVERY', speed: 15 }])));
   }
+  /** Says which hours no row covers, since nothing is checked then. */
   function hoursNote() {
     const gaps = (day) => Time.gaps(s.slots, day).map(([a, b]) => `${Time.clock(a)} to ${b === 1440 ? '24:00' : Time.clock(b)}`).join(', ');
     const week = gaps(3), weekend = gaps(0);
@@ -103,6 +107,7 @@
     return [s[key].length > 0 && el('ul.people', {}, s[key].map((name) => el('li', {}, name, more(name), el('button', { type: 'button', title: undo, 'aria-label': `${undo}: ${name}`, onclick: () => set(name, false) }, '✕')))),
       el('form.add', { onsubmit: add }, input, el('button', {}, verb))];
   }
+  /** The page for followed people, searches and prices. */
   function follow() {
     const rhythms = [15, 30, 60, 180, 360, 720, 1440].map((v) => [v, speedName(v)]), often = (key, title, options) => row(title, '', select(title, options, s.number(key), (v) => Shell.save({ [key]: v })));
     const listings = s.searches.length || s.followed.length, posts = s.on('follow_forum') && s.followed.length;
@@ -131,6 +136,7 @@
     svg.append(path);
     return svg;
   }
+  /** Color schemes and scenes as small pictures of themselves. */
   function cards(list) {
     return el('div.themes', {}, list.map((t) => {
       const on = t.id === s.themeId, changed = t.changed && !t.copy;
@@ -146,6 +152,7 @@
     dialog('Reset all of them?', el('p', {}, 'Everything you changed about any color scheme or scene goes away. Only the copies you saved stay.'), 'Reset', Shell.resetAllThemes)));
   /** The ones with a scene, or the ones that only change colors. Starts with the kind you use. */
   let scenes = null;
+  /** One page with two halves. It opens on the half that your theme is from. */
   function themes() {
     const now = scenes ?? !!s.theme.season;
     return [
@@ -153,6 +160,7 @@
       now ? drawScenes() : schemes(),
     ];
   }
+  /** Only colors. */
   function schemes() {
     const plain = s.themes.filter((t) => !t.season), groups = Object.keys(Shell.data.groups).filter((g) => plain.some((t) => t.group === g));
     const shown = groups.includes(group) ? group : groups.includes(s.theme.group) ? s.theme.group : groups[0];
@@ -165,6 +173,7 @@
   function drawScenes() {
     return [el('p', {}, 'Colors plus something going on behind and around the page. Click one to use it, and its gear to choose what shows. In your messages it stays behind the text. Orders and forms always stay clear.'), cards(s.themes.filter((t) => t.season)), resetAll()];
   }
+  /** A picture from your computer as the background. It stays in this browser. */
   function ownPicture() {
     const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
       if (!file.files[0]) return;
@@ -174,6 +183,7 @@
     return row('Your picture', 'Any picture from this computer as the background, art of the game for example. A copy of it stays in this browser and is not part of a backup.',
       own && button('Remove', Shell.removePicture), button(own ? 'Change' : 'Choose a picture', () => file.click()), file);
   }
+  /** The options of one theme, with a small preview. */
   function editTheme(id) {
     const t = s.themeOf(id), kind = t.season ? 'theme' : 'color scheme', change = (key, value) => Shell.changeTheme(t.id, key, value);
     const undo = (key) => key in t.changes && el('button.link', { type: 'button', onclick: (e) => { e.preventDefault(); change(key, null); } }, 'Undo');
@@ -214,12 +224,14 @@
     const text = el('textarea', { rows: 3, value: old.text, 'aria-label': 'Your note' }), kind = select('Kind of note', Object.entries(Shell.KINDS), old.kind || 'plain', (v) => { old = { ...old, kind: v }; });
     dialog('Your note on ' + old.name, el('div', {}, text, el('p', { style: 'margin:12px 0 0' }, kind)), 'Save', () => Shell.setNote(old.name, text.value, old.kind || 'plain'));
   }
+  /** The same boxes as on the site. Someone new starts with all of them ticked. */
   function editHidden(name) {
     const now = s.placesHidden(name);
     let picked = [], main = null;
     const boxes = Shell.placeBoxes(now.length ? now : Shell.PLACES.map((p) => p.id), (ticked) => { picked = ticked; if (main) main.disabled = !ticked.length; });
     main = dialog(now.length ? `Hiding ${name}` : `Hide ${name}?`, el('div', {}, el('p', {}, 'Untick what you still want to see. They are not told.'), boxes), now.length ? 'Save' : 'Hide', () => Shell.setHidden(name, picked)).querySelector('.buttons').lastChild;
   }
+  /** Hidden and followed people, and your notes. */
   function persons() {
     const notes = Object.values(s.notes).sort((a, b) => a.name.localeCompare(b.name));
     return [
@@ -266,6 +278,7 @@
     heading('Trollbox'),
     card(flag('trollbox_full', 'Open the trollbox fullscreen', 'As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the window. Esc makes it small again.')),
   ];
+  /** Saved replies, and what the messenger does. */
   function messages() {
     const list = s.replies, save = (all) => Shell.save({ replies: JSON.stringify(all) });
     const edit = (i) => {
@@ -312,6 +325,7 @@
     ];
   }
   const RELEASES = 'https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest', mine = chrome.runtime.getManifest().version;
+  /** Remembers it, so this page opens again afterwards. */
   async function restart() {
     await chrome.storage.local.set({ state_restarting: true });
     chrome.runtime.reload();
@@ -366,6 +380,7 @@
   };
   const SITE = { origins: ['https://xmrbazaar.com/*'] };
   let drawn = '', allowed = true;
+  /** Builds the whole page again after each change, and puts the focus and the scroll position back. */
   function draw() {
     const hash = location.hash.slice(1).replace('schemes', 'themes'), editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
     const page = editing ? 'themes' : hash in PAGES ? hash : 'alerts';
@@ -383,6 +398,7 @@
     if (!same) { scrollTo(0, 0); if (drawn) main.focus({ preventScroll: true }); }
     drawn = hash;
   }
+  /** Something changed, here or in another tab. */
   async function again() {
     s = await Shell.load();
     // Never while you are typing. Leaving the field saves it, and that draws the page.

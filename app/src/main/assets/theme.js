@@ -20,6 +20,7 @@
   function css(c, a) {
     return a === undefined || a >= 1 ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',' + a + ')';
   }
+  /** How bright a color looks to the eye, as the WCAG rules for readable text define it. contrast() below compares two of them. */
   function lum(c) {
     var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
@@ -28,6 +29,7 @@
     var x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
+  /** Hue in degrees, saturation and lightness from 0 to 1. That is how map() tells the site's grays from its orange. */
   function hsl(c) {
     var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
     var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2, h = 0;
@@ -65,7 +67,9 @@
     onFill: [12, 12, 16]
   };
 
+  /** The site's own orange. */
   function isAccent(k) { return k.h >= 15 && k.h <= 33 && k.s >= 0.8 && k.l > 0.3 && k.l < 0.75; }
+  /** Grays, and the dark blues that the site uses like grays. */
   function isNeutral(k) { return k.s < 0.12 || (k.h >= 200 && k.h <= 250 && (k.l < 0.25 || k.l > 0.75)); }
 
   // kind: 'text' | 'bg' | 'border'. fromDark: the rule comes from the site's dark stylesheet.
@@ -112,6 +116,7 @@
     'border-left-color': 'border', 'outline-color': 'border', 'box-shadow': 'border', 'column-rule-color': 'border'
   };
 
+  /** Every color in a style's value, turned into the theme's. A color with no better match stays. */
   function recolor(value, kind, fromDark, separator) {
     return value.replace(/\bgoldenrod\b/g, 'rgb(218, 165, 32)').replace(COLOR, function (whole, r, g, b, a) {
       var c = [r, g, b].map(function (v) { return Math.round(+v); });
@@ -127,14 +132,20 @@
   // Corners and outlines the theme's own settings can change. Fields keep their outline, or you could
   // not see where to type. Circles stay circles.
   var CORNER = /^border-(top|bottom)-(left|right)-radius$/, LINE = /^border-(top|right|bottom|left)-color$/, FIELD = /input|select|textarea|checkbox|radio|button|separator/;
+  /** Large radiuses make circles and pills, so those stay. */
   function corner(value) {
     return value.replace(/([\d.]+)px/g, function (whole, n) { return +n >= 40 || +n === 0 ? whole : theme.corners === 'square' ? '0px' : Math.round(+n * 2 + 6) + 'px'; });
   }
+  /** Whether an outline is just gray. A colored one means something, like a selected field. */
   function neutralLine(value) {
     var m = new RegExp(COLOR.source).exec(value);
     return !!m && isNeutral(hsl([+m[1], +m[2], +m[3]]));
   }
 
+  /**
+   * Goes through the site's rules and writes the same ones again with only their colors, and corners if you changed those.
+   * out gets the new rules as text. The result comes after the site's own, so everything not mentioned here stays as it is.
+   */
   function rewrite(rules, out) {
     for (var i = 0; i < rules.length; i++) {
       var rule = rules[i];
@@ -212,12 +223,17 @@
   sheet.replaceSync((cached ? cached.css : '') + EXTRA);
   var current = cached ? cached.sheets : '';
 
+  /** The page's stylesheets that can be read. */
   function ownSheets() {
     return Array.prototype.filter.call(document.styleSheets, function (s) {
       try { return s.cssRules && !s.disabled; } catch (e) { return false; } // other origins
     });
   }
 
+  /**
+   * The work only happens when the page has other stylesheets than last time. A new stamp, for another theme or another version of this
+   * code, throws the saved result away.
+   */
   function refresh() {
     var sheets = ownSheets();
     var key = sheets.map(function (s) { return s.href || 'inline' + s.cssRules.length; }).join('|');
@@ -232,6 +248,7 @@
     inlineStyles();
   }
 
+  /** A few colors are written right on an element, where no stylesheet can reach them. */
   function inlineStyles() {
     document.querySelectorAll('[style*="#"],[style*="rgb"]').forEach(function (el) {
       if (el.__bazaarShell) return;

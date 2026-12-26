@@ -9,11 +9,13 @@
   var screenReader = prefs.screenReader;
   if (prefs.access === false || !/^\/messenger(\/|$)/.test(location.pathname)) return;
 
+  /** Only when it differs, because every change wakes the observers below again. */
   function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
   function label(el, text) { set(el, 'aria-label', text); }
   function text(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
   function $(selector, from) { return (from || document).querySelector(selector); }
 
+  /** The list of chats: who it is, and whether something is unread. */
   function nameChats() {
     document.querySelectorAll('#convos_container > .msg-convo').forEach(function (chat) {
       set(chat, 'role', 'button');
@@ -22,6 +24,7 @@
         (chat.classList.contains('msg-convo-unread') ? ', unread' : '') + ', ' + text($('.msg-convo-date', chat)));
     });
   }
+  /** The messages of the open chat, and the field you write in. */
   function nameMessages() {
     var partner = text($('#messages_convo_username'));
     document.querySelectorAll('#messages_container > .msg-message').forEach(function (message) {
@@ -33,6 +36,7 @@
     label($('#message_content'), partner ? 'Message to ' + partner : 'Message');
   }
 
+  /** Moves the screen reader to where something new opened. */
   function focusOn(el) {
     if (!screenReader || !el) return; // only a screen reader needs to be taken there
     set(el, 'tabindex', '-1');

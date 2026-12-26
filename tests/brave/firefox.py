@@ -92,6 +92,7 @@ class Background:
         if isinstance(v,dict) and v.get('type')=='longString': v=(await s.b.rdp(v['actor'],'substring',start=0,end=v['length']))['substring']
         return json.loads(v) if isinstance(v,str) else v
 
+# Like B in browser.py, so the same tests run in both. Pages go over WebDriver BiDi, the extension's background over Firefox's own debugger.
 class B:
     debug=True
     def __init__(s): s.n=0; s.wait={}; s.ctx={}; s.errs=[]; s.logs=[]; s.console=None; s.asked={}; s.results={}; s.turns=[]; s.base='moz-extension://'

@@ -31,6 +31,7 @@ class ThemeActivity : Screen() {
 
     override fun look() = prefs.themeOf(id)
 
+    /** Null takes the change back. */
     private fun set(key: String, value: String?) {
         prefs.change(id, key, value)
         draw()
@@ -108,6 +109,7 @@ class ThemeActivity : Screen() {
         }
     }
 
+    /** A theme of your own that starts out as this one. */
     private fun copy() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES

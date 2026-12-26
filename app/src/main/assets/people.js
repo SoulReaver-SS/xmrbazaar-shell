@@ -28,6 +28,7 @@
     var tone = paint[kind] || paint.text || 'currentColor';
     return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="stroke:' + tone + ';stroke-linecap:round"><style>.f{fill:' + tone + '}.c{stroke:' + (paint.surface || '#000') + '}</style>' + (SHAPES[kind] || SHAPES.plain) + '</svg>';
   }
+  /** An element with a closed shadow root, so the site's code can't read what is in it, like a note. */
   function closed(tag, css, html) {
     var el = document.createElement(tag), root;
     el.style.cssText = css;
@@ -44,6 +45,7 @@
 
   var box = null, bar = null, who = '', small = false;
   function send(what) { return function () { app.postMessage(what + ':' + who); }; }
+  /** Puts the note and the buttons for someone on the page. compact is for the seller of a listing, put says where it goes. */
   function place(name, compact, put) {
     who = name; small = compact;
     box = closed('div', 'display:block;margin:12px 0 4px;font-family:inherit', STYLE + '<div class="row"><button class="follow"></button><button class="hide"></button></div>' +
@@ -55,6 +57,7 @@
     put(box.el);
     app.postMessage('who:' + name);
   }
+  /** Fills them in with what the app knows about this person. */
   function show(state) {
     if (box && state.name && state.name.toLowerCase() === who.toLowerCase()) {
       var follow = box.get('.follow'), hide = box.get('.hide'), note = box.get('.note');
@@ -97,6 +100,7 @@
   // ---- icons beside names ------------------------------------------------------------------------
   var NAMES = '.listings-product-user a[href*="/user/"], .forum-post-username a[href*="/user/"], .forum-topic-publisher a[href*="/user/"], .comment-username a[href*="/user/"], ' +
     '.review-username a[href*="/user/"], .trollbox-message-username a[href*="/user/"], .view-listing-publisher-username a[href*="/user/"]';
+  /** The small icons next to names you wrote a note about. again replaces the ones that are there, after a note changed. */
   function mark(root, again) {
     if (again) root.querySelectorAll('.bazaar-shell-noted').forEach(function (el) { el.remove(); });
     if (!Object.keys(notes).length) return;

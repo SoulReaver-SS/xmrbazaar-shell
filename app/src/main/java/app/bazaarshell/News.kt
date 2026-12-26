@@ -36,6 +36,7 @@ data class Order(
         private val FROM = Regex(" from (\\w+)\\s*$")
         private const val LONGEST = 500
 
+        /** Null when it is not an order page, for example because you are logged out. */
         fun page(html: String): Order? {
             val page = Jsoup.parse(html)
             val heading = page.selectFirst(".order-page-header")?.text() ?: return null
@@ -88,6 +89,7 @@ object News {
     /** Who reviewed, when the sentence is about a review. */
     fun reviewer(said: String): String? = REVIEWED.find(said)?.groupValues?.get(1)
 
+    /** said is the site's own sentence. It still has to do when the order's page could not be read. */
     fun order(said: String, order: Order?): Words {
         val new = NEW_ORDER.find(said)
         val marked = MARKED.find(said)
@@ -120,6 +122,7 @@ object News {
     /** Which post a forum notification is about. */
     fun post(link: String): String? = POST.find(link)?.groupValues?.get(1)
 
+    /** The same for a topic, a reply or a mention on the forum. */
     fun forum(said: String, post: String?): Words {
         val posted = POSTED.find(said)
         val replied = REPLIED.find(said)

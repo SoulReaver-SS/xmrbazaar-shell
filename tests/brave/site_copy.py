@@ -45,6 +45,7 @@ class R(http.server.BaseHTTPRequestHandler):
         a=S.get('answer'); a=a and a(self.path,sent) # a test can say what the site answers: a page, (code, page), or None for no answer at all
         if a is None and S.get('answer'): self.connection.shutdown(2); self.close_connection=True; return
         self.send(*(a if isinstance(a,tuple) else (200,a or 'ok')))
+    # The trollbox and the messenger, as far as the tests need them.
     def ws(self):
         import base64,struct
         a=base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()

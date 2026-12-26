@@ -19,9 +19,11 @@ def quiet(ext):
     if os.path.abspath(ext)==to: return ext
     shutil.rmtree(to,ignore_errors=True); shutil.copytree(ext,to)
     p=to+'/background.js'; s=open(p,encoding='utf8').read(); a="'use strict';\n"; assert s.count(a)==1; open(p,'w',encoding='utf8',newline='\n').write(s.replace(a,a+MUTE)); return to
+# One page or background part of the browser, over the DevTools protocol.
 class Tab:
     def __init__(s,b,ws,sid,info): s.b,s.ws,s.sid,s.info=b,ws,sid,info
     async def cmd(s,m,**k): return await s.b.cmd(m,s.sid,**k)
+    # Runs a script there and returns the result. ctx picks the extension's own world instead of the page's.
     async def js(s,e,ctx=None):
         k={'expression':e,'returnByValue':True,'awaitPromise':True,'userGesture':True}
         if ctx: k['contextId']=ctx
@@ -38,6 +40,7 @@ class Tab:
         for t in ('keyDown','keyUp'): await s.cmd('Input.dispatchKeyEvent',type=t,key=k,code=code or k,windowsVirtualKeyCode={'Escape':27,'Enter':13,'Tab':9}.get(k,0))
     def world(s): # the extension's own world in the top frame
         c=[c for c in s.b.ctx.get(s.sid,[]) if c.get('auxData',{}).get('type')=='isolated' and 'XmrBazaar' in c['name'] and c['auxData'].get('frameId')==s.info['targetId']]; return c[-1]['id'] if c else None
+# A Brave without a window and with an empty profile of its own. It never touches the one you use.
 class B:
     def __init__(s): s.n=0; s.wait={}; s.ctx={}; s.errs=[]; s.logs=[]; s.sessions={}
     async def start(s,size=(1920,1080),args=(),profile=None):

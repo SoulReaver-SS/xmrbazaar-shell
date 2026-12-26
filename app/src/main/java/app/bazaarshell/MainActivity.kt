@@ -555,6 +555,7 @@ class MainActivity : AppCompatActivity() {
         if (it != "true") toast("There is no trollbox here, or it is not connected. Try it from the homepage.")
     }
 
+    /** The shortcut you get by holding the app's icon. */
     private fun openSettingsIfAsked(intent: Intent) {
         if (intent.action == "app.bazaarshell.SETTINGS") startActivity(Intent(this, SettingsActivity::class.java))
     }
@@ -646,6 +647,7 @@ class MainActivity : AppCompatActivity() {
             if (request.isForMainFrame) visible()
         }
 
+        /** There is something to see, so the page before it can go. */
         private fun visible() {
             tabs.arrived(tab)
             if (!tabs.isEmpty && tab === tabs.current) uncover()

@@ -80,6 +80,7 @@ class R(http.server.BaseHTTPRequestHandler):
             return self.send(200,str(n))
         if self.path.startswith('/update-messenger'): return self.send(200,'{"status":"success","message":"ok"}','application/json')
         self.send(200,'ok')
+    # The messenger's socket, as far as the tests need it.
     def ws(self):
         a=base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
         self.wfile.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+a+'\r\n\r\n').encode()); self.wfile.flush()

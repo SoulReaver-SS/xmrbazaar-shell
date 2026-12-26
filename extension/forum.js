@@ -34,6 +34,7 @@
   const having = (test) => forum.reduce((n, t) => n + (test(t) ? 1 : 0) + t.posts.filter(test).length, 0);
 
   let turn = 0;
+  /** Searches again at every letter, so an older search that is still running has to notice and stop. */
   async function search(scroll = 0) {
     const mine = ++turn;
     let query = parse(field.value);
@@ -75,6 +76,7 @@
   }
   const count = (n, one, more) => `${n.toLocaleString()} ${n === 1 ? one : more}`;
 
+  /** Builds the list from elements, never from HTML, because titles and posts come from strangers. */
   function show(query, found, swapped) {
     const posts = found.reduce((sum, f) => sum + f.posts.length, 0);
     const instead = swapped.map(([typed, other]) => `Nobody wrote "${typed}", so this is for "${other}". `).join('');

@@ -33,14 +33,17 @@ WORDS_ABOUT_COLORS = {'If it would be hard to read, the app adjusts it for you.'
 PAGE_WORDS = {'Nothing yet, tap to add a note': 'Nothing yet, click to add a note'}
 
 
+# A file of the project as text.
 def read(path):
     return path.read_text(encoding='utf8')
 
 
+# The key and value pairs in a Kotlin map.
 def pairs(text):
     return [list(p) for p in re.findall(r'"([^"]*)" to "([^"]*)"', text)]
 
 
+# The app and the extension must never have different themes, so there is only one list, in Kotlin.
 def themes():
     source = read(KOTLIN / 'ShellTheme.kt')
     color = r'"(#[0-9A-F]{6})"'
@@ -56,6 +59,7 @@ def themes():
     return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
+# The same for the options that each scene has.
 def options():
     source = read(KOTLIN / 'Look.kt')
     shades = re.search(r'enum class Shade.*?\{\n(.*?);\n', source, re.S)[1]
@@ -81,6 +85,7 @@ def options():
     return {'shades': shades, 'picks': picks, 'choices': choices}
 
 
+# The scripts that run on the site are the app's own files. Here they only get what the app would have given them.
 def page_code():
     parts = ['// Put together by build.py from the code the Android app adds to a page: app/src/main/assets.', 'var Shell = globalThis.Shell || (globalThis.Shell = {});', 'Shell.page = {}; Shell.art = {};']
     for name in PAGE:
@@ -141,6 +146,7 @@ def pack(out, to, folder):
             packed.writestr(info, files[name] if name.endswith('.png') else files[name].replace(b'\r\n', b'\n'))
 
 
+# browser is 'brave' (also for Chrome) or 'firefox'. Files are packed in a fixed order with a fixed date, so everyone gets the same file.
 def build(version, browser):
     out, packed, folder = browser
     shutil.rmtree(out, ignore_errors=True)

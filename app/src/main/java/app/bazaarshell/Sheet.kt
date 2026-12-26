@@ -29,6 +29,7 @@ import androidx.core.view.children
 
 /** Menus and questions in the colors of the theme, with round corners. Android's own come in the same grey for every theme. */
 class Sheet(private val activity: Activity, private val theme: ShellTheme = Prefs(activity).theme) : AlertDialog.Builder(activity) {
+    /** One row to tap. detail is the smaller line under it. */
     class Item(val title: String, val detail: String = "", @DrawableRes val icon: Int = 0)
 
     private val muted = ColorUtils.blendARGB(theme.text, theme.surface, 0.3f)
@@ -55,6 +56,7 @@ class Sheet(private val activity: Activity, private val theme: ShellTheme = Pref
         }
     }
 
+    /** Android draws its own windows gray. This gives them the colors, corners and spacing of the theme. */
     private fun paint(dialog: AlertDialog) {
         val card = shape(theme.surface, 20).apply { setStroke(dp(1), ColorUtils.blendARGB(theme.surface, theme.text, 0.18f)) }
         dialog.window?.setBackgroundDrawable(InsetDrawable(card, dp(16), dp(24), dp(16), dp(24)))
@@ -85,6 +87,7 @@ class Sheet(private val activity: Activity, private val theme: ShellTheme = Pref
         }
     }
 
+    /** main is the one that does what the window is about. */
     private fun button(button: Button, main: Boolean) = button.run {
         isAllCaps = false
         textSize = 15f
@@ -176,6 +179,7 @@ class Sheet(private val activity: Activity, private val theme: ShellTheme = Pref
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 
     companion object {
+        /** White or black, whichever can be read on that color. */
         fun readableOn(color: Int) = if (ColorUtils.calculateContrast(Color.WHITE, color) >= 3) Color.WHITE else Color.BLACK
     }
 }

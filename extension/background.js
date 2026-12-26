@@ -61,6 +61,7 @@ async function askReader(message) {
 async function closeReader() {
   if (!Shell.firefox && !running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
 }
+/** Lets the hidden reader page take something out of a page of the site. A service worker can't parse HTML itself. */
 async function read(what, source, about) {
   const answer = await askReader({ read: what, source, about });
   if (!answer || answer.error) throw new Error(answer?.error || 'page not read');
@@ -71,6 +72,7 @@ async function read(what, source, about) {
 let running = null;
 const check = () => (running ||= look().finally(() => { running = null; return closeReader(); }));
 
+/** Everything that is due right now. What it found goes into the line under Alerts in the settings. */
 async function look() {
   const s = await Shell.load(), now = Date.now(), speed = s.speedAt(now) || Shell.schedule.FASTEST;
   await remember({ run: now });
@@ -97,6 +99,7 @@ async function look() {
 const section = (item) => new URL(item.link).pathname.split('/')[1];
 const mentions = (item, names) => names.some((n) => new RegExp(`\\b${n}\\b`, 'i').test(item.text));
 
+/** Notifications and messages, from the header that every page of the site has when you are logged in. */
 async function account(s, header) {
   if (!header.loggedIn) {
     if (!(await state('told'))) await show(s, 'login', "You're logged out", 'Alerts are paused until you log in again.', SITE + '/login/', false);
@@ -192,6 +195,7 @@ async function tellChats(s, first, again = false) {
   }
   return news.length > 0;
 }
+/** You read them on the site, so their alerts can go. */
 async function clearMessages() {
   for (const id of Object.keys(await chrome.notifications.getAll())) if (id === 'messages' || id.startsWith('chat:')) chrome.notifications.clear(id);
   await remember({ chats: null });
@@ -200,6 +204,7 @@ async function clearMessages() {
 // ---- the number on the parrot ----------------------------------------------------------------------------
 /** @param header what a page of the site says, from a check or from one you have open */
 const counted = async ({ loggedIn, count, messages }) => remember({ count: loggedIn ? { items: count, messages: messages ? ((await state('chats')) ?? 1) : 0 } : null });
+/** Redraws it from what is remembered, so it also returns after a restart. */
 async function paintCount() {
   const { items = 0, messages = 0 } = (await state('count')) || {}, number = (await Shell.load()).on('show_count') ? items + messages : 0;
   const many = (n, word) => n && `${n} unread ${word}${n === 1 ? '' : 's'}`;
@@ -216,6 +221,7 @@ function matches(listing, search) {
   return wanted.length > 0 && wanted.every((w) => text.includes(w)) && !words.some((w) => w.startsWith('-') && text.includes(w.slice(1)));
 }
 
+/** New listings that fit a saved search, or are from someone you follow. One look at the site's public feed covers both. */
 async function newListings(s, now, speed) {
   if (!s.searches.length && !s.followed.length) { await remember({ listings: null, feed: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('feed', 0), s.number('listings_every'), speed)) return 0;
@@ -238,6 +244,7 @@ function amount(price) {
   return numbers.length === 1 ? [parseFloat(numbers[0].replaceAll(',', '')), price.replace(numbers[0], '').trim()] : null;
 }
 
+/** Needs your username, because wishlists are found under it. */
 async function lowerPrices(s, now, speed, username) {
   if (!s.on('watch_prices')) { await remember({ prices: null, wishlist: null }); return 0; }
   if (!username || !Shell.schedule.isDue(now, await state('wishlist', 0), s.number('prices_every'), speed)) return 0;
@@ -318,12 +325,14 @@ async function copyForum() {
   if (!copy.busy) await remember({ copy: { ...copy, busy: true, line: 'Looking for new posts...' } });
   if (!(await askReader({ copy: 'start' }))) await copied({ busy: false, tried: Date.now(), line: 'Could not start.' });
 }
+/** News from the reader about its copy of the forum. busy: false means it is done or was stopped. */
 async function copied(news) {
   await remember({ copy: { ...(await state('copy', {})), ...news } });
   if (news.busy !== false) return;
   await planForum();
   await closeReader();
 }
+/** If the reader is gone already, nobody else would say that it ended. */
 async function stopCopying() {
   const there = (await reader()) && (await tellReader({ copy: 'stop' }));
   if (!there) await copied({ busy: false, tried: Date.now(), line: 'Stopped. What is here already can be searched.' });
@@ -360,6 +369,7 @@ async function stillUnread(id) {
   if (id === 'messages' || id.startsWith('chat:')) return state('unread', false);
   return id.startsWith('https://') ? (await state('seen', [])).includes(id) : true;
 }
+/** Goes to a page of the site, in the tab that already shows it if there is one. */
 async function visit(link) {
   const [tab] = await chrome.tabs.query({ url: link.split('#')[0] });
   const { windowId } = tab ? await chrome.tabs.update(tab.id, { active: true, ...(link.includes('#') ? { url: link } : {}) }) : await chrome.tabs.create({ url: link }).catch(() => chrome.windows.create({ url: link }).then((w) => ({ windowId: w.id })));
@@ -386,6 +396,7 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
 // Firefox looks for new versions and installs them on its own, so there this only asks when you press Check, for what Mozilla has signed.
 const RELEASES = 'https://api.github.com/repos/SoulReaver-SS/xmrbazaar-shell/releases/latest';
 const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)), i = x.findIndex((n, k) => n !== (y[k] || 0)); return i >= 0 && x[i] > (y[i] || 0); };
+/** Firefox updates extensions by itself, so only the others look for a new version. */
 async function planVersion() {
   const out = await state('version');
   if (out && !isNewer(out, chrome.runtime.getManifest().version)) await remember({ version: null }); // you have it by now
@@ -417,6 +428,7 @@ async function askForVersion(now) {
 
 // ---- the rest ----------------------------------------------------------------------------------------------
 const openSettings = (page) => openPage('settings.html', page);
+/** One tab for the settings and one for the forum search are enough. */
 async function openPage(file, page) {
   const home = chrome.runtime.getURL(file), url = home + (page ? '#' + page : '');
   const open = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] })).find((c) => c.documentUrl.startsWith(home));

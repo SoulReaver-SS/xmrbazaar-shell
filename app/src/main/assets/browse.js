@@ -10,11 +10,13 @@
   var NAME = /^[A-Za-z0-9_]{1,40}$/;
   var DAY = 86400000;
 
+  /** A stylesheet of our own. Added this way, the site's rules against foreign styles don't apply, and nothing shows up in the page itself. */
   function sheet() {
     var s = new CSSStyleSheet();
     document.adoptedStyleSheets = document.adoptedStyleSheets.concat(s);
     return s;
   }
+  /** One rule for each selector, because a browser that does not know one of them drops the whole rule. */
   function insert(s, selector) {
     try { s.insertRule(selector + '{display:none!important}', s.cssRules.length); } catch (e) { /* WebView too old for :has */ }
   }
@@ -34,6 +36,7 @@
   // Takes the names for each place, like {trollbox: [...], forum: [...]}. Called by the app too, so a change shows at once.
   window.__bazaarShellHide = function (hidden) {
     people.replaceSync('');
+    /** Runs something for every name that is hidden in a place. Only real usernames get into a selector. */
     function each(place, run) { (hidden[place] || []).filter(function (n) { return NAME.test(n); }).forEach(run); }
     PLACES.forEach(function (p) {
       each(p[2], function (n) {
@@ -77,10 +80,12 @@
   // Presses the site's own "mark as read" button on the notifications page, then checks that it
   // worked. Answers 'none', 'done', or 'open' when you have to do it yourself on that page.
   async function clearNotifications() {
+    /** How many notifications a page says are unread. */
     function unread(doc) {
       var line = doc.querySelector('.header-notifications p');
       return +((line && line.textContent.match(/(\d+) unread/)) || [0, 0])[1];
     }
+    /** The site's own list of notifications, which has the button that clears them. */
     async function load() {
       var r = await fetch('/notifications/', { cache: 'no-store' });
       if (!r.ok || r.url.indexOf('/notifications/') === -1) throw new Error('not available');
@@ -100,6 +105,7 @@
     } catch (e) { return 'open'; }
   }
   var clearer = null;
+  /** Only while there is something to clear. */
   function showClearer() {
     var line = document.querySelector('.header-notifications p'), some = !!line && /[1-9]\d* unread/.test(line.textContent);
     clearer.disabled = !some;
@@ -152,6 +158,7 @@
     if (!on) badges.forEach(function (badge) { badge.remove(); });
     else if (!badges.length) link.append(Object.assign(document.createElement('span'), { className: 'unread-badge' }));
   };
+  /** Reads the site's own list of chats, so it knows without asking the site. */
   function followChats() {
     var list = document.getElementById('convos_container'), last = null;
     if (!list || !app) return;
@@ -170,6 +177,7 @@
   // These are plain forms, so the site loads the whole page again after each press and jumps to the post. Here the
   // same form goes out in the background, and the new numbers and buttons come out of the page the site answers with.
   var QUIET = /^[a-z_]*((up|down)vote|subscribe)[a-z_]*$/, SUBSCRIBE = /subscribe/;
+  /** What a form does. The site names it in a hidden field. */
   function actionOf(form) { var a = form.querySelector('input[name=action]'); return a ? a.value : ''; }
   function subscribeForms(doc) { return Array.prototype.filter.call(doc.querySelectorAll('.main form'), function (f) { return SUBSCRIBE.test(actionOf(f)); }); }
   // Everything on this page that a vote or subscription can change, next to its new version. Without one it is null.
@@ -193,6 +201,7 @@
     line.style.cssText = 'margin:6px 10px;font-size:14px';
     (form.closest('.forum-post') || form.parentElement).append(line);
   }
+  /** Sends a form once. Whatever goes wrong, it is never sent a second time. */
   async function press(form) {
     var target = new URL(form.getAttribute('action') || location.href, location.href);
     if (target.origin !== location.origin) { form.submit(); return; }
@@ -256,6 +265,7 @@
   function watchPerson() {
     if (!app) return;
     var chat = document.getElementById('messages_convo_profile_link'), box = document.getElementById('messenger_main'), last = null;
+    /** Whose page this is, for the note, follow and hide buttons. */
     function tell() {
       var link = chat ? (box && box.offsetParent ? chat : null) : document.querySelector('.view-listing-publisher-username a');
       var path = link ? link.pathname || '' : location.pathname;
@@ -289,10 +299,12 @@
   // to a stranger who happens to have the same name on this site.
   var TEXTS = '.view-listing-description, .view-profile-bio, .msg-message-content';
   var ELSEWHERE = /telegram|\btg\b|t\.me|twitter|\bx\b|x\.com|signal|session|insta|nostr|discord|simplex|matrix|e-?mail|reddit|github|youtube|tiktok|threema|wickr|mastodon|facebook|whatsapp|handle|channel/i;
+  /** Your own name, from the link to your profile in the header. */
   function me() {
     var a = document.querySelector('.header-my-account a[href*="/user/"]');
     return a ? (a.pathname.match(/^\/user\/([A-Za-z0-9_]+)/) || ['', ''])[1].toLowerCase() : '';
   }
+  /** A link to someone's profile, marked when it is you. */
   function profileLink(name, content) {
     var a = document.createElement('a');
     a.href = '/user/' + name + '/';
@@ -301,6 +313,7 @@
     return a;
   }
   var mine = '';
+  /** Turns every @name in the text below root into a link. Links, code and what you are typing are left alone. */
   function linkMentions(root) {
     root.querySelectorAll('.forum-mention, .comment-mention, .review-mention').forEach(function (span) {
       var name = span.textContent.trim().replace(/^@/, '');
@@ -325,6 +338,7 @@
       });
     });
   }
+  /** The color comes from the theme. */
   function startMentions() {
     mine = me();
     var tone = (prefs.paint || {}).link || 'inherit';
@@ -339,8 +353,10 @@
   // ---- stale listings ------------------------------------------------------------------------
   // Only where you browse: a seller's own page, your wishlist and your own listings stay complete.
   var browsing = /^\/($|home|search|category)/.test(location.pathname);
+  /** In the site's storage, because it is only about public pages and may go when you clear the site's data. */
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* full */ } }
+  /** Days since 1970, which is all these lists need. */
   function today() { return Math.floor(Date.now() / DAY); }
   // As a guest, so these lookups never count as you visiting someone.
   async function page(path) {
@@ -348,13 +364,16 @@
     if (!r.ok) throw new Error(r.status);
     return r.text();
   }
+  /** Every listing on the page. */
   function cards() { return Array.prototype.slice.call(document.querySelectorAll('.listings-product')); }
+  /** The code in a listing's address. */
   function idOf(card) {
     var a = card.querySelector('a[href*="/listing/"]');
     return a ? (a.pathname.match(/\/listing\/(\w+)/) || [])[1] : null;
   }
 
   var filters = null, note = null;
+  /** Hides a listing and says so above the list, where one press shows them all again. */
   function hide(card) {
     if (card.classList.contains('bazaar-shell-stale')) return;
     if (!filters) {
@@ -376,6 +395,7 @@
     label();
   }
   function show(card) { card.classList.remove('bazaar-shell-stale'); label(); }
+  /** The line above the list. */
   function label() {
     if (!note) return;
     var n = document.querySelectorAll('.bazaar-shell-stale').length;
@@ -391,12 +411,14 @@
   // state: {days: {id: day posted}, old: {id: 1}, next: page to read, last: day the page before ended,
   // complete: when all pages were read, fed: when the feed was read}
   var AGES = '__bazaarShellAges', KEEP = 30, AT_ONCE = 3;
+  /** What was recent and is too old by now moves to the old ones. */
   function sortOut(state) {
     Object.keys(state.days).forEach(function (id) {
       if (state.days[id] < today() - KEEP) { delete state.days[id]; state.old[id] = 1; }
     });
     write(AGES, state);
   }
+  /** The newest 100 listings with their dates. */
   async function readFeed(state) {
     var feed = await page('/rss'), known = false, item = /<pubDate>(\d{4}-\d\d-\d\d)[^<]*<\/pubDate>\s*<link>[^<]*\/listing\/(\w+)\//g, m;
     while ((m = item.exec(feed))) {
@@ -422,6 +444,7 @@
     if (isNaN(date)) throw new Error('listing layout');
     return { ids: ids, boosted: boosted, end: Math.floor(date / DAY) };
   }
+  /** Reads on until the listings are older than 30 days. Goes on where it stopped if you leave. */
   async function readPages(state) {
     while (!state.complete && !document.hidden) {
       var numbers = [];
@@ -465,6 +488,7 @@
     if (learned) write(AGES, state);
     return open;
   }
+  /** First what is known already, so most of them are gone at once, then what the site says is new. */
   async function hideOldListings() {
     var state = Object.assign({ days: {}, old: {}, next: 1, last: today(), complete: 0, fed: 0 }, read(AGES));
     if (!hideOld(state, false) || (state.complete && Date.now() - state.fed < 60000)) return;
@@ -476,6 +500,7 @@
   // Sellers who have not been online for 30 days. Cards show a badge for today and this week, so only
   // the rest need a look at their profile, a few at a time, before their listing comes on the screen.
   var SEEN = '__bazaarShellGone', LOOKUPS = 4;
+  /** See above for how few profiles this needs. */
   function hideGone() {
     var seen = read(SEEN) || {}, asked = {}, queue = [], running = 0;
     function nameOf(card) {
@@ -486,6 +511,7 @@
     function due(name) { var a = seen[name]; return !a || today() - a[1] >= (a[0] ? 14 : 5); }
     function apply(name) { cards().forEach(function (c) { if (nameOf(c) === name && !online(c)) hide(c); }); }
     function online(card) { return !!card.querySelector('.user-badge[alt^="Online"]'); }
+    /** One look at a public profile, as a guest. */
     async function lookUp(name) {
       var text = '';
       try { text = (await page('/user/' + name + '/')).replace(/\s+/g, ' '); } catch (e) { if (e.message !== '404') throw e; }
@@ -496,6 +522,7 @@
       write(SEEN, seen);
       if (seen[name][0]) apply(name);
     }
+    /** One of a few that work through the queue side by side. */
     async function work() {
       running++;
       while (queue.length && !document.hidden) {

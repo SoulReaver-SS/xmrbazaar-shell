@@ -37,6 +37,7 @@ class UpdateActivity : Screen() {
         }
     }
 
+    /** Asks GitHub for the newest version. */
     private fun search() {
         looking = true
         Updates.step.value = Updates.Step.None
@@ -81,6 +82,7 @@ class UpdateActivity : Screen() {
         draw()
     }
 
+    /** Android asks once for each app whether it may install others. */
     private fun update() {
         if (packageManager.canRequestPackageInstalls()) return Updates.install(this)
         ask(
@@ -96,6 +98,7 @@ class UpdateActivity : Screen() {
         }
     }
 
+    /** The release page, for those who would rather download it themselves. */
     private fun browse(address: String) = try {
         startActivity(Intent(Intent.ACTION_VIEW, address.toUri()))
     } catch (e: ActivityNotFoundException) {

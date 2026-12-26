@@ -9,6 +9,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
   const isColor = (text) => typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text);
   const blend = (a, b, t) => a.map((v, i) => Math.trunc(v * (1 - t) + b[i] * t));
+  /** These do the same as Palette in ShellTheme.kt. */
   function luminance(c) {
     const [r, g, b] = c.map((v) => { v /= 255; return v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -17,6 +18,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     const x = luminance(a), y = luminance(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
+  /** 0 for a gray, 1 for a pure color. */
   function saturation(c) {
     const max = Math.max(...c) / 255, min = Math.min(...c) / 255, light = (max + min) / 2;
     return max === min ? 0 : Math.min(1, (max - min) / (1 - Math.abs(2 * light - 1)));
@@ -28,6 +30,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     return blend(from, toward, Math.min(step, 1));
   }
 
+  // A theme with your changes to it. ShellTheme.kt is the twin of this.
   class Theme {
     /** @param base the preset it comes from. changes: what you changed, by the keys of the options. */
     constructor(base, changes = {}, own = {}) {

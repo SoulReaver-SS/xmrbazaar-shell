@@ -13,6 +13,7 @@
   window.addEventListener('visibilitychange', function (e) { e.stopImmediatePropagation(); }, true);
 
   var Native = window.WebSocket, socket = null, heard = 0;
+  /** Stands in for the browser's WebSocket, to hear when a message arrives. */
   function Listening(url, protocols) {
     var ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
     if (String(url).indexOf('/ws/msg/') !== -1) {
@@ -46,8 +47,10 @@
     } catch (e) { return ''; }
   }
 
+  /** Only a real username, since this ends up in an alert. */
   function nameOf(username) { return /^[A-Za-z0-9_]{1,40}$/.test(username) ? username : ''; }
 
+  /** Hands a new message to the app. Groups, and people the site knows no name of, come without a text. */
   async function report(message) {
     var me = typeof messenger_globals === 'undefined' ? null : messenger_globals.user_guid;
     if (message.sender === me) return; // sent from another device of yours
@@ -84,6 +87,7 @@
     return Array.isArray(list) ? list : [];
   }
 
+  /** The site writes this as a number, a text or true. */
   function unread(chat) { return chat.unread === true ? 1 : parseInt(chat.unread, 10) || 0; }
 
   // The last unread messages of one chat. Only opening a chat tells the site that you have read it, and

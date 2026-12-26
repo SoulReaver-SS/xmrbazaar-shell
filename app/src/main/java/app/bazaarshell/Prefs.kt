@@ -59,6 +59,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             base.copy(id = copy.getString("id"), name = copy.getString("name"), group = Group.CUSTOM, base = base.id)
         }
 
+    /** Your own themes. Their colors and options are saved as changes, like those of any other theme. */
     private fun saveCopies(list: List<ShellTheme>) = store.edit {
         putString("theme_copies", JSONArray(list.map { JSONObject().put("id", it.id).put("name", it.name).put("base", it.base) }).toString())
     }

@@ -27,6 +27,7 @@ object Watchdog {
     private const val STEP = 10 // minutes
     private const val DAY = 24 * 3_600_000L
 
+    /** Every two hours, apart from the checks themselves, so it still runs when those were stopped. */
     fun plan(context: Context, prefs: Prefs) {
         val work = WorkManager.getInstance(context)
         if (!prefs.alertsOn || !prefs.watchdog) {
@@ -46,6 +47,7 @@ object Watchdog {
         return speeds.size * STEP > maxOf(4 * 60, 8 * (speeds.maxOrNull() ?: 0))
     }
 
+    /** Compares when a check last ran and last worked with how often one should. */
     suspend fun look(context: Context) {
         val prefs = Prefs(context)
         if (!prefs.alertsOn || !prefs.watchdog) return
@@ -95,12 +97,14 @@ object Watchdog {
         "package:${context.packageName}".toUri(),
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /** Without a connection it is no surprise that checks fail. */
     private fun isOnline(context: Context): Boolean {
         val network = context.getSystemService(ConnectivityManager::class.java)
         return network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 }
 
+/** What Android starts every two hours. */
 class WatchdogWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Watchdog.look(applicationContext)

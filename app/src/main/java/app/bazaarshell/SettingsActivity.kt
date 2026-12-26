@@ -95,6 +95,7 @@ class SettingsActivity : Screen() {
         SettingsPage.HIDDEN -> drawHidden(list)
     }
 
+    /** The list of pages. Each line says how things are set, so you often don't have to open it. */
     private fun drawFirst(list: LinearLayout) {
         list.note("ALPHA, very experimental. Do not rely on this app alone for anything important, and use it at your own risk. More under About.")
         SettingsPage.entries.filter { it.block > 0 }.groupBy { it.block }.values.forEach { pages ->
@@ -127,6 +128,7 @@ class SettingsActivity : Screen() {
 
     private fun version() = packageManager.getPackageInfo(packageName, 0).versionName
 
+    /** See Backup.kt for what goes into the file. */
     private fun drawBackup(list: LinearLayout) {
         list.row(
             "Save a backup",
@@ -136,6 +138,7 @@ class SettingsActivity : Screen() {
         list.row("Restore a backup", "Pick a file you saved here before, for example on a new phone.") { openBackup.launch(arrayOf("*/*")) }
     }
 
+    /** The version, looking for a new one, and what this app is and is not. */
     private fun drawAbout(list: LinearLayout) {
         list.note("${getString(R.string.app_name)} ${version()}. Unofficial, not made by or affiliated with XmrBazaar.")
         list.note(
@@ -172,6 +175,7 @@ class SettingsActivity : Screen() {
 
     // ---- alerts ----------------------------------------------------------------------------------
 
+    /** When to check, what alerts say, and what Android needs for them to arrive. */
     private fun drawAlerts(list: LinearLayout) {
         val on = prefs.alertsOn
         list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
@@ -370,11 +374,13 @@ class SettingsActivity : Screen() {
             .show()
     }
 
+    /** Starts or stops the checks to fit the new choice. */
     private fun speedChanged() {
         if (prefs.alertsOn) askForNotifications()
         Alerts.applyMode(this)
     }
 
+    /** All speeds you can pick. Never faster than Schedule.FASTEST, to go easy on the site. */
     private fun speeds() = buildList {
         add(Schedule.OFF to speedName(Schedule.OFF))
         if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (untested)")
@@ -402,6 +408,7 @@ class SettingsActivity : Screen() {
         }
     }
 
+    /** For behind the word every: minute, 5 minutes, hour, 3 hours, day. */
     private fun minutes(value: Int) = when {
         value == 1 -> "minute"
         value == 60 -> "hour"
@@ -439,6 +446,7 @@ class SettingsActivity : Screen() {
         this, { _, hour, minute -> done(hour * 60 + minute) }, start / 60, start % 60, DateFormat.is24HourFormat(this)
     ).apply { setTitle(title) }.show()
 
+    /** Asks for the start and then for the end. */
     private fun pickQuietHours() {
         val current = prefs.quiet
         fun ask() = pickTime("Quiet from", current?.from ?: (23 * 60)) { from ->
@@ -458,6 +466,7 @@ class SettingsActivity : Screen() {
             .show()
     }
 
+    /** One search on each line, the way listings get matched in ListingFeed.kt. */
     private fun editSearches() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -477,6 +486,7 @@ class SettingsActivity : Screen() {
             .show()
     }
 
+    /** Not every home screen lets an app place a widget. Then this says how to do it by hand. */
     private fun addWidget() {
         val widgets = AppWidgetManager.getInstance(this)
         if (widgets.isRequestPinAppWidgetSupported && widgets.requestPinAppWidget(StatusWidget.component(this), null, null)) return
@@ -485,6 +495,7 @@ class SettingsActivity : Screen() {
 
     // ---- people ------------------------------------------------------------------------------------
 
+    /** Followed people, notes, and what shows on profiles. */
     private fun drawPeople(list: LinearLayout) {
         list.toggle(
             "Follow, hide and note on profiles",
@@ -535,6 +546,7 @@ class SettingsActivity : Screen() {
         dialog.show()
     }
 
+    /** Everyone you hide, each with the boxes to change it. */
     private fun drawHidden(list: LinearLayout) {
         list.note(
             "People you hide disappear from this app, everywhere or only in the places you pick. They are not told, and they can still see and message you. " +

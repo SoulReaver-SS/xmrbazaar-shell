@@ -86,6 +86,7 @@ object Updates {
         return "Version $latest is out. You have $mine."
     }
 
+    /** A request that says nothing about you. */
     private fun open(address: String) = (URL(address).openConnection() as HttpURLConnection).apply {
         connectTimeout = 20_000
         readTimeout = 20_000
@@ -130,6 +131,7 @@ object Updates {
         }
     }
 
+    /** Goes straight into Android's installer. Android only installs it when it is signed with the same key as this app. */
     private fun download(context: Context) {
         val installer = context.packageManager.packageInstaller
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } } // from a try that was cut off
@@ -180,6 +182,7 @@ object Updates {
         PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
     )
 
+    /** Android's reasons in plain words. */
     fun why(status: Int, answer: Intent) = when (status) {
         PackageInstaller.STATUS_FAILURE_ABORTED -> "it was canceled"
         PackageInstaller.STATUS_FAILURE_STORAGE -> "your phone has no space left"

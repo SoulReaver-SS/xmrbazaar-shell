@@ -19,6 +19,7 @@ enum class Days(val title: String) {
  * belongs to the day it starts on. Equal ends mean the whole day.
  */
 data class Slot(val from: Int, val to: Int, val days: Days, val speed: Int) {
+    /** A row may go past midnight. Then the hours after it still belong to the day before. */
     fun covers(day: Int, minute: Int): Boolean {
         val before = if (day == Calendar.SUNDAY) Calendar.SATURDAY else day - 1
         return if (from < to) days.has(day) && minute in from until to
@@ -58,6 +59,7 @@ object Schedule {
     /** Whether something with a rhythm of its own is due at this check. Checks are never exactly on time, so the nearest one counts. */
     fun isDue(now: Long, last: Long, every: Int, speed: Int): Boolean = now - last >= every * 60_000L - maxOf(period(speed), 1) * 30_000L
 
+    /** The first row that covers this time counts. Hours without a row are off. */
     fun speedAt(slots: List<Slot>, day: Int, minute: Int): Int = slots.firstOrNull { it.covers(day, minute) }?.speed ?: OFF
 
     fun speedAt(slots: List<Slot>, time: Long): Int {

@@ -61,6 +61,7 @@ class Tabs(
     /** The addresses of everything behind the open page. */
     val trail: List<String> get() = stack.dropLast(1).map { it.web?.url ?: it.url }
 
+    /** trail are pages from before the app was closed. They only load if you go back to them. */
     fun start(trail: List<String>, load: (WebView) -> Unit) {
         trail.forEach { stack.add(Tab().apply { url = it }) }
         val tab = Tab()
@@ -137,11 +138,13 @@ class Tabs(
     /** Lets every page behind the open one go, to free memory or because they no longer look right. */
     fun dropKept() = stack.dropLast(1).forEach(::sleep)
 
+    /** The app is closing. */
     fun close() {
         discard()
         stack.forEach(::sleep)
     }
 
+    /** Gives a page a WebView again. */
     private fun wake(tab: Tab): WebView = build(tab).also {
         tab.web = it
         tab.state = null
@@ -149,6 +152,7 @@ class Tabs(
         frame.addView(it, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
+    /** Takes the WebView of a page away to save memory, and remembers enough to bring the page back. */
     private fun sleep(tab: Tab) {
         val web = tab.web ?: return
         tab.url = web.url ?: tab.url
@@ -170,6 +174,7 @@ class Tabs(
         /** Pages that may open in front of a kept one. Anything unknown could be an action, like logging out. */
         private val OPENED = KEPT + setOf("messenger", "order", "notifications", "dashboard", "new-listing", "edit-listing", "map", "about", "terms", "changelog", "contact")
 
+        /** The first part of an address on the site, like forum. Null for anything that is not on the site. */
         private fun section(url: String?): String? =
             url?.let { Regex("^https://xmrbazaar\\.com(?:/([^/?#]*))?").find(it) }?.let { it.groupValues[1] }
 

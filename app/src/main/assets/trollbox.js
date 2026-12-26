@@ -17,6 +17,7 @@
 
   function open() { return !!box && !box.classList.contains('trollbox-hide'); }
   function full() { return document.documentElement.classList.contains(FULL); }
+  /** Makes it fill the screen, or small again. */
   function set(on) {
     if (on === full()) return;
     document.documentElement.classList.toggle(FULL, on);
@@ -26,6 +27,7 @@
     var list = box && box.querySelector('.trollbox-messages');
     if (list) list.scrollTop = list.scrollHeight;
   }
+  /** The arrows in its bar, only while it is open. */
   function draw() {
     if (!button) return;
     button.style.display = open() ? 'inline-block' : 'none';

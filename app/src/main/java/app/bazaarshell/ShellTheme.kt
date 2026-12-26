@@ -35,6 +35,7 @@ data class ShellTheme(
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = if (recolor) Choice.entries.filter { it.season == null || it.season == season } else listOf(Choice.SIZE)
 
+    /** What you picked for an option, or how it is without that. */
     fun chosen(choice: Choice) = changes[choice.key] ?: choice.usual
 
     val textSize: Int get() = chosen(Choice.SIZE).toIntOrNull() ?: 100
@@ -147,10 +148,12 @@ data class ShellTheme(
             "#FF6600", "#C98A12", "#FCE205", "#6FA653", "#00B34A", "#3F9C9E", "#00C2E0", "#4C8DFF", "#8B7CF6", "#C2559D", "#D1495B", "#9A9A9A",
         ).map(Color::parseColor)
 
+        /** Null when it is not a color. */
         fun color(hex: String): Int? = runCatching { Color.parseColor(hex) }.getOrNull()
 
         fun hex(color: Int): String = String.format("#%06X", color and 0xFFFFFF)
 
+        /** One of the page scripts that come with the app. */
         fun asset(context: Context, name: String): String =
             context.assets.open(name).bufferedReader().use { it.readText() }
     }

@@ -11,6 +11,7 @@ def adb(*a,b=False):
 def sh(c): return adb('shell',c)
 def shot(name):
     global n; n+=1; open(f'shots/{n:02}_{name}.png','wb').write(adb('exec-out','screencap','-p',b=True))
+# Everything on the phone's screen, as Android's accessibility tools see it.
 def nodes():
     for _ in range(4):
         sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml')
@@ -24,6 +25,7 @@ def nodes():
 def find(p,ns=None):
     for t,d,b,c in (ns or nodes()):
         if (re.search(p,t,re.I|re.S) or re.search(p,d,re.I|re.S)) and b[3]>b[1]: return ((b[0]+b[2])//2,(b[1]+b[3])//2)
+# Taps what has this text, and scrolls down to it if asked to.
 def tap(p,scroll=0,wait=1.5):
     for i in range(scroll+1):
         at=find(p)
@@ -50,6 +52,7 @@ def calm():
     for _ in range(3):
         if not find("isn't responding"): return
         tap('^Wait$',wait=4)
+# Runs a script in the app's page. The emulator's Android allows that for every app, a real phone does not.
 def ev(ws,js,i=[0]):
     i[0]+=1; ws.send(json.dumps({'id':i[0],'method':'Runtime.evaluate','params':{'expression':js,'returnByValue':True,'awaitPromise':True}}))
     while True:
@@ -88,6 +91,7 @@ adb('root'); time.sleep(4); adb('wait-for-device')
 say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
 say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
 time.sleep(20); sh('input keyevent 3'); calm()
+# The tests run in parts, each on a phone of its own.
 def part(n): return PART==n
 
 P='/data/data/app.bazaarshell/shared_prefs'

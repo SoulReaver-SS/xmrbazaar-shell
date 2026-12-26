@@ -23,12 +23,14 @@
       };
     });
   }
+  /** Once a listing is published, or the photos are too old to be wanted. */
   function forget() {
     sessionStorage.removeItem(SENT);
     return photos('readwrite', function (s) { s.clear(); });
   }
   function quietly(promise) { promise.catch(function (e) { console.warn('Listing photos: ' + (e && e.message)); }); }
 
+  /** The photos you picked, in this site's database on this device. They are never uploaded from here. */
   async function keep(input) {
     var file = input.files[0], key = location.pathname + '|' + input.name;
     if (!file) return photos('readwrite', function (s) { s.delete(key); });
@@ -37,6 +39,7 @@
     return photos('readwrite', function (s) { s.put(saved, key); });
   }
 
+  /** Puts them back into the site's own file fields, as if you had picked them again. */
   async function restore(form, refused) {
     var back = 0;
     for (var input of form.querySelectorAll('input[type=file]')) {
@@ -77,6 +80,7 @@
         else if (!/^image\/(jpe?g|png)$/.test(f.files[0].type)) list.push([f, f.files[0].name + ' is not a PNG or JPEG']);
       }
     });
+    /** Adds a line when none of these boxes is ticked, as long as they are on the screen. */
     function none(selector, text) {
       var boxes = Array.from(form.querySelectorAll(selector));
       if (boxes.some(shown) && !boxes.some(function (b) { return b.checked; })) list.push([boxes[0], text]);
@@ -88,6 +92,7 @@
     return list;
   }
 
+  /** The list of what is missing, above the button. */
   function say(form, lines, footer) {
     var old = document.getElementById('bazaar-shell-listing');
     if (old) old.remove();

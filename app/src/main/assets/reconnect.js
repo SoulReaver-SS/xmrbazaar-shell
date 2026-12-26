@@ -9,9 +9,14 @@
   if (window.top !== window || window.__bazaarShellReconnect || prefs.reconnect === false) return;
   window.__bazaarShellReconnect = true;
   var Native = window.WebSocket;
+  /**
+   * What is known about one of the two connections: its socket, whether that was closed, when something was last sent, and
+   * whether and when it was last tried again.
+   */
   function track(path) { return { path: path, ws: null, dead: false, sent: 0, busy: false, tried: 0 }; }
   var chat = track('/ws/msg/'), troll = track('/ws/tb/');
 
+  /** Stands in for the browser's WebSocket, to know the sockets the site opens. They work as before. */
   function Tracked(url, protocols) {
     var ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
     [chat, troll].forEach(function (link) {
@@ -36,6 +41,7 @@
     }, 60000);
   }
 
+  /** Whether to connect again now. */
   function due(link) {
     if (!link.dead || link.busy || document.hidden || !navigator.onLine) return false;
     if (Date.now() - link.tried < 5000) return false; // never hammer a refusing server
@@ -85,12 +91,14 @@
     if (!done && navigator.onLine && !document.hidden) reloadChat();
   }
 
+  /** The site's red lines about a lost connection, once they are no longer true. */
   function hideConnectionErrors() {
     ['error_websocket_connect', 'error_could_not_fetch_convos', 'error_could_not_fetch_messages'].forEach(function (id) {
       try { show_error('hide', id); } catch (e) { /* only cosmetic */ }
     });
   }
 
+  /** The same for the trollbox. */
   async function reviveTrollbox() {
     if (typeof trollbox_websocket_connect !== 'function' || !due(troll)) return;
     troll.busy = true;
@@ -120,6 +128,7 @@
     else location.reload();
   }
 
+  /** After that reload. */
   function restoreDraft() {
     var saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(DRAFT)); } catch (e) { /* nothing usable */ }

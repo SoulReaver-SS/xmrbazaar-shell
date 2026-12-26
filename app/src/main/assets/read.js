@@ -35,6 +35,7 @@
     }
   }
 
+  /** The server wants its commands signed with your key, which the site's function does. */
   async function report(me, chat, last) {
     busy = true;
     var ok = false;

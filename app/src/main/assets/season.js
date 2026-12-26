@@ -76,7 +76,8 @@
     '<ellipse cx="30" cy="41" rx="16" ry="27" fill="#e87413"/><ellipse cx="50" cy="41" rx="16" ry="27" fill="#e87413"/><ellipse cx="40" cy="41" rx="13" ry="28" fill="#f58a26"/>' +
     '<g class="bz-glow" fill="#ffd54a"><path d="M19 36 27 25 34 37ZM46 37 53 25 61 36ZM37 44 40 38 43 44Z"/>' +
     '<path d="M14 46Q22 51 27 49L29 54 34 50.500H45L50 55 53 49.500Q59 50 66 46Q60 63 40 63Q20 63 14 46Z"/></g></svg>';
-  function web() { // a corner cobweb: spokes from the corner, joined by sagging threads
+  /** A corner cobweb: spokes from the corner, joined by sagging threads. Like all of these it returns the drawing as text, and the callers put it on the page. */
+  function web() {
     var d = '', spokes = [0, 22, 45, 68, 90].map(function (a) { return a * Math.PI / 180; });
     spokes.forEach(function (a) { d += 'M0 0L' + (Math.cos(a) * 118).toFixed(1) + ' ' + (Math.sin(a) * 118).toFixed(1); });
     [24, 44, 66, 90, 112].forEach(function (r) {
@@ -93,6 +94,7 @@
   // One gravestone fits beside the tree on a phone, so they take turns. Wide screens show all three.
   var STONES = [[['RIP', 32, 17], ['2 XMR', 54, 13], ['sent w/o', 71, 12], ['escrow', 86, 12]],
     [['HERE LIES', 38, 12], ['a 5\u2605 seller', 60, 13], ['(1 review)', 80, 12]], [['RIP', 32, 17], ['"finalize', 56, 13], ['early pls"', 73, 13]]];
+  /** Tombstones in a row. Which words are on them changes from page to page. */
   function graves(count) {
     var first = Math.floor(Math.random() * 3), stones = '';
     for (var i = 0; i < count; i++) {
@@ -160,6 +162,7 @@
   CSS += '@media (min-width:1500px) and (min-height:700px){.bz-corner:not(.bz-type,.bz-graves){scale:1.7;transform-origin:100% 100%}.bz-corner.bz-left.bz-left{transform-origin:0 100%}' +
     '.bz-moon,.bz-perch{scale:1.5;transform-origin:100% 0}}';
 
+  /** Puts one more thing on the page. Screen readers skip it, and the bz class keeps taps going through to the page below. */
   function add(html, css, cls) {
     var el = document.createElement('div');
     el.className = 'bz ' + (cls || '');
@@ -169,7 +172,8 @@
     document.body.appendChild(el);
     return el;
   }
-  function every(from, to, work) { // while the page is on screen
+  /** Repeats something at random intervals, given in seconds, while the page is on screen. */
+  function every(from, to, work) {
     (function again() {
       setTimeout(function () {
         if (!document.hidden) work();
@@ -180,6 +184,7 @@
 
   // ---- where things stand ----------------------------------------------------------------------
   var header, top = 0, floor = innerHeight;
+  /** Where the site's bars end and where the visible page ends. Called again when the window changes. */
   function measure() {
     header = document.querySelector('.header');
     top = header ? Math.round(header.getBoundingClientRect().bottom) : 0;
@@ -196,6 +201,7 @@
   }
 
   // ---- christmas: still parts --------------------------------------------------------------------
+  /** The string of bulbs under the site's header. */
   function lights() {
     var COLORS = ['#ff4d4d', '#ffd24d', '#4ddb7c', '#5db8ff', '#ff8ad1'], step = 30, wire = '', bulbs = '';
     for (var x = 0, i = 0; x < innerWidth + step; x += step, i++) {
@@ -316,6 +322,7 @@
       return '<div style="position:absolute;left:0;top:0;opacity:' + strong[i ? 1 : 0] + '"><svg width="' + w + '" height="' + h + '"' + (i ? ' style="animation:bz-shine 3.600s ease-in-out ' + (i - 1) * -1.8 + 's infinite"' : '') + '>' + (i ? '' : glow) + part + '</svg></div>';
     }).join(''), 'left:0;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden', 'bz-back');
   }
+  /** Santa's hat on the site's logo. */
   function hat() {
     var logo = document.querySelector('.header-logo-img');
     if (!logo || !header || !logo.offsetWidth) return;
@@ -330,12 +337,14 @@
   var COL = 3, STORE = '__bazaarShellSnow';
   var LEDGES = '.listings-product, .forum-topic, .forum-post, .view-listing-main-photo-container, .view-listing-sidebar, .view-profile-sidebar, .comment, .review, ' +
     '.search-page-search-form input[type=text], .home-search input[type=text], .homepage-categories-actions a, .button, .msg-box, .msg-search-username-input';
+  /** All of the falling and lying snow. It draws on two canvases itself, so it also moves while Android's animations are off. */
   function snow() {
     // many: flakes for the size of the window. fall: how fast. wind: pixels a second. full: seconds until a card has all its snow
     var level = { light: { many: 1, fall: 1, full: 45 }, high: { many: 4.4, fall: 1.4, full: 16 }, blizzard: { many: 7, fall: 7, wind: 430, full: 9 }, tornado: { many: 9, fall: 6, wind: 640, full: 9, twister: true } }[look.snow] ||
       { many: 2.1, fall: 1.15, full: 27 };
     var storm = level.wind || 0, piling = look.pile !== false;
     var ratio = Math.min(window.devicePixelRatio || 1, 2), white = light ? '#ffffff' : '#edf0f3', edge = 'rgba(120,150,185,.6)';
+    /** A canvas over the page that no tap can hit. */
     function layer(css) {
       var c = document.createElement('canvas');
       c.className = 'bz';
@@ -351,6 +360,10 @@
     // ---- settled snow
     var all = new Map(), near = [], ground = ledge(null, chat ? 13 : 32, 90), box = ledge(null, 13, 22);
     // Snow gets as thick as max quickly, and then slowly deeper for as long as the page stays open, up to deep.
+    /**
+     * Something that snow can lie on: el is an element, or null for the floor and the trollbox, whose place never scrolls.
+     * d holds how high the snow is in each column, cap how high it gets quickly, far how high it gets in the end.
+     */
     function ledge(el, max, deep) {
       var none = new Float32Array(0);
       return { el: el, max: max, deep: deep, x: 0, y: 0, w: 0, d: none, cap: none, far: none, waited: 0, wave: random(0, 9), dirty: true, fixed: !el, on: false };
@@ -374,9 +387,13 @@
       }
       l.d = d; l.cap = cap; l.far = far; l.dirty = true;
     }
+    /** Gives a new page some snow at once, part being how much of its quick height. */
     function fill(l, part) { for (var i = 0; i < l.d.length; i++) l.d[i] = Math.max(l.d[i], l.cap[i] * part); l.dirty = true; }
+    /** How much of its quick height there is, from 0 to 1. */
     function filled(l) { var sum = 0, room = 0; for (var i = 0; i < l.d.length; i++) { sum += l.d[i]; room += l.cap[i]; } return room ? Math.min(1, sum / room) : 0; }
+    /** How high the snow is at a place on the screen. */
     function heightAt(l, x) { return l.d[Math.max(0, Math.min(l.d.length - 1, Math.round((x - l.x) / COL)))] || 0; }
+    /** Adds snow around a place, spread over five columns. over lets it pile higher than usual, for a heap that you pushed. */
     function put(l, x, amount, over) {
       var i = Math.round((x - l.x) / COL);
       [[0, 0.44], [-1, 0.2], [1, 0.2], [-2, 0.08], [2, 0.08]].forEach(function (p) {
@@ -403,7 +420,9 @@
         if (Math.abs(diff) > 2.2 + 0.1 * Math.max(l.d[i], l.d[i + 1])) { diff *= 0.22; l.d[i] -= diff; l.d[i + 1] += diff; }
       }
     }
+    /** Where the edge is on the screen right now. */
     function topOf(l) { return l.fixed ? l.y : l.y - scrollY; }
+    /** Draws the snow of one edge as a single smooth shape. y is where the edge is on that canvas. */
     function draw(c, l, y) {
       var n = l.d.length, any = false, i;
       for (i = 0; i < n; i++) if (l.d[i] > 0.5) { any = true; break; }
@@ -426,6 +445,7 @@
     }
 
     // ---- finding the edges
+    /** Looks for everything near the screen that snow can lie on. The page changes by itself, so this runs again every 0.7 seconds. */
     function findEdges() {
       var t = trollbox();
       box.on = !!t && piling;
@@ -450,6 +470,10 @@
       });
     }
     var redraw = true, drawn = 0;
+    /**
+     * The snow on cards sits on a canvas that scrolls with the page, two screens high. So scrolling costs nothing, and it only gets drawn again
+     * when some of it changed or you get close to its end.
+     */
     function drawStill() {
       var y0 = Math.max(0, scrollY - h * 0.5), end = Math.max(document.body.offsetHeight, h);
       if (redraw || scrollY < from + 1 && from > 0 || scrollY + h > from + tall - 1 && from + tall < end - 1) {
@@ -471,7 +495,8 @@
     // Small uneven specks, not drawn crystals: from a distance that is what snow looks like. In a storm
     // they are streaks along their way.
     var flakes = [], shapes = [], twist = 0;
-    function speck() { // drawn once, then stamped in any size
+    /** One soft flake, drawn once and then stamped in any size. */
+    function speck() {
       var c = document.createElement('canvas'), q = c.getContext('2d'), n = 9, flat = random(0.62, 0.95), i;
       c.width = c.height = 32;
       q.translate(16, 16); q.scale(1, flat);
@@ -489,6 +514,7 @@
     }
     var tint = light ? '#7f9cbd' : '#f3f4f5';
     for (var made = 0; made < 9; made++) shapes.push(speck());
+    /** Starts a flake at the top, or anywhere on the screen for the very first ones. Used again and again for the same flakes. */
     function flake(f, anywhere) {
       var z = f.z = Math.pow(Math.random(), 1.5); // 0 is far away, 1 is close
       f.k = shapes[Math.floor(random(0, shapes.length))];
@@ -501,6 +527,7 @@
       f.up = level.twister && Math.random() < 0.6 ? random(0.02, 1) : 0; f.wide = random(0.7, 1.15); // these go round in the funnel
       return f;
     }
+    /** How many flakes this window gets. */
     function count() { return Math.round(Math.min(700, w * h / 13400 * level.many)); }
     /** The funnel: narrow at the bottom, wide at the top, wandering over the page. */
     function whirl(f, dt) {
@@ -513,6 +540,7 @@
       f.o = 0.5 + 0.4 * Math.sin(f.a); // the far side is dimmer
       if (f.px === null) { f.px = f.x; f.py = f.y; }
     }
+    /** Turning flakes when it is calm, streaks in a storm. */
     function drawFlakes() {
       if (!storm) {
         flakes.forEach(function (f) {
@@ -541,7 +569,9 @@
 
     // ---- balls and spray
     var balls = [], bits = [];
+    /** A ball is as big as the snow in it. */
     function radius(b) { return Math.min(42, Math.sqrt(b.snow * COL / 3.1)); }
+    /** Loose bits that fly up and fall down again. */
     function spray(x, y, n, dir, force) {
       for (var i = 0; i < n && bits.length < 90; i++) bits.push({ x: x, y: y, vx: dir * random(10, 150) * force + random(-50, 50), vy: -random(30, 170) * force, r: random(0.8, 2.6), snow: random(0.4, 1.6) });
     }
@@ -552,7 +582,9 @@
       return got;
     }
     var finger = null, awake = 0;
+    /** A finger or the mouse button went down. */
     function press(x, y) { finger = { x: x, y: y, sx: x, sy: y, t: performance.now(), v: 0, push: null, ball: null }; }
+    /** It moved. always is for a mouse, where nothing scrolls the page. */
     function stroke(x, y, always) {
       if (!finger) press(x, y);
       var f = finger, dx = x - f.x, now = performance.now();
@@ -564,6 +596,7 @@
       f.v = f.v * 0.6 + 0.4 * dx / Math.max(8, now - f.t) * 1000;
       f.x = x; f.y = y; f.t = now;
     }
+    /** Clears the snow between two points, heaps some of it up in front and puts the rest into the ball that rolls along. */
     function push(f, x0, x1, y, dir) {
       awake = performance.now();
       var a = Math.min(x0, x1) - 11, b = Math.max(x0, x1) + 11, held = null;
@@ -591,17 +624,21 @@
       held.turn += (to - held.x) / Math.max(5, held.r);
       held.x = to; held.vx = 0; held.held = true;
     }
+    /** Let go. The ball keeps the speed that the finger had. */
     function release() {
       if (finger && finger.ball) { finger.ball.held = false; finger.ball.vx = Math.max(-620, Math.min(620, finger.v)); }
       finger = null;
     }
+    /** Where a ball is on the screen: on an edge (b.l) or falling. */
     function place(b) { return { x: b.x, y: b.l ? topOf(b.l) - heightAt(b.l, b.x) * 0.4 - b.r : b.y }; }
+    /** A ball that hits the floor falls apart into a heap. */
     function burst(b) {
       var width = Math.max(10, b.r * 2.2);
       for (var x = -width; x <= width; x += COL) put(ground, b.x + x, b.snow * COL / (width * 2) * (1.4 - Math.abs(x) / width), 1.45);
       spray(b.x, floor - heightAt(ground, b.x) * 0.7 - 6, Math.min(26, 6 + Math.round(b.r)), 0, 0.8 + b.r / 40);
       balls.splice(balls.indexOf(b), 1);
     }
+    /** One moment of a ball that nobody holds: it slows down, gathers snow, and falls when the edge ends. */
     function roll(b, dt) {
       if (b.held) return;
       if (b.l) {
@@ -616,6 +653,7 @@
       b.vy += 950 * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.turn += dt * 4;
       if (b.y + b.r > floor - heightAt(ground, b.x)) burst(b);
     }
+    /** Too small to be a ball yet, or off the screen: nothing. */
     function drawBall(b) {
       var p = place(b);
       if (b.r < 3.5 || p.y < top - 40 || p.y > h + 40) return;
@@ -633,6 +671,7 @@
       g.fill();
       g.restore();
     }
+    /** Everything that has snow on it right now. */
     function edges() { return (ground.on ? [ground] : []).concat(box.on ? [box] : [], near); }
 
     // A shaken phone drops everything that lies on the page.
@@ -654,6 +693,7 @@
     // ---- keeping it from page to page
     // Not in the page's session, since pages can live in separate views. A refresh clears it.
     var entry = performance.getEntriesByType('navigation')[0], start = 0;
+    /** The floor keeps its snow when you go to another page. Half an hour later it has melted. */
     function load() {
       try {
         var kept = JSON.parse(localStorage.getItem(STORE));
@@ -664,6 +704,7 @@
       } catch (e) { /* starts bare */ }
       start = filled(ground);
     }
+    /** Heights are saved as whole half pixels, to keep it small. */
     function keep() {
       try { localStorage.setItem(STORE, JSON.stringify({ t: Date.now(), d: Array.prototype.map.call(ground.d, function (v) { return Math.round(v * 2); }) })); } catch (e) { /* full */ }
     }
@@ -681,6 +722,7 @@
       flakes.length = Math.min(flakes.length, count());
       findEdges();
     }
+    /** Draws one picture from how things stand. */
     function paint() {
       g.clearRect(0, 0, w, h);
       drawFlakes();
@@ -691,6 +733,7 @@
       bits.forEach(function (b) { g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.3); g.fill(); });
       drawStill();
     }
+    /** Moves everything on by dt seconds. */
     function step(dt, t) {
       var scrolled = scrollY - before;
       before = scrollY;
@@ -869,6 +912,7 @@
     addEventListener('pointerdown', function (e) { go(e.clientX + 16, e.clientY - 42); }, { passive: true, capture: true });
     every(9, 16, function () { go(random(0.05, 0.85) * innerWidth, random(0.2, 0.75) * innerHeight); });
   }
+  /** Halloween writes the site's name as boozaar, in the logo and in the title of the tab. */
   function boozaar() {
     var logo = document.querySelector('.header-logo-img'), swap = function (s) { return s.replace(/(xmr ?b)azaar/gi, '$1oozaar'); };
     document.title = '\ud83c\udf83 ' + swap(document.title);
@@ -883,7 +927,8 @@
   }
 
   // ---- matrix ---------------------------------------------------------------------------------------
-  function rain() { // behind the page, so it never runs over text on a card
+  /** The code rain of the Matrix theme, with a trail that fades. It is behind the page, so it never runs over text on a card. */
+  function rain() {
     var c = document.createElement('canvas'), g = c.getContext('2d'), cell = 15, cols = [], last = 0, w, h;
     var SIGNS = '\uff71\uff72\uff73\uff74\uff75\uff76\uff77\uff79\uff7a\uff7b\uff7c\uff7d\uff7e\uff7f\uff80\uff82\uff83\uff85\uff86\uff87\uff88\uff8a\uff8b\uff8e\uff8f\uff90\uff91\uff92\uff93\uff94\uff95\uff97\uff98\uff9c0123456789XMR:.=*+<>';
     c.className = 'bz bz-back';
@@ -923,7 +968,8 @@
   }
 
   // ---- typing, for anonymous and mr. robot --------------------------------------------------------
-  function type(el, before, text, pace, done) { // one key at a time, and only while someone is looking
+  /** Types one key at a time, and only while someone is looking. before is text that stands there already, pace the time for each letter. */
+  function type(el, before, text, pace, done) {
     var i = 0;
     (function key() {
       if (document.hidden) { setTimeout(key, 800); return; }
@@ -933,6 +979,7 @@
   }
   // The picture of a theme stands behind the middle of the page. On a wide window the cards would cover
   // nearly all of it, so there it goes into the space beside them, and may be stronger.
+  /** A large, faint drawing in the middle of the page, behind everything. */
   function hangPicture(art, wide, ratio, height, strong) {
     var all = document.documentElement.clientWidth, side = (all - Math.min(1600, innerWidth - 160)) / 2, beside = side >= 130;
     if (beside) wide = Math.min(wide, side - 20);
@@ -948,6 +995,7 @@
   }
 
   // ---- anonymous ------------------------------------------------------------------------------------
+  /** The mask behind the page, the emblem in the corner, and now and then a tear through the mask. */
   function anonymous() {
     var mask = hangPicture(ART.mask, Math.min(innerWidth * 0.72, 340, (floor - top) * 0.55), 769 / 556, 0.42, { light: 0.13, heavy: 0.42 }[look.mask] || 0.25);
     every(7, 15, function () { tear(mask.el); });
@@ -960,6 +1008,7 @@
   }
 
   // ---- mr. robot --------------------------------------------------------------------------------------
+  /** The logo behind the page and a terminal that types by itself. */
   function robot() {
     var dim = chat || document.querySelector('.forum-post, .listing-description') ? 0.55 : 1; // where there is a lot to read
     if (look.logo !== false) {
@@ -1000,6 +1049,7 @@
   }
 
   // ---- silk road --------------------------------------------------------------------------------------
+  /** Dunes at the bottom, a camel in the corner, and a caravan that comes by. */
   function silkroad() {
     if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
       '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
@@ -1019,6 +1069,7 @@
   }
 
   // ---- onion routing ------------------------------------------------------------------------------------
+  /** The onion behind the page and a line that runs through three relays. */
   function onion() {
     hangPicture(ART.onion, Math.min((floor - top) * 0.6, 400) * 2 / 3, 1.5, 0.45, { light: 0.16, heavy: 0.55 }[look.onion] || 0.32);
     if (look.circuit !== false) circuit();
@@ -1046,6 +1097,7 @@
   }
 
   // ---- lich witch -----------------------------------------------------------------------------------------
+  /** Ruins, rain and fog, or your own picture with the text over it kept readable. */
   function lich() {
     if (look.backdrop !== false) {
       if (prefs.picture) ownPicture(prefs.picture, { light: 0.34, heavy: 0.95 }[look.backdrop] || 0.68);
@@ -1055,7 +1107,8 @@
     if (look.storm !== false) storm({ light: 0.4, heavy: 2 }[look.storm] || 1);
     if (look.magic !== false) { setTimeout(strand, 1200); every(7, 15, strand); }
   }
-  function fill(css) { // everything between the bars at the top and the bottom
+  /** A layer behind the page, from the bars at the top to the bottom. */
+  function fill(css) {
     var el = add('', 'left:0;right:0;' + css, 'bz-back');
     function fit() { el.style.top = top + 'px'; el.style.height = innerHeight - top + 'px'; }
     fit();
@@ -1087,13 +1140,16 @@
     };
     img.src = address;
   }
+  /** Pages with a lot of text get a calmer background. */
   function reading() { return chat || !!document.querySelector('.forum-post, [class*="view-listing"]'); }
   function rgb(color) { // '#1a2b3c', or 'rgb(1, 2, 3)' as theme.js writes them
     return color.charAt(0) === '#' ? [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }) : color.match(/[\d.]+/g).slice(0, 3).map(Number);
   }
+  /** How bright a color looks, from 0 to 1. */
   function bright(c) {
     return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (sum, v, i) { return sum + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
   }
+  /** Darkens the parts of the page that lie right on the picture. */
   function overPicture() {
     var see = 'rgba(' + rgb(theme.surface).join() + ',.8)', dark = theme.bg, sheet = new CSSStyleSheet(), rules = [];
     // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
@@ -1155,7 +1211,8 @@
     requestAnimationFrame(frame);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
   }
-  function strand() { // winds across the page, then fades
+  /** One thread of green light that winds across the page and fades. */
+  function strand() {
     var w = innerWidth, h = floor - top, x = -20, y = h * random(0.15, 0.8), right = Math.random() < 0.5, d = 'M' + x + ' ' + y.toFixed(0), n = Math.max(3, Math.round(w / 170));
     for (var i = 0; i < n; i++) {
       var nx = x + (w + 40) / n, ny = Math.max(20, Math.min(h - 20, y + random(-150, 150)));
@@ -1214,6 +1271,7 @@
       '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}');
     document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
   }
+  /** What runs once the page is there. Which scene it is comes with the theme, what shows of it from its options (see Look.kt). */
   function start() {
     var style = document.createElement('style');
     style.textContent = CSS;

@@ -27,10 +27,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
 
   const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  /** A damaged setting counts as empty, instead of breaking every page. */
   function parsed(text, empty) {
     try { const v = text ? JSON.parse(text) : empty; return Array.isArray(v) === Array.isArray(empty) && v ? v : empty; } catch { return empty; }
   }
 
+  // All settings as they were when loaded. Load again to see a change.
   class Settings {
     constructor(raw) { this.raw = raw; }
     on(key) { return typeof this.raw[key] === 'boolean' ? this.raw[key] : FLAGS.includes(key); }

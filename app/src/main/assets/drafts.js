@@ -21,6 +21,7 @@
       return f.name && /^(text|textarea|number|select-one|checkbox|radio)$/.test(f.type);
     });
   }
+  /** A name for each field that is the same after the page loads again. */
   function id(f) { return f.name + (f.type === 'radio' || f.type === 'checkbox' ? '=' + f.value : ''); }
   function value(f) { return f.type === 'radio' || f.type === 'checkbox' ? f.checked : f.value; }
 
@@ -53,6 +54,7 @@
     }
 
     var timer;
+    /** What you typed so far. An empty form is not worth keeping. */
     function save() {
       var now = {}, changed = false;
       fields(form).forEach(function (f) { var k = id(f), v = value(f); if (v !== blank[k]) { now[k] = v; changed = true; } });
@@ -73,6 +75,7 @@
     });
   });
 
+  /** Tells you that a draft came back, with a way to throw it away. */
   function say(form, key) {
     var row = document.createElement('div'), text = document.createElement('span'), drop = document.createElement('button');
     row.id = 'bazaar-shell-draft';
