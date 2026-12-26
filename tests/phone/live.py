@@ -24,7 +24,7 @@ if part('people'):
         p=at('[...document.querySelectorAll("a[href*=\'/user/\']")].find(a=>a.offsetHeight&&a.textContent.trim())'); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2); shot('held'); say(texts()); sh('input keyevent 4')
     @step('listing')
     def _():
-        view('/search/',12); press('[...document.querySelectorAll(".listings-product a[href*=\'/listing/\']")].find(a=>a.offsetHeight&&a.getBoundingClientRect().top>300)',9); say(page('location.pathname.slice(0,9)'))
+        view('/search/',12); press('[...document.querySelectorAll(".listings-product-img a[href*=\'/listing/\'] img")].find(a=>a.offsetHeight>60)',9); say(page('location.pathname.slice(0,9)'))
         page('[...document.querySelectorAll("a[href*=\'/user/\']")].find(a=>a.offsetHeight&&a.closest(".main"))?.scrollIntoView({block:"center"})'); time.sleep(1); shot('listing'); say(texts('^Follow|^Hide|Your private'))
 if part('tabs'):
     @step('home')
