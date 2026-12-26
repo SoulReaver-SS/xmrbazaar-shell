@@ -87,45 +87,48 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
+The ones that say experimental have not been confirmed in real use yet. In the app and the extension they say so in the settings.
+
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
-- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less
-- [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
+- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less, experimental
+- [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour), experimental
 - [Instant messages](FEATURES.md#instant-messages-experimental), experimental
-- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop)
-- [New listings](FEATURES.md#watch-for-new-listings) that contain your words
-- [New listings and forum posts of people you follow](FEATURES.md#follow-people)
-- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist
-- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders
+- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, experimental
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), experimental
+- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, experimental
+- [New listings and forum posts of people you follow](FEATURES.md#follow-people), experimental
+- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, experimental
+- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, experimental
 
 **People**
-- [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
-- [Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles), like LocalMonero had
+- [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick, experimental
+- [Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles), like LocalMonero had, experimental
 - [Private notes](FEATURES.md#private-notes)
-- [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
+- [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people), experimental
 
 **Messenger**
-- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
+- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed, experimental <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
-- [Saved replies](FEATURES.md#saved-replies)
+- [Saved replies](FEATURES.md#saved-replies), experimental
 - [Auto reply](FEATURES.md#auto-reply), experimental
-- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats
-- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone
+- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, experimental
+- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, experimental
 
 **Browsing and selling**
 - [Forum search](FEATURES.md#forum-search)
-- [Hide old listings](FEATURES.md#hide-listings-older-than-30-days) and [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
-- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
-- [Clear all notifications](FEATURES.md#clear-notifications) at once
-- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note) <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
+- [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days), experimental
+- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, experimental <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
+- [Clear all notifications](FEATURES.md#clear-notifications) at once, experimental
+- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), experimental <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
 - [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
 
 **The app itself**
-- [Check for updates](FEATURES.md#check-for-updates), and install them from the app
-- [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
-- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app
-- [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
+- [Check for updates](FEATURES.md#check-for-updates), and install them from the app, experimental
+- [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it, experimental
+- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, experimental
+- [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file, experimental
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says who asked for what, how each one works and how it was tested.
 
@@ -230,6 +233,8 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 - Basic alerts arrive
 - Usernames in forum posts turn into links
 - Santa's presents pop open
+- Private notes, with their icon next to the name
+- Listings of sellers who have been gone for 30 days disappear, and quickly
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
@@ -237,7 +242,6 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 **Tried by hand, had a problem, fixed since.** The fixes themselves were only tested automatically.
 - Snow stood still while Android's animations were off
-- Hiding old listings was slow
 - The forum search stopped when you left it
 - Some usernames in forum posts stayed plain text
 

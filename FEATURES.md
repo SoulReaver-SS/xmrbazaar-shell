@@ -12,6 +12,8 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
+*Experimental* under a heading means that nobody has confirmed yet that it works in real use. What was tested says so in its own line.
+
 ## Alerts
 
 ### Notifications that arrive
@@ -26,6 +28,8 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
 
 ### Alerts that say who and what
+
+*Experimental in the Android app, confirmed in Firefox*
 
 The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
 
@@ -43,6 +47,8 @@ The alert itself has the story: who wrote you and what, who ordered which item f
 
 ### Alert speed by the hour
 
+*Experimental*
+
 Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each row has its hours, its days and its speed.
 
 - **Why:** Active sellers need fast alerts during the day, and nobody needs them at 4 in the morning.
@@ -53,6 +59,8 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 - **Code:** [Schedule.kt](app/src/main/java/app/bazaarshell/Schedule.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
 ### Buttons on alerts
+
+*Experimental*
 
 **Mark as read** and **Remind me in an hour**, right on the notification.
 
@@ -65,6 +73,8 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Tell me when alerts stop
 
+*Experimental*
+
 If no check ran for several hours although one should have, the app says so and offers the fix.
 
 - **Why:** Some phones quietly stop apps in the background to save battery, and silence looks the same as no news.
@@ -75,6 +85,8 @@ If no check ran for several hours although one should have, the app says so and 
 - **Code:** [Watchdog.kt](app/src/main/java/app/bazaarshell/Watchdog.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
 ### Check for updates
+
+*Experimental*
 
 <img src="docs/update.png" width="300" alt="The update page: version 0.1.9 is out, you have 0.1.5, with an Update button">
 
@@ -103,6 +115,8 @@ Every message alerts within seconds.
 
 ### Auto reply
 
+*Experimental*
+
 Answers new messages for you while you are away.
 
 - **Why:** Buyers should know that the seller is not ignoring them.
@@ -113,6 +127,8 @@ Answers new messages for you while you are away.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt), [AutoReplyTest.kt](app/src/test/java/app/bazaarshell/AutoReplyTest.kt)
 
 ### Watch for new listings
+
+*Experimental*
 
 Alerts for new listings that contain your words.
 
@@ -125,6 +141,8 @@ Alerts for new listings that contain your words.
 
 ### Follow people
 
+*Experimental*
+
 Alerts when someone you follow posts a new listing or writes on the forum. Follow is on their profile, or hold their name anywhere.
 
 - **Why:** Relevant listings and posts find you, and you decide whose.
@@ -136,6 +154,8 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Price drops on your wishlist
 
+*Experimental*
+
 "Now $100.00, was $120.00" when a seller lowers a price.
 
 - **Why:** The site does not tell you.
@@ -146,6 +166,8 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 - **Code:** [Wishlist.kt](app/src/main/java/app/bazaarshell/Wishlist.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [WishlistTest.kt](app/src/test/java/app/bazaarshell/WishlistTest.kt)
 
 ### Home screen widget
+
+*Experimental*
 
 Unread messages, orders and the rest, without opening the app.
 
@@ -159,6 +181,8 @@ Unread messages, orders and the rest, without opening the app.
 ## Messenger
 
 ### Reconnect
+
+*Experimental*
 
 Chats and the trollbox come back by themselves when you return to the app. The open chat and what you were typing stay.
 
@@ -189,6 +213,8 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 ### Names for screen readers
 
+*Experimental*
+
 Buttons, chats and messages in the messenger have names, chats open from a keyboard, and the focus goes where the content is.
 
 - **Why:** Blind users could sign up, but not use the messenger.
@@ -200,6 +226,8 @@ Buttons, chats and messages in the messenger have names, chats open from a keybo
 
 ### Saved replies
 
+*Experimental*
+
 Write common answers once, tap one to put it in the message box. You still press send.
 
 - **Why:** Sellers type the same answers all day.
@@ -210,6 +238,8 @@ Write common answers once, tap one to put it in the message box. You still press
 - **Code:** [shell.js](app/src/main/assets/shell.js), [Replies.kt](app/src/main/java/app/bazaarshell/Replies.kt)
 
 ### Save the key backup
+
+*Experimental*
 
 The messenger's backup button saves the file to your phone.
 
@@ -224,6 +254,8 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
+*Experimental*
+
 Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them, a button to change it and one to show them again. App settings, People, Hidden people has everyone you hide, with the same boxes for each.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
@@ -233,10 +265,12 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 - **Older versions:** There is a list of hidden people, and for each place a list of the hidden people who still show there. Up to 0.1.65 there was such a list for the listings only, so nobody had to be converted: whoever was hidden stays hidden everywhere, and whoever was hidden except their listings stays that way. The same goes for backups.
 - **What stays visible:** Orders, with everything in them, whoever they are with.
 - **At first:** On, with an empty list.
-- **Tested:** @TESTED@
+- **Tested:** On emulated Android 15 and 16 phones with the live site, not logged in: picking places on a profile, in the menu on a name and under Hidden people, the trollbox, the forum and the search page. Version 0.1.65 with hidden people in it was updated to this one, and they stayed hidden the same way. In Brave and Firefox on copies of the site's pages, private messages with the real messenger code and a pretend server.
 - **Code:** [Place.kt](app/src/main/java/app/bazaarshell/Place.kt), [Hiding.kt](app/src/main/java/app/bazaarshell/Hiding.kt), [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [prefs.js](extension/prefs.js)
 
 ### Buttons on profiles
+
+*Experimental*
 
 Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name.
 
@@ -259,6 +293,8 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 - **Code:** [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Hide comments from flagged people
+
+*Experimental*
 
 Comments by accounts that carry the site's warning badge disappear.
 
@@ -283,6 +319,8 @@ Listings of sellers who have not been online for a month disappear from the home
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Hide listings older than 30 days
+
+*Experimental*
 
 The same, by the age of the listing.
 
@@ -317,6 +355,8 @@ Search every topic and post.
 
 ### Clear notifications
 
+*Experimental*
+
 **Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
 
 - **Why:** The list only grows.
@@ -327,6 +367,8 @@ Search every topic and post.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Copy part of an order note
+
+*Experimental*
 
 Select just the address or the tracking number.
 
@@ -339,6 +381,8 @@ Select just the address or the tracking number.
 
 ### Hide the homepage banner or the featured section
 
+*Experimental*
+
 The homepage starts with what you want to see.
 
 - **Why:** Personal taste.
@@ -350,6 +394,8 @@ The homepage starts with what you want to see.
 
 ### Instant back
 
+*Experimental*
+
 Going back shows the page before at once, right where you were.
 
 - **Why:** The site tells browsers not to keep its pages, so every step back loaded the whole page again.
@@ -360,6 +406,8 @@ Going back shows the page before at once, right where you were.
 - **Code:** [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Pull down to refresh
+
+*Experimental*
 
 At the top of a page, drag down and let go.
 
@@ -374,6 +422,8 @@ At the top of a page, drag down and let go.
 
 ### Keep listing photos
 
+*Experimental*
+
 Says what is missing before you publish, and puts your photos back if the site refuses the listing.
 
 - **Why:** If anything is missing, like the "my listing complies" box, the form comes back without your photos, and it is easy to publish without them.
@@ -384,6 +434,8 @@ Says what is missing before you publish, and puts your photos back if the site r
 - **Code:** [listing.js](app/src/main/assets/listing.js)
 
 ### Drafts
+
+*Experimental*
 
 Half written forum posts and listings come back when you open the same form again, even after closing the app.
 
@@ -447,6 +499,8 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
 ### Backup
+
+*Experimental*
 
 One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, and a way to bring it back.
 
@@ -516,7 +570,7 @@ The app is a browser window for the real site. Before a page's own code runs, th
 
 ## What has been tested
 
-- **By hand, on a real phone:** only the basic alerts, links on usernames in the forum, and opening presents.
+- **By hand, on a real phone:** the basic alerts, links on usernames in the forum, private notes with their icons, hiding sellers who are gone for 30 days, and opening presents.
 - **By hand, in Firefox on a PC with a real account:** installing the signed file, and an alert about a new message with its text. The [overview](README.md#what-was-tested-and-how) also lists what was tried by hand and fixed since.
 - **On emulated Android 14, 15 and 16 phones, with the live site and without logging in:** everything above that says so.
 - **On copies of the site's pages, and of its messenger with a pretend server:** the page scripts, including reconnecting, drafts and mark as read.
