@@ -190,7 +190,7 @@ The red dot on the messages icon goes away once you have read everything.
 - **How it works:** The site's messenger tells its server that a chat is read when you open it with something unread in it. A message that arrives while that chat is already open is shown as read, but the server never hears of it. The app then sends the same command the site would. That also means the other person sees it as read, like with any chat you open. It only happens while the chat is on your screen.
   - **On pages that are open:** The site draws the dot when a page loads and never changes it after that. The app updates it on the pages you have open, and takes the alerts about messages away with it.
 - **Turning it off:** Under Chats and orders, "Clear the red dot for messages you read".
-- **Tested:** @@DOT@@ Never with a real account.
+- **Tested:** With a pretend site that runs the real messenger code, in Brave, in Firefox and on an emulated Android 15 phone: the site was told once the message was on screen, the dot and the alert went away, and the dot stayed away after going back and loading a page again. With the setting off, it stayed like on the website. Never with a real account.
 - **Code:** [read.js](app/src/main/assets/read.js), [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Fullscreen trollbox
@@ -316,7 +316,7 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 - **What you can type:** "words in quotes" for exactly these, -word to leave a word out, and by:name for one person's posts. If nobody wrote a word, it takes the closest one that exists and says so.
 - **Why no AI:** A search by meaning needs a language model of hundreds of megabytes on your phone, or a server that sees what you search for. For a forum of this size, words do the job.
 - **At first:** The button is there. It downloads only when you ask, and the daily update is off.
-- **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. @@SEARCH@@ The app and the extension have to give the same results for a shared list of examples.
+- **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. On emulated Android 11 and 15 phones with part of the real forum, both orders, typos, quotes, -word and by:name found the right posts, and a copy made by an older version was taken over without a new download. In the browser, with 1,403 real posts, every answer took less than 0.2 seconds. The app and the extension have to give the same results for a shared list of examples.
 - **Code:** [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt), [ForumWorker.kt](app/src/main/java/app/bazaarshell/ForumWorker.kt), [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt), [ForumQuery.kt](app/src/main/java/app/bazaarshell/ForumQuery.kt), [search.js](extension/search.js), [the examples](tests/search.json), [ForumPages.kt](app/src/main/java/app/bazaarshell/ForumPages.kt), [ForumPagesTest.kt](app/src/test/java/app/bazaarshell/ForumPagesTest.kt)
 
 ### Linked @mentions
