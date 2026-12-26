@@ -134,7 +134,7 @@ class SettingsActivity : Screen() {
                 "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
                 "We accept no responsibility for anything that goes wrong."
         )
-        list.note("Experimental in front of a description means that nobody has confirmed yet that it works in real use.")
+        list.note("Experimental in front of a description means that it was never tried with a real account, order or listing.")
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
             startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
@@ -166,7 +166,7 @@ class SettingsActivity : Screen() {
     private fun drawAlerts(list: LinearLayout) {
         val on = prefs.alertsOn
         list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
-            choose("When to check", listOf(false to "Same speed all day", true to "By the hour (experimental)"), prefs.bySchedule) {
+            choose("When to check", listOf(false to "Same speed all day", true to "By the hour"), prefs.bySchedule) {
                 if (it && prefs.schedule.isEmpty()) prefs.schedule = Schedule.EXAMPLE
                 prefs.bySchedule = it
                 speedChanged()

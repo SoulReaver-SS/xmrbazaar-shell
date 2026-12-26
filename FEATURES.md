@@ -12,7 +12,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
-*Experimental* under a heading means that nobody has confirmed yet that it works in real use. What was tested says so in its own line.
+*Experimental* under a heading means that it was never tried with a real account, order or listing. Every feature has a line that says what was tested.
 
 ## Alerts
 
@@ -46,8 +46,6 @@ The alert itself has the story: who wrote you and what, who ordered which item f
 - **Code:** [News.kt](app/src/main/java/app/bazaarshell/News.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [listen.js](app/src/main/assets/listen.js), [NewsTest.kt](app/src/test/java/app/bazaarshell/NewsTest.kt)
 
 ### Alert speed by the hour
-
-*Experimental*
 
 Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each row has its hours, its days and its speed.
 
@@ -85,8 +83,6 @@ If no check ran for several hours although one should have, the app says so and 
 - **Code:** [Watchdog.kt](app/src/main/java/app/bazaarshell/Watchdog.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
 ### Check for updates
-
-*Experimental*
 
 <img src="docs/update.png" width="300" alt="The update page: version 0.1.9 is out, you have 0.1.5, with an Update button">
 
@@ -140,8 +136,6 @@ Alerts for new listings that contain your words.
 - **Code:** [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
 
 ### Follow people
-
-*Experimental*
 
 Alerts when someone you follow posts a new listing or writes on the forum. Follow is on their profile, or hold their name anywhere.
 
@@ -254,8 +248,6 @@ The messenger's backup button saves the file to your phone.
 
 ### Hide people
 
-*Experimental*
-
 Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them, a button to change it and one to show them again. App settings, People, Hidden people has everyone you hide, with the same boxes for each.
 
 - **Why:** Trolls and spammers, above all in the trollbox.
@@ -269,8 +261,6 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 - **Code:** [Place.kt](app/src/main/java/app/bazaarshell/Place.kt), [Hiding.kt](app/src/main/java/app/bazaarshell/Hiding.kt), [browse.js](app/src/main/assets/browse.js), [people.js](app/src/main/assets/people.js), [prefs.js](extension/prefs.js)
 
 ### Buttons on profiles
-
-*Experimental*
 
 Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name.
 
@@ -293,8 +283,6 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 - **Code:** [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Hide comments from flagged people
-
-*Experimental*
 
 Comments by accounts that carry the site's warning badge disappear.
 
@@ -319,8 +307,6 @@ Listings of sellers who have not been online for a month disappear from the home
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Hide listings older than 30 days
-
-*Experimental*
 
 The same, by the age of the listing.
 
@@ -381,8 +367,6 @@ Select just the address or the tracking number.
 
 ### Hide the homepage banner or the featured section
 
-*Experimental*
-
 The homepage starts with what you want to see.
 
 - **Why:** Personal taste.
@@ -394,8 +378,6 @@ The homepage starts with what you want to see.
 
 ### Instant back
 
-*Experimental*
-
 Going back shows the page before at once, right where you were.
 
 - **Why:** The site tells browsers not to keep its pages, so every step back loaded the whole page again.
@@ -406,8 +388,6 @@ Going back shows the page before at once, right where you were.
 - **Code:** [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Pull down to refresh
-
-*Experimental*
 
 At the top of a page, drag down and let go.
 
@@ -499,8 +479,6 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
 ### Backup
-
-*Experimental*
 
 One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, and a way to bring it back.
 
