@@ -36,9 +36,9 @@ def plain(v):
     return x if x is not None else f'<{k}>'
 
 # Roles and names the way a screen reader gets them, as far as the tests need it.
-TREE="""(()=>{const out=[];window.__ax=[];const said=e=>[...e.childNodes].map(c=>c.nodeType===3?c.data:c.nodeType===1?(getComputedStyle(c).display==='inline'?'':' ')+said(c):'').join('');const name=e=>(e.getAttribute('aria-label')||(e.getAttribute('aria-labelledby')||'').split(' ').map(i=>e.getRootNode().getElementById?.(i)?.textContent||'').join(' ')||said(e)||e.title||'').replace(/\\s+/g,' ').trim();
-const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3){const v=c.data.trim();if(v)out.push(['StaticText',v,-1]);continue}if(c.nodeType!==1||/^(script|style|template|noscript)$/i.test(c.tagName))continue;const s=getComputedStyle(c);if(s.display==='none'||s.visibility==='hidden'||c.getAttribute('aria-hidden')==='true')continue;
-const t=c.tagName.toLowerCase(),r=c.getAttribute('role')||(t==='button'||t==='summary'?'button':t==='a'&&c.href?'link':/^h[1-6]$/.test(t)?'heading':t==='dialog'?'dialog':t==='iframe'?'Iframe':'');if(r)out.push([r,name(c),window.__ax.push(c)-1]);walk(c.shadowRoot||c)}};walk(document.documentElement);return JSON.stringify(out)})()"""
+TREE="""(()=>{const out=[];window.__ax=[];const said=e=>[...e.childNodes].map(c=>c.nodeType===3?c.data:c.nodeType===1?(getComputedStyle(c).display==='inline'?'':' ')+said(c):'').join('');const name=e=>(e.getAttribute('aria-label')||[...(e.labels||[])].map(said).join(' ')||(e.getAttribute('aria-labelledby')||'').split(' ').map(i=>e.getRootNode().getElementById?.(i)?.textContent||'').join(' ')||said(e)||e.title||'').replace(/\\s+/g,' ').trim();
+const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3){const v=c.data.trim();if(v)out.push(['StaticText',v,-1,null]);continue}if(c.nodeType!==1||/^(script|style|template|noscript)$/i.test(c.tagName))continue;const s=getComputedStyle(c);if(s.display==='none'||s.visibility==='hidden'||c.getAttribute('aria-hidden')==='true')continue;
+const t=c.tagName.toLowerCase(),r=c.getAttribute('role')||(t==='button'||t==='summary'?'button':t==='a'&&c.href?'link':/^h[1-6]$/.test(t)?'heading':t==='dialog'?'dialog':t==='iframe'?'Iframe':t==='input'&&c.type==='checkbox'?'checkbox':'');if(r)out.push([r,name(c),window.__ax.push(c)-1,r==='checkbox'?String(c.checked):null]);walk(c.shadowRoot||c)}};walk(document.documentElement);return JSON.stringify(out)})()"""
 KEYS={'Escape':'\ue00c','Enter':'\ue007','Tab':'\ue004'}
 
 class Tab:
@@ -60,7 +60,7 @@ class Tab:
         if m=='Page.bringToFront': return await s.b.bidi('browsingContext.activate',context=s.sid)
         if m in ('Accessibility.enable','DOM.enable'): return {}
         if m=='Accessibility.getFullAXTree':
-            r=await s.js(TREE); return {'nodes':[{'role':{'value':a},'name':{'value':b},'backendDOMNodeId':c} for a,b,c in (json.loads(r) if r and r[0]=='[' else [])]}
+            r=await s.js(TREE); return {'nodes':[{'role':{'value':a},'name':{'value':b},'backendDOMNodeId':c,'properties':[{'name':'checked','value':{'value':d}}] if d else []} for a,b,c,d in (json.loads(r) if r and r[0]=='[' else [])]}
         if m=='DOM.scrollIntoViewIfNeeded': return await s.js("window.__ax[%d].scrollIntoView({block:'nearest'})"%k['backendNodeId'])
         if m=='DOM.getBoxModel':
             r=await s.js("(()=>{const r=window.__ax[%d].getBoundingClientRect();return r.width?[r.x,r.y,r.right,r.y,r.right,r.bottom,r.x,r.bottom]:null})()"%k['backendNodeId']); return {'model':{'content':r}} if isinstance(r,list) else {}

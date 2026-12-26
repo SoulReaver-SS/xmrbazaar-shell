@@ -30,6 +30,9 @@ def tap(p,scroll=0,wait=1.5):
         if at: sh(f'input tap {at[0]} {at[1]}'); time.sleep(wait); return True
         if i<scroll: sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
     say('NOT FOUND',p); shot('notfound'); return False
+def ticks(): # the checkboxes in an open question, and whether they are ticked
+    sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); g=lambda t,k:html.unescape((re.search(rf' {k}="([^"]*)"',t) or [0,''])[1])
+    return {g(m[0],'text').split('\n')[0]:g(m[0],'checked')=='true' for m in re.finditer(r'<node [^>]*CheckBox[^>]*>',sh('cat /sdcard/u.xml'))}
 def go(cls,data=''): return sh(f"am start -W -n app.bazaarshell/app.bazaarshell.{cls} {data}")
 
 import json,urllib.request,threading

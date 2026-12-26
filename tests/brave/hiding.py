@@ -1,5 +1,5 @@
-"""Hiding someone with and without their listings."""
-import asyncio,json,browser,site_copy
+"""Hiding someone everywhere or only in some places. Without an argument all of it, or only: places, dialog, settings."""
+import asyncio,json,sys,browser,site_copy
 from site_copy import S
 bad=[]
 def t(n,got,want=True):
@@ -24,23 +24,51 @@ async def main():
             if r=='button' and v.startswith(name):
                 await p.cmd('DOM.scrollIntoViewIfNeeded',backendNodeId=i); c=(await p.cmd('DOM.getBoxModel',backendNodeId=i))['model']['content']; await p.click((c[0]+c[2])/2,(c[1]+c[5])/2); await asyncio.sleep(.5); return True
         return False
-    who=await p.js("document.querySelector('.listings-product-user a[href*=\"/user/\"]').pathname.split('/')[2]"); n="[...document.querySelectorAll('.listings-product')].filter(e=>e.querySelector('.listings-product-user a[href*=\"/user/%s/\" i]')&&e.offsetHeight).length"%who
-    all_=await p.js(n); t('their listings are there',all_>0)
-    await put({'hidden':who}); await asyncio.sleep(.5); t('hidden with everything',await p.js(n),0)
-    await put({'listings_shown':who.upper()}); await asyncio.sleep(.5); t('listings back, live, any case',await p.js(n),all_)
-    await put({'hidden':None,'listings_shown':None}); await asyncio.sleep(.4); t('visible again',await p.js(n),all_)
-    # buttons on the profile
-    await p.go('https://xmrbazaar.com/user/SoulReaver/',1.6); t('Hide',await press('Hide')); a=await seen('Hide everything','Hide, but keep'); t('two ways',[any(v.startswith(x) for v in a) for x in ('Hide everything','Hide, but keep')],[True,True]); await p.shot('k1.png')
-    t('keep',await press('Hide, but keep')); g=await get(); t('stored',(g.get('hidden'),g.get('listings_shown')),('SoulReaver','SoulReaver')); a=' '.join(await seen("You're hiding SoulReaver, except")); t('bar says so',"You're hiding SoulReaver, except their listings" in a); await p.js('scrollTo(0,0)'); await asyncio.sleep(.2); await p.shot('k2.png')
-    t('hide listings too',await press('Hide listings too')); g=await get(); t('now everything',(g.get('hidden'),g.get('listings_shown')),('SoulReaver','')); t('show listings',await press('Show listings')); g=await get(); t('kept again',g.get('listings_shown'),'SoulReaver')
-    await p.go('https://xmrbazaar.com/search/',1.6); mine=n.replace(who,'SoulReaver'); print('own cards on search',await p.js(mine))
-    # posts still disappear
-    await p.go('https://xmrbazaar.com/forum/topic/29/',1.6); f=await p.js("document.querySelector('.forum-post-username a').pathname.split('/')[2]"); c="[...document.querySelectorAll('.forum-post[id^=post_]')].filter(e=>e.offsetHeight).length"; n0=await p.js(c); await put({'hidden':f,'listings_shown':f}); await asyncio.sleep(.5); t('forum posts go',await p.js(c)<n0)
-    # person menu, following
-    tid=await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/forum/topic/29/'}).then(t=>t[0].id)"); await w.js("chrome.tabs.sendMessage(%d,{person:%s})"%(tid,json.dumps(f))); await asyncio.sleep(.4); a=await seen('Hide their listings too','Stop hiding'); t('menu for hidden',[any(v.startswith(x) for v in a) for x in ('Hide their listings too','Stop hiding')],[True,True]); await press('Stop hiding'); g=await get(); t('all gone',(g.get('hidden'),g.get('listings_shown')),('',''))
-    await put({'hidden':f,'listings_shown':f}); await w.js("Shell.setFollowed(%s,true)"%json.dumps(f)); g=await get(); t('following ends hiding',(g['followed'],g['hidden'],g['listings_shown']),(f,'','')); await put({'followed':None})
-    # settings page
-    ext=await w.js("chrome.runtime.getURL('settings.html')"); await put({'hidden':'alice\nbob','listings_shown':'bob'}); await asyncio.sleep(.5); q=await b.tab(ext+'#people',2); await q.shot('k3.png'); t('ticks',await q.js("[...document.querySelectorAll('.people input[type=checkbox]')].map(x=>x.checked)"),[False,True]); await q.js("document.querySelector('.people input[type=checkbox]').click()"); await asyncio.sleep(.4); g=await get(); t('ticked',(sorted(g['hidden'].split()),sorted(g['listings_shown'].split())),(['alice','bob'],['alice','bob']))
-    bk=await w.js("Shell.load().then(s=>JSON.stringify(Shell.backup(s)))"); t('in the backup',json.loads(bk)['settings'].get('listings_shown') is not None); t('reads back',await w.js("(()=>{const r=Shell.readBackup(%s);return r.listings_shown===%s})()"%(json.dumps(bk),json.dumps(g['listings_shown'])))); t('older backup',await w.js("(()=>{const o=JSON.parse(%s);delete o.settings.listings_shown;return Shell.readBackup(JSON.stringify(o)).listings_shown})()"%json.dumps(bk)),None)
+    PLACES=['trollbox','forum','comments','listings','messages']; stored=lambda g:[sorted((g.get(k) or '').split()) for k in ['hidden']+[x+'_shown' for x in PLACES]]
+    want=lambda part: len(sys.argv)<2 or part in sys.argv[1:]
+    only=lambda name,*places: {'hidden':name if places else '',**{x+'_shown':'' if x in places or not places else name for x in PLACES}}
+    NONE={k:None for k in ['hidden','followed']+[x+'_shown' for x in PLACES]}
+    author=lambda sel: p.js("document.querySelector('%s a[href*=\"/user/\"]').pathname.split('/')[2]"%sel)
+    count=lambda card,sel,name: "[...document.querySelectorAll('%s')].filter(e=>e.querySelector('%s a[href*=\"/user/%s/\" i]')&&getComputedStyle(e).display!=='none').length"%(card,sel,name)
+    if want('places'):
+        # what is stored by versions before there were places means the same as ever
+        for name,old,places in (('everything',{'hidden':'Alice\nbob'},PLACES),('listings kept',{'hidden':'Alice\nbob','listings_shown':'ALICE'},[x for x in PLACES if x!='listings']),('an empty list',{'hidden':'alice','listings_shown':''},PLACES)):
+            await put({**NONE,**old}); t('older list: '+name,await w.js("Shell.load().then(s=>s.placesHidden('alice'))"),places)
+        t('and says so',await w.js("[Shell.hidingTail(%s),Shell.hidingTail(%s)]"%(json.dumps(PLACES),json.dumps([x for x in PLACES if x!='listings']))),['',', except their listings'])
+        # each box hides its own place and no other
+        for path,place,card,sel in (('search/','listings','.listings-product','.listings-product-user'),('forum/topic/29/','forum','.forum-post[id^=post_]','.forum-post-username'),('forum/discussion/','forum','.forum-topic','.forum-topic-publisher'),('listing/TEST/','comments','.comment','.comment-header'),('user/SoulReaver/','comments','.review','.review-header')):
+            await put(NONE); await p.go('https://xmrbazaar.com/'+path,1.2); who=await author(sel); n=count(card,sel,who); there=await p.js(n)
+            await put(only(who,place)); await asyncio.sleep(.35); gone=await p.js(n); await put(only(who.upper(),*[x for x in PLACES if x!=place])); await asyncio.sleep(.35); t('%s on %s'%(place,path),(there>0,gone,await p.js(n)==there),(True,0,True))
+            await put({**NONE,'hidden':who}); await asyncio.sleep(.35); t('  and with everything',await p.js(n),0)
+        await put(NONE); await p.go('https://xmrbazaar.com/',2); n=count('.trollbox-message','.trollbox-message-username','spammer'); chat="document.querySelector('.main').insertAdjacentHTML('beforeend','<button class=\"msg-convo\" title=\"View spammer\">x</button>')"; m="document.querySelector('.msg-convo').offsetHeight>0"
+        await p.js("trollbox_action_init();trollbox_display_message({id:901,sender:'x',username:'spammer',content:'hello',date:1700000000});"+chat); there=await p.js(n)
+        for place,want_ in (('trollbox',(0,True)),('messages',(1,False)),('forum',(1,True))): await put(only('spammer',place)); await asyncio.sleep(.35); t('only '+place+', seen on the homepage',(await p.js(n),await p.js(m)),want_)
+        # following
+        await put(only('x_1',*PLACES)); await w.js("Shell.setFollowed('x_1',true)"); t('following ends hiding everything',stored(await get()),[[]]*6)
+        await put(only('x_1','trollbox','forum','listings')); await w.js("Shell.setFollowed('X_1',true)"); t('following brings back what they post',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['trollbox'],['X_1']])
+        await w.js("Shell.setHidden('x_1',['trollbox','messages'])"); t('and both can go together',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['trollbox','messages'],['X_1']])
+        await w.js("Shell.setHidden('x_1',['forum','listings'])"); t('hiding all they post ends following',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['forum','listings'],[]])
+    if want('dialog'):
+        ALL=['Everything','Trollbox','Forum topics and posts','Comments and reviews','Their listings','Private messages']
+        async def boxes(): return {v.split('Their chat')[0].strip():c for r,v,i,c in [(n['role']['value'],(n.get('name') or {}).get('value',''),0,next((q['value']['value'] for q in n.get('properties',[]) if q['name']=='checked'),None)) for n in (await p.cmd('Accessibility.getFullAXTree'))['nodes'] if n.get('role') and not n.get('ignored')] if r=='checkbox'}
+        async def tick(name):
+            for r,v,i in await ax():
+                if r=='checkbox' and v.startswith(name): await p.cmd('DOM.scrollIntoViewIfNeeded',backendNodeId=i); c=(await p.cmd('DOM.getBoxModel',backendNodeId=i))['model']['content']; await p.click((c[0]+c[2])/2,(c[1]+c[5])/2); await asyncio.sleep(.15); return
+        await put(NONE); await p.go('https://xmrbazaar.com/user/SoulReaver/',1.4); t('Hide',await press('Hide')); await seen('Everything'); t('all ticked',await boxes(),dict.fromkeys(ALL,'true')); await p.shot('k1.png')
+        await tick('Their listings'); t('one off, everything off',{k for k,v in (await boxes()).items() if v!='true'},{'Everything','Their listings'}); await tick('Everything'); t('everything ticks all',set((await boxes()).values()),{'true'}); await tick('Everything'); t('and clears all',set((await boxes()).values()),{'false'})
+        await tick('Trollbox'); await p.shot('k2.png'); await p.key('Escape'); await asyncio.sleep(.2); t('Escape changes nothing',stored(await get()),[[]]*6)
+        await press('Hide'); await seen('Everything'); await tick('Their listings'); last=[i for r,v,i in await ax() if r=='button' and v=='Hide'][-1]; c=(await p.cmd('DOM.getBoxModel',backendNodeId=last))['model']['content']; await p.click((c[0]+c[2])/2,(c[1]+c[5])/2)
+        t('stored like before',stored(await get()),[['SoulReaver'],[],[],[],['SoulReaver'],[]]); a=' '.join(await seen("You're hiding SoulReaver")); t('bar says so',"You're hiding SoulReaver, except their listings" in a); await p.js('scrollTo(0,0)'); await p.shot('k3.png')
+        t('Change',await press('Change')); await seen('Everything'); t('starts with what is hidden',{k for k,v in (await boxes()).items() if v!='true'},{'Everything','Their listings'}); await tick('Everything'); await tick('Everything'); await tick('Trollbox'); await press('Save'); t('only the trollbox',await w.js("Shell.load().then(s=>s.placesHidden('soulreaver'))"),['trollbox']); a=' '.join(await seen("You're hiding SoulReaver only")); t('bar follows',"You're hiding SoulReaver only here: the trollbox" in a)
+        tid=await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/user/SoulReaver/'}).then(t=>t[0].id)"); await w.js("chrome.tabs.sendMessage(%d,{person:'SoulReaver'})"%tid); a=await seen('Change what is hidden','Stop hiding'); t('menu for hidden',[any(v.startswith(x) for v in a) for x in ('Change what is hidden','Stop hiding')],[True,True]); await press('Stop hiding'); t('all gone',stored(await get()),[[]]*6)
+    if want('settings'):
+        ext=await w.js("chrome.runtime.getURL('settings.html')"); await put({**NONE,'hidden':'alice\nbob','listings_shown':'bob'}); q=await b.tab(ext+'#people',1.2); where="[...document.querySelectorAll('.people .where')].map(x=>x.textContent)"; t('says where',await q.js(where),['Everything','Everything except their listings'])
+        await q.js("document.querySelectorAll('.people .where')[1].click()"); await asyncio.sleep(.3); ticks="[...document.querySelectorAll('dialog input')].map(x=>x.checked)"; t('boxes',await q.js(ticks),[False,True,True,True,False,True]); await q.shot('k4.png')
+        await q.js("document.querySelectorAll('dialog input')[0].click()"); t('all',await q.js(ticks),[True]*6); await q.js("document.querySelectorAll('dialog input')[0].click()"); t('nothing ticked, nothing to save',await q.js("document.querySelector('dialog .main').disabled")); await q.js("document.querySelectorAll('dialog input')[1].click()"); await q.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.5); t('changed',await q.js(where),['Everything','Only the trollbox'])
+        await q.js("(()=>{const i=document.querySelector('[data-key=add-hidden]');i.value='@carol';i.form.requestSubmit()})()"); await asyncio.sleep(.3); t('someone new, all ticked',await q.js(ticks),[True]*6); await q.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.5); t('added',await q.js(where),['Everything','Only the trollbox','Everything']); await q.shot('k5.png')
+        await q.js("document.querySelector('.people li button:last-child').click()"); await asyncio.sleep(.5); g=await get(); t('show again',stored(g),[['bob','carol'],[],['bob'],['bob'],['bob'],['bob']])
+        bk=await w.js("Shell.load().then(s=>JSON.stringify(Shell.backup(s)))"); t('backup and back',await w.js("(()=>{const r=Shell.readBackup(%s);return [r.hidden,r.trollbox_shown,r.messages_shown]})()"%json.dumps(bk)),[g['hidden'],'','bob'])
+        t('a backup from before',await w.js("(()=>{const o=JSON.parse(%s);for(const k of Object.keys(o.settings))if(/_shown$/.test(k))delete o.settings[k];o.settings.listings_shown='bob';const r=Shell.readBackup(JSON.stringify(o));return [r.hidden,r.forum_shown,r.listings_shown]})()"%json.dumps(bk)),[g['hidden'],None,'bob'])
+        t('a damaged one',await w.js("(()=>{const o=JSON.parse(%s);o.settings.forum_shown='a b<';try{Shell.readBackup(JSON.stringify(o));return 'took it'}catch(e){return 'refused'}})()"%json.dumps(bk)),'refused')
     print('errs',[e for e in b.errs if 'ServiceWorker' not in e][:4]); print(len(bad),'bad',bad); await b.stop()
 browser.run(main)

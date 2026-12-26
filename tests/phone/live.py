@@ -11,7 +11,7 @@ if part('people'):
         tap('^Follow$',2); say(texts('^Follow')); tap('Nothing yet|Your private note',1); sh("input text 'Paid%slate'"); time.sleep(1); shot('note_edit'); say(texts())
         tap('Careful'); tap('^Save$',wait=2); shot('note_saved'); say(texts('Paid|Nothing'))
         say('note readable by the page:',page('document.documentElement.outerHTML.includes("Paid late")||JSON.stringify({...localStorage}).includes("Paid late")'))
-        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide everything',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Show again$',wait=2); say('after:',texts('hiding|^Hide'))
+        tap('^Hide$',wait=2); shot('hide_ask'); tap('^Hide$',wait=2); shot('hidden'); say(texts('hiding|Hidden|Show again')); tap('^Show again$',wait=2); say('after:',texts('hiding|^Hide'))
     @step('label an AI account')
     def _():
         tap('Paid late',1); time.sleep(1); tap('^Paid late$',1); sh('input keyevent KEYCODE_MOVE_END'); sh('input keyevent '+' '.join(['67']*12)); time.sleep(1); tap('^AI account$'); shot('note_ai'); say(texts('note|Good|Careful|Avoid|AI')); tap('^Save$',wait=2); shot('note_ai_saved'); say('label alone:',texts('AI account|Paid'))
@@ -92,13 +92,18 @@ if part('snow'):
         put(S('theme','christmas-snow')); view('/user/SoulReaver/',25); shot('morning')
 if part('hide'):
     say('uid',sh('id')[:20])
-    @step('hide, but keep the listings')
+    HIDDEN=['hidden']+[p+'_shown' for p in ('trollbox','forum','comments','listings','messages')]
+    def saved(): say('saved',{k:pref(k)[2] for k in HIDDEN})
+    @step('pick where to hide someone')
     def _():
-        put(S('theme','amber')); view('/user/SoulReaver/',12); tap('^Hide$',3,2); shot('ask'); say(texts('Hide|listings')); tap('^Hide, but keep',0,2); time.sleep(1); say('saved',pref('hidden'),pref('listings_shown')); sh('input swipe 500 700 500 1800 200'); time.sleep(1.5); shot('bar'); say(texts('hiding|listings|Show again'))
-        tap('^Hide listings too$',0,2); say('saved',pref('hidden'),pref('listings_shown')); tap('^Show listings$',0,2); say('saved',pref('hidden'),pref('listings_shown'))
+        put(S('theme','amber')); view('/user/SoulReaver/',12); tap('^Hide$',3,2); shot('ask'); say(texts(),ticks())
+        tap('^Their listings$',0,.6); say('one off',ticks()); tap('^Everything$',0,.6); say('everything',ticks()); tap('^Everything$',0,.6); say('nothing',ticks()); tap('^Hide$',0,1); say('still asking',bool(ticks()))
+        tap('^Everything$',0,.6); tap('^Their listings$',0,.6); shot('ask_listings'); tap('^Hide$',0,2); saved(); sh('input swipe 500 700 500 1800 200'); time.sleep(1.5); shot('bar'); say(texts('hiding|Change|Show again'))
+        tap('^Change$',0,2); say('again',ticks(),texts('Save|Stop|Cancel')); tap('^Everything$',0,.6); tap('^Everything$',0,.6); tap('^Trollbox$',0,.6); shot('change'); tap('^Save$',0,2); saved(); say(texts('hiding'))
     @step('the list in the settings')
     def _():
-        settings('HIDDEN'); shot('list'); say(texts('.')); tap('^Show their listings$|^Listings$',0,1.5); say('saved',pref('hidden'),pref('listings_shown')); tap('^Show again$',0,1.5); say('saved',pref('hidden'),pref('listings_shown'))
+        settings('HIDDEN'); shot('list'); say(texts('.')); tap('^What is hidden$',0,1.5); say(ticks()); tap('^Everything$',0,.6); tap('^Save$',0,1.5); saved(); say(texts('^Everything|^Only'))
+        tap('^What is hidden$',0,1.5); tap('^Stop hiding$',0,1.5); saved(); tap('^Hide someone$',2,2); sh("input text 'Dave'"); time.sleep(1); tap('^Hide$',0,2); say(texts('Dave'),ticks()); tap('^Private messages',0,.6); tap('^Hide$',0,2); saved(); shot('list_after'); say(texts('Dave|^Everything')); tap('^Show again$',0,1.5); saved()
     CARDS="(()=>{const by=n=>[...document.querySelectorAll('.listings-product')].filter(c=>c.querySelector('.listings-product-user a[href*=\"/user/'+n+'/\" i]')&&c.offsetHeight).length;const w=%s;return [w,by(w),document.querySelectorAll('.listings-product').length]})()"
     @step('cards on the search page')
     def _():
@@ -279,7 +284,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         m={n:v for n,v in page(LIVE).items() if all(v)}; return sorted(m,key=lambda n:-len(m[n]))[k]
     def link(name): page('window.__who='+json.dumps(name)); return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent===window.__who&&a.offsetParent).pop()"
     def hold(name):
-        p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide everything',0,1.2)
+        p=at(link(name)); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); return tap('^Hide.Everywhere',0,1.5) and tap('^Hide$',0,1.2)
     @step('the X, by finger')
     def _():
         put(S('theme','amber')); view('/',16); opened(); say(box(),row())
@@ -299,7 +304,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         for i in range(3):
             view('/',15); opened(); n=pick(1); press(link(n),12); say('profile',page('location.pathname')=='/user/'+n+'/',"seen there:",hidden(n))
             if box()[0]=='open': press("document.querySelector('.trollbox-title')",1.5) # it would cover the buttons
-            say(tap('^Hide$',3,2),tap('^Hide everything',0,1.5)); say('   on the profile:',hidden(n),rules())
+            say(tap('^Hide$',3,2),tap('^Hide$',0,1.5)); say('   on the profile:',hidden(n),rules())
             page('location.reload()'); time.sleep(13); say('   there after a reload:',hidden(n),rules())
             sh('input keyevent 4'); time.sleep(3); say('   back:',page('location.pathname'),hidden(n),rules())
             page('location.reload()'); time.sleep(13); say('   after a reload:',hidden(n),rules())
