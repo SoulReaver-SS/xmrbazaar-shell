@@ -19,7 +19,7 @@ The site tells you about messages and orders by email, and those can come late o
 <tr>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages-experimental">Instant messages</a> are experimental.</td>
+<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are experimental.</td>
 </tr>
 </table>
 
@@ -87,19 +87,19 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
-The ones that say experimental were never tried with a real account, order or listing. The settings say so too.
+The ones that say untested were never tried with a real account, order or listing. The settings say so too.
 
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
-- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less, experimental
+- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less, untested
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
-- [Instant messages](FEATURES.md#instant-messages-experimental), experimental
-- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, experimental
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), experimental
-- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, experimental
+- [Instant messages](FEATURES.md#instant-messages), untested
+- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, untested
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), untested
+- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, untested
 - [New listings and forum posts of people you follow](FEATURES.md#follow-people)
-- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, experimental
-- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, experimental
+- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, untested
+- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, untested
 
 **People**
 - [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
@@ -108,26 +108,26 @@ The ones that say experimental were never tried with a real account, order or li
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
 **Messenger**
-- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed, experimental <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
+- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed, untested <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
-- [Saved replies](FEATURES.md#saved-replies), experimental
-- [Auto reply](FEATURES.md#auto-reply), experimental
-- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, experimental
-- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, experimental
+- [Saved replies](FEATURES.md#saved-replies), untested
+- [Auto reply](FEATURES.md#auto-reply), untested
+- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, untested
+- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, untested
 
 **Browsing and selling**
 - [Forum search](FEATURES.md#forum-search)
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
-- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, experimental <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
-- [Clear all notifications](FEATURES.md#clear-notifications) at once, experimental
-- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), experimental <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, untested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
+- [Clear all notifications](FEATURES.md#clear-notifications) at once, untested
+- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), untested <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
 - [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
 
 **The app itself**
 - [Check for updates](FEATURES.md#check-for-updates), and install them from the app
 - [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
-- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, experimental
+- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, untested
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says who asked for what, how each one works and how it was tested.

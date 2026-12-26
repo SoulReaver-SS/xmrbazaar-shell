@@ -9,9 +9,9 @@
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
   /** Settings that were never tried with a real account, order or listing, by their title. Take one out once it has been seen to work. */
-  const EXPERIMENTAL = new Set(['Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
+  const UNTESTED = new Set(['Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
     'Keep drafts', 'Keep listing photos', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
-  const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || EXPERIMENTAL.has(title)) && el('small', {}, EXPERIMENTAL.has(title) && el('b.trial', {}, 'Experimental. '), detail));
+  const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || UNTESTED.has(title)) && el('small', {}, UNTESTED.has(title) && el('b.trial', {}, 'Untested. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
   const button = (text, run, main) => el(main ? 'button.main' : 'button', { type: 'button', onclick: run }, text);
   const toggle = (title, detail, on, set, undo) => el('label.row', {}, words(title, detail), undo, el('input.switch', { type: 'checkbox', role: 'switch', checked: on, onchange: (e) => set(e.target.checked) }));
@@ -315,7 +315,7 @@
     el('p', {}, `XmrBazaar Shell++ for ${FIREFOX ? 'Firefox' : 'Brave and Chrome'}, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
     el('p.warn', {}, 'Very experimental. Many features have hardly been tested and may fail or miss messages. Do not rely on it alone for anything important. Check the code yourself and use it at your own risk. We accept no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
-    el('p', {}, 'Experimental in front of a description means that it was never tried with a real account, order or listing.'),
+    el('p', {}, 'Untested in front of a description means that it was never tried with a real account, order or listing.'),
     heading('Updates'),
     s.raw.state_updated === mine && el('p', {}, `Updated to version ${mine}. Now reload the XmrBazaar pages you have open.`),
     card(

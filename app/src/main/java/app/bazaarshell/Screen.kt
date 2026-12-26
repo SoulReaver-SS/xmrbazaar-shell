@@ -128,7 +128,7 @@ abstract class Screen : AppCompatActivity() {
                 setTextColor(theme.text)
             })
             if (!detail.isNullOrEmpty()) addView(TextView(context).apply {
-                text = if (title in Experimental.TITLES) labeled(detail) else detail
+                text = if (title in Untested.TITLES) labeled(detail) else detail
                 textSize = 13f
                 setTextColor(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -150,7 +150,7 @@ abstract class Screen : AppCompatActivity() {
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
     }
 
-    private fun labeled(detail: String) = SpannableStringBuilder("Experimental").apply {
+    private fun labeled(detail: String) = SpannableStringBuilder("Untested").apply {
         setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         append(". ").append(detail)

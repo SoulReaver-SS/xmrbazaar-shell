@@ -134,7 +134,7 @@ class SettingsActivity : Screen() {
                 "Do not rely on this app alone for anything important.\n\nCheck the code yourself and use it at your own risk. " +
                 "We accept no responsibility for anything that goes wrong."
         )
-        list.note("Experimental in front of a description means that it was never tried with a real account, order or listing.")
+        list.note("Untested in front of a description means that it was never tried with a real account, order or listing.")
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
             startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
@@ -368,7 +368,7 @@ class SettingsActivity : Screen() {
 
     private fun speeds() = buildList {
         add(Schedule.OFF to speedName(Schedule.OFF))
-        if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (experimental)")
+        if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (untested)")
         listOf(Schedule.FASTEST, 10).forEach { add(it to speedName(it)) }
         add(15 to "Every 15 minutes, light on battery")
         listOf(30, 60).forEach { add(it to speedName(it)) }
@@ -414,7 +414,7 @@ class SettingsActivity : Screen() {
                 "Keeps the site's messenger connected in the background, so every message alerts right away. " +
                     "Orders and the rest are checked every ${Schedule.FASTEST} minutes.\n\n$permanent\n\nIt uses the " +
                     "most battery. You look online all the time, so the site will hold back its own message " +
-                    "alerts. It needs your messenger to be set up in this app.\n\nThis is experimental."
+                    "alerts. It needs your messenger to be set up in this app.\n\nThis is untested: it has never run with a real account."
             } else {
                 "$permanent\n\nIt uses more battery, and about ${dailyData(speed)} MB of data if it runs all day.\n\n" +
                     "At 15 minutes or slower there is no permanent notification."

@@ -4,7 +4,7 @@ What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, who ask
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages (experimental)](#instant-messages-experimental), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages (experimental)](#instant-messages), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
 - **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide the homepage banner or the featured section](#hide-the-homepage-banner-or-the-featured-section), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
@@ -12,7 +12,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
-*Experimental* under a heading means that it was never tried with a real account, order or listing. Every feature has a line that says what was tested.
+*Untested* under a heading means that it was never tried with a real account, order or listing. Every feature has a line that says what was tested.
 
 ## Alerts
 
@@ -29,7 +29,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 ### Alerts that say who and what
 
-*Experimental in the Android app, confirmed in Firefox*
+*Untested in the Android app, confirmed in Firefox*
 
 The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
 
@@ -58,7 +58,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Buttons on alerts
 
-*Experimental*
+*Untested*
 
 **Mark as read** and **Remind me in an hour**, right on the notification.
 
@@ -71,7 +71,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Tell me when alerts stop
 
-*Experimental*
+*Untested*
 
 If no check ran for several hours although one should have, the app says so and offers the fix.
 
@@ -98,7 +98,9 @@ A button that looks for a newer version. In the app you press Update, and it dow
 - **Tested:** On emulated phones, a build with an old number really updated itself to a newer one, from a pretend release page. On Android 15 one press was enough after allowing it once, on Android 11 the phone asked before installing. The theme and other settings stayed. A download that breaks off, saying no to Android, a renamed project and the daily look switched off were tried too. Another old build fetched the real file from the real release page on an emulated Android 14 phone, and Android refused it as it should, because test builds are signed with another key. The extension was tested in Brave with pretend answers from GitHub: the files got replaced, it restarted by itself and kept its settings. **Nobody has updated a real phone this way yet.**
 - **Code:** [Updates.kt](app/src/main/java/app/bazaarshell/Updates.kt), [UpdateActivity.kt](app/src/main/java/app/bazaarshell/UpdateActivity.kt), [UpdatesTest.kt](app/src/test/java/app/bazaarshell/UpdatesTest.kt), [background.js](extension/background.js), [settings.js](extension/settings.js)
 
-### Instant messages (experimental)
+### Instant messages
+
+*Untested*
 
 Every message alerts within seconds.
 
@@ -111,7 +113,7 @@ Every message alerts within seconds.
 
 ### Auto reply
 
-*Experimental*
+*Untested*
 
 Answers new messages for you while you are away.
 
@@ -124,7 +126,7 @@ Answers new messages for you while you are away.
 
 ### Watch for new listings
 
-*Experimental*
+*Untested*
 
 Alerts for new listings that contain your words.
 
@@ -148,7 +150,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Price drops on your wishlist
 
-*Experimental*
+*Untested*
 
 "Now $100.00, was $120.00" when a seller lowers a price.
 
@@ -161,7 +163,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Home screen widget
 
-*Experimental*
+*Untested*
 
 Unread messages, orders and the rest, without opening the app.
 
@@ -176,7 +178,7 @@ Unread messages, orders and the rest, without opening the app.
 
 ### Reconnect
 
-*Experimental*
+*Untested*
 
 Chats and the trollbox come back by themselves when you return to the app. The open chat and what you were typing stay.
 
@@ -188,7 +190,7 @@ Chats and the trollbox come back by themselves when you return to the app. The o
   - **Without a reload:** It calls the site's own connect function, gets what arrived in the meantime and shows the open chat again. The trollbox comes back the same way.
   - **Staying connected:** The site tells its server every 50 seconds that it is still there, but stops for good once that fails. After a reconnect the app starts it again if it stopped.
   - **If that fails, or in a group chat:** It reloads the page, at most once in 20 seconds. A chat with one person opens again with your text put back.
-  - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages-experimental) keep a connection of their own.
+  - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages) keep a connection of their own.
 - **At first:** On.
 - **Tested:** With the site's real messenger code and a pretend server. Not confirmed on a real phone.
 - **Code:** [reconnect.js](app/src/main/assets/reconnect.js)
@@ -207,7 +209,7 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 ### Names for screen readers
 
-*Experimental*
+*Untested*
 
 Buttons, chats and messages in the messenger have names, chats open from a keyboard, and the focus goes where the content is.
 
@@ -220,7 +222,7 @@ Buttons, chats and messages in the messenger have names, chats open from a keybo
 
 ### Saved replies
 
-*Experimental*
+*Untested*
 
 Write common answers once, tap one to put it in the message box. You still press send.
 
@@ -233,7 +235,7 @@ Write common answers once, tap one to put it in the message box. You still press
 
 ### Save the key backup
 
-*Experimental*
+*Untested*
 
 The messenger's backup button saves the file to your phone.
 
@@ -341,7 +343,7 @@ Search every topic and post.
 
 ### Clear notifications
 
-*Experimental*
+*Untested*
 
 **Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
 
@@ -354,7 +356,7 @@ Search every topic and post.
 
 ### Copy part of an order note
 
-*Experimental*
+*Untested*
 
 Select just the address or the tracking number.
 
@@ -402,7 +404,7 @@ At the top of a page, drag down and let go.
 
 ### Keep listing photos
 
-*Experimental*
+*Untested*
 
 Says what is missing before you publish, and puts your photos back if the site refuses the listing.
 
@@ -415,7 +417,7 @@ Says what is missing before you publish, and puts your photos back if the site r
 
 ### Drafts
 
-*Experimental*
+*Untested*
 
 Half written forum posts and listings come back when you open the same form again, even after closing the app.
 
