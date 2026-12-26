@@ -297,18 +297,28 @@ The site has a push server, `POST /api/push`. Its own `service-worker.js` should
 - **It never starts.** In `event.waitUntil( ... );` at the end of the function that shows a notification, there is a semicolon inside the brackets. Browsers refuse the whole file for that ("missing ) after argument list").
 - **It would forget you.** `sw_globals.user_guid` is only a variable. Browsers stop a service worker when it has nothing to do and start it anew when something arrives, and then it is empty. The file compares it with the `recipient` of the notification, takes it for someone else's, drops it and signs off. We keep the account's id in storage (`push`, `state_push`).
 
-The server itself is fine, so nothing has to be changed or got around there. We do the file's part:
+The server does answer and sends its test, so nothing has to be changed or got around there. We do the file's part:
 
 1. **Get an address.** The extension asks the browser (`pushManager.subscribe`), the app asks Google Play services ([PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt)). Both hand over the public key of the site's push server, `SITE_KEY`, so nobody else can send there. The app talks to Play services directly, with the same few messages that Google's library uses, because that library would bring a lot of code along and wants a project at Google.
 2. **Sign up.** `/about/` holds who you are and the session (`pwa_globals`). The app sends them with the address to `/api/push`: `register` for a new one, `ping` to renew, `test`, `unsubscribe`. The extension must not see the login cookie, so its content script does it in a frame of `/about/` that nobody sees ([signup.js](extension/signup.js)). That frame has a `sandbox` without scripts of the site, and the session never leaves it.
-3. **Something arrives.** Google Play services gives it to `PushReceiver`, which nobody else may call, and a `PushWorker` goes on. [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt) decrypts it (RFC 8291). The app only uses the link and the account in it. Something for another account is dropped.
+3. **Something arrives.** Google Play services gives it to `PushReceiver`, which nobody else may call, and a `PushWorker` goes on. [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt) decrypts it (RFC 8291). The app only uses the link and the account in it. It counts as arrived before anything else happens (`pushes.came`). If it is for another account than the one that signed up, the app looks all the same, because a look costs little, but never shows its words.
 4. **Look.** A normal check runs (`By.PUSH`), and again after 4 seconds if it found nothing, in case the push was faster than the page. What it finds is the alert. If the site answered and nothing is new, the push was about something you know, and nothing shows. Only if the check failed, or the link is not in the list behind the bell, the site's own words are shown.
 
-**The checks by the clock** then skip the account until `backup_every` minutes have passed (`By.CLOCK`), but still look at the public pages for what you follow and watch. If you want reminders and something is unread, they look at the account every time. No permanent notification is needed: `Prefs.paceAt` never gives less than 15 minutes then. All of this only while `Push.works`. Any trouble brings the normal speed back, and a new try every 15 minutes.
+**The checks by the clock** then skip the account until `backup_every` minutes have passed (`By.CLOCK`), but still look at the public pages for what you follow and watch, every 15 minutes and as a guest. If you want reminders and something is unread, they look at the account every time. The wishlist is read with your login, so it waits for a look at the account. No permanent notification is needed: `Prefs.paceAt` never gives less than 15 minutes then. All of this only while `Push.works`. Any trouble brings the normal speed back, and a new try every 15 minutes. In the extension an open messenger does too.
 
-**The site forgets.** Its push server keeps sign-ups in memory, so it loses them when it restarts. Its own pages renew them every hour, and so do we, as part of the backup check (`RENEW`).
+**Without a backup check** (`backup_every` is 0) the clock never looks at the account while push works. It only wakes up every 3 hours (`RENEW_ALONE`) to renew the sign-up.
 
-**Does it work?** `Prefs.pushes` counts alerts that a push brought, and those only the backup check found. A push that comes late moves one from the second to the first: `open` is how many alerts a push may still be on its way for, so it stays quiet for those and for nothing else. This is shown in the settings, and it decides whether this should be on from the start one day.
+**After a visit** (`Alerts.afterVisit`, `afterVisit` in `background.js`). The site's changelog says that it sends nothing about a new message while the other person is online, for example with the messenger open in a tab or after any page in the last 5 minutes. So there is one look 6 minutes after you left (`check_after`), and one more after every look that found something while you were not there. Every request with your login probably counts as being online. Keep them few: what can be read as a guest is read as a guest.
+
+**The site forgets.** Its push server keeps sign-ups in memory, so it loses them when it restarts. Its own pages renew them every hour, and so do we, 5 minutes before each backup check is due, so that both need only one visit (`Prefs.renewEvery`).
+
+**Does it work?** Not known. On 26 December 2026 the site's test had arrived on a real phone and in Brave, but for three real messages nothing came, and the backup check found them. Either the site sends nothing, or it got lost on the way to us, and [the log](#the-log) is there to tell. `Prefs.pushes` counts what arrived, the alerts it brought, and those only the backup check found. A push that comes late moves one from the second to the first: `open` is how many alerts a push may still be on its way for, so it stays quiet for those and for nothing else. This is shown in the settings, and it decides whether this should be on from the start one day.
+
+### The log
+
+[Logbook.kt](app/src/main/java/app/bazaarshell/Logbook.kt) in the app (`log.txt` in its own folder, up to 800 KB), [log.js](extension/log.js) in the extension (`state_log`, up to 5000 lines). Off at first (`keep_log`), and not in a backup. When it is full, the older half goes.
+
+It is made to be shown to strangers. So a line says what kind of thing happened, never who, what about or with which login: `page()` keeps only the first part of an address, `clean()` cuts everything of 16 letters or more without a space out of what the site's server said. If you add a line, keep to that. The tests search the whole log for the names, texts and keys of the pretend site.
 
 ### What an alert says
 
@@ -447,6 +457,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `settings.*`, `forum.*`, `ui.js` | their own tabs | settings and forum search |
 | `prefs.js`, `themes.js`, `schedule.js`, `news.js` | everywhere | shared rules |
 | `push.js` | background | native notifications, section 8. Not in Firefox |
+| `log.js` | background and settings | the log, section 8 |
 | `signup.js` | unseen page, and `/about/` in a frame there | signs up for them. Not in Firefox |
 
 **Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `listen.js`, and the final `manifest.json`.
@@ -470,7 +481,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Group | Keys |
 |---|---|
 | Look | `theme`, `theme_changes`, `theme_copies` |
-| When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every`, `native_push`, `backup_every` |
+| When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every`, `native_push`, `backup_every`, `check_after`, `keep_log` |
 | Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
 | People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `notes` |
 | Watching | `searches` |
@@ -478,7 +489,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
 | What checks remember | `seen`, `messages_unread`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, and `state_dot` passes the red dot on to other tabs |
 
-Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself.
+Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push`, `backup_every` and `keep_log` are not in it, because each device has to sign up by itself.
 
 **A backup** ([Backup.kt](app/src/main/java/app/bazaarshell/Backup.kt)) is a readable JSON file: `{app, format: 1, settings, icon}`. Never in it: your login, the messenger's keys, or what the checks remember. Reading one tries every value first and changes nothing if one is wrong.
 
@@ -515,7 +526,7 @@ The app opens your account, so here is the short way to check the claims.
 | `mark_as_read` for a chat | when you press Mark as read, and when a new message is on your screen in the open chat, unless `read_now` is off | `__bazaarShellMarkRead`, `read.js` |
 | your vote or subscription | when you press the site's button for it | `press` in `browse.js` |
 | the site's own "mark as read" form | only when you press Clear | `clearNotifications` in `browse.js` |
-| your sign-up for its push notifications | only while native notifications are on: once, then every hour, and when you turn them off | `NativePush`, `signup.js` |
+| your sign-up for its push notifications | only while native notifications are on: once, then with every backup check, or every 3 hours without one, and when you turn them off | `NativePush`, `signup.js` |
 | opening the page of a notification, which the site counts as reading it | when you press Mark as read. For full details also once by itself, to find out whether it counts, see section 8 | `ReadWorker`, `Alerts.words` |
 
 Everything else is loading pages.
@@ -571,7 +582,7 @@ It is a small site, and it is not ours.
 - Forum pages one at a time with a pause of 350 ms. The full copy is loaded once, and only if you ask for it.
 - Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days.
 - Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
-- With native notifications the account is looked at once an hour instead of every few minutes.
+- With native notifications the account is looked at once an hour instead of every few minutes, and once after each visit.
 - After an error it waits longer each time instead of trying again at once.
 - Pages that need no login are read as a guest.
 
@@ -701,7 +712,7 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 
 - **The first typo costs a moment.** The extension has to go through all words of the forum once for that.
 - **Never tried with a real account:** what the settings mark as Untested. Whoever sees one of these work for real can take the mark away (`Untested.kt`, `UNTESTED`, FEATURES.md, README.md).
-- **Native notifications are new.** Whether XmrBazaar sends a push for every message and order is not known yet. If the counts stay good, they could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
+- **Native notifications are an experiment.** No push about a real message has arrived yet. If a log shows that the site sends none, only the site can change that. If it does send them and the counts stay good, they could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
 - **Comments on listings by people you follow** don't alert, only listings and forum posts.
 - **Android 11 and older:** updating asks each time, and the app can't change the icon Android has for it.

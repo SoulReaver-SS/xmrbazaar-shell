@@ -25,7 +25,9 @@ The site tells you about messages and orders, and those come only sometimes. The
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
-**[Native notifications](FEATURES.md#native-notifications)** are a switch in the same settings, in the app and in Brave and Chrome, and off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app receives them instead, looks up who wrote and what, and then checks by itself only once an hour as a backup. They pass through Google, which sees that something was sent, but not what. Untested with real messages and orders so far.
+**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. So far the site's own test notification arrives, but not one about a real message has, so the app keeps checking by itself as well. They pass through Google, which sees that something was sent, but not what.
+
+If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
 ## Hiding people
 
@@ -101,12 +103,14 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
-The ones that say untested were never tried with a real account, order or listing. The settings say so too.
+The ones that say untested were never tried with a real account, order or listing. Experimental means that nobody knows yet whether it can work. The settings say so too.
 
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
-- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text, or less, untested
-- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, untested
+- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text of messages, or less
+- [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, untested
+- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental
+- [A log](FEATURES.md#the-log) for when an alert does not come
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
 - [Instant messages](FEATURES.md#instant-messages), untested
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, untested
@@ -210,10 +214,10 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 **You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.83-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.86-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
 GITHUB_RUN_NUMBER=77 gradle assembleRelease
-python extension/build.py 0.1.83
+python extension/build.py 0.1.86
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi
@@ -240,15 +244,16 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 **Confirmed by hand, on a real phone**
 - Basic alerts arrive
+- Alerts about new messages say who wrote and what
 - Hiding people
 - Private notes, with their icon next to the name
 - Listings of sellers who have been gone for 30 days disappear, and quickly
 - Usernames in forum posts turn into links
 - Santa's presents pop open
-- XmrBazaar's own push reaches the app: signing up works with a real account, and the site's test notification arrived
+- Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. None about a real message has so far
 
 **Confirmed by hand, in Brave on a PC with a real account**
-- XmrBazaar's own push reaches the extension: signing up works, and the site's test notification arrived
+- Signing up for XmrBazaar's own push works, and the site's test notification arrived
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
@@ -259,7 +264,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 | How | What |
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
-| Emulated Android phones with a pretend site and real pushes through Google | Native notifications |
+| Emulated Android phones with a pretend site and real pushes through Google | Native notifications, the check after you close the site, the log |
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, and what it does when a native notification arrives |
@@ -279,7 +284,7 @@ This is more of a skin over the website than an app of its own. It was put toget
 | | How it works here | If the site did it |
 |---|---|---|
 | **Forum search** | Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed. | One question to the database. Nothing to download, always up to date. |
-| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) make use of it, but what it sends says little. |
+| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) try to make use of it, but so far nothing about a real message came from there. |
 | **Old listings** | Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them. | It knows every date, so it could simply leave them out. |
 | **Sellers who are gone** | Opens each seller's profile to see when they were last online. | The same: one more filter. |
 
