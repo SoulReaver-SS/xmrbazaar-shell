@@ -6,14 +6,17 @@ import org.jsoup.parser.Parser
 /** A new listing from the site's RSS feed, which carries the newest 100. */
 data class Listing(val id: String, val title: String, val seller: String, val price: String, val text: String, val link: String)
 
+/** Reads the feed, and decides which listings you want to hear about. */
 object ListingFeed {
     private val ID = Regex("^https://xmrbazaar\\.com/listing/(\\w+)/$")
     private val SPACE = Regex("\\s+")
 
+    /** The feed has the seller and the price only inside the description, as text with fixed words before them. */
     fun parse(xml: String): List<Listing> = Jsoup.parse(xml, "", Parser.xmlParser()).select("item").mapNotNull { item ->
         val link = item.selectFirst("link")?.text().orEmpty().trim()
         val id = ID.find(link)?.groupValues?.get(1) ?: return@mapNotNull null
         val text = Jsoup.parse(item.selectFirst("description")?.text().orEmpty()).text()
+        /** What stands between two of those words. */
         fun field(name: String, next: String) = text.substringAfter("$name: ", "").substringBefore(" $next:").trim()
         Listing(
             id = id,

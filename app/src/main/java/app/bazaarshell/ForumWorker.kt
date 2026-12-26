@@ -49,10 +49,12 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
+    /** Lets Android keep it running for longer than ten minutes, for the price of a notification. */
     private fun info(line: String): ForegroundInfo =
         if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(ID, notification(line), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else ForegroundInfo(ID, notification(line))
 
+    /** How far it is, with a button to stop it. */
     private fun notification(line: String): Notification {
         val open = Intent(applicationContext, ForumSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Alerts.builder(applicationContext, Alerts.CHANNEL_DOWNLOAD)
@@ -72,6 +74,7 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         private const val DAILY = "forum-daily"
         private const val ID = 101
 
+        /** Does nothing when it is running already. */
         fun start(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK, ExistingWorkPolicy.KEEP,
@@ -82,6 +85,7 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             )
         }
 
+        /** What was read so far stays. */
         fun stop(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK)
         }

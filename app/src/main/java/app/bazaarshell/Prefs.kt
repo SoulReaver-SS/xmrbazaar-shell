@@ -9,6 +9,11 @@ import org.json.JSONObject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
+/**
+ * Every setting, and everything else the app remembers, in one file on this phone. Cheap to create, so each screen and worker
+ * makes its own. Names are never reused for something else, because installed apps still hold the old values. What a backup
+ * contains is listed at the end. The extension keeps the same things in prefs.js.
+ */
 class Prefs private constructor(private val store: SharedPreferences) {
     constructor(context: Context) : this(context.applicationContext.getSharedPreferences("shell", Context.MODE_PRIVATE))
 
@@ -21,6 +26,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = JSONObject(store.getString("theme_changes", null) ?: "{}")
         set(value) = store.edit { putString("theme_changes", value.toString()) }
 
+    /** Only what differs from how the theme came, by the keys in Look.kt. */
     fun changesTo(id: String): Map<String, String> =
         changes.optJSONObject(id)?.let { one -> one.keys().asSequence().associateWith(one::getString) }.orEmpty()
 
@@ -33,6 +39,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         changes = all
     }
 
+    /** Back to how it came. */
     fun resetTheme(id: String) {
         changes = changes.apply { remove(id) }
     }
@@ -66,6 +73,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         themeId = id
     }
 
+    /** If it was the one in use, the theme it was made from takes over. */
     fun deleteCopy(id: String) {
         val base = copies.firstOrNull { it.id == id }?.base
         saveCopies(copies.filter { it.id != id })
@@ -77,6 +85,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     val themes: List<ShellTheme>
         get() = (ShellTheme.PRESETS + copies + ShellTheme.BLANK).map { it.withChanges(changesTo(it.id)) }
 
+    /** An id nobody knows, for example from a newer version, gives the default. */
     fun themeOf(id: String): ShellTheme = (ShellTheme.PRESETS + ShellTheme.BLANK).firstOrNull { it.id == id }.let { it ?: copies.firstOrNull { c -> c.id == id } ?: ShellTheme.DEFAULT }
         .let { it.withChanges(changesTo(it.id)) }
 
@@ -128,6 +137,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = JSONArray(store.getString("schedule", null) ?: "[]").let { list -> List(list.length()) { Slot.read(list.getJSONObject(it)) } }
         set(value) = store.edit { putString("schedule", JSONArray(value.map { it.write() }).toString()) }
 
+    /** What the schedule says for that moment, or the one speed for the whole day. */
     fun speedAt(time: Long): Int = if (bySchedule) Schedule.speedAt(schedule, time) else allDaySpeed
 
     /** How often to check right now. */
@@ -138,7 +148,6 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF }
 
-    /** Android runs anything more frequent than 15 minutes only with a permanent notification. */
 
     /** When a check last ran, and when one last got an answer it could read. */
     var lastRun: Long
@@ -267,15 +276,19 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("hidden", null).orEmpty().lines().filter { it.isNotBlank() }
         set(value) = store.edit { putString("hidden", value.joinToString("\n")) }
 
+    /** Hidden in at least one place. */
     fun isHidden(name: String) = hidden.any { it.equals(name, ignoreCase = true) }
 
     /** Hidden people who still show there. */
     fun shownIn(place: Place): List<String> = store.getString(place.shown, null).orEmpty().lines().filter { it.isNotBlank() }
 
+    /** Everyone who is hidden there. This is what the pages get. */
     fun hiddenIn(place: Place): List<String> = shownIn(place).let { shown -> hidden.filterNot { name -> shown.any { it.equals(name, ignoreCase = true) } } }
 
+    /** The site treats Bob and bob as the same person, and so does everything here. */
     fun isHiddenIn(name: String, place: Place) = hiddenIn(place).any { it.equals(name, ignoreCase = true) }
 
+    /** Empty for someone who is not hidden at all. */
     fun placesHidden(name: String): Set<Place> = Place.entries.filter { isHiddenIn(name, it) }.toSet()
 
     /** @param places none stops hiding them */

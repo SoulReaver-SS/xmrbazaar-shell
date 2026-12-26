@@ -46,6 +46,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
+/**
+ * The site itself, with the app's code added to every page. Start reading here: pageScripts() is everything that goes into
+ * a page, heard() is everything a page can ask for, and Client decides which links open where. DESIGN.md has the big picture.
+ */
 class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var noteBar: TextView
@@ -57,6 +61,7 @@ class MainActivity : AppCompatActivity() {
     private var resumed = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
+    /** For the photo and file buttons of the site. A web view has no file picker of its own. */
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
         val clip = data?.clipData
@@ -138,6 +143,8 @@ class MainActivity : AppCompatActivity() {
         openSettingsIfAsked(intent)
     }
 
+    // A page of the site. It can't read files or other apps' content, and only pages of the site get the line to the app
+    // and our code. Both are limited by address, so another site would get neither, even if it were ever loaded here.
     @SuppressLint("SetJavaScriptEnabled")
     private fun createWeb(tab: Tab) = WebView(this).apply {
         settings.apply {
@@ -199,6 +206,7 @@ class MainActivity : AppCompatActivity() {
         if (tab.installed != null && tab.installed != pageScripts()) refreshPeople(tab)
     }
 
+    /** What is on top closes first: the full trollbox, then this page, then the app goes to the background instead of closing. */
     private fun goBack() {
         val tab = tabs.current
         when {
@@ -224,9 +232,11 @@ class MainActivity : AppCompatActivity() {
         pull.isRefreshing = false
     }
 
+    /** Chats scroll by themselves, and pulling down there would throw away an unsent message. */
     private fun canPull() = prefs.pullRefresh && !tabs.isEmpty && tabs.current.run { pulls && !full } && web.scrollY == 0 &&
         !web.url.orEmpty().startsWith("${Alerts.SITE}/messenger")
 
+    /** Never at the cost of something you typed. */
     private fun refresh() = web.evaluateJavascript("!!window.__bazaarShellTyped && __bazaarShellTyped()") { typed ->
         if (typed != "true") return@evaluateJavascript web.reload()
         pull.isRefreshing = false
@@ -311,6 +321,7 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setCookie(Alerts.SITE, "dark_mode=$mode; path=/; max-age=31536000; secure")
     }
 
+    /** Your phone's own text size counts, and what you picked for the theme comes on top. */
     private fun textZoom() = (100 * resources.configuration.fontScale * prefs.theme.textSize / 100).roundToInt()
 
     /** Puts the app's code into a page. Takes effect from its next load. */
@@ -373,9 +384,11 @@ class MainActivity : AppCompatActivity() {
 
     // ---- messages from the page ------------------------------------------------------------------
 
+    /** Puts it into the message box. Sending is up to you. */
     private fun insertReply(text: String) =
         web.evaluateJavascript("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})", null)
 
+    /** 'open' means that the site's page looked different than expected, so nothing was pressed. Then you see that page yourself. */
     private fun cleared(result: String) {
         if (result == "open") {
             toast("The app could not clear them. Use the button on this page.")
@@ -386,6 +399,10 @@ class MainActivity : AppCompatActivity() {
         toast(if (result == "done") "Notifications cleared" else "Nothing to clear")
     }
 
+    /**
+     * A file the page made itself, like the messenger backup, which Android's download manager can't get. The name comes from the
+     * page, so it only keeps harmless characters. You pick the place, and nothing is written before that.
+     */
     private fun saveFile(message: String) {
         val file = runCatching { JSONObject(message) }.getOrNull() ?: return
         fileToSave = runCatching { Base64.decode(file.getString("data"), Base64.DEFAULT) }.getOrNull() ?: return
@@ -431,6 +448,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun editNote(name: String) = Notes.edit(this, prefs, name, ::peopleChanged)
 
+    /** Says what will happen now, because alerts may be off or part of this person hidden. */
     private fun setFollowed(name: String, follow: Boolean) {
         prefs.setFollowed(name, follow)
         peopleChanged()
@@ -444,11 +462,13 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /** After anything about a person changed. */
     private fun peopleChanged() {
         refreshPeople(tabs.current)
         showNoteBar()
     }
 
+    /** The names for each place, in the form browse.js takes. */
     private fun hiddenByPlace() = JSONObject(Place.entries.associate { it.key to JSONArray(prefs.hiddenIn(it)) })
 
     /** Brings an open page up to date with who you hide, follow or wrote about, without loading it again. */
@@ -470,11 +490,13 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /** Over the private line, so the site's code never sees what a note says. */
     private fun send(tab: Tab, message: JSONObject) {
         // The page may be gone by now.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) runCatching { tab.line?.postMessage(message.toString()) }
     }
 
+    /** Behind the parrot. */
     private fun showMenu() {
         // These three are buttons on the profile itself, unless you turned that off.
         val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
@@ -511,11 +533,14 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == "app.bazaarshell.SETTINGS") startActivity(Intent(this, SettingsActivity::class.java))
     }
 
+    /** Another app can send any address. Only pages of the site open here. */
     private fun ownLink(intent: Intent): String? =
         intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && isOwn(it) }?.toString()
 
+    /** The one test for "is this XmrBazaar". The login cookie, our code and our picture all depend on it, so keep it strict. */
     private fun isOwn(uri: Uri) = uri.scheme == "https" && uri.host == "xmrbazaar.com"
 
+    /** Other sites open in your browser and payment links in your wallet, where you can see what they are. */
     private fun openElsewhere(uri: Uri) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -524,6 +549,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** The login goes along only to the site itself. */
     private fun download(url: String, disposition: String?, mime: String?) {
         val uri = Uri.parse(url)
         if (uri.scheme != "https") {
@@ -542,7 +568,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
+    // What happens with links, and what the app has to know about loading.
     private inner class Client(private val tab: Tab) : WebViewClient() {
+        /** Your own background has an address on the site, which is answered here and never asked for there. */
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
             if (isOwn(request.url)) OwnPicture.answer(this@MainActivity, request.url) else null
 
@@ -576,6 +604,7 @@ class MainActivity : AppCompatActivity() {
             if (!tabs.isEmpty && tab === tabs.current) trackMessenger(url)
         }
 
+        /** Everything known about the last page is wrong for the next one. */
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             tab.person = ""
             tab.pulls = true
@@ -596,12 +625,14 @@ class MainActivity : AppCompatActivity() {
             if (!tabs.isEmpty && tab === tabs.current) uncover()
         }
 
+        /** Android ended the part that draws pages, usually for memory. Without this the whole app would crash. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             recreate()
             return true
         }
     }
 
+    // The site's file buttons.
     private inner class Chrome : WebChromeClient() {
         override fun onShowFileChooser(
             view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
@@ -623,8 +654,10 @@ class MainActivity : AppCompatActivity() {
         /** The link comes from the forum search, and Back should lead there again. */
         const val FROM_SEARCH = "from_search"
         private const val TRAIL = "trail"
+        /** What the site allows as a username. Anything else a page sends is dropped. */
         private val NAME = Regex("[A-Za-z0-9_]{1,40}")
         private val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")
+        /** Links that could start something inside this or another app, instead of opening a page. */
         private val BLOCKED = setOf("intent", "file", "content", "javascript", "data", "blob")
     }
 }

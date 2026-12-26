@@ -52,6 +52,7 @@ object Hiding {
             .setNegativeButton("Cancel", null)
         if (before.isNotEmpty()) dialog.setNeutralButton("Stop hiding") { _, _ -> set(activity, prefs, name, emptySet(), changed) }
         val shown = dialog.show()
+        /** Everything is ticked while all places are, and with no place ticked there is nothing to save. */
         fun draw() {
             all.isChecked = ticked == Place.ALL
             boxes.forEach { (place, box) -> box.isChecked = place in ticked }

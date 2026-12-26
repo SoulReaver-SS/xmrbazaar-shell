@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 
 /** The forum's text on this phone, so it can be searched. The site itself has no forum search. */
 class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(context, "forum.db", null, 1) {
+    /** @param author empty when only the title of the topic matches */
     data class Hit(val title: String, val author: String, val text: String, val link: String)
 
     init {
@@ -25,6 +26,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         )
     }
 
+    /** It is only a copy of public pages, so starting over is simpler than converting. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS topics")
         db.execSQL("DROP TABLE IF EXISTS posts")
@@ -32,9 +34,11 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
     }
 
     fun isEmpty() = count("SELECT count(*) FROM topics") == 0
+    /** Topics that are known by title but were not read to the end. */
     fun unreadTopics() = count("SELECT count(*) FROM topics WHERE read < posts")
     private fun count(sql: String) = readableDatabase.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) }
 
+    /** Newest topics first. What you type stays in this database query and is never sent or saved. */
     fun search(typed: String, hidden: List<String>): List<Hit> {
         val query = ForumPages.query(typed) ?: return emptyList()
         // p.posts is the search table itself. Plain "posts" would also match the column in topics.
@@ -59,6 +63,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
 
     /** Fetches what is new, one page at a time with a pause between. Can be stopped at any point and picks up from there. */
     suspend fun update(prefs: Prefs, progress: suspend (String) -> Unit) = withContext(Dispatchers.IO) {
+        /** Without your login, and with a pause before each one, to go easy on the site. */
         suspend fun page(path: String): String {
             delay(PAUSE)
             return Alerts.fetch(prefs, "${Alerts.SITE}/forum/$path", signedIn = false)
@@ -87,6 +92,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         }
     }
 
+    /** Only the title and the number of posts. How far it was read stays as it is, so the next run knows what to open. */
     private fun save(topic: ForumPages.Topic) {
         val db = writableDatabase
         val values = ContentValues().apply { put("title", topic.title); put("posts", topic.posts) }
@@ -96,6 +102,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         add(db, topic.id, TITLE.toInt(), ForumPages.Post("", "", topic.title))
     }
 
+    /** A page replaces its older copy as a whole, because its last posts may have come since. All or nothing, if it gets stopped. */
     private fun store(topic: Int, page: Int, posts: List<ForumPages.Post>) {
         val db = writableDatabase
         db.beginTransaction()
@@ -108,6 +115,7 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         }
     }
 
+    /** As text, see onCreate. */
     private fun add(db: SQLiteDatabase, topic: Int, page: Int, post: ForumPages.Post) {
         db.insert("posts", null, ContentValues().apply {
             put("topic", topic.toString())

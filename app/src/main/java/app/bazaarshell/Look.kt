@@ -110,6 +110,7 @@ fun ShellTheme.withChanges(changes: Map<String, String>): ShellTheme {
 /** Colors for what the app itself puts into a page. theme.js replaces most of them with the ones it worked out for the site. */
 fun ShellTheme.paint(): JSONObject {
     val far = if (isDark) Color.WHITE else Color.BLACK
+    /** Moves a color towards white or black until it can be read on the other one. 4.5 is the usual limit for text, 3 for symbols. */
     fun readable(color: Int, on: Int, contrast: Double): Int {
         var step = 0f
         while (step < 1f && ColorUtils.calculateContrast(ColorUtils.blendARGB(color, far, step), on) < contrast) step += 0.05f
@@ -117,6 +118,7 @@ fun ShellTheme.paint(): JSONObject {
     }
     // Softer themes get softer signal colors.
     val strength = FloatArray(3).also { ColorUtils.colorToHSL(accent, it) }[1]
+    /** Green, yellow, red and blue for the kinds of notes, fitted to the theme. */
     fun signal(hex: String) = readable(ColorUtils.blendARGB(Color.parseColor(hex), text, 0.35f * (1 - strength)), surface, 3.5)
     val shown = readable(link ?: accent, surface, 4.5)
     val colors = mapOf(

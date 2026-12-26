@@ -32,12 +32,14 @@ class InstantListener(private val context: Context, private val brief: Boolean =
 
     val open get() = web != null
 
+    /** Opens the site's messenger, on the list of chats. Without a chat open, nothing gets marked as read. */
     fun start() {
         if (web != null || !supported()) return
         retryAt = SystemClock.elapsedRealtime() + 60_000
         web = create().also { it.loadUrl("${Alerts.SITE}/messenger/") }
     }
 
+    /** Closing the page also hangs up. */
     fun stop() {
         web?.destroy()
         web = null
@@ -80,6 +82,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         }
     }
 
+    /** A message came in. Alerts first, and then the auto reply, if you wrote one and turned it on. */
     private fun arrived(message: JSONObject) {
         val name = message.optString("name")
         val chat = message.optString("chat") // empty for groups
@@ -94,6 +97,8 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         )
     }
 
+    // Never on the screen. Like the normal pages it can't read files, only the site itself gets the line to the app, and it
+    // does not follow links to anywhere else.
     @SuppressLint("SetJavaScriptEnabled")
     private fun create() = WebView(context).apply {
         settings.javaScriptEnabled = true
@@ -140,6 +145,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
     companion object {
         private const val LONGEST = 50_000L
 
+        /** Older web views have no safe line between a page and the app. Then alerts only say that there is a message. */
         fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 

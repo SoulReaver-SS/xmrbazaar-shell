@@ -36,6 +36,10 @@ class FastCheckService : Service() {
         Alerts.createChannels(this) // without its channel, Android stops the whole app
     }
 
+    /**
+     * Runs for each start and for each ring of the alarm, and sets the next one. startForeground has to come first in any
+     * case, or Android ends the app, even if the service then stops right away.
+     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIFICATION, Alerts.serviceNotification(this), type)
@@ -80,6 +84,7 @@ class FastCheckService : Service() {
         return START_STICKY
     }
 
+    /** Connected only for instant messages, and not while you have the messenger open yourself, which holds a connection of its own. */
     private fun syncListener(prefs: Prefs) {
         if (prefs.speed == Schedule.INSTANT && !messengerOnScreen) listener.verify() else listener.stop()
     }
@@ -110,6 +115,7 @@ class FastCheckService : Service() {
                 running?.let { it.syncListener(Prefs(it)) }
             }
 
+        /** The alarm. Always the same one, so a new time replaces the old one and stop() can cancel it. */
         private fun tick(context: Context): PendingIntent = PendingIntent.getForegroundService(
             context, 0, Intent(context, FastCheckService::class.java), PendingIntent.FLAG_IMMUTABLE
         )
@@ -143,6 +149,7 @@ class FastCheckService : Service() {
     }
 }
 
+/** After a restart of the phone, an update of the app, or when the clock was changed: starts the checks again. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alerts.createChannels(context)
@@ -165,6 +172,7 @@ class ScheduleReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Sets the alarm for the next change, or none without a schedule. Each ring sets the one after it, through applyMode. */
         fun plan(context: Context, prefs: Prefs) {
             val alarms = context.getSystemService(AlarmManager::class.java)
             val change = PendingIntent.getBroadcast(context, 0, Intent(context, ScheduleReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)

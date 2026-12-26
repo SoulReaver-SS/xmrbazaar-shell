@@ -47,6 +47,7 @@ abstract class Screen : AppCompatActivity() {
     /** Stays in place above the scrolling list. */
     protected open fun top(): View? = null
 
+    /** Puts the rows in. Runs again after every change, so a row never has to update itself. */
     protected abstract fun fill(list: LinearLayout)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +98,7 @@ abstract class Screen : AppCompatActivity() {
 
     // ---- rows ------------------------------------------------------------------------------------
 
+    /** Above a group of rows. Screen readers can jump from one to the next. */
     protected fun LinearLayout.heading(text: String) = addView(TextView(context).apply {
         this.text = text
         textSize = 14f
@@ -105,6 +107,7 @@ abstract class Screen : AppCompatActivity() {
         ViewCompat.setAccessibilityHeading(this, true)
     })
 
+    /** An explanation between rows. */
     protected fun LinearLayout.note(text: String) = addView(TextView(context).apply {
         this.text = text
         textSize = 13f
@@ -150,6 +153,7 @@ abstract class Screen : AppCompatActivity() {
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
     }
 
+    /** For features nobody has used for real yet, see Untested. */
     private fun labeled(detail: String) = SpannableStringBuilder("Untested").apply {
         setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -213,6 +217,7 @@ abstract class Screen : AppCompatActivity() {
         setOnClickListener { onClick() }
     }
 
+    /** @param label what a screen reader says, since there is no text */
     protected fun symbol(image: Int, tint: Int, label: String, onClick: () -> Unit) = ImageView(this).apply {
         setImageResource(image)
         setColorFilter(tint)
@@ -223,6 +228,7 @@ abstract class Screen : AppCompatActivity() {
         setOnClickListener { onClick() }
     }
 
+    /** A row with a switch at the end. */
     protected fun LinearLayout.toggle(title: String, detail: String, on: Boolean, undo: (() -> Unit)? = null, save: (Boolean) -> Unit) {
         val switch = SwitchCompat(context).apply {
             isChecked = on
@@ -239,6 +245,7 @@ abstract class Screen : AppCompatActivity() {
 
     // ---- dialogs -----------------------------------------------------------------------------------
 
+    /** One out of a list. Picking saves right away. */
     protected fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, save: (T) -> Unit) {
         Sheet(this, theme)
             .setTitle(title)
@@ -251,6 +258,7 @@ abstract class Screen : AppCompatActivity() {
             .show()
     }
 
+    /** @param no also runs when you close the question without an answer */
     protected fun ask(title: String, text: String, yes: String, no: (() -> Unit)? = null, action: () -> Unit) {
         Sheet(this, theme)
             .setTitle(title)
@@ -261,6 +269,7 @@ abstract class Screen : AppCompatActivity() {
             .show()
     }
 
+    /** For a field inside a window, which would otherwise touch its edges. */
     protected fun padded(view: View) = FrameLayout(this).apply {
         setPadding(dp(20), dp(4), dp(20), 0)
         addView(view)
@@ -358,11 +367,13 @@ abstract class Screen : AppCompatActivity() {
 
     // ---- helpers -------------------------------------------------------------------------------------
 
+    /** A rounded rectangle, the only shape these screens use. */
     protected fun box(fill: Int, stroke: Int, width: Int = 2, radius: Int = 8) = GradientDrawable().apply {
         cornerRadius = dp(radius).toFloat()
         setColor(fill)
         setStroke(dp(width), stroke)
     }
 
+    /** Android draws in pixels. This makes sizes look the same on every screen. */
     protected fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

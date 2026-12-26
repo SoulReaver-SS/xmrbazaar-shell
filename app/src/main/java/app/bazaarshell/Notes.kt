@@ -24,6 +24,7 @@ object Notes {
             .show()
     }
 
+    /** Writes or changes one. The page only learns the kind and the text it has to show, over the private line. */
     fun edit(activity: Activity, prefs: Prefs, name: String, changed: () -> Unit) {
         if (name.isEmpty()) return
         val old = prefs.noteOn(name)

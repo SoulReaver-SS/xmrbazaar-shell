@@ -33,6 +33,7 @@ class StatusWidget : AppWidgetProvider() {
 
         fun component(context: Context) = ComponentName(context, StatusWidget::class.java)
 
+        /** Draws it from what the last check wrote down. Called after each check and when the theme changes. */
         fun update(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(component(context))

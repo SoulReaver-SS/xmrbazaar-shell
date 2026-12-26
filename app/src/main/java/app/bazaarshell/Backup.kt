@@ -9,6 +9,7 @@ object Backup {
     private const val APP = "xmrbazaar-shell"
     private const val LIMIT = 5_000_000
 
+    /** Into the file you picked. False when that did not work. */
     fun write(context: Context, to: Uri): Boolean = runCatching {
         val file = JSONObject().put("app", APP).put("format", 1).put("settings", Prefs(context).export()).put("icon", AppIcon.current(context).name)
         context.contentResolver.openOutputStream(to, "wt")!!.use { it.write(file.toString(2).toByteArray()) }

@@ -24,11 +24,14 @@ import java.io.IOException
 
 /** Everything needed to show an alert again. */
 data class Alert(val channel: String, val id: Int, val title: String, val text: String, val link: String, val unread: String?) {
+    /** The same alert once more. */
     fun show(context: Context) = Alerts.show(context, channel, id, title, text, link, unread)
 
+    /** One of the buttons under it. */
     fun button(context: Context, action: String, label: String): NotificationCompat.Action =
         NotificationCompat.Action.Builder(0, label, pending(context, action)).build()
 
+    /** Carries the whole alert, because the app may be long gone from memory when you press the button. */
     fun pending(context: Context, action: String): PendingIntent {
         val intent = Intent(context, AlertReceiver::class.java).setAction(action)
             .setData(Uri.parse("bazaarshell:alert/$id")) // makes each alert's button its own
@@ -36,6 +39,7 @@ data class Alert(val channel: String, val id: Int, val title: String, val text: 
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    /** The same for work that Android may start later. */
     fun data(): Data = workDataOf("channel" to channel, "id" to id, "title" to title, "text" to text, "link" to link, "unread" to unread)
 
     companion object {
@@ -43,6 +47,7 @@ data class Alert(val channel: String, val id: Int, val title: String, val text: 
         const val LATER = "app.bazaarshell.LATER"
         const val AGAIN = "app.bazaarshell.AGAIN"
 
+        /** Null if something is missing, then the button does nothing. */
         fun from(intent: Intent): Alert? {
             fun value(key: String) = intent.getStringExtra(key)
             return Alert(
@@ -50,6 +55,7 @@ data class Alert(val channel: String, val id: Int, val title: String, val text: 
             )
         }
 
+        /** What data() packed. */
         fun from(data: Data) = Alert(
             data.getString("channel").orEmpty(), data.getInt("id", 0), data.getString("title").orEmpty(), data.getString("text").orEmpty(),
             data.getString("link").orEmpty(), data.getString("unread"),
@@ -107,6 +113,7 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     companion object {
+        /** Waits for a connection if there is none right now. */
         fun start(context: Context, alert: Alert) = WorkManager.getInstance(context).enqueue(
             OneTimeWorkRequestBuilder<ReadWorker>()
                 .setInputData(alert.data())

@@ -34,6 +34,10 @@ import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
+/**
+ * Everything about alerts: when to check, one check from start to end, and how an alert looks. The browser extension has the
+ * same rules in background.js, so change both.
+ */
 object Alerts {
     const val SITE = "https://xmrbazaar.com"
     private const val PAGE = "$SITE/about/" // small page, only its header matters
@@ -46,6 +50,7 @@ object Alerts {
     const val CHANNEL_SERVICE = "service"
     const val CHANNEL_DOWNLOAD = "download"
     private const val WORK = "alerts"
+    /** Alerts with a number of their own replace each other. All others get theirs from what they are about. */
     private const val ID_MESSAGES = 1
     private const val ID_SESSION = 2
     private const val ID_TEST = 3
@@ -75,6 +80,7 @@ object Alerts {
         )
     }
 
+    /** As quiet as Android allows. This one only exists because Android wants it, see FastCheckService. */
     private fun serviceChannel() = NotificationChannel(CHANNEL_SERVICE, "Fast checking status", NotificationManager.IMPORTANCE_MIN)
 
     /** Starts or stops background checking to match the settings and the time of day. False if Android did not allow it now. */
@@ -162,6 +168,10 @@ object Alerts {
         }
     }
 
+    /**
+     * Compares what the page header says with last time, and alerts about what is new.
+     * @return a line for the settings screen
+     */
     private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader): String {
         if (!header.loggedIn) {
             if (!prefs.toldLoggedOut) {
@@ -225,6 +235,7 @@ object Alerts {
         show(context, channel, item.key.hashCode(), words.title, words.text, item.link, item.key, short = words.short)
     }
 
+    /** What an alert will say. Public pages are read without your login wherever that is enough. */
     private suspend fun words(prefs: Prefs, item: SiteHeader.Item, me: String?, full: Boolean): Words = when {
         item.isOrder && News.reviewer(item.text) != null ->
             News.review(item.text, if (full && me != null) fetch(prefs, "$SITE/user/$me/", signedIn = false) else "")
@@ -279,6 +290,7 @@ object Alerts {
         return news.isNotEmpty()
     }
 
+    /** A newer message of the same person replaces the alert instead of adding one. */
     private fun showChat(context: Context, chat: Chat) {
         val words = chat.words()
         show(context, CHANNEL_MESSAGES, chatId(chat.name), words.title, words.text, "$SITE/messenger/${chat.name}/", chat.id, short = words.short)
@@ -286,6 +298,7 @@ object Alerts {
 
     private fun chatId(name: String) = "message:$name".hashCode()
 
+    /** When nobody can tell who wrote: that there is something is still worth an alert. */
     private fun showUnread(context: Context, needsSetup: Boolean = false) = show(
         context, CHANNEL_MESSAGES, ID_MESSAGES, "New message",
         "You have unread messages." + if (needsSetup) " Open the messenger in this app once and enter your recovery code, then alerts can say who wrote and what." else "",
@@ -302,12 +315,14 @@ object Alerts {
         if (shown.none { it.notification.channelId == channel && it.notification.group != null && it.tag == null && it.id != id }) manager.cancel(STACK + channel, 0)
     }
 
+    /** What you just read elsewhere. A test alert and news about the app are not part of that. */
     private fun clear(context: Context, vararg channels: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { it.notification.channelId in channels && it.id != ID_TEST && it.id != ID_VERSION }
             .forEach { manager.cancel(it.tag, it.id) }
     }
 
+    /** You read them, here or on another device. */
     private fun clearMessages(context: Context) {
         arrived.clear()
         clear(context, CHANNEL_MESSAGES)
@@ -418,11 +433,13 @@ object Alerts {
         return wanted.size
     }
 
+    /** Quiet hours only take the sound away. */
     private fun isQuiet(prefs: Prefs): Boolean {
         val time = Calendar.getInstance()
         return prefs.quiet?.covers(time.get(Calendar.HOUR_OF_DAY) * 60 + time.get(Calendar.MINUTE)) == true
     }
 
+    /** Makes a sound even in quiet hours, otherwise it would not tell you much. */
     fun test(context: Context) = show(context, CHANNEL_MESSAGES, ID_TEST, "Test alert", "Alerts can reach you.", SITE)
 
     /** Whether a chat, or something the site listed as unread, still is as of the last check. Listings never change that way. */
@@ -433,6 +450,7 @@ object Alerts {
         else -> true
     }
 
+    /** Messages are marked as read in the messenger, everything else by opening its page. */
     fun isMessage(channel: String) = channel == CHANNEL_MESSAGES
 
     /** For news about the alerts themselves. */
@@ -517,10 +535,12 @@ object Alerts {
             .build()
     }
 
+    /** You can turn that notification off in Android, and the checks go on. */
     fun serviceNotificationShown(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_SERVICE)
             ?.importance != NotificationManager.IMPORTANCE_NONE
 
+    /** The permanent one, which Android demands for checks more often than every 15 minutes. */
     fun serviceNotification(context: Context): Notification =
         builder(context, CHANNEL_SERVICE)
             .setContentTitle(if (Prefs(context).speed == Schedule.INSTANT) "Listening for messages" else "Checking for messages and orders")
@@ -529,6 +549,7 @@ object Alerts {
             .setSilent(true)
             .build()
 
+    /** Opens the update screen, where nothing is installed before you press the button. */
     fun newVersion(context: Context, latest: String, mine: String) = show(
         context, CHANNEL_OTHER, ID_VERSION, "Version $latest is out", "You have $mine. Tap to update.", Updates.PAGE,
     )
@@ -572,6 +593,7 @@ object Alerts {
         show(context, CHANNEL_OTHER, ID_VERSION, "Your icon is on alerts now", "If the app closed, tap to open it again.", SITE)
     }
 
+    /** Pages of the site open in the app, even if another app claims such links. */
     fun openIntent(context: Context, link: String): PendingIntent {
         val own = link == SITE || link.startsWith("$SITE/")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).apply {
@@ -584,6 +606,10 @@ object Alerts {
     }
 }
 
+/**
+ * Checks every 15 minutes or slower. Android picks the exact moment, together with other apps, which hardly costs battery.
+ * Always a success, because the next check comes anyway, and check() has written down what went wrong.
+ */
 class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Alerts.check(applicationContext)

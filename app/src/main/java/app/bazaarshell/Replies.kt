@@ -20,6 +20,7 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
             .show()
     }
 
+    /** The list in the settings. */
     fun manage() {
         val replies = prefs.replies
         if (replies.isEmpty()) return edit(null) { manage() }
@@ -31,6 +32,7 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
             .show()
     }
 
+    /** @param index which one to change, null for a new one */
     private fun edit(index: Int?, then: () -> Unit) {
         val input = EditText(activity).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -66,5 +68,6 @@ class Replies(private val activity: Activity, private val prefs: Prefs, private 
         changed()
     }
 
+    /** One line for the list. */
     private fun short(text: String) = text.replace('\n', ' ').let { if (it.length > 80) it.take(78) + "..." else it }
 }

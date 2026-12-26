@@ -41,6 +41,7 @@ object OwnPicture {
         check(new.renameTo(file(context)))
     }.isSuccess
 
+    /** Back to the background that comes with the theme. */
     fun remove(context: Context) = file(context).delete()
 
     /** Answers a page that asks for the picture, and null for everything else. */

@@ -31,10 +31,13 @@ object BuiltInIcon {
 
     /** What you should see on the settings page. */
     sealed interface Step {
+        /** Nothing going on. */
         object None : Step
+        /** Android is at it. */
         object Working : Step
         /** Android wants to ask you first. */
         class Confirm(val question: Intent) : Step
+        /** With the reason, in words for people. */
         class Failed(val why: String) : Step
     }
     val step = MutableStateFlow<Step>(Step.None)
@@ -49,6 +52,7 @@ object BuiltInIcon {
     /** It should be the icon you picked, but is not yet. */
     fun late(context: Context) = possible && Prefs(context).iconOnAlerts && current(context) != AppIcon.current(context)
 
+    /** The build names each piece after the picture it switches to, see IconPieces.java. */
     private fun file(context: Context, icon: AppIcon) = "icons/${context.resources.getResourceEntryName(icon.image).removePrefix("ic_launcher_")}.apk"
 
     /** Hands Android the piece with your icon. The first time the app stays open. Later Android closes it for that. */
@@ -122,6 +126,7 @@ object BuiltInIcon {
     }
 }
 
+/** A little after an update, see follow(). */
 class IconWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (BuiltInIcon.late(applicationContext)) BuiltInIcon.change(applicationContext)

@@ -27,11 +27,13 @@ enum class Place(val key: String, val title: String, val inText: String, val det
             else -> " only here: " + inOrder(hidden)
         }
 
+        /** The same for the list of hidden people. */
         fun summary(hidden: Set<Place>): String = when {
             hidden.size > ALL.size / 2 -> "Everything" + tail(hidden).removePrefix(",")
             else -> "Only " + inOrder(hidden)
         }
 
+        /** Always in the order of the boxes, whatever was ticked first. */
         private fun inOrder(places: Set<Place>) = entries.filter { it in places }.joinToString { it.inText }
 
         /** What stays hidden when you follow someone. If you could not see anything they post, that comes back. */

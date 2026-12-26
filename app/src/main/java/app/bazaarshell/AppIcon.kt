@@ -40,6 +40,7 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
 
     private val component get() = ComponentName("app.bazaarshell", "app.bazaarshell.Icon$name")
 
+    /** Makes this the icon of the app. */
     fun use(context: Context) {
         val packages = context.packageManager
         // The new one first, so there is never a moment without any launcher icon.
@@ -51,6 +52,7 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
     }
 
     companion object {
+        /** Android itself knows which one is on, so nothing has to be saved for it. */
         fun current(context: Context): AppIcon = entries.firstOrNull {
             when (context.packageManager.getComponentEnabledSetting(it.component)) {
                 COMPONENT_ENABLED_STATE_ENABLED -> true

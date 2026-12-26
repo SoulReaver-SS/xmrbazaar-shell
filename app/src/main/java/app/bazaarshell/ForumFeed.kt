@@ -11,16 +11,19 @@ import org.json.JSONObject
 object ForumFeed {
     /** @param last number of the newest post read there, 0 when the topic was never opened */
     data class Known(val posts: Int, val last: Int)
+    /** @param first whether this post started the topic */
     data class Found(val topic: ForumPages.Topic, val page: Int, val post: ForumPages.Post, val first: Boolean)
 
     /** What the forum looked like last time. */
     data class Seen(val sections: Map<String, String>, val topics: Map<Int, Known>) {
+        /** Kept in the settings between two checks. */
         fun save(): String = JSONObject()
             .put("sections", JSONObject(sections))
             .put("topics", JSONObject(topics.entries.associate { (id, it) -> id.toString() to JSONArray(listOf(it.posts, it.last)) }))
             .toString()
 
         companion object {
+            /** What save() wrote. */
             fun load(text: String): Seen {
                 val all = JSONObject(text)
                 val sections = all.getJSONObject("sections")

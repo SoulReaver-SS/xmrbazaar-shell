@@ -112,11 +112,13 @@ class ForumSearchActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /** Goes on in ForumWorker when you leave this screen. */
     private fun download() {
         if (Build.VERSION.SDK_INT >= 33 && index.isEmpty()) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         else ForumWorker.start(this)
     }
 
+    /** Nothing is lost by stopping, the next run goes on from there. */
     private fun askToStop() {
         Sheet(this)
             .setTitle("Stop the download?")
@@ -141,6 +143,7 @@ class ForumSearchActivity : AppCompatActivity() {
         if (work?.state == WorkInfo.State.SUCCEEDED && before == WorkInfo.State.RUNNING) search(scrollTo = scroll.scrollY)
     }
 
+    /** @param wait milliseconds, in which another key replaces this search */
     private fun search(wait: Long = 0, scrollTo: Int = 0) {
         searching?.cancel()
         searching = lifecycleScope.launch {
@@ -154,6 +157,7 @@ class ForumSearchActivity : AppCompatActivity() {
         }
     }
 
+    /** One result: the topic, who wrote, and the words around what was found. */
     private fun row(hit: ForumIndex.Hit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         minimumHeight = dp(48)
