@@ -1,4 +1,4 @@
-"""Native notifications on the phone: real ones, sent through Google with a key made for this test. Part: push."""
+"""Native notifications on the phone: real ones, sent through Google with a key made for this test. Parts: push, log."""
 from phone import *
 import html
 def push(link='/',**k): return site('/__webpush',{'link':SITE+link,**k})
@@ -11,14 +11,18 @@ def came(before,wait=60): # waits until an alert is new, and writes down which
         time.sleep(1)
     say('  after',round(time.time()-t0),'s:'); [say('  ALERT',json.dumps(a,ensure_ascii=False)) for a in new] or say('  NOTHING'); say('  asked',asked()); say('  pushes',state()['pushes'])
 def forever(): return re.findall(r'isForeground=\w+',sh('dumpsys activity services app.bazaarshell'))
+def lines(): return sh('cat /data/data/app.bazaarshell/files/log.txt').split('\n')
+def since(n): [say('  LOG',l[25:]) for l in lines()[n:] if l]
+def flipped(k,on): # a switch that was never touched is not in the file yet
+    fresh(); f='/data/data/app.bazaarshell/shared_prefs/shell.xml'; sh(f"sed -i '/name=\"{k}\"/d; s#</map>#<boolean name=\"{k}\" value=\"{str(on).lower()}\" /></map>#' {f}")
 def jobs(): # lets everything run that waits for its time
     for j in sorted(set(re.findall(r'JOB #u0a\d+/(\d+).*app\.bazaarshell',sh('dumpsys jobscheduler')))): sh(f'cmd jobscheduler run -f app.bazaarshell {j}')
 def later(hours): sh('settings put global auto_time 0'); sh(f'date @$(($(date +%s)+{int(hours*3600)}))')
 if part('push'):
     @step('turning it on')
     def _():
-        say('Play services',sh('dumpsys package com.google.android.gms | grep -m1 versionName')); begin()
-        before=alerts(); settings('ALERTS'); switch('Native notifications'); came(before,45); settings('ALERTS'); say(texts('Native|Signed|came this|Nothing has|Backup|answer|address|did not')); say(state())
+        say('Play services',sh('dumpsys package com.google.android.gms | grep -m1 versionName')); begin(B('keep_log',True))
+        before=alerts(); settings('ALERTS'); switch('Native notifications'); came(before,45); settings('ALERTS'); shot('dimmed'); say(texts('How fast|Replaced|Experimental|Native|Signed|came this|arrived|Backup|answer|address|did not')); since(0); say(state())
         
         for _ in range(8):
             if find('^Backup check$'): break
@@ -33,7 +37,7 @@ if part('push'):
     @step('the test button, soon after an alert')
     def _(): b=alerts(); settings('ALERTS'); tap('^Signed up$',8,1); came(b,30); sh('input keyevent 3')
     @step('for someone else, and one about nothing new')
-    def _(): b=alerts(); say(push('/',body='NOT FOR YOU',recipient='someone')); came(b,15); b=alerts(); say(push('/messenger/alice/',body='New message from Alice')); came(b,25)
+    def _(): n=len(lines()); b=alerts(); say(push('/',body='NOT FOR YOU',recipient='someone')); came(b,15); since(n); b=alerts(); say(push('/messenger/alice/',body='New message from Alice')); came(b,25)
     @step('after Android closed the app')
     def _(): sh('am kill app.bazaarshell'); time.sleep(2); say('running',repr(sh('pidof app.bazaarshell'))); b=alerts(); world(items=['new','paid']); say(push('/order/EfGh/',body='Order paid')); came(b)
     @step('while the phone sleeps')
@@ -50,4 +54,25 @@ if part('push'):
     def _(): settings('ALERTS'); old=json.loads(site('/__state')).get('push'); switch('Native notifications'); time.sleep(9); say(state(),asked()); b=alerts(); say('sent anyway',site('/__webpush',{'to':old,'body':'TOO LATE','link':SITE+'/'})); came(b,20); say('permanent',forever())
     @step('logged out')
     def _(): view('/',6); page('document.cookie="session=;path=/;max-age=0"'); settings('ALERTS'); switch('Native notifications'); time.sleep(8); say(texts('logged|Log in|Signed')); shot('logged_out')
+if part('log'):
+    @step('turning it on')
+    def _(): begin(B('keep_log',True)); settings('ALERTS'); switch('Native notifications'); time.sleep(25); say(state()['pushes']); since(0)
+    @step('six minutes after you leave the site')
+    def _():
+        view('/',7); n=len(lines()); b=alerts(); sh('input keyevent 3'); time.sleep(3); world(items=['new']); asked(); jobs(); time.sleep(6); say('too early',asked()); since(n); n=len(lines())
+        later(.12); jobs(); came(b,30); since(n); say('jobs that wait',len(re.findall(r'JOB #u0a\d+/\d+.*app\.bazaarshell',sh('dumpsys jobscheduler'))))
+    @step('without that look')
+    def _(): sh('am force-stop app.bazaarshell'); flipped('check_after',False); view('/',7); b=alerts(); n=len(lines()); sh('input keyevent 3'); time.sleep(3); asked(); later(.12); jobs(); time.sleep(8); say(asked()); since(n)
+    @step('no backup check')
+    def _():
+        settings('ALERTS'); tap('^Backup check$',8,2); say(texts('.')[-8:]); tap('^Off$',0,2); shot('ask_off'); say(texts('Turn off|Then only')); tap('^Turn off$',0,2); say(pref('backup_every'),texts('Backup|sends nothing')); n=len(lines()); b=alerts(); world(items=['new','paid']); asked(); later(2.5); jobs(); time.sleep(12); say(asked()); came(b,8); later(1); jobs(); time.sleep(12); say('renewed',asked()); came(b,8); since(n); b=alerts(); say(push('/order/EfGh/',body='Order paid')); came(b,40)
+    @step('the log')
+    def _():
+        settings('ALERTS')
+        for _ in range(12):
+            if find('^Empty the log$'): break
+            sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
+        shot('log'); say(texts('log|line')); tap('^Copy the log$',0,2); say('LOG FILE',len(lines()),'lines'); tap('^Share the log$',0,4); shot('share'); sh('input keyevent 4'); time.sleep(1); tap('^Save the log as a file$',0,4); shot('save'); sh('input keyevent 4'); time.sleep(1)
+        text='\n'.join(lines()); say('private in it',[w for w in ('alice','Alice','bob','Bob','NOT FOR','aliceguid','session=','/order/Ab','fcm/send') if w in text])
+        settings('ALERTS'); switch('Keep a log'); n=len(lines()); view('/',6); say('off, new lines',len(lines())-n); settings('ALERTS'); tap('^Empty the log$',14,2); tap('^Empty it$',0,2); say('emptied',lines(),texts('log'))
 done()
