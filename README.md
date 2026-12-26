@@ -245,6 +245,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 - Listings of sellers who have been gone for 30 days disappear, and quickly
 - Usernames in forum posts turn into links
 - Santa's presents pop open
+- XmrBazaar's own push reaches the app: signing up works with a real account, and the site's test notification arrived
 
 **Confirmed by hand, in Brave on a PC with a real account**
 - XmrBazaar's own push reaches the extension: signing up works, and the site's test notification arrived
