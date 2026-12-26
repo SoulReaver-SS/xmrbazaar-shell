@@ -71,6 +71,46 @@ if part('forum'):
     @step('go on after Android closed the app')
     def _():
         sh('input keyevent 3'); time.sleep(2); say(works()); sh('kill $(pidof app.bazaarshell)'); time.sleep(45); say('after a kill:',works()); go('ForumSearchActivity'); time.sleep(5); shot('after_kill'); say(texts()[:5]); time.sleep(100); shot('later'); say(texts()[:3])
+if part('search'): # the forum search itself, and a copy of the forum from before it could rank
+    DB='/data/data/app.bazaarshell/databases/forum.db'
+    def ask(words,wait=2.5):
+        p=find('Search the forum|EditText') or next(((b[0]+b[2])//2,(b[1]+b[3])//2) for t,d,b,c in nodes() if c.endswith('EditText'))
+        sh(f'input tap {p[0]} {p[1]}'); time.sleep(.5); sh('input keyevent 123'); sh('input keyevent '+' '.join(['67']*40)); sh("input text '"+words.replace(' ','%s')+"'"); time.sleep(wait); sh('input keyevent 111'); time.sleep(.7)
+        say(words,'->',[t for t in texts() if t!=words][:9])
+    @step('get part of the forum')
+    def _():
+        put(S('theme','amber')); go('ForumSearchActivity'); time.sleep(2); calm(); tap('^Download$',wait=75); say(texts()[:4]); tap('of |reading|topics',0,1.5); tap('^Stop$',0,3); shot('stopped'); fresh()
+        say(sh(f'ls -la {DB}*').split('\n')); say('tables',sh(f"sqlite3 {DB} 'PRAGMA user_version; SELECT name FROM sqlite_master; SELECT count(*) FROM posts;'").split())
+    @step('make it a copy from an older version')
+    def _():
+        say(sh(f"sqlite3 {DB} 'DROP TABLE words; PRAGMA user_version=1; PRAGMA user_version;'")); go('ForumSearchActivity'); time.sleep(6); tap('of |reading|topics',0,1.5); tap('^Stop$',0,2); ask('monero'); shot('older'); fresh()
+        say('after',sh(f"sqlite3 {DB} 'PRAGMA user_version; SELECT count(*) FROM words; SELECT count(*) FROM posts;'").split())
+    @step('ask it things')
+    def _():
+        go('ForumSearchActivity'); time.sleep(4); tap('of |reading|topics',0,1.5); tap('^Stop$',0,2)
+        for q in ('escrow','escorw','"xmr bazaar"','monero -escrow','by:SoulReaver','trollbox spam'): ask(q); shot('ask_'+re.sub(r'\W','_',q))
+        tap('^Newest$',0,2); say('newest first',texts()[:9]); shot('newest'); say(pref('forum_newest')); tap('^Best match$',0,2); say(pref('forum_newest'))
+        t=next((b for t,d,b,c in nodes() if t and b[1]>620),None); sh(f'input tap 500 {t[1]+20}'); time.sleep(9); say('opened',page('location.pathname+location.hash')); sh('input keyevent 4'); time.sleep(3); say('back',texts()[:4])
+if part('extras'):
+    @step('themes on one page')
+    def _():
+        put(S('theme','amber')); view('/',9); settings('THEMES'); say(texts()[:14]); shot('schemes'); tap('^Scenes$',0,2); say(texts()[:14]); shot('scenes'); tap('^Christmas night$',6,3); say(pref('theme')); settings('THEMES'); say('opens on its half',texts()[:6]); tap('^Color schemes$',0,2); shot('back'); go('SettingsActivity'); time.sleep(2); say(texts()); shot('first')
+    @step('show everyone again')
+    def _():
+        put(S('theme','amber')+S('hidden','Ann\nBen\nCarl')+S('listings_shown','Ben')); settings('HIDDEN'); say(texts()); tap('^Show everyone again$',9,2); shot('sure'); say(texts()); tap('^Cancel$',0,1); say(pref('hidden')); tap('^Show everyone again$',9,2); tap('^Show (them|everyone|all)',0,2); say(pref('hidden'),pref('listings_shown'),texts()); shot('empty')
+    @step('the button on a hidden profile')
+    def _():
+        put(S('theme','amber')+S('hidden','SoulReaver')); view('/user/SoulReaver/',12); shot('profile'); say(texts('hiding|Hidden|Change|Show again')); tap('^Hidden',3,2); say(ticks()); shot('boxes'); sh('input keyevent 4'); time.sleep(1); say('still hidden',pref('hidden'))
+    @step('post numbers')
+    def _():
+        put(S('theme','amber')); view('/forum/topic/29/',12); NUM="[...document.querySelectorAll('.forum-post .forum-post-id a, .forum-post-id a')][2]"
+        say(page('(()=>{const a='+NUM+';return a?[a.textContent.trim(),a.getAttribute("href")]:document.querySelector(".forum-post-id")?.outerHTML.slice(0,300)})()')); p=at(NUM); shot('number')
+        sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); shot('held'); say('still here',page('location.pathname+location.hash'),texts('copied|Copied'))
+        sh(f'input tap {p[0]} {p[1]}'); time.sleep(9); say('tapped',page('location.pathname+location.hash'))
+        go('ForumSearchActivity'); time.sleep(2); calm(); tap('^Not now$',0,1); f=next(((b[0]+b[2])//2,(b[1]+b[3])//2) for t,d,b,c in nodes() if c.endswith('EditText')); sh(f'input tap {f[0]} {f[1]}'); time.sleep(.6); sh('input keyevent 279'); time.sleep(1.5); say('pasted',texts('http|post')); shot('pasted')
+    @step('silk road')
+    def _():
+        put(S('theme','silkroad')); view('/',12); shot('caravan'); say(page("(()=>{const l=[...document.querySelectorAll('.bz-leg')];return {legs:l.length,animated:l.filter(e=>getComputedStyle(e).animationName!=='none').length,running:document.getAnimations?document.getAnimations().length:-1}})()")); time.sleep(6); shot('caravan2')
 FPS="new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t<3000?requestAnimationFrame(f):r(Math.round(n/3))};requestAnimationFrame(f)})"
 if part('snow'):
     scale(0)

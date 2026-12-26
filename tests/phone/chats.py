@@ -1,4 +1,5 @@
-"""Snow and the other scenes behind a chat, with the keyboard open and while scrolling. Part: chat."""
+"""Snow and the other scenes behind a chat, with the keyboard open and while scrolling, and the red dot once
+you have read everything. Parts: chat, read."""
 from phone import *
 
 SEEN="(()=>{const v=s=>[...document.querySelectorAll(s)].filter(e=>getComputedStyle(e).opacity!=='0'&&getComputedStyle(e).display!=='none').length,b=document.querySelector('.msg-chatbox');return {path:location.pathname,pieces:v('.bz'),corner:v('.bz-corner'),canvases:document.querySelectorAll('canvas.bz').length,typing:document.documentElement.classList.contains('bz-typing'),behind:[...document.querySelectorAll('body>.bz:not(.bz-corner)')].every(e=>+getComputedStyle(e).zIndex<0),box:b&&getComputedStyle(b).backgroundColor,bubble:b&&getComputedStyle(b.querySelector('.msg-message-body')).backgroundColor,field:b&&getComputedStyle(document.querySelector('.msg-enter-message')).backgroundColor,high:innerHeight}})()"
@@ -23,4 +24,16 @@ if part('chat'):
             put(S('theme',th)); view('/messenger/list/',9); say(th,page("getComputedStyle(document.querySelector('.msg-convo')).backgroundColor+' '+getComputedStyle(document.querySelector('.msg-convo-username')).color")); shot('list_'+th)
     @step('orders stay clear')
     def _(): view('/order/look/',8); say(page(SEEN)); shot('order')
+DOT="(()=>{const i=document.querySelector('.header-nav-link-messages img');return [location.pathname,i?i.className:null]})()"
+if part('read'):
+    @step('read everything, then go back')
+    def _():
+        begin(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); view('/',6); say('before',page(DOT)); press("document.querySelector('.header-nav-link-messages a')",8)
+        say('in the messenger',page("[location.pathname,window.started,[...document.querySelectorAll('.msg-convo')].map(e=>e.className)]")); page('window.__stay=1')
+        world(unread={}); page("document.querySelectorAll('.msg-convo-unread').forEach(e=>e.classList.remove('msg-convo-unread'))"); time.sleep(2); say('dot in the messenger',page(DOT)); say('alerts left',alerts()); asked()
+        sh('input keyevent 4'); time.sleep(2.5); say('after going back',page(DOT),'loaded again:',[l for l in asked() if l.startswith('GET')]); shot('back')
+    @step('switched off')
+    def _():
+        put(S('theme','amber')+EVERY+B('read_now','false')); world(unread={'aliceguid':1}); view('/',8); say('before',page(DOT)); press("document.querySelector('.header-nav-link-messages a')",8)
+        world(unread={}); page("document.querySelectorAll('.msg-convo-unread').forEach(e=>e.classList.remove('msg-convo-unread'))"); time.sleep(2); say('stays, like on the site',page(DOT))
 done()
