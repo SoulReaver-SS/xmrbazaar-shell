@@ -97,7 +97,7 @@ if part('extras'):
         put(S('theme','amber')); view('/',9); settings('THEMES'); say(texts()[:14]); shot('schemes'); tap('^Scenes$',0,2); say(texts()[:14]); shot('scenes'); tap('^Christmas night$',6,3); say(pref('theme')); settings('THEMES'); say('opens on its half',texts()[:6]); tap('^Color schemes$',0,2); shot('back'); go('SettingsActivity'); time.sleep(2); say(texts()); shot('first')
     @step('show everyone again')
     def _():
-        put(S('theme','amber')+S('hidden','Ann\nBen\nCarl')+S('listings_shown','Ben')); settings('HIDDEN'); say(texts()); tap('^Show everyone again$',9,2); shot('sure'); say(texts()); tap('^Cancel$',0,1); say(pref('hidden')); tap('^Show everyone again$',9,2); tap('^Show (them|everyone|all)',0,2); say(pref('hidden'),pref('listings_shown'),texts()); shot('empty')
+        put(S('theme','amber')+S('hidden','Ann\nBen\nCarl')+S('listings_shown','Ben')); settings('HIDDEN'); say(texts()); tap('^Show everyone again$',9,2); shot('sure'); say(texts()); tap('^Cancel$',0,1); say(pref('hidden')); tap('^Show everyone again$',9,2); tap('^Show everyone$',0,2); say(pref('hidden'),pref('listings_shown'),texts()); shot('empty')
     @step('the button on a hidden profile')
     def _():
         put(S('theme','amber')+S('hidden','SoulReaver')); view('/user/SoulReaver/',12); shot('profile'); say(texts('hiding|Hidden|Change|Show again')); tap('^Hidden',3,2); say(ticks()); shot('boxes'); sh('input keyevent 4'); time.sleep(1); say('still hidden',pref('hidden'))
