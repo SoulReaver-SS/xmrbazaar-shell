@@ -16,7 +16,7 @@ async def main():
         if S['ready'] and await p.js('window.started===true'): break
         await asyncio.sleep(.25)
     await p.go('about:blank',.2); S['log'].clear()
-    l,s=await chk(); t('first check',(l,s),('nothing new',[])); t('no count',await badge(),['','XmrBazaar Shell++ settings'])
+    l,s=await chk(); t('first check',(l,s),('nothing new',[])); t('no count',await badge(),['','XmrBazaar Shell++'])
     S['unread']={'aliceguid':2,'bobguid':1}; S['last']={'aliceguid':2000,'bobguid':1900}
     l,s=await chk(); t('messages',(l,s),('new message',[['chat:Bob','Message from Bob','Tracking is ABC123, thanks!'],['chat:Alice','2 messages from Alice','• Hi, is the laptop still available?\n• I can pay today.\nDo you ship to Canada?']]))
     t('count',await badge(),['3','XmrBazaar Shell++: 3 unread messages']); t('nothing marked as read',(S['unread'],any('mark_as_read' in x for x in S['log'])),({'aliceguid':2,'bobguid':1},False))

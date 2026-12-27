@@ -132,7 +132,7 @@ def messenger_code(manifest):
         'const home = window.parent;\n'
         'window.bazaarShell = { framed: true, postMessage: (text) => home.postMessage(text, HOME) };\n'
         "window.addEventListener('message', (e) => {\n"
-        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.skip || ''));\n'
+        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.skip));\n'
         f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
 
 
