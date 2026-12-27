@@ -376,14 +376,12 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Clear notifications
 
-*Lightly tested*
-
 **Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
 
 - **Why:** The list only grows.
 - **Asked for by:** USAGI in [Ability to Delete Notifications](https://xmrbazaar.com/forum/topic/424/).
 - **How it works:** Presses the site's own "mark as read" button and checks that it worked. The site has no way to delete them. If the button looks different than expected, the app opens the page and leaves it to you.
-- **Tested:** On copies of the page with a pretend server. The real button has never been pressed.
+- **Tested:** On copies of the page with a pretend server, and confirmed by hand with a real account.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Copy part of an order note
