@@ -64,7 +64,7 @@ The site tells you about messages and orders, and those come only sometimes. The
 <tr>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
 <td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are only lightly tested.</td>
+<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> have only had automated tests so far.</td>
 </tr>
 </table>
 
@@ -148,16 +148,16 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
-Lightly tested means that it went through automated tests, some only in part, but that nobody has confirmed it yet with a real account, order or listing. Experimental means that nobody can say yet how reliable it is. The settings mark these too.
+Automated tests only means that it went through tests on emulated phones and in test browsers, some only in part, but that nobody has confirmed it yet with a real account, order or listing. Experimental means that nobody can say yet how reliable it is. The settings mark these too.
 
 **Messenger**
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
-- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, lightly tested
+- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, automated tests only
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
 - [Saved replies](FEATURES.md#saved-replies)
-- [Auto reply](FEATURES.md#auto-reply), lightly tested
-- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, lightly tested
-- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, lightly tested
+- [Auto reply](FEATURES.md#auto-reply), automated tests only
+- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, automated tests only
+- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, automated tests only
 
 **People**
 - [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
@@ -169,34 +169,34 @@ Lightly tested means that it went through automated tests, some only in part, bu
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
 - [Forum search](FEATURES.md#forum-search), best match or newest first
-- [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, lightly tested
+- [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, automated tests only
 - [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
 - [A bigger box to write in](FEATURES.md#bigger-writing-box) for forum posts and listings, that grows with the text
-- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, lightly tested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
+- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) at once
-- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), lightly tested <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
 - [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
 
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
 - [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text of messages, or less
-- [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, lightly tested
+- [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, automated tests only
 - [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental
 - [A log](FEATURES.md#the-log) for when an alert does not come
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
-- [Instant messages](FEATURES.md#instant-messages), lightly tested
-- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, lightly tested
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), lightly tested
-- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, lightly tested
+- [Instant messages](FEATURES.md#instant-messages), automated tests only
+- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, automated tests only
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), automated tests only
+- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, automated tests only
 - [New listings and forum posts of people you follow](FEATURES.md#follow-people)
-- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, lightly tested
-- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, lightly tested
+- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, automated tests only
+- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, automated tests only
 
 **The app itself**
 - [Check for updates](FEATURES.md#check-for-updates), and install them from the app
 - [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
-- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, lightly tested
+- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, automated tests only
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
@@ -285,7 +285,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 ## What was tested, and how
 
-Nearly everything here went through automated tests, most of it many times: on emulated phones with Android 11 to 17, in Brave and in Firefox. The basics were also tried by hand. What nobody has confirmed yet with a real account, order or listing [says lightly tested](#all-features).
+Nearly everything here went through automated tests, most of it many times: on emulated phones with Android 11 to 17, in Brave and in Firefox. The basics were also tried by hand. What nobody has confirmed yet with a real account, order or listing [says "automated tests only"](#all-features).
 
 **Confirmed by hand, with a real account**
 - Chats that lost their connection come back by themselves
@@ -370,7 +370,7 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 **Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says lightly tested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says "automated tests only"](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
