@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, follow, picture, icons."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons."""
 from phone import *
 
 if part('people'):
@@ -184,7 +184,7 @@ if part('pages'):
         put(S('theme','amber')+S('followed','Somebody\nSoulReaver')+S('searches','thinkpad')+B('watch_prices','true')+S('hidden','Somebody')); view('/',9); tap('^App settings$',0,2); shot('menu'); tap('App settings',0,2); shot('first'); say(texts('.'))
     @step('every page by tapping')
     def _():
-        for t in ('Alerts','Follow and watch','Themes','App icon','People','Listings and pages','Chats and orders','Backup','About'):
+        for t in ('Alerts','Follow and watch','Themes','App icon','People','Listings and pages','Chats and orders','Backup','Dev','About'):
             go('SettingsActivity'); time.sleep(1.2); ok=tap('^'+t+'$',3,1.5); shot(t.split()[0]); say(t,ok,'title and back:',find('^'+t+'$'),find('^Back$'),texts('.')[:7])
             sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^Follow and watch$')))
     @step('odd rows')
@@ -219,6 +219,37 @@ if part('scenes'):
             put(S('theme',t)); view('/',10); shot(t+'1'); say(page("[matchMedia('(prefers-reduced-motion: reduce)').matches,[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | '),document.getAnimations().filter(a=>a.playState==='running').length]"))
             time.sleep(5); shot(t+'2'); view('/forum/topic/29/',11); shot(t+'3'); view('/login/',8); say('calm page',page("[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | ')"))
             go('ThemeActivity',f'--es theme {t}'); time.sleep(3); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
+def scene(name,path='/',wait=11):
+    view(path,wait); shot(name); say(name,page("[document.documentElement.className.match(/(dark|light)-mode/)?.[0],document.querySelectorAll('.bz').length,document.querySelectorAll('canvas.bz').length]"),'frames a second',page(FPS))
+if part('new'): # the seven themes that came last
+    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero'):
+        @step(t)
+        def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); go('ThemeActivity',f'--es theme {t}'); time.sleep(3); shot(t+'3'); say(texts('.')[:16])
+if part('weather'):
+    @step('off at first, and the choices')
+    def _(): put(S('theme','amber')); scene('plain'); go('ThemeActivity','--es theme amber'); time.sleep(3); shot('choices'); say(texts('Snow|Rain')); tap('^Rain$',8,2); shot('rain_choices'); say(texts()); sh('input keyevent 4')
+    for t,c,v in (('amber','snow','normal'),('site-light','storm','normal'),('site-dark','storm','heavy'),('nord','storm','thunder'),('matrix','storm','normal'),('silkroad','snow','blizzard')):
+        @step(t+' '+c+' '+v)
+        def _(): put(S('theme',t)+S('theme_changes',json.dumps({t:{c:v}}))); scene(t+'_'+v,wait=16)
+    @step('both at once, on a profile, and the wind of the phone does not matter')
+    def _(): put(S('theme','amber')+S('theme_changes',json.dumps({'amber':{'snow':'high','storm':'heavy'}}))); scene('both','/user/SoulReaver/',16)
+if part('dev'):
+    CARDS="(()=>{const a=[...document.querySelectorAll('.listings-product-photo img')];return {gray:a.filter(i=>/default_thumb/.test(i.src)).length,mine:a.filter(i=>/__bazaar-shell/.test(i.src)).length,drawn:a.filter(i=>/__bazaar-shell/.test(i.src)&&i.complete&&i.naturalWidth>0).length,kinds:[...new Set(a.map(i=>(i.src.match(/photo\\/([a-z]+)_\\d_(\\w+)/)||[]).slice(1).join(' ')).filter(Boolean))]}})()"
+    PARTS="['.homepage-listings-group-cats > .listings-gallery-view-all','.homepage-listings-group-cats a.listings-gallery-text-mini'].map(q=>[...document.querySelectorAll(q)].filter(e=>e.getClientRects().length).length)"
+    @step('listings without a photo')
+    def _():
+        put(S('theme','amber')); view('/',14); say('usual',page(CARDS)); page("document.querySelector('.listings-product-photo img[src*=__bazaar-shell]')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('photos'); a=page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()"); view('/',12); say('others the next time',page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()")!=a)
+        for v in ('light','cameras','cameras_dark','site'): put(S('theme','amber')+S('no_photo',v)); view('/',12); say(v,page(CARDS))
+    @step('its setting')
+    def _(): settings('SITE'); tap('^Show instead of the gray picture$',10,2); shot('photo_choices'); say(texts()); tap('^Our set, light$',0,3); say(pref('no_photo')); shot('photo_samples')
+    @step('two more parts of the homepage')
+    def _():
+        put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('SITE'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
+    @step('the small texts')
+    def _():
+        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('DEV'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); view('/',5); say('says',page("document.getElementById('bazaar-shell-tell')?.textContent")); shot('says')
+    @step('the menu goes to the forum')
+    def _(): view('/',10); sh('input tap 1020 183'); time.sleep(2); say(texts()); shot('menu'); tap('^Forum$',0,9); say(page('location.pathname'))
 if part('follow'):
     UA={'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'}
     def get(p): return urllib.request.urlopen(urllib.request.Request(SITE+p,headers=UA),timeout=20).read().decode('utf8','replace')

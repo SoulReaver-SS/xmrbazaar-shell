@@ -32,7 +32,12 @@ class Tab:
         return r.get('result',{}).get('value',r)
     async def shot(s,name,**k):
         r=await s.cmd('Page.captureScreenshot',format='png',**k); open(os.path.join(H,name),'wb').write(base64.b64decode(r['data']))
-    async def go(s,u,wait=1.2): await s.cmd('Page.navigate',url=u); await asyncio.sleep(wait)
+    async def go(s,u,wait=1.2):
+        '''Waits that long, and longer if the page is still loading then, because a busy computer takes its time.'''
+        await s.cmd('Page.navigate',url=u); await asyncio.sleep(wait)
+        for _ in range(20):
+            if (await s.js('document.readyState'))!='interactive' and (await s.js('document.readyState'))!='loading': return
+            await asyncio.sleep(.2)
     async def click(s,x,y,button='left'):
         for t in ('mousePressed','mouseReleased'): await s.cmd('Input.dispatchMouseEvent',type=t,x=x,y=y,button=button,clickCount=1)
     async def hold(s,x,y,time=.9):

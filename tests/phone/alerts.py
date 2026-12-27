@@ -1,4 +1,4 @@
-"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, taps, stacks."""
+"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, taps, stacks, who."""
 from phone import *
 
 if part('alerts'):
@@ -89,4 +89,27 @@ if part('stacks'):
     @step('marked as read, the last one takes its stack along')
     def _():
         fresh(); world(unread={},items=[]); check(); flip('last_look',1); world(unread={'aliceguid':1},last={'aliceguid':int(time.time())}); check(); shade(); tap('^Mark as read$',0,1) if find('^Mark as read$') else (tap('^Expand$',0,1.5),tap('^Mark as read$',0,1)); time.sleep(12); shot('read'); say('left',[a[0] for a in alerts()]); sh('cmd statusbar collapse')
+if part('who'): # people whose messages you hide, a group, and the switch that leaves your account alone
+    DOT="(()=>{const i=document.querySelector('.header-nav-link-messages img');return [location.pathname,i?i.className:null]})()"
+    def dot(name,wait=14): view('/',wait); say(name,'dot',page(DOT))
+    @step('only someone you hide writes')
+    def _():
+        begin(S('hidden','Alice')); world(unread={'aliceguid':2},last={'aliceguid':1004}); check(); say('asked',asked()); dot('hidden only'); shot('no_dot'); say('still unread there',json.loads(site('/__state')).get('unread'),{k:pref(k) for k in ('messages_unread','only_hidden','last_who')})
+    @step('someone else writes too')
+    def _():
+        flip('last_look',1); world(unread={'aliceguid':2,'bobguid':1},last={'aliceguid':1004,'bobguid':int(time.time())}); check(); dot('Bob too')
+    @step('Bob is read again')
+    def _(): flip('last_look',1); flip('last_who',1); world(unread={'aliceguid':2}); check(); dot('Bob read')
+    @step('a page finds out by itself')
+    def _(): put(S('theme','amber')+EVERY+S('hidden','Alice')); view('/',18); say('dot',page(DOT),pref('only_hidden')); show('nothing expected')
+    @step('a group')
+    def _(): flip('last_look',1); world(unread={'groupguid':3}); check(); dot('group')
+    @step('hidden, but not in messages')
+    def _(): put(S('theme','amber')+EVERY+S('hidden','Alice')+S('messages_shown','Alice')); world(unread={},items=[]); check(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); dot('Alice counts')
+    @step('leaving the account alone')
+    def _():
+        settings('DEV'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
+        world(unread={'aliceguid':1,'bobguid':1},items=['new']); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); settings('ALERTS'); shot('alerts_off'); say(texts()); settings('MESSAGES'); shot('chats_off'); say(texts('Tap to get|under Dev'))
+    @step('and back')
+    def _(): settings('DEV'); tap('^Keep every feature that touches my account off$',2,14); say(pref('account_off')); show('after'); say('asked',asked())
 done()

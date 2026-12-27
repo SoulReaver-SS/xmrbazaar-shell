@@ -58,7 +58,8 @@ def pwa(cookie):
     on='session=yes' in (cookie or '')
     return f'''<script>var pwa_globals = {{ user_guid: '{S['guid'] if on else 'guest'}', session_name: '{'name1' if on else ''}', session_token: '{'token1' if on else ''}', push_enabled: '{S.get('allowed','enabled') if on else 'disabled'}' }}</script>'''
 def convos():
-    return [{'partner':g,'username':PEOPLE[g],'avatar':'x','public_key':S['secret']['keys'][g],'last_updated':S['last'].get(g,1000),'unread':S['unread'].get(g,0),'badges':'[]'} for g in PEOPLE]
+    return [{'partner':g,'username':PEOPLE[g],'avatar':'x','public_key':S['secret']['keys'][g],'last_updated':S['last'].get(g,1000),'unread':S['unread'].get(g,0),'badges':'[]'} for g in PEOPLE]+(
+        [{'partner':'groupguid','username':'','avatar':'x','public_key':S['secret']['keys']['bobguid'],'last_updated':3000,'unread':S['unread']['groupguid'],'badges':'[]'}] if S['unread'].get('groupguid') else []) # a group has no name of its own
 def messages(g):
     top=S.get('upto',6); r=[]
     for who,id,c in S['secret']['out']:
@@ -129,7 +130,7 @@ class R(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p=self.path.split('?')[0]
         if p=='/ws/msg/' and self.headers.get('Upgrade'): return self.ws()
-        if p=='/__state': return self.send(200,json.dumps({'push':S.get('push'),'key':S['key'],'ready':S['ready'],'people':PEOPLE,'talk':TALK}),'application/json')
+        if p=='/__state': return self.send(200,json.dumps({'push':S.get('push'),'key':S['key'],'unread':S['unread'],'ready':S['ready'],'people':PEOPLE,'talk':TALK}),'application/json')
         if p=='/__latest': S['log'].append('latest '+str(self.headers.get('User-Agent'))); self.send_response(302); self.send_header('Location',SITE+('/__renamed' if S.get('moved') else '/releases/tag/'+S.get('tag','v0.1.9-alpha'))); self.send_header('Content-Length','0'); self.end_headers(); return
         if p=='/__renamed': self.send_response(302); self.send_header('Location','/new/releases/tag/'+S.get('tag','v0.1.9-alpha')); self.send_header('Content-Length','0'); self.end_headers(); return
         if p=='/__apk':

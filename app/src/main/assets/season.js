@@ -916,6 +916,14 @@
       })(x, y, end, 2.6);
       bolt = { lines: lines, t: 0, x: x };
     }
+    // The light around it, drawn once and small. A gradient over the whole window made the first flash stop the page for half a second.
+    var halo = null;
+    if (level.bolts) {
+      halo = document.createElement('canvas'); halo.width = halo.height = 128;
+      var soft = halo.getContext('2d', { willReadFrequently: true }), fade = soft.createRadialGradient(64, 64, 0, 64, 64, 64);
+      fade.addColorStop(0, 'rgba(190,205,255,1)'); fade.addColorStop(1, 'rgba(190,205,255,0)');
+      soft.fillStyle = fade; soft.fillRect(0, 0, 128, 128);
+    }
     /** How bright it is, a moment after it struck: twice, and then it dies away. */
     function glow(t) { return t < 0.07 ? t / 0.07 : t < 0.16 ? 1 - (t - 0.07) / 0.09 * 0.8 : t < 0.22 ? 0.2 + (t - 0.16) / 0.06 * 0.6 : Math.max(0, 0.8 - (t - 0.22) / 0.5); }
     if (level.bolts) { setTimeout(strike, 2200); every(7, 19, strike); }
@@ -1008,9 +1016,7 @@
       b.clearRect(0, 0, w, h);
       if (bolt) {
         var bright = glow(bolt.t);
-        var sky = b.createRadialGradient(bolt.x, top, 0, bolt.x, top, h);
-        sky.addColorStop(0, 'rgba(190,205,255,' + (0.3 * bright).toFixed(3) + ')'); sky.addColorStop(1, 'rgba(190,205,255,0)');
-        b.fillStyle = sky; b.fillRect(0, 0, w, h);
+        b.globalAlpha = 0.3 * bright; b.drawImage(halo, bolt.x - h, top - h, h * 2, h * 2);
         b.lineJoin = 'round';
         bolt.lines.forEach(function (l) {
           [[l.wide * 3.4, 0.22, '#8fa6ff'], [l.wide, 0.95, light ? '#5b6fd6' : '#f3f6ff']].forEach(function (brush) {
