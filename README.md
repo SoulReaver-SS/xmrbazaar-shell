@@ -25,7 +25,7 @@ The site tells you about messages and orders, and those come only sometimes. The
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
-**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone only the site's own test notification has so far, so the app keeps checking by itself as well. They pass through Google, which sees that something was sent, but not what.
+**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone with the same account none of them did, only the site's own test notification, so don't rely on it there yet. The normal checks work on both. They pass through Google, which sees that something was sent, but not what.
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
@@ -250,10 +250,10 @@ Nearly everything here went through automated tests, most of it many times: on e
 - Listings of sellers who have been gone for 30 days disappear, and quickly
 - Usernames in forum posts turn into links
 - Santa's presents pop open
-- Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. One about a real message was not confirmed there yet
+- Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. Those about real messages did not, and the reason is not known yet
 
 **Confirmed by hand, in Brave on a PC with a real account**
-- Native notifications: XmrBazaar sent one for each of two real messages, and the alert with the name and the text was there about 6 seconds after it
+- Native notifications: XmrBazaar sent one for each of three real messages, and the alert with the name and the text was there about 6 seconds after it
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text

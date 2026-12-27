@@ -28,7 +28,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 ### Native notifications
 
-*Experimental: two real messages came through in Brave so far, on a phone only the site's test notification*
+*Experimental: three real messages came through in Brave so far, but none of them on a phone, so don't rely on it there yet*
 
 An attempt to get XmrBazaar's own push notifications going. They never worked in browsers. If one comes, the app takes it as the signal to look, and the alert says as much as before. Off until you turn it on under Alerts, and not something to rely on alone. In the app and in the extension for Brave and Chrome.
 
@@ -45,7 +45,7 @@ An attempt to get XmrBazaar's own push notifications going. They never worked in
 - **If the site repairs its file:** This keeps working. A browser that gets both then shows two notifications, so turn one of them off.
 - **Turning it off:** The same switch. It signs you out at the site's push server and throws the address away.
 - **Not in Firefox:** Signing up for push takes a service worker, and Firefox does not give extensions one.
-- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of two real messages, and the alert with the name and the text was there about 6 seconds after it. Not confirmed yet: a real message on a phone, and anything about an order.
+- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of three real messages, and the alert with the name and the text was there about 6 seconds after it. On a phone with the same account none of the three arrived, although the site had accepted its sign-up. The reason is not known yet, and neither is what happens with orders.
 - **Code:** [NativePush.kt](app/src/main/java/app/bazaarshell/NativePush.kt), [PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt), [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt), [PushKeysTest.kt](app/src/test/java/app/bazaarshell/PushKeysTest.kt), [push.js](extension/push.js), [signup.js](extension/signup.js)
 
 ### The log
