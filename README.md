@@ -46,7 +46,7 @@ The site keeps showing listings of sellers who have not been online for months. 
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="Listings and pages in the app settings, with switches for old listings and for each part of the homepage"></td>
+<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="Listings and pages in the app settings, with a switch for each part of the homepage"></td>
 <td width="33%" valign="top"><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
 <td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
 </tr>
