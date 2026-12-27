@@ -13,7 +13,13 @@ The site closes the WebSocket connection of its messenger and trollbox when the 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/lost.png" width="270" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page"></td>
-<td valign="top"><b>On the site</b><br>You get this error and have to refresh the page yourself.<br><br><b><a href="FEATURES.md#reconnect">With the app</a></b><br>It does what the website is supposed to do: reconnect the closed WebSocket. You stay in the same chat, and what you were typing is still there.<br><br>In a group chat it refreshes the page for you.</td>
+<td width="33%" valign="top"><img src="docs/back.png" width="270" alt="The same chat with the app: no error, a message that came in the meantime, and the draft still in the box"></td>
+<td valign="top"><b><a href="FEATURES.md#reconnect">With the app</a></b><br>It does what the website is supposed to do: reconnect the closed WebSocket. You stay in the same chat, messages from the meantime are there, and so is what you were typing.<br><br>In a group chat it refreshes the page for you.</td>
+</tr>
+<tr>
+<td valign="top"><b>On the site</b><br>You get this error and have to refresh the page yourself.</td>
+<td valign="top"><b>With the app</b><br>The same chat a moment later.</td>
+<td></td>
 </tr>
 </table>
 
@@ -274,10 +280,10 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 **You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.94-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.95-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=94 gradle assembleRelease
-python extension/build.py 0.1.94
+GITHUB_RUN_NUMBER=95 gradle assembleRelease
+python extension/build.py 0.1.95
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi

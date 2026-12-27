@@ -477,7 +477,9 @@
     heading('Artwork in the themes'),
     ['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel, traced from a court exhibit of the US government.',
       'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.',
-      'Lich Witch: drawn for this extension, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.', 'None of them is involved in this extension or endorses it.'].map((t) => el('p', {}, t)),
+      'Lich Witch: drawn for this extension, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.',
+      'Hacker Manifesto: the text is by The Mentor, 1986.', 'Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk\'s Manifesto by Eric Hughes.',
+      'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.', 'None of them is involved in this extension or endorses it.'].map((t) => el('p', {}, t)),
   ];
 
   // ---- the page itself ------------------------------------------------------------------------------------------
