@@ -107,7 +107,7 @@ At first the app looks like the site's own dark mode. There are 52 color schemes
 
 *Comes with the next version.*
 
-Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** drew seven cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
+Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** made seven pictures of cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
 
 You will be able to choose between two sets, or turn it off.
 
