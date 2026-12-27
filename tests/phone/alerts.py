@@ -108,8 +108,8 @@ if part('who'): # people whose messages you hide, a group, and the switch that l
     def _(): put(S('theme','amber')+EVERY+S('hidden','Alice')+S('messages_shown','Alice')); world(unread={},items=[]); check(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); dot('Alice counts')
     @step('leaving the account alone')
     def _():
-        settings('DEV'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
-        world(unread={'aliceguid':1,'bobguid':1},items=['new']); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); settings('ALERTS'); shot('alerts_off'); say(texts()); settings('MESSAGES'); shot('chats_off'); say(texts('Tap to get|under Dev'))
+        fresh(); settings('DEV'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
+        world(unread={'aliceguid':1,'bobguid':1},items=['new']); fresh(); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); fresh(); settings('ALERTS'); shot('alerts_off'); say(texts()); fresh(); settings('MESSAGES'); shot('chats_off'); say(texts('Tap to get|under Dev'))
     @step('and back')
-    def _(): settings('DEV'); tap('^Keep every feature that touches my account off$',2,25); say(pref('account_off')); show('after'); say('asked',asked())
+    def _(): fresh(); settings('DEV'); tap('^Keep every feature that touches my account off$',2,25); say(pref('account_off')); show('after'); say('asked',asked())
 done()

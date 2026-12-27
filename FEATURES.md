@@ -7,10 +7,11 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [The log](#the-log), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
-- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
+- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh)
 - **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box)
 - **On a PC:** [Browser extension](#browser-extension)
-- **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
+- **Looks:** [Themes](#themes), [Snow and rain](#snow-and-rain), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
+- **Dev:** [Leave my account alone](#leave-my-account-alone), [See what the app does](#see-what-the-app-does), [The log](#the-log)
 
 *Automated tests only* under a heading means that it went through tests on emulated phones and in test browsers, some only in part, but that nobody has confirmed it yet with a real account, order or listing. *Experimental* means that nobody can say yet how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
 
@@ -28,14 +29,16 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 ### Native notifications
 
-*Experimental: four of four real messages came through in Brave so far, but none on a phone, so don't rely on it there yet*
+*Experimental: it works in the browser extension, but not on the phone yet*
 
 An attempt to get XmrBazaar's own push notifications going. They never worked in browsers. If one comes, the app takes it as the signal to look, and the alert says as much as before. Off until you turn it on under Alerts, and not something to rely on alone. In the app and in the extension for Brave and Chrome.
+
+- **On the phone:** The site accepts the app's sign-up, and its greeting and its test notification arrive within a second or two. But none of the real messages we sent did. We tried it with only the phone signed up, with an address written the way a browser writes it, with a sign-up from inside a page of the site like the extension does it, and with the app closed. None of that changed anything. The code of the site's push server is closed, so we can only try things from the outside and see what comes back, like testing a black box. We are still looking into it. Until then, use [the normal checks](#notifications-that-arrive) on the phone.
 
 - **Why:** The site has a push server. But the file that should receive its messages in a browser, [service-worker.js](https://xmrbazaar.com/service-worker.js), has a semicolon in a place where it is an error, so no browser ever starts it. A second mistake waits behind that one: the file only remembers in memory which account it belongs to. Once the browser puts it to sleep, that is gone, and the next notification is dropped and the sign-up cancelled.
 - **Reported by:** SoulReaver in [post 1972](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972), and in detail in [post 3097](https://xmrbazaar.com/forum/topic/12/post/3097/#post_3097).
 - **How it works:** Nothing on the site is changed or tricked. Its push server takes the sign-up and sends its test. The app does that file's part. It asks Google Play services on the phone, or the browser, for an address that only XmrBazaar can send to, and gives it to the site with your login, as the site's own page would. What arrives is encrypted for your device and says little, like "New message". So the app takes it as the signal to look, and a normal check finds out [who wrote and what](#alerts-that-say-who-and-what). The site's own words only show if that check finds nothing and it is not about a message, or if the site does not answer.
-- **Signing up twice:** Google can refuse a notification for an address that it gave out only a moment ago, as if it had expired. A push server that is told so usually forgets the address, and then the site's test still works but nothing else comes. We saw this on an emulated phone. So the app waits 15 seconds before it signs up with a new address, and signs up once more at a later check. Whether this is why no real notification has come so far is not known yet.
+- **Signing up once more:** Google can refuse a notification for an address that it gave out only a moment ago, as if it had expired. A push server that is told so usually forgets the address, and then the site's test still works but nothing else comes. We saw this on an emulated phone. So the app waits 15 seconds before it signs up with a new address, and signs up once more at a later check. The site greets you each time it gets your address. That greeting shows once and is not counted as news.
 - **When the site sends nothing:** While you are online. That means that you have the messenger open in a tab or opened any page of the site in the last 5 minutes, says [its changelog](https://xmrbazaar.com/changelog/). Our own look at your account opens a page with your login too, but it does not seem to count: in the first real test a notification came 3 minutes after one. It may still hold back the site's emails.
 - **Check after you close the site:** Because of those 5 minutes, the app looks once by itself about 6 minutes after you leave. If it finds something, it looks again 6 minutes later, until nothing new comes. It has its own switch.
 - **Backup check:** The app still looks by itself, every hour unless you pick 15 minutes to 3 hours, in case a notification gets lost. You can turn that off too. Then you only hear about messages and orders if XmrBazaar sends something, and the app only opens a page every 3 hours to renew the sign-up, because the site forgets everyone when its server restarts. The settings count what arrived from the site, how many alerts came of it, and how many only the backup check found. If signing up fails, the normal checks go on, and the settings say what is wrong.
@@ -45,12 +48,12 @@ An attempt to get XmrBazaar's own push notifications going. They never worked in
 - **If the site repairs its file:** This keeps working. A browser that gets both then shows two notifications, so turn one of them off.
 - **Turning it off:** The same switch. It signs you out at the site's push server and throws the address away.
 - **Not in Firefox:** Signing up for push takes a service worker, and Firefox does not give extensions one.
-- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of four real messages, and the alert with the name and the text was there about 6 seconds after it. On a phone with the same account none of the four arrived, nor did one after native notifications had been turned off in Brave, although the site had accepted the phone's sign-up. The reason is not known yet, and neither is what happens with orders.
+- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of four real messages, and the alert with the name and the text was there about 6 seconds after it. On a phone with the same account none arrived, as described above. Orders have not been tried on either.
 - **Code:** [NativePush.kt](app/src/main/java/app/bazaarshell/NativePush.kt), [PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt), [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt), [PushKeysTest.kt](app/src/test/java/app/bazaarshell/PushKeysTest.kt), [push.js](extension/push.js), [signup.js](extension/signup.js)
 
 ### The log
 
-For finding out why an alert came late or not at all. Off until you turn it on under Alerts, "When something doesn't work". In the app and in both extensions.
+For finding out why an alert came late or not at all. Off until you turn it on under Dev. In the app and in both extensions.
 
 - **What it writes down:** When each check ran and why, which kind of page it loaded and what the site answered, how much was unread, what arrived from XmrBazaar's push server and what became of it, and which kinds of alerts were shown. Above that, when you take it out: your phone's model or your browser's version, and your alert settings.
 - **What it never writes down:** Who wrote, what they wrote, your name, what an order is about, or anything that could log in as you. Where it quotes the site's push server, everything long enough to be a key is cut out.
@@ -200,10 +203,10 @@ Chats and the trollbox come back by themselves when you return to the app. The o
   - **Noticing:** It wraps the browser's WebSocket before the site's code runs, and watches the connections of the messenger and the trollbox.
   - **When it tries:** When the page is visible again, when your phone or PC is back online, or at your next tap. At most one try in 5 seconds for each.
   - **Without a reload:** It calls the site's own connect function, gets what arrived in the meantime and shows the open chat again. The trollbox comes back the same way.
+  - **The red line:** The site puts one under the text box when it loses the connection, and leaves it there until your next message. The app takes it away once the chat is connected again.
   - **Staying connected:** The site tells its server every 50 seconds that it is still there, but stops for good once that fails. After a reconnect the app starts it again if it stopped.
   - **If that fails, or in a group chat:** It reloads the page, at most once in 20 seconds. A chat with one person opens again with your text put back.
   - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages) keep a connection of their own.
-- **Known problem:** The red line under the text box, which asks you to refresh the page, stays until you send the next message, even though the chat is connected again.
 - **Tested:** With the site's real messenger code and a pretend server, and confirmed by hand with a real account.
 - **Code:** [reconnect.js](app/src/main/assets/reconnect.js)
 
@@ -216,9 +219,10 @@ The red dot on the messages icon goes away once you have read everything.
 - **Why:** On the site it can stay after you have read a message, even when you load the page again.
 - **How it works:** The site's messenger tells its server that a chat is read when you open it with something unread in it. A message that arrives while that chat is already open is shown as read, but the server never hears of it. The app then sends the same command the site would. That also means the other person sees it as read, like with any chat you open. It only happens while the chat is on your screen.
   - **On pages that are open:** The site draws the dot when a page loads and never changes it after that. The app updates it on the pages you have open, and takes the alerts about messages away with it.
-- **Turning it off:** Under Chats and orders, "Clear the red dot for messages you read".
-- **Tested:** With a pretend site that runs the real messenger code, in Brave, in Firefox and on an emulated Android 15 phone: the site was told once the message was on screen, the dot and the alert went away, and the dot stayed away after going back and loading a page again. With the setting off, it stayed like on the website. Never with a real account.
-- **Code:** [read.js](app/src/main/assets/read.js), [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
+  - **People you hide:** The site only says that something is unread, not from whom. If you hide someone's private messages, the app looks at the list of chats in the site's messenger to see who wrote. If it was only people you hide, the dot, the number and the alerts stay away. Nothing gets marked as read, so on their side it looks unread, which it is. Groups always count. If the app can't find out, the dot stays.
+- **Turning it off:** Under Chats and orders, "Clear the red dot for messages you read". The part about hidden people goes with hiding their private messages.
+- **Tested:** With a pretend site that runs the real messenger code, in Brave, in Firefox and on an emulated Android 15 phone: the site was told once the message was on screen, the dot and the alert went away, and the dot stayed away after going back and loading a page again. With the setting off, it stayed like on the website. The part about hidden people in Brave, in Firefox and on an emulated Android 15 phone: only a hidden person wrote, someone else wrote too, that one was read, a group, a person hidden everywhere but in messages, and a messenger that gives no answer. Never with a real account.
+- **Code:** [read.js](app/src/main/assets/read.js), [browse.js](app/src/main/assets/browse.js), [listen.js](app/src/main/assets/listen.js), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### Fullscreen trollbox
 
@@ -397,17 +401,32 @@ Select just the address or the tracking number.
 <a id="hide-the-homepage-banner-or-the-featured-section"></a>
 ### Hide parts of the homepage
 
-Four switches, all off until you turn them on:
+Six switches, in the order of the page, all off until you turn them on:
 
 - **Banner:** the picture on top with the sponsor.
-- **Shop with Monero and the category icons:** the heading and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.
+- **Shop with Monero and the category icons:** the heading and the row of icons under it.
+- **Buy & Sell, Map and Forum buttons:** the row under the icons. All three are in the menu of the site as well, and the forum also in the parrot menu.
+- **Ad line under the buttons:** the one line of text there. It goes by its place, so it stays away whoever advertises next.
 - **Featured section:** the paid listings that come before the new ones. Boosted listings still show among the others.
 - **Lines under the headings:** like "Browse a selection of boosted listings".
 
 - **Why:** Personal taste.
 - **How it works:** A style rule for each.
-- **Tested:** The banner and the featured section work on an emulated Android 15 phone with the live site, the other two in Brave and Firefox on a copy of the homepage. [Before and after](README.md#dead-listings-and-the-homepage).
+- **Tested:** The banner, the buttons, the ad line and the featured section work on an emulated Android 15 phone with the live site, all of them in Brave and Firefox on a copy of the homepage. [Before and after](README.md#dead-listings-and-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
+
+### Drawings for listings without a photo
+
+*Automated tests only*
+
+Many listings have no photo, and the site shows the same gray picture for each. The app puts a drawing there, one for each kind of listing. AilliA's placeholder images inspired this, and the cameras are hers.
+
+- **What you can choose:** Under Listings and pages: our set or only AilliA's images, each light or dark, or the site's gray picture. It starts with our set, dark. This is a setting of its own and does not change with your theme.
+- **How it works:** The label on the card says what kind of listing it is. The app picks one of the drawings for that at random, every time a page loads, and never the same one twice in a row. It remembers nothing about it.
+- **Where:** On the homepage, in lists, in searches and on profiles. An offer you open stays as the site shows it, without a picture. The pictures are in the app, so nothing is loaded for them.
+- **Tested:** On an emulated Android 15 phone with the live site, and in Brave and Firefox on copies of its pages: all five choices, other drawings after loading again, and an open offer that stays as it is.
+- **Artwork:** The seven cameras are by [AilliA](README.md#listings-without-a-photo), and their dark versions were made from them. They are not under this repository's license. The other drawings are our own.
+- **Code:** [photos.js](app/src/main/assets/photos.js), [the pictures](app/src/main/assets/photos)
 
 ### Instant back
 
@@ -466,12 +485,12 @@ The box for forum posts and listings is nearly half the window high from the sta
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 10 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a big camel behind the page and a caravan that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, and Halloween with bats and ghosts. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 17 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a big camel behind the page and a caravan that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain, violet magic and a background picture you can choose yourself, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, Halloween with bats and ghosts, and seven more [described below](#the-newest-scenes). Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Asked for by:** SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. In your messages everything moves behind the text: the scene shows through the chat, while the bubbles, the names in the list and the field you type in stay solid. Orders and forms stay plain. The wallpaper is faint unless you make it stronger. Santa loses a present now and then: tap it, and it pops open with a little confetti and an XMR coin. A link or button under a falling present still gets the tap. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme. In Lich Witch you choose the picture yourself: hold the theme, or press its gear in the extension, then **Choose a picture**. A smaller copy without the photo's own details stays on your device, only pages the app opens can show it, and it is not part of a backup. The app looks how bright the picture is and darkens it until the text on it is easy to read, more so in posts, listings and chats. Without a picture there is a ruined tower in a storm.
-- **Tested:** All 60 that recolor the site were measured for readable text on four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. In Lich Witch, choosing a picture, seeing it on the pages, darker on a forum topic, and removing it again work in Brave and on an emulated Android 15 phone. Shaking the phone is not tested.
+- **Tested:** All 67 that recolor the site were measured for readable text on three or four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. In Lich Witch, choosing a picture, seeing it on the pages, darker on a forum topic, and removing it again work in Brave and on an emulated Android 15 phone. Shaking the phone is not tested.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt), [season.js](app/src/main/assets/season.js), [OwnPicture.kt](app/src/main/java/app/bazaarshell/OwnPicture.kt)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
@@ -479,6 +498,11 @@ The box for forum posts and listings is nearly half the window high from the sta
   - Silk Road: the camel, traced from a [court exhibit](https://commons.wikimedia.org/wiki/File:Silk_road_payment.jpg) of the US government and cut into parts, so that its legs can move.
   - The coin in Santa's presents: the Monero symbol from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons), CC0.
   - Onion routing: the [Tor onion](https://commons.wikimedia.org/wiki/File:Tor_Icon_Flat.svg) by The Tor Project, Inc., [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/), a trademark of theirs.
+  - LocalMonero: the logo is redrawn. LocalMonero closed in 2024. The theme is a tribute to it, and nobody from there is involved.
+  - Hacker Manifesto: the text is "The Conscience of a Hacker" by The Mentor, 1986. We found no license for it, so it stands here with their name.
+  - Cypherpunk 1993: what is typed there follows the manual of PGP 2.2 from March 1993 and "A Cypherpunk's Manifesto" by Eric Hughes from the same month. A few lines come from a later version of PGP or are our guess.
+  - Sovereign Individual: drawn for this app, after the painting "Wanderer above the Sea of Fog" by Caspar David Friedrich from 1818. Nothing is taken from the book of that name.
+  - Dandelion, Night bazaar and Ring signatures: drawn for this app.
   - Lich Witch: drawn for this app and inspired by [Path of Exile 2](https://pathofexile2.com/) by Grinding Gear Games. No art of the game is in the app, because that is theirs to give away.
 
 <p align="center">
@@ -494,6 +518,47 @@ The box for forum posts and listings is nearly half the window high from the sta
 <img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
 <img src="docs/lich.png" width="19%" alt="Homepage in Lich Witch, with a dark tower, bare trees, rain and lightning behind the page">
 </p>
+
+#### The newest scenes
+
+*Automated tests only*
+
+- **Sovereign Individual:** someone on a rock above the fog, with a parliament and a temple sinking into it, and a net of equal points in the sky.
+- **Hacker Manifesto:** green binary that spells the manifesto of 1986, while its text types itself at the side of the page, or in a small box at the bottom where there is no room for that.
+- **Cypherpunk 1993:** a gray DOS screen on which someone makes a key with PGP.
+- **Dandelion:** seeds that drift away, after Dandelion++, the way Monero passes on a transaction so that nobody sees where it came from.
+- **Night bazaar:** market stalls under lanterns that rise into the sky.
+- **Ring signatures:** rings of points, in which any one could be the signer.
+- **LocalMonero:** a city map with pins, in the colors of the site that closed in 2024.
+
+Each has its own options, like how strong the picture is and whether it moves.
+
+<p align="center">
+<img src="docs/sovereign.png" width="24%" alt="Homepage in Sovereign Individual, with someone on a rock above the fog">
+<img src="docs/manifesto.png" width="24%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
+<img src="docs/cypherpunk.png" width="24%" alt="Homepage in Cypherpunk 1993, with a gray DOS screen behind the page">
+<img src="docs/dandelion.png" width="24%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
+</p>
+<p align="center">
+<img src="docs/bazaar.png" width="24%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
+<img src="docs/rings.png" width="24%" alt="Homepage in Ring signatures, with rings of glowing points">
+<img src="docs/localmonero.png" width="24%" alt="Homepage in LocalMonero, with a city map and pins behind the page">
+</p>
+
+- **Tested:** On an emulated Android 15 phone with the live site, and in Brave on a wide and a narrow window. The text on them was measured on three kinds of pages.
+- **Code:** [season.js](app/src/main/assets/season.js) and a file with the artwork of each, like [art-sovereign.js](app/src/main/assets/art-sovereign.js)
+
+### Snow and rain
+
+*Automated tests only*
+
+Both can fall in every color scheme and theme, the site's own light and dark mode included. Off at first, except for the snow in the Christmas themes and the rain in Lich Witch, and you can turn those off too. Hold a theme, or press its gear, and look for Snow and Rain.
+
+- **Snow:** The same as in the Christmas themes, in five strengths from Mild to Tornado. It settles on cards and buttons, piles up, and you can push it around.
+- **Rain:** Five strengths: Drizzle, Rain, Downpour, Storm with wind, and Thunderstorm with lightning. It splashes on cards and buttons, leaves a thin film of water and drops that hang from the edges and fall, and small puddles at the bottom of the page.
+- **Battery:** Both draw all the time while a page is open, so they cost more battery than a color scheme that holds still. A phone that can't keep up gets fewer flakes and drops.
+- **Tested:** On an emulated Android 16 phone in six themes, among them the site's light mode, a Thunderstorm, and snow and rain together. In Brave and Firefox that they are off at first and that both come on.
+- **Code:** [season.js](app/src/main/assets/season.js), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt)
 
 ### App icons
 
@@ -529,6 +594,33 @@ The parrot with a gear in the site's header. It opens the settings, the trollbox
 - **Tested:** The button and its menu work on an emulated Android 14 phone, and the settings pages on emulated Android 11 and 15 phones.
 - **Code:** [shell.js](app/src/main/assets/shell.js), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt)
 
+## Dev
+
+A page at the bottom of the settings for looking under the hood. [The log](#the-log) is there too.
+
+### Leave my account alone
+
+*Automated tests only*
+
+"Keep every feature that touches my account off" is one switch for anyone who would rather not have an unofficial app do anything with their account. Off at first.
+
+- **What it turns off:** Alerts about messages, orders and replies, instant messages, auto reply, native notifications, wishlist prices, reconnecting chats, reporting messages as read, voting in place, Clear all at the bell, and the unread count. These settings are dimmed, with a line that says where the switch is.
+- **What stays:** Themes, hiding people, private notes, old listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages, without your login.
+- **Turning it back on:** Everything is the way you had it.
+- **What it is not:** The site itself still works as always, and you can log in and trade. It only holds back what the app adds.
+- **Tested:** In Brave, in Firefox and on an emulated Android 15 phone with a pretend account: with the switch on, a check asked the site for nothing that needs a login, and turning it back brought the alerts and the number back.
+- **Code:** [Prefs.kt](app/src/main/java/app/bazaarshell/Prefs.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [prefs.js](extension/prefs.js), [background.js](extension/background.js)
+
+### See what the app does
+
+*Automated tests only*
+
+Much of what the app does goes unnoticed when it works. These switches put a short line at the bottom left of the page when something happens. Seven of them, each off at first: chats that got reconnected, messages reported as read, what is hidden on a page, votes and subscriptions, drafts that came back, listings without a photo, and checks.
+
+- **What they say:** How many and what, like "Hidden on this page: 3 things by people you hide". Never a name or a text.
+- **Tested:** In Brave, in Firefox and on an emulated Android 15 phone: off at first, and the lines about hidden things and drawings. Not each of the others.
+- **Code:** [tell.js](app/src/main/assets/tell.js)
+
 ## On a PC
 
 ### Browser extension
@@ -538,7 +630,8 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 - **Why:** The site has the same gaps on a computer.
 - **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
 - **Alerts that say who and what:** As [in the app](#alerts-that-say-who-and-what). To find out who wrote, the site's own messenger opens for a few seconds in a frame nobody sees, on the list of chats, and the texts are decrypted in the browser. No chat is opened and nothing is marked as read. The script in there only runs in that one frame and answers only this extension. The messenger has to be set up in the browser once with your recovery code. Under Settings, Alerts, What alerts say you can leave out the text, the name, or the details of orders and reviews.
-- **Unread count:** The number on the parrot at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People you hide are not counted. It has its own switch.
+- **Unread count:** The number on the parrot at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People whose messages you hide are not counted. It has its own switch.
+- **A click on the parrot:** Brings you to the site, in the tab that has it if there is one. If you are on the site already, it opens the parrot menu there, with the settings. The number is looked up again at the same time. To take a number away that is wrong or that you don't want to see, right click the parrot and pick **Clear the number**. It stays away until something new comes, and nothing changes on the site.
 - **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
 - **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
 - **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.

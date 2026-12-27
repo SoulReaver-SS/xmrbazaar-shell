@@ -71,6 +71,7 @@ Shell.push = {
       } catch (e) { return end(null, 'browser', String(e.message || e).slice(0, 200)); }
       sure = false;
       await pause(this.settle);
+      if (!(await Shell.load()).native) return void (await mine.unsubscribe()); // you turned it off meanwhile, so the site never hears of it
       await remember({ push: { who: me.who, since, asked: Date.now(), trouble: 'site' } }); // before the site hears of it, because it greets you with a first notification at once
       this.greeted = Date.now();
       me = await ask({ action: 'register', subscription: JSON.stringify(mine), who: me.who });
@@ -93,6 +94,7 @@ Shell.push = {
       await this.signUp();
       await check('push'); // what is there already did not come too late
     } else {
+      while (this.signing) await this.signing.catch(() => {}); // or it would leave an address behind
       const mine = await self.registration.pushManager.getSubscription(), { who } = (await state('push')) || {};
       if (mine && who) await askReader({ push: { action: 'unsubscribe', subscription: JSON.stringify(mine), who } });
       await mine?.unsubscribe();

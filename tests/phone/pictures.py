@@ -65,7 +65,7 @@ if part('pages'):
     def _():
         sh('wm size 1080x2600'); time.sleep(4); calm(); look(DEFAULT,'before'); look(DEFAULT+CALM,'after'); sh('wm size reset')
 if part('themes'):
-    for t in ('amber','dracula','matrix','halloween','anonymous','robot','silkroad','onion','lich'):
+    for t in ('amber','dracula','matrix','halloween','anonymous','robot','silkroad','onion','lich','sovereign','manifesto','cypherpunk','dandelion','bazaar','rings','localmonero'):
         @step(t)
         def _(): look(S('theme',t)+CALM,t); time.sleep(3); shot(t+'_later')
     @step('christmas')

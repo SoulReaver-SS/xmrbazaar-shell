@@ -121,9 +121,9 @@ object NativePush {
         val prefs = Prefs(context)
         val now = System.currentTimeMillis()
         var push = prefs.push ?: Push(since = now)
-        fun end(result: Push, trouble: Push.Trouble? = null, detail: String? = null) {
+        suspend fun end(result: Push, trouble: Push.Trouble? = null, detail: String? = null) {
             Logbook.add(context, "sign-up: ${if (trouble == null) "fine" else "trouble, ${trouble.name.lowercase()} ${Logbook.clean(detail.orEmpty())}"}")
-            if (prefs.nativePush) prefs.push = result.copy(asked = System.currentTimeMillis(), trouble = trouble, detail = detail) // not if you turned it off meanwhile
+            if (prefs.nativePush) prefs.push = result.copy(asked = System.currentTimeMillis(), trouble = trouble, detail = detail) else forget(context, result) // you turned it off meanwhile
         }
         val me = try {
             withContext(Dispatchers.IO) { PushAccount.parse(Alerts.fetch(prefs, "${Alerts.SITE}/about/")) }
@@ -156,6 +156,7 @@ object NativePush {
                 action = "register"
                 push = push.copy(sure = false)
                 delay(SETTLE)
+                if (!prefs.nativePush) return forget(context, push) // you turned it off meanwhile, so the site never hears of it
             }
         }
         // Before the site hears of it, because it greets you with a first notification at once.

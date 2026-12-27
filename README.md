@@ -45,7 +45,7 @@ The site keeps showing listings of sellers who have not been online for months. 
 <td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
 </tr>
 <tr>
-<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the banner, the category icons, the featured section, and the lines under the headings.</td>
+<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the banner, the category icons, the row of buttons, the ad line, the featured section, and the lines under the headings.</td>
 <td valign="top"><b>The homepage as it is</b><br>With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.</td>
 <td valign="top"><b>With two parts hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
 </tr>
@@ -70,7 +70,12 @@ The site tells you about messages and orders, and those come only sometimes. The
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
-**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone with the same account none of them did, only the site's own test notification, so don't rely on it there yet. The normal checks work on both. They pass through Google, which sees that something was sent, but not what.
+**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. This receives them instead.
+
+- **In the browser extension it works.** In Brave, real messages came through within seconds.
+- **On the phone it does not work yet.** Only the site's own test notification arrives, never one about a real message. We are looking into it, but the code of the site's push server is closed, so it is like testing a black box. Use the normal checks there, which don't depend on it.
+
+These notifications pass through Google, which sees that something was sent, but not what.
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
@@ -101,15 +106,21 @@ The site has no search for its forum. The app reads the public forum once and se
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
 </p>
 
-At first the app looks like the site's own dark mode. There are 52 color schemes, and 10 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and there are [14 app icons](FEATURES.md#app-icons).
+<p align="center">
+<img src="docs/sovereign.png" width="19%" alt="Homepage in Sovereign Individual, with someone on a rock above the fog">
+<img src="docs/bazaar.png" width="19%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
+<img src="docs/dandelion.png" width="19%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
+<img src="docs/manifesto.png" width="19%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
+<img src="docs/localmonero.png" width="19%" alt="Homepage in LocalMonero, with a city map and pins behind the page">
+</p>
+
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 17 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), [snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Listings without a photo
 
-*Comes with the next version.*
-
 Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** made seven pictures of cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
 
-You will be able to choose between two sets, or turn it off.
+In the settings, under Listings and pages, you choose between two sets, each light or dark, or keep the gray picture. It starts with the dark drawings, whatever theme you use.
 
 **Only AilliA's cameras**, on every listing without a photo:
 
@@ -133,9 +144,9 @@ You will be able to choose between two sets, or turn it off.
 <img src="docs/no-photo-dark.webp" alt="The same ten listings in dark mode, with the dark versions of the drawings">
 </p>
 
-There are several of each, picked at random, so a page full of jobs does not show the same picture everywhere. You will see them on the homepage and in the search, in the app and in your browser. Each has a light and a dark version.
+There are several of each, picked at random every time a page loads, so a page full of jobs does not show the same picture everywhere. They show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
-The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. These are previews with made up listings.
+The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. The listings in these pictures are made up. [More about it](FEATURES.md#drawings-for-listings-without-a-photo).
 
 ## In your browser on a PC
 
@@ -144,7 +155,7 @@ The cameras are by AilliA, and their dark versions were made from them. The othe
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox).
+The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox).
 
 ## All features
 
@@ -152,7 +163,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 
 **Messenger**
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
-- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, automated tests only
+- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, and does not show for people whose messages you hide, automated tests only
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
 - [Saved replies](FEATURES.md#saved-replies)
 - [Auto reply](FEATURES.md#auto-reply), automated tests only
@@ -172,6 +183,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, automated tests only
 - [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
+- [Drawings for listings without a photo](FEATURES.md#drawings-for-listings-without-a-photo) in place of the gray picture
 - [A bigger box to write in](FEATURES.md#bigger-writing-box) for forum posts and listings, that grows with the text
 - [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) at once
@@ -182,7 +194,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
 - [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text of messages, or less
 - [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, automated tests only
-- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental
+- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental: they work in the extension, not on the phone yet
 - [A log](FEATURES.md#the-log) for when an alert does not come
 - [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
 - [Instant messages](FEATURES.md#instant-messages), automated tests only
@@ -198,6 +210,9 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
 - [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, automated tests only
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
+- [One switch](FEATURES.md#leave-my-account-alone) that turns off everything that touches your account, and keeps the rest
+- [Small texts on the page](FEATURES.md#see-what-the-app-does) that say what the app just did, like reconnecting a chat, off at first
+- [Snow and rain](FEATURES.md#snow-and-rain) on any theme, off at first
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
 
@@ -259,10 +274,10 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 **You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.87-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.94-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=77 gradle assembleRelease
-python extension/build.py 0.1.87
+GITHUB_RUN_NUMBER=94 gradle assembleRelease
+python extension/build.py 0.1.94
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi
@@ -313,14 +328,14 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 | How | What |
 |---|---|
-| Emulated Android phones with the live site, not logged in | Themes, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with the live site, not logged in | Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
 | Emulated Android phones with a pretend site and real pushes through Google | Native notifications, the check after you close the site, the log |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, the lock screen, the themes behind a chat |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that leaves your account alone, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
-| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, and what it does when a native notification arrives |
+| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, messages from people you hide, a click on its icon, and what it does when a native notification arrives |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
+| Copies of the site's pages in a test browser | Hiding parts of the homepage, drawings for listings without a photo, the switch that leaves your account alone, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
@@ -351,7 +366,7 @@ Quite a lot, and that is not ideal. Less of it would be easier to check, and som
 
 | | JavaScript of ours | Of the site |
 |---|---|---|
-| Every page | about 100 KB for hiding, links, notes, drafts and colors. A moving theme takes another 100 KB, a color scheme does not | two small files, for the trollbox and its push notifications |
+| Every page | about 110 KB for hiding, links, notes, drafts and colors. A moving theme takes another 125 to 145 KB, and so do snow and rain. A color scheme without them does not | two small files, for the trollbox and its push notifications |
 | Messenger | the same, and 8 KB that read who wrote | all of it: it encrypts and decrypts your chats on your device |
 | Alerts, settings, forum search | none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else | |
 
@@ -367,7 +382,7 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you would rather not have it do anything with your account, [one switch](FEATURES.md#leave-my-account-alone) turns all of that off and leaves you the themes, hiding and the rest. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says "automated tests only"](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).

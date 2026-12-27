@@ -567,6 +567,7 @@ async function leaveAccount(off) {
   await clearMessages();
   await remember({ count: null, cleared: null, page: null, unread: false, header: null });
   if (!Shell.push) return;
+  while (Shell.push.signing) await Shell.push.signing.catch(() => {});
   await (await self.registration.pushManager.getSubscription())?.unsubscribe();
   await remember({ push: null });
 }

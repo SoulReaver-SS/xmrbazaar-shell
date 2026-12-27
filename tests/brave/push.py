@@ -16,6 +16,7 @@ async def main():
         for _ in range(n):
             await asyncio.sleep(.25)
             if not await s.js("[...document.querySelectorAll('.card button')].some(x=>x.disabled)||!!document.body.innerText.match(/Signing up/)"): break
+        await w.js('(async()=>{while(Shell.push.signing)await Shell.push.signing})()') # the row already has its button back a moment earlier
         await asyncio.sleep(.6)
     async def deliver(data,origin=None):
         await s.cmd('ServiceWorker.deliverPushMessage',origin='chrome-extension://'+b.id,registrationId=[i for i,u in workers if b.id in u][-1],data=json.dumps(data) if data is not None else '')
@@ -65,5 +66,7 @@ async def main():
         S['answer']=None; S['answer']=lambda path,sent: None if path=='/api/push' else 'ok'; mine=await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)"); await w.js('Shell.push.signUp()'); t('no answer keeps the address',(await w.js("self.registration.pushManager.getSubscription().then(x=>x.endpoint)")==mine,(await state('push'))['trouble']),(True,'site')); S['answer']=said; posts.clear(); await w.js('Shell.push.signUp()'); t('and goes on',([p['action'] for p in posts],(await state('push')).get('trouble')),(['register'],None))
         answer['code']=500; await w.js('Shell.push.signUp()'); await asyncio.sleep(.5); t('refused','error 500' in await rows()); t('normal speed again',await w.js("Shell.load().then(s=>pace(s,Date.now()))"),15); answer['code']=200; posts.clear(); await press('Try again'); await settle(60); t('and back',([p['action'] for p in posts],'Signed up' in await rows()),(['register'],True))
         posts.clear(); await flip(); await settle(); await asyncio.sleep(1); t('off signs off',[p['action'] for p in posts],['unsubscribe']); t('at both ends',await w.js("self.registration.pushManager.getSubscription().then(x=>x===null)")); t('nothing stays',[await state('push'),await state('pushes')],[None,None])
+        # off again while it still signs up
+        posts.clear(); await w.js('Shell.push.settle=2500;Shell.push.set(true);0'); await asyncio.sleep(1.6); busy=await w.js('!!Shell.push.signing'); await w.js('Shell.push.set(false)'); t('off while it signs up',(busy,[p['action'] for p in posts],await w.js("self.registration.pushManager.getSubscription().then(x=>x===null)"),await state('push')),(True,[],True,None))
     print('errors',[e for e in b.errs if 'service-worker.js' not in e][:3]); print(len(bad),'bad'); await b.stop()
 browser.run(main)

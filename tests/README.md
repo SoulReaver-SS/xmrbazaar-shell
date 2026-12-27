@@ -24,6 +24,7 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 - `page.py` is long. `HALF=1` and `HALF=2` run one half each, so both can go at the same time.
 - `search.py` goes through [search.json](search.json), the same questions and answers that the app's unit test uses.
 - `push.py` and `native_log.py` are about native notifications, the second one above all about the log, only in Brave. They share [push_server.py](brave/push_server.py). `PUSH=off` is a browser that does not allow them. No real push is sent, the test plays the part of the push service.
+- `who.py` is about messages from people you hide and the number on the icon, `dev.py` about the settings page Dev, drawings for listings without a photo, and snow and rain. Both run in pieces: `ONLY=people` or `number`, and `ONLY=account`, `page` or `themes`.
 - `parts.py` can run in pieces: `ONLY=home`, `ONLY=write`, `ONLY=camel`.
 - On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
