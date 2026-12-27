@@ -114,7 +114,7 @@ Many listings have no photo, and the site shows the same gray picture for all of
 <img src="docs/no-photo-dark.webp" alt="The same seven listings in dark mode, with the dark versions of the cameras">
 </p>
 
-The artwork is by AilliA, used with her permission. The dark versions were made from it. This is a preview with made up listings.
+The artwork is by AilliA. The dark versions were made from it. This is a preview with made up listings.
 
 ## In your browser on a PC
 
@@ -357,4 +357,4 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 
 ## License
 
-Our own code is under the [MIT license](LICENSE): use it, change it and pass it on, as long as the notice stays with it. That does not cover what belongs to others: XmrBazaar's name and logo, [the artwork in the themes](FEATURES.md#themes), and AilliA's cameras for [listings without a photo](#listings-without-a-photo), which are here with her permission.
+Our own code is under the [MIT license](LICENSE): use it, change it and pass it on, as long as the notice stays with it. That does not cover what belongs to others: XmrBazaar's name and logo, [the artwork in the themes](FEATURES.md#themes), and AilliA's cameras for [listings without a photo](#listings-without-a-photo).
