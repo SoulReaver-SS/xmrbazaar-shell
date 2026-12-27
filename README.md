@@ -2,32 +2,20 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with alerts, ways to hide things, a forum search and other colors on top. Alpha.</p>
+<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. Alpha.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-your-browser-on-a-pc">For your browser</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
 
-## Alerts
+## Chats that reconnect
 
-The site tells you about messages and orders, and those come only sometimes. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
+The site closes the connection of its messenger and the trollbox when the page is in the background, and never opens it again. Until you load the page again, no message is sent or arrives. The app notices this and connects again by itself. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order"></td>
-<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
-<td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
-</tr>
-<tr>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are untested.</td>
+<td width="33%" valign="top"><img src="docs/lost.png" width="270" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page"></td>
+<td valign="top"><b>What the site does</b><br>It shows this error, and asks you to copy your draft and refresh the page.<br><br><b><a href="FEATURES.md#reconnect">What happens with the app</a></b><br>The same chat stays open, without loading the page again. Messages that came in the meantime appear, and what you were typing is still there.<br><br><b>When</b><br>As soon as you come back to the page, when your phone or PC is online again, or at your next tap.<br><br><b>Where</b><br>In the messenger and the trollbox, in the app and in the browser extension. A group chat loads the page again instead.</td>
 </tr>
 </table>
-
-Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
-
-**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone with the same account none of them did, only the site's own test notification, so don't rely on it there yet. The normal checks work on both. They pass through Google, which sees that something was sent, but not what.
-
-If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
 ## Hiding people
 
@@ -46,7 +34,7 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 </tr>
 </table>
 
-## Old listings and the homepage
+## Dead listings and the homepage
 
 The site keeps showing listings of sellers who have not been online for months. The app can hide them, and parts of the homepage. All of this is off at first. <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
 
@@ -62,6 +50,29 @@ The site keeps showing listings of sellers who have not been online for months. 
 <td valign="top"><b>With two parts hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
 </tr>
 </table>
+
+## Alerts
+
+The site tells you about messages and orders, and those come only sometimes. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order"></td>
+<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
+<td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
+</tr>
+<tr>
+<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
+<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
+<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> are only lightly tested.</td>
+</tr>
+</table>
+
+Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
+
+**[Native notifications](FEATURES.md#native-notifications)** are an experiment: a switch in the same settings, in the app and in Brave and Chrome, off at first. XmrBazaar has push notifications of its own that never start in a browser because of one wrong character. The app tries to receive them instead. In Brave the first real messages came through this way. On a phone with the same account none of them did, only the site's own test notification, so don't rely on it there yet. The normal checks work on both. They pass through Google, which sees that something was sent, but not what.
+
+If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
 ## Forum search and the menu
 
@@ -103,22 +114,16 @@ The extension has hiding, following, private notes, saved replies, drafts, alert
 
 ## All features
 
-The ones that say untested were never tried with a real account, order or listing. Experimental means that it was hardly tried for real yet, so nobody can say how reliable it is. The settings say so too.
+Lightly tested means that it went through automated tests, some only in part, but that nobody has confirmed it yet with a real account, order or listing. Experimental means that nobody can say yet how reliable it is. The settings mark these too.
 
-**Alerts**
-- [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
-- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text of messages, or less
-- [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, untested
-- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental
-- [A log](FEATURES.md#the-log) for when an alert does not come
-- [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
-- [Instant messages](FEATURES.md#instant-messages), untested
-- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, untested
-- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), untested
-- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, untested
-- [New listings and forum posts of people you follow](FEATURES.md#follow-people)
-- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, untested
-- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, untested
+**Messenger**
+- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
+- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, lightly tested
+- [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
+- [Saved replies](FEATURES.md#saved-replies), lightly tested
+- [Auto reply](FEATURES.md#auto-reply), lightly tested
+- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, lightly tested
+- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, lightly tested
 
 **People**
 - [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
@@ -126,32 +131,38 @@ The ones that say untested were never tried with a real account, order or listin
 - [Private notes](FEATURES.md#private-notes)
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
-**Messenger**
-- [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed, untested <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
-- [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, untested
-- [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
-- [Saved replies](FEATURES.md#saved-replies), untested
-- [Auto reply](FEATURES.md#auto-reply), untested
-- [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, untested
-- [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, untested
-
 **Browsing and selling**
-- [Forum search](FEATURES.md#forum-search), best match or newest first
-- [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, untested
-- [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
+- [Forum search](FEATURES.md#forum-search), best match or newest first
+- [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, lightly tested
+- [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
 - [A bigger box to write in](FEATURES.md#bigger-writing-box) for forum posts and listings, that grows with the text
-- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, untested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
-- [Clear all notifications](FEATURES.md#clear-notifications) at once, untested
-- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), untested <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, lightly tested <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
+- [Clear all notifications](FEATURES.md#clear-notifications) at once, lightly tested
+- [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), lightly tested <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
 - [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
+
+**Alerts**
+- [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders
+- [What alerts say](FEATURES.md#alerts-that-say-who-and-what): the name and text of messages, or less
+- [Full details](FEATURES.md#alerts-that-say-who-and-what) of orders, reviews and replies in the alert, lightly tested
+- [Native notifications](FEATURES.md#native-notifications), sent by XmrBazaar itself, experimental
+- [A log](FEATURES.md#the-log) for when an alert does not come
+- [Alert speed by the hour](FEATURES.md#alert-speed-by-the-hour)
+- [Instant messages](FEATURES.md#instant-messages), lightly tested
+- [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, lightly tested
+- [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), lightly tested
+- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, lightly tested
+- [New listings and forum posts of people you follow](FEATURES.md#follow-people)
+- [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, lightly tested
+- [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, lightly tested
 
 **The app itself**
 - [Check for updates](FEATURES.md#check-for-updates), and install them from the app
 - [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
-- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, untested
+- [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, lightly tested
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
@@ -240,7 +251,10 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 
 ## What was tested, and how
 
-Nearly everything here went through automated tests, most of it many times: on emulated phones with Android 11 to 17, in Brave and in Firefox. The basics were also tried by hand. What nobody has tried yet with a real account, order or listing [says untested](#all-features).
+Nearly everything here went through automated tests, most of it many times: on emulated phones with Android 11 to 17, in Brave and in Firefox. The basics were also tried by hand. What nobody has confirmed yet with a real account, order or listing [says lightly tested](#all-features).
+
+**Confirmed by hand, with a real account**
+- Chats that lost their connection come back by themselves
 
 **Confirmed by hand, on a real phone**
 - Basic alerts arrive
@@ -253,7 +267,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 - Signing up for XmrBazaar's own push works with a real account, and the site's test notification arrived. Those about real messages did not, and the reason is not known yet
 
 **Confirmed by hand, in Brave on a PC with a real account**
-- Native notifications: XmrBazaar sent one for each of three real messages, and the alert with the name and the text was there about 6 seconds after it
+- Native notifications: XmrBazaar sent one for each of four real messages, and the alert with the name and the text was there about 6 seconds after it
 
 **Confirmed by hand, in Firefox on a PC with a real account**
 - The signed file installs, and an alert about a new message shows its text
@@ -270,7 +284,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, and what it does when a native notification arrives |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, chats that reconnect, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
+| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, clearing notifications, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
@@ -320,7 +334,7 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 **Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing [says untested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says lightly tested](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.

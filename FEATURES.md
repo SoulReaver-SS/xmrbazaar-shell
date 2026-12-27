@@ -12,7 +12,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
-*Untested* under a heading means that it was never tried with a real account, order or listing. *Experimental* means that it was hardly tried for real yet, so nobody can say how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
+*Lightly tested* under a heading means that it went through automated tests, some only in part, but that nobody has confirmed it yet with a real account, order or listing. *Experimental* means that nobody can say yet how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
 
 ## Alerts
 
@@ -28,7 +28,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 ### Native notifications
 
-*Experimental: three real messages came through in Brave so far, but none of them on a phone, so don't rely on it there yet*
+*Experimental: four of four real messages came through in Brave so far, but none on a phone, so don't rely on it there yet*
 
 An attempt to get XmrBazaar's own push notifications going. They never worked in browsers. If one comes, the app takes it as the signal to look, and the alert says as much as before. Off until you turn it on under Alerts, and not something to rely on alone. In the app and in the extension for Brave and Chrome.
 
@@ -45,7 +45,7 @@ An attempt to get XmrBazaar's own push notifications going. They never worked in
 - **If the site repairs its file:** This keeps working. A browser that gets both then shows two notifications, so turn one of them off.
 - **Turning it off:** The same switch. It signs you out at the site's push server and throws the address away.
 - **Not in Firefox:** Signing up for push takes a service worker, and Firefox does not give extensions one.
-- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of three real messages, and the alert with the name and the text was there about 6 seconds after it. On a phone with the same account none of the three arrived, although the site had accepted its sign-up. The reason is not known yet, and neither is what happens with orders.
+- **Tested:** On emulated phones with Android 11, 15 and 16.1, with a pretend XmrBazaar that sends real push notifications through Google. The alert was there within about 5 seconds with full details, also while another app was open, after Android had closed the app, and while the phone was asleep. Also checked: signing up, being logged out, a refused sign-up, the backup check and turning that off, the check after leaving the site, a notification for another account, and turning it all off. In Brave with a pretend push service, and by hand with the real one: XmrBazaar's own test notification arrived in Brave on a PC and in the app on a phone, both with a real account. In Brave one also arrived for each of four real messages, and the alert with the name and the text was there about 6 seconds after it. On a phone with the same account none of the four arrived, nor did one after native notifications had been turned off in Brave, although the site had accepted the phone's sign-up. The reason is not known yet, and neither is what happens with orders.
 - **Code:** [NativePush.kt](app/src/main/java/app/bazaarshell/NativePush.kt), [PlayServices.kt](app/src/main/java/app/bazaarshell/PlayServices.kt), [PushKeys.kt](app/src/main/java/app/bazaarshell/PushKeys.kt), [PushKeysTest.kt](app/src/test/java/app/bazaarshell/PushKeysTest.kt), [push.js](extension/push.js), [signup.js](extension/signup.js)
 
 ### The log
@@ -60,7 +60,7 @@ For finding out why an alert came late or not at all. Off until you turn it on u
 
 ### Alerts that say who and what
 
-*Messages confirmed on a real phone and in Firefox, everything else untested*
+*Messages confirmed on a real phone and in Firefox, everything else lightly tested*
 
 The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
 
@@ -86,7 +86,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Buttons on alerts
 
-*Untested*
+*Lightly tested*
 
 **Mark as read** and **Remind me in an hour**, right on the notification.
 
@@ -97,7 +97,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Tell me when alerts stop
 
-*Untested*
+*Lightly tested*
 
 If no check ran for several hours although one should have, the app says so and offers the fix.
 
@@ -123,7 +123,7 @@ A button that looks for a newer version. In the app you press Update, and it dow
 
 ### Instant messages
 
-*Untested*
+*Lightly tested*
 
 Every message alerts within seconds. Off until you turn it on.
 
@@ -134,7 +134,7 @@ Every message alerts within seconds. Off until you turn it on.
 
 ### Auto reply
 
-*Untested*
+*Lightly tested*
 
 Answers new messages for you while you are away. Off until you turn it on.
 
@@ -146,7 +146,7 @@ Answers new messages for you while you are away. Off until you turn it on.
 
 ### Watch for new listings
 
-*Untested*
+*Lightly tested*
 
 Alerts for new listings that contain your words.
 
@@ -168,7 +168,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Price drops on your wishlist
 
-*Untested*
+*Lightly tested*
 
 "Now $100.00, was $120.00" when a seller lowers a price. Off until you turn it on.
 
@@ -179,7 +179,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Home screen widget
 
-*Untested*
+*Lightly tested*
 
 Unread messages, orders and the rest, without opening the app.
 
@@ -192,8 +192,6 @@ Unread messages, orders and the rest, without opening the app.
 
 ### Reconnect
 
-*Untested*
-
 Chats and the trollbox come back by themselves when you return to the app. The open chat and what you were typing stay.
 
 - **Why:** The site closes the connection when the page is hidden, on purpose, but never opens it again. Until a reload, messages do not send or arrive.
@@ -205,12 +203,13 @@ Chats and the trollbox come back by themselves when you return to the app. The o
   - **Staying connected:** The site tells its server every 50 seconds that it is still there, but stops for good once that fails. After a reconnect the app starts it again if it stopped.
   - **If that fails, or in a group chat:** It reloads the page, at most once in 20 seconds. A chat with one person opens again with your text put back.
   - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages) keep a connection of their own.
-- **Tested:** With the site's real messenger code and a pretend server. Not confirmed on a real phone.
+- **Known problem:** The red line under the text box, which asks you to refresh the page, stays until you send the next message, even though the chat is connected again.
+- **Tested:** With the site's real messenger code and a pretend server, and confirmed by hand with a real account.
 - **Code:** [reconnect.js](app/src/main/assets/reconnect.js)
 
 ### The red dot
 
-*Untested*
+*Lightly tested*
 
 The red dot on the messages icon goes away once you have read everything.
 
@@ -233,7 +232,7 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 ### Names for screen readers
 
-*Untested*
+*Lightly tested*
 
 Buttons, chats and messages in the messenger have names, chats open from a keyboard, and the focus goes where the content is.
 
@@ -245,7 +244,7 @@ Buttons, chats and messages in the messenger have names, chats open from a keybo
 
 ### Saved replies
 
-*Untested*
+*Lightly tested*
 
 Write common answers once, tap one to put it in the message box. You still press send.
 
@@ -256,7 +255,7 @@ Write common answers once, tap one to put it in the message box. You still press
 
 ### Save the key backup
 
-*Untested*
+*Lightly tested*
 
 The messenger's backup button saves the file to your phone.
 
@@ -355,7 +354,7 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 
 ### Votes and subscriptions in place
 
-*Untested*
+*Lightly tested*
 
 Voting on a post or a listing and subscribing to a topic no longer load the page again.
 
@@ -377,7 +376,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Clear notifications
 
-*Untested*
+*Lightly tested*
 
 **Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
 
@@ -389,7 +388,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Copy part of an order note
 
-*Untested*
+*Lightly tested*
 
 Select just the address or the tracking number.
 
@@ -436,7 +435,7 @@ At the top of a page, drag down and let go.
 
 ### Keep listing photos
 
-*Untested*
+*Lightly tested*
 
 Says what is missing before you publish, and puts your photos back if the site refuses the listing.
 
@@ -448,7 +447,7 @@ Says what is missing before you publish, and puts your photos back if the site r
 
 ### Drafts
 
-*Untested*
+*Lightly tested*
 
 Half written forum posts and listings come back when you open the same form again, even after closing the app.
 
@@ -595,7 +594,7 @@ Everything here depends on the site's page layout. When the site changes, things
 XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar. Being named on this page does not mean that someone knows or endorses this app.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has tried with a real account, order or listing says untested. Things can still break, above all when the site changes. Keep the site's own alerts on for what matters.
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing says lightly tested. Things can still break, above all when the site changes. Keep the site's own alerts on for what matters.
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
