@@ -8,12 +8,12 @@
 
 ## Chats that reconnect
 
-The site closes the connection of its messenger and the trollbox when the page is in the background, and never opens it again. Until you load the page again, no message is sent or arrives. The app notices this and connects again by itself. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
+The site closes the WebSocket connection of its messenger and trollbox when the page is in the background, and never opens it again. Until you refresh the page, no message is sent or arrives. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/lost.png" width="270" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page"></td>
-<td valign="top"><b>On the site</b><br>You get this error, and it asks you to copy your draft and refresh the page.<br><br><b><a href="FEATURES.md#reconnect">With the app</a></b><br>Most of the time you won't notice that anything was closed. Go back to the page and you are still in the same chat, with the messages you missed and the text you were typing.<br><br>If your internet was gone, it connects again once you are back online. If the site hung up while you had the page open, tap anywhere and the chat is back.<br><br>It works for your chats and the trollbox, on your phone and in your browser. Group chats are the one exception: there the app has to load the page again.</td>
+<td valign="top"><b>On the site</b><br>You get this error and have to refresh the page yourself.<br><br><b><a href="FEATURES.md#reconnect">With the app</a></b><br>It does what the website is supposed to do: reconnect the closed WebSocket. You stay in the same chat, and what you were typing is still there.<br><br>In a group chat it refreshes the page for you.</td>
 </tr>
 </table>
 
