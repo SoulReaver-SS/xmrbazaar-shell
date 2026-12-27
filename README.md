@@ -154,7 +154,7 @@ Lightly tested means that it went through automated tests, some only in part, bu
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, lightly tested
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
-- [Saved replies](FEATURES.md#saved-replies), lightly tested
+- [Saved replies](FEATURES.md#saved-replies)
 - [Auto reply](FEATURES.md#auto-reply), lightly tested
 - [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, lightly tested
 - [Saves the key backup](FEATURES.md#save-the-key-backup) to the phone, lightly tested
@@ -290,6 +290,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 **Confirmed by hand, with a real account**
 - Chats that lost their connection come back by themselves
 - Clearing all notifications at once
+- Saved replies
 
 **Confirmed by hand, on a real phone**
 - Basic alerts arrive
@@ -319,7 +320,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, and what it does when a native notification arrives |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, telling the site what you have read, votes and subscriptions, saved replies, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
+| Copies of the site's pages in a test browser | Hiding parts of the homepage, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.

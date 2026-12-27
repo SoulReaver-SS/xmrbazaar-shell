@@ -244,13 +244,11 @@ Buttons, chats and messages in the messenger have names, chats open from a keybo
 
 ### Saved replies
 
-*Lightly tested*
-
 Write common answers once, tap one to put it in the message box. You still press send.
 
 - **Why:** Sellers type the same answers all day.
 - **How it works:** Inserts the text at the cursor and never sends anything.
-- **Tested:** On a copy of the messenger.
+- **Tested:** On a copy of the messenger, and confirmed by hand with a real account.
 - **Code:** [shell.js](app/src/main/assets/shell.js), [Replies.kt](app/src/main/java/app/bazaarshell/Replies.kt)
 
 ### Save the key backup
