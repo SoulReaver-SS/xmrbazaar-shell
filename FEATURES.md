@@ -12,7 +12,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **On a PC:** [Browser extension](#browser-extension)
 - **Looks:** [Themes](#themes), [App icons](#app-icons), [Backup](#backup), [Settings button](#settings-button)
 
-*Lightly tested* under a heading means that it went through automated tests, some only in part, but that nobody has confirmed it yet with a real account, order or listing. *Experimental* means that nobody can say yet how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
+*Automated tests only* under a heading means that it went through tests on emulated phones and in test browsers, some only in part, but that nobody has confirmed it yet with a real account, order or listing. *Experimental* means that nobody can say yet how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
 
 ## Alerts
 
@@ -60,7 +60,7 @@ For finding out why an alert came late or not at all. Off until you turn it on u
 
 ### Alerts that say who and what
 
-*Messages confirmed on a real phone and in Firefox, everything else lightly tested*
+*Messages confirmed on a real phone and in Firefox, automated tests only for the rest*
 
 The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
 
@@ -86,7 +86,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Buttons on alerts
 
-*Lightly tested*
+*Automated tests only*
 
 **Mark as read** and **Remind me in an hour**, right on the notification.
 
@@ -97,7 +97,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 
 ### Tell me when alerts stop
 
-*Lightly tested*
+*Automated tests only*
 
 If no check ran for several hours although one should have, the app says so and offers the fix.
 
@@ -123,7 +123,7 @@ A button that looks for a newer version. In the app you press Update, and it dow
 
 ### Instant messages
 
-*Lightly tested*
+*Automated tests only*
 
 Every message alerts within seconds. Off until you turn it on.
 
@@ -134,7 +134,7 @@ Every message alerts within seconds. Off until you turn it on.
 
 ### Auto reply
 
-*Lightly tested*
+*Automated tests only*
 
 Answers new messages for you while you are away. Off until you turn it on.
 
@@ -146,7 +146,7 @@ Answers new messages for you while you are away. Off until you turn it on.
 
 ### Watch for new listings
 
-*Lightly tested*
+*Automated tests only*
 
 Alerts for new listings that contain your words.
 
@@ -168,7 +168,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Price drops on your wishlist
 
-*Lightly tested*
+*Automated tests only*
 
 "Now $100.00, was $120.00" when a seller lowers a price. Off until you turn it on.
 
@@ -179,7 +179,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. Follo
 
 ### Home screen widget
 
-*Lightly tested*
+*Automated tests only*
 
 Unread messages, orders and the rest, without opening the app.
 
@@ -209,7 +209,7 @@ Chats and the trollbox come back by themselves when you return to the app. The o
 
 ### The red dot
 
-*Lightly tested*
+*Automated tests only*
 
 The red dot on the messages icon goes away once you have read everything.
 
@@ -232,7 +232,7 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 ### Names for screen readers
 
-*Lightly tested*
+*Automated tests only*
 
 Buttons, chats and messages in the messenger have names, chats open from a keyboard, and the focus goes where the content is.
 
@@ -253,7 +253,7 @@ Write common answers once, tap one to put it in the message box. You still press
 
 ### Save the key backup
 
-*Lightly tested*
+*Automated tests only*
 
 The messenger's backup button saves the file to your phone.
 
@@ -352,7 +352,7 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 
 ### Votes and subscriptions in place
 
-*Lightly tested*
+*Automated tests only*
 
 Voting on a post or a listing and subscribing to a topic no longer load the page again.
 
@@ -384,7 +384,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Copy part of an order note
 
-*Lightly tested*
+*Automated tests only*
 
 Select just the address or the tracking number.
 
@@ -431,7 +431,7 @@ At the top of a page, drag down and let go.
 
 ### Keep listing photos
 
-*Lightly tested*
+*Automated tests only*
 
 Says what is missing before you publish, and puts your photos back if the site refuses the listing.
 
@@ -443,7 +443,7 @@ Says what is missing before you publish, and puts your photos back if the site r
 
 ### Drafts
 
-*Lightly tested*
+*Automated tests only*
 
 Half written forum posts and listings come back when you open the same form again, even after closing the app.
 
@@ -590,7 +590,7 @@ Everything here depends on the site's page layout. When the site changes, things
 XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endorsed by XmrBazaar. Being named on this page does not mean that someone knows or endorses this app.
 
 > [!WARNING]
-> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing says lightly tested. Things can still break, above all when the site changes. Keep the site's own alerts on for what matters.
+> **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing says "automated tests only". Things can still break, above all when the site changes. Keep the site's own alerts on for what matters.
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
