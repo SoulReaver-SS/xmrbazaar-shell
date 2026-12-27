@@ -410,7 +410,7 @@ Four switches, all off until you turn them on:
 
 - **Why:** Personal taste.
 - **How it works:** A style rule for each.
-- **Tested:** The banner and the featured section work on an emulated Android 15 phone with the live site, the other two in Brave and Firefox on a copy of the homepage. [Before and after](README.md#old-listings-and-the-homepage).
+- **Tested:** The banner and the featured section work on an emulated Android 15 phone with the live site, the other two in Brave and Firefox on a copy of the homepage. [Before and after](README.md#dead-listings-and-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Instant back
