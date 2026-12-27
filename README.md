@@ -107,14 +107,35 @@ At first the app looks like the site's own dark mode. There are 52 color schemes
 
 *Comes with the next version.*
 
-Many listings have no photo, and the site shows the same gray picture for all of them. The app will show a drawing of a camera with the Monero sign there instead, picked at random from seven. You will see them on the homepage and in the search, in the app and in your browser. There is an original and a dark version of each.
+Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** drew seven cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
+
+You will be able to choose between two sets, or turn it off.
+
+**Only AilliA's cameras**, on every listing without a photo:
 
 <p align="center">
-<img src="docs/no-photo.webp" alt="Seven listings without a photo, each with a different drawing of a camera that has the Monero sign in its lens">
-<img src="docs/no-photo-dark.webp" alt="The same seven listings in dark mode, with the dark versions of the cameras">
+<img src="docs/no-photo-cameras.webp" alt="Seven listings without a photo, each with a different camera by AilliA that has the Monero sign in its lens">
 </p>
 
-The artwork is by AilliA. The dark versions were made from it. This is a preview with made up listings.
+**A drawing for each kind of listing**, with her cameras for things that are for sale:
+
+- **Things for sale:** AilliA's cameras
+- **Things people are looking for:** a paper with a magnifying glass
+- **Services:** a toolbox
+- **Jobs:** a briefcase
+- **Businesses:** a shop
+- **Auctions:** a gavel
+- **Places to rent:** a house with a key
+- **Monero for cash, and the other way round:** a coin with banknotes
+
+<p align="center">
+<img src="docs/no-photo.webp" alt="Ten listings without a photo, each with a drawing for its kind: camera, paper with magnifying glass, toolbox, briefcase, shop, gavel, house with a key, and a Monero coin with banknotes">
+<img src="docs/no-photo-dark.webp" alt="The same ten listings in dark mode, with the dark versions of the drawings">
+</p>
+
+There are several of each, picked at random, so a page full of jobs does not show the same picture everywhere. You will see them on the homepage and in the search, in the app and in your browser. Each has a light and a dark version.
+
+The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. These are previews with made up listings.
 
 ## In your browser on a PC
 
