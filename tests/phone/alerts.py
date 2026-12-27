@@ -111,5 +111,5 @@ if part('who'): # people whose messages you hide, a group, and the switch that l
         settings('DEV'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
         world(unread={'aliceguid':1,'bobguid':1},items=['new']); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); settings('ALERTS'); shot('alerts_off'); say(texts()); settings('MESSAGES'); shot('chats_off'); say(texts('Tap to get|under Dev'))
     @step('and back')
-    def _(): settings('DEV'); tap('^Keep every feature that touches my account off$',2,14); say(pref('account_off')); show('after'); say('asked',asked())
+    def _(): settings('DEV'); tap('^Keep every feature that touches my account off$',2,25); say(pref('account_off')); show('after'); say('asked',asked())
 done()

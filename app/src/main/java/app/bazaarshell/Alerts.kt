@@ -392,17 +392,18 @@ object Alerts {
                 else -> "${chats.size} chats with something unread"
             } + ", ${System.currentTimeMillis() - started} ms"
         )
-        if (look == null || chats.isNullOrEmpty()) {
+        if (look == null || chats == null || chats.isEmpty() && look.others == 0) {
             if (FastCheckService.messengerOnScreen && prefs.onlyHidden) return false // it shows that itself
             if (first) showUnread(context, look?.needsSetup == true)
             return first
         }
+        val nothing = first || prefs.onlyHidden // nothing that counted before
         val told = prefs.toldChats
         prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
         val wanted = whoWrote(prefs, look)
         val news = wanted.filter { again || it.at > (told[it.id] ?: 0) }
         // Without a name it has to do that there is something.
-        if (wanted.isEmpty() && look.others > 0 && first || news.isNotEmpty() && detail == Prefs.THAT) {
+        if (wanted.isEmpty() && look.others > 0 && nothing || news.isNotEmpty() && detail == Prefs.THAT) {
             showUnread(context)
             return true
         }
@@ -419,7 +420,7 @@ object Alerts {
         val chats = look.chats.orEmpty()
         val hidden = prefs.hiddenIn(Place.MESSAGES).map { it.lowercase() }.toSet()
         val wanted = chats.filter { it.name.lowercase() !in hidden }
-        if (chats.isNotEmpty()) prefs.onlyHidden = wanted.isEmpty() && look.others == 0
+        if (chats.isNotEmpty() || look.others > 0) prefs.onlyHidden = wanted.isEmpty() && look.others == 0
         return wanted
     }
 

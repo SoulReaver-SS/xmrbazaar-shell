@@ -227,11 +227,11 @@ object NativePush {
         val link = data.optString("link")
         val to = data.optString("recipient")
         val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
-        // About no page in particular, right after a sign-up.
-        val greeting = now - greetedAt < GREETING && now - prefs.pushes.testAt > GREETING && link.removePrefix(Alerts.SITE) in setOf("", "/")
-        if (!greeting) prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) }
         // Maybe for an account that was logged in before. A look costs little, but its words are not for you.
         val other = to.isNotEmpty() && to != push.who
+        // About no page in particular, right after a sign-up.
+        val greeting = !other && now - greetedAt < GREETING && now - prefs.pushes.testAt > GREETING && link.removePrefix(Alerts.SITE) in setOf("", "/")
+        if (!greeting) prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) }
         Logbook.add(
             context, "push: for ${if (to.isEmpty()) "nobody in particular" else if (other) "ANOTHER account than the one signed up (${to.length} characters, yours has ${push.who?.length})" else "this account"}, " +
                 "about ${if (link.isEmpty()) "no page" else Logbook.page(link)}, ${said.optString("title").length} and ${said.optString("body").length} characters of text, fields: ${(said.keys().asSequence() + data.keys().asSequence().map { "data.$it" }).joinToString(" ")}"

@@ -110,11 +110,11 @@ Shell.push = {
     try { said = event.data.json() || {}; } catch (e) { await Shell.log(`push: could not be read, ${event.data ? event.data.arrayBuffer().byteLength : 0} bytes, ${e.name}`); }
     const to = String(said.data?.recipient ?? ''), link = String(said.data?.link || ''), title = String(said.title ?? ''), body = String(said.body ?? '');
     const text = [title === 'XmrBazaar' ? '' : title, body].filter(Boolean).join(': ').slice(0, 500);
-    // About no page in particular, right after a sign-up.
-    const greeting = now - this.greeted < GREETING && now - (await state('push_test', 0)) > GREETING && ['', '/'].includes(link.replace(SITE, ''));
-    if (!greeting) await count({ came: ((await state('pushes', NO_PUSHES)).came || 0) + 1, last: now });
     // Maybe for an account that was logged in before. A look costs little, but its words are not for you.
     const other = !!to && !!who && to !== String(who);
+    // About no page in particular, right after a sign-up.
+    const greeting = !other && now - this.greeted < GREETING && now - (await state('push_test', 0)) > GREETING && ['', '/'].includes(link.replace(SITE, ''));
+    if (!greeting) await count({ came: ((await state('pushes', NO_PUSHES)).came || 0) + 1, last: now });
     await Shell.log(`push: arrived for ${!to ? 'nobody in particular' : other ? `ANOTHER account than the one signed up (${to.length} characters, yours has ${who.length})` : 'this account'}, about ${link ? Shell.pageOf(link) : 'no page'}, ` +
       `${title.length} and ${body.length} characters of text, fields: ${[...Object.keys(said), ...Object.keys(said.data || {}).map((k) => 'data.' + k)].join(' ')}`);
     if (greeting) {

@@ -245,8 +245,8 @@ async function tellChats(s, first, again = false) {
   const found = (detail || hidden.length) && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null, skip: hidden.join() } }) : null;
   await Shell.log(`messenger, to find out who wrote: ${!detail && !hidden.length ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
   if (typeof found?.marks === 'boolean') await remember({ text_marks: found.marks });
-  const chats = (found?.chats || []).filter((c) => Shell.isName(c.name));
-  if (!chats.length) {
+  const chats = (found?.chats || []).filter((c) => Shell.isName(c.name)), nothing = first || !!(await state('quiet'))?.on; // nothing that counted before
+  if (!chats.length && !found?.others) {
     const setup = found?.state === 'setup' ? ' Open the messenger in this browser once and enter your recovery code, then alerts can say who wrote and what.' : '';
     if (first) await show(s, 'messages', 'New message', 'You have unread messages.' + setup, SITE + '/messenger/');
     return first;
@@ -256,7 +256,7 @@ async function tellChats(s, first, again = false) {
   const news = wanted.filter((c) => again || c.at > (told[c.chat] || 0));
   if (news.length) chrome.notifications.clear('messages');
   // Without a name, like for a group, it has to do that there is something.
-  if ((news.length && !detail) || (first && !wanted.length && found.others > 0)) { await show(s, 'messages', 'New message', 'You have unread messages.', SITE + '/messenger/'); return true; }
+  if ((news.length && !detail) || (nothing && !wanted.length && found.others > 0)) { await show(s, 'messages', 'New message', 'You have unread messages.', SITE + '/messenger/'); return true; }
   for (const c of news.slice(0, 8).reverse()) { // the newest ends up on top
     const { title, text } = Shell.news.chat(c);
     await show(s, 'chat:' + c.name, title, text, `${SITE}/messenger/${c.name}/`);
@@ -270,7 +270,7 @@ async function tellChats(s, first, again = false) {
  */
 async function whoWrote(s, found) {
   const chats = (found?.chats || []).filter((c) => Shell.isName(c.name)), wanted = chats.filter((c) => !s.isHiddenIn(c.name, 'messages')), groups = found?.others || 0;
-  if (chats.length) await remember({ chats: wanted.reduce((sum, c) => sum + c.count, 0) + groups, quiet: { at: Date.now(), on: !wanted.length && !groups } });
+  if (chats.length || groups) await remember({ chats: wanted.reduce((sum, c) => sum + c.count, 0) + groups, quiet: { at: Date.now(), on: !wanted.length && !groups } });
   return wanted;
 }
 let asking = null;

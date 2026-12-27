@@ -139,7 +139,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
     class Look(
         /** Null when it could not be read. */
         val chats: List<Chat>?,
-        /** Unread chats without a name, like groups. */
+        /** How much is unread in chats without a name, like groups. */
         val others: Int,
         /** The messenger wants the recovery code first. */
         val needsSetup: Boolean,

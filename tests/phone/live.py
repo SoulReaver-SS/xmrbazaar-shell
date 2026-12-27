@@ -235,7 +235,7 @@ if part('weather'):
     def _(): put(S('theme','amber')+S('theme_changes',json.dumps({'amber':{'snow':'high','storm':'heavy'}}))); scene('both','/user/SoulReaver/',16)
 if part('dev'):
     CARDS="(()=>{const a=[...document.querySelectorAll('.listings-product-photo img')];return {gray:a.filter(i=>/default_thumb/.test(i.src)).length,mine:a.filter(i=>/__bazaar-shell/.test(i.src)).length,drawn:a.filter(i=>/__bazaar-shell/.test(i.src)&&i.complete&&i.naturalWidth>0).length,kinds:[...new Set(a.map(i=>(i.src.match(/photo\\/([a-z]+)_\\d_(\\w+)/)||[]).slice(1).join(' ')).filter(Boolean))]}})()"
-    PARTS="['.homepage-listings-group-cats > .listings-gallery-view-all','.homepage-listings-group-cats a.listings-gallery-text-mini'].map(q=>[...document.querySelectorAll(q)].filter(e=>e.getClientRects().length).length)"
+    PARTS="['.homepage-listings-group-cats > .listings-gallery-view-all a.button','.homepage-listings-group-cats a.listings-gallery-text-mini'].map(q=>[...document.querySelectorAll(q)].filter(e=>e.getClientRects().length).length)"
     @step('listings without a photo')
     def _():
         put(S('theme','amber')); view('/',14); say('usual',page(CARDS)); page("document.querySelector('.listings-product-photo img[src*=__bazaar-shell]')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('photos'); a=page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()"); view('/',12); say('others the next time',page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()")!=a)
@@ -247,7 +247,13 @@ if part('dev'):
         put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('SITE'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
     @step('the small texts')
     def _():
-        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('DEV'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); view('/',5); say('says',page("document.getElementById('bazaar-shell-tell')?.textContent")); shot('says')
+        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('DEV'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
+        for _ in range(30): # a line only stays for a few seconds
+            try: x=page("document.getElementById('bazaar-shell-tell')?.textContent||''")
+            except Exception: x=''
+            if x: break
+            time.sleep(.5)
+        shot('says'); say('says',x)
     @step('the menu goes to the forum')
     def _(): view('/',10); sh('input tap 1020 183'); time.sleep(2); say(texts()); shot('menu'); tap('^Forum$',0,9); say(page('location.pathname'))
 if part('follow'):

@@ -43,9 +43,11 @@ async def main():
         # note in its own frame
         t('note press',await press('Your private note') or await press('Nothing yet') or await press('Add')); await asyncio.sleep(.9); await p.shot('u5.png')
         fr=[x for x in await b.targets() if 'note.html' in x['url']]; print('note frame',[(x['type'],x['url'][-20:]) for x in fr])
-        await p.type('Pays fast, <b>good</b> buyer'); await p.key('Tab','Tab'); 
-        f=[c for c in b.ctx.get(p.sid,[]) if 'note' in str(c.get('origin',''))+c['name']]
         n=await b.attach(fr[0]) if fr and fr[0]['type']=='iframe' else None
+        for _ in range(20):
+            if not n or await n.js("document.activeElement?.id==='text'"): break
+            await asyncio.sleep(.2)
+        await p.type('Pays fast, <b>good</b> buyer'); await p.key('Tab','Tab')
         if n:
             await n.js("document.querySelector('input[value=good]').click();document.querySelector('.main').click()"); await asyncio.sleep(.7)
         g=await get(); note=json.loads(g.get('notes','{}')).get('soulreaver',{}); t('note saved',(note.get('text'),note.get('kind')),('Pays fast, <b>good</b> buyer','good')); await p.shot('u6.png')

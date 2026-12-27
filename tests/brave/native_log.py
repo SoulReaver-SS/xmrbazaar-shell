@@ -9,10 +9,11 @@ async def main():
     log=lambda: w.js("chrome.storage.local.get('state_log').then(x=>(x.state_log||[]).map(l=>l.slice(25)).join('\\n'))")
     pace=lambda: w.js("Shell.load().then(s=>pace(s,Date.now()))"); card=lambda text: s.js("[...document.querySelectorAll('.card')].find(c=>c.textContent.includes(%s))?.innerText"%json.dumps(text))
     row=lambda name: "[...document.querySelectorAll('.row')].find(r=>r.querySelector('b')?.textContent===%s)"%json.dumps(name)
+    async def at(page): await s.js("location.hash='%s'"%page); await asyncio.sleep(.4)
     async def deliver(data): await s.cmd('ServiceWorker.deliverPushMessage',origin='chrome-extension://'+b.id,registrationId=[i for i,u in workers if b.id in u][-1],data=json.dumps(data))
     await s.cmd('ServiceWorker.enable'); await asyncio.sleep(.4)
     await w.js("check('you')"); t('no log unless you want one',await log(),''); t('labels',[(await card('Native notifications')).split('\n')[1][:13]],['Experimental.'])
-    await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.6); t('turned on','log turned on' in await log())
+    await at('dev'); await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.6); t('turned on','log turned on' in await log()); await at('alerts')
     me.update(user_guid='id1secret',session_name='name1',session_token='tok+/=1',push_enabled='enabled'); S['account']={'items':[],'messages':False}
     answer['words']='{"status":"registered","key":"abcdefghijklmnopqrstuvwxyz0123456789"}'
     p=await b.tab('https://xmrbazaar.com/login-now/',.8); await s.cmd('Page.bringToFront')
@@ -41,7 +42,7 @@ async def main():
     # taking it out
     x=await s.js('Shell.exportLog()'); print('    '+x[:1700].replace('\n','\n    ')); t('the setup is on top','native notifications: signed up' in x and 'arrived from the site: 2' in x and x.startswith('XmrBazaar Shell++ '))
     t('nothing private in it',[k for k in ('Bob','id1secret','tok+','name1','SoulReaver','funded','abcdefghij','fcm/send','order/7') if k in x],[])
-    f=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#alerts'"),1.2,size=(1100,2300)); await f.shot('native_log.png')
-    await s.js(row('Take it out')+".querySelectorAll('button')[2].click()"); await asyncio.sleep(.3); await s.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.6); t('emptied',await log(),''); await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.5); await w.js("check('you')"); t('off again','check' in (await log()),False)
+    f=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#dev'"),1.2,size=(1100,2300)); await f.shot('native_log.png')
+    await at('dev'); await s.js(row('Take it out')+".querySelectorAll('button')[2].click()"); await asyncio.sleep(.3); await s.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.6); t('emptied',await log(),''); await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.5); await w.js("check('you')"); t('off again','check' in (await log()),False)
     print('errors',[e for e in b.errs if 'service-worker.js' not in e][:4]); print(len(bad),'bad'); await b.stop()
 browser.run(main)

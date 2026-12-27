@@ -60,8 +60,9 @@
     insert(sheet(), '.homepage-listings-group-cats > ' + part);
   });
   // Buy & Sell, Map and Forum, and the ad right under them. That goes by its place, whoever advertises there.
-  if (prefs.buttons) insert(sheet(), '.homepage-listings-group-cats > .listings-gallery-view-all');
-  if (prefs.ad) insert(sheet(), '.homepage-listings-group-cats a.listings-gallery-text-mini');
+  var LAST = '.homepage-listings-group-cats > .listings-gallery-view-all';
+  if (prefs.buttons) insert(sheet(), LAST + (prefs.ad ? '' : ' a.button'));
+  if (prefs.ad) insert(sheet(), LAST + ' a.listings-gallery-text-mini');
   if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
   if (prefs.subtitles) insert(sheet(), '.homepage .listings-gallery-subtitle');
 

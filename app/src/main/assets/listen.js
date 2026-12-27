@@ -102,7 +102,7 @@
   }
 
   // Who wrote. With texts, also what, except for the names in skip, which stay unread and unopened. With check, whether
-  // reading the text made the site count it as read. others counts unread chats without a name, like groups.
+  // reading the text made the site count it as read. others counts what is unread in chats without a name, like groups.
   window.__bazaarShellLook = async function (id, texts, check, skip) {
     var result = { id: id, state: 'no', chats: null, others: 0, marks: null };
     var left = String(skip || '').toLowerCase().split(',');
@@ -112,7 +112,7 @@
       if (list) {
         var all = list.filter(function (c) { return c && unread(c) > 0 && c.partner !== messenger_globals.user_guid; });
         var found = all.filter(function (c) { return nameOf(c.username); }).sort(function (a, b) { return b.last_updated - a.last_updated; });
-        result.others = all.length - found.length;
+        result.others = all.reduce(function (sum, c) { return nameOf(c.username) ? sum : sum + unread(c); }, 0);
         result.chats = found.map(function (c) {
           return { name: c.username, chat: c.partner, count: unread(c), at: parseInt(c.last_updated, 10) || 0, texts: [] };
         });
