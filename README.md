@@ -107,7 +107,14 @@ At first the app looks like the site's own dark mode. There are 52 color schemes
 
 *Comes with the next version.*
 
-Many listings have no photo, and the site shows the same gray picture for all of them. The app will show a drawing of a camera with the Monero sign there instead, picked at random from seven. You will see them on the homepage and in the search, in the app and in your browser. There is an original and a dark version of each. The artwork is by AilliA.
+Many listings have no photo, and the site shows the same gray picture for all of them. The app will show a drawing of a camera with the Monero sign there instead, picked at random from seven. You will see them on the homepage and in the search, in the app and in your browser. There is an original and a dark version of each.
+
+<p align="center">
+<img src="docs/no-photo.webp" alt="Seven listings without a photo, each with a different drawing of a camera that has the Monero sign in its lens">
+<img src="docs/no-photo-dark.webp" alt="The same seven listings in dark mode, with the dark versions of the cameras">
+</p>
+
+The artwork is by AilliA, used with her permission. The dark versions were made from it. This is a preview with made up listings.
 
 ## In your browser on a PC
 
@@ -350,4 +357,4 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 
 ## License
 
-Our own code is under the [MIT license](LICENSE): use it, change it and pass it on, as long as the notice stays with it. That does not cover what belongs to others: XmrBazaar's name and logo, and [the artwork in the themes](FEATURES.md#themes).
+Our own code is under the [MIT license](LICENSE): use it, change it and pass it on, as long as the notice stays with it. That does not cover what belongs to others: XmrBazaar's name and logo, [the artwork in the themes](FEATURES.md#themes), and AilliA's cameras for [listings without a photo](#listings-without-a-photo), which are here with her permission.
