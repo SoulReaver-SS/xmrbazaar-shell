@@ -4,7 +4,7 @@ site would send is made up, through the browser's own testing tools. Not for Fir
 from push_server import *
 async def main():
     ALLOWED['on']=os.environ.get('PUSH')!='off'
-    b=browser.B(); await b.start(size=(1100,1500)); w=await b.worker(); await asyncio.sleep(1.5)
+    b=browser.B(); await b.start(size=(1100,1500)); w=await b.worker(); await asyncio.sleep(1.5); await w.js("Shell.save({new_version:false})")
     await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([a.title,a.message]);return o(id,a)}};0')
     s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#alerts'"),1.2,size=(1100,1500))
     await w.js('Shell.push.settle=0;0')

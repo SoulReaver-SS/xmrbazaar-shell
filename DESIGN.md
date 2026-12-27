@@ -6,7 +6,7 @@ This is for anyone who wants to check this code, change it, or take it over. It 
 - How to install it, and its limits: [README.md](README.md)
 - How to run the tests: [tests/README.md](tests/README.md)
 
-It describes version 0.1.95 of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
+It describes version 0.1.98 of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
 
 **Contents**
 
@@ -679,8 +679,8 @@ Please keep it that way. If the site ever says no, respect it.
 ### Build
 
 ```
-python extension/build.py 0.1.95                                   # Brave, Chrome and Firefox, into build/
-GITHUB_RUN_NUMBER=95 gradle testReleaseUnitTest assembleRelease    # the app, JDK 17, Gradle 8.11
+python extension/build.py 0.1.98                                   # Brave, Chrome and Firefox, into build/
+GITHUB_RUN_NUMBER=98 gradle testReleaseUnitTest assembleRelease    # the app, JDK 17, Gradle 8.11
 ```
 
 The number of the GitHub build is the last part of the version, and the version code. Without the signing secrets the app gets a throwaway key.
@@ -736,7 +736,7 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 
 - **The first typo costs a moment.** The extension has to go through all words of the forum once for that.
 - **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`Untested.kt`, `UNTESTED`, FEATURES.md, README.md).
-- **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.95. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
+- **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
 - **Comments on listings by people you follow** don't alert, only listings and forum posts.
 - **Android 11 and older:** updating asks each time, and the app can't change the icon Android has for it.
