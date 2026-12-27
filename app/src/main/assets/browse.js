@@ -2,8 +2,8 @@
 // copy part of a note. All of that happens on this phone. Two things change something on the site, both by
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
-// Expects app, the channel to the app, and prefs = {hidden: names by place, gone, old, flagged, banner, featured,
-// categories, subtitles: booleans, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
+// Expects app, the channel to the app, and prefs = {hidden: names by place, onlyHidden: whether what is unread is all from
+// people whose messages you hide, gone, old, flagged, banner, categories, buttons, ad, featured, subtitles: booleans, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
 // on unless false}.
 (function () {
   'use strict';
@@ -53,12 +53,16 @@
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 
+  // In the order of the page.
   if (prefs.banner) insert(sheet(), '.home-banner');
-  if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
   // The heading Shop with Monero and the row of icons. The buttons under them are in the same box and stay.
   if (prefs.categories) ['.listings-gallery-title', '.listings-gallery-subtitle', '.homepage-subcategories-icons'].forEach(function (part) {
     insert(sheet(), '.homepage-listings-group-cats > ' + part);
   });
+  // Buy & Sell, Map and Forum, and the ad right under them. That goes by its place, whoever advertises there.
+  if (prefs.buttons) insert(sheet(), '.homepage-listings-group-cats > .listings-gallery-view-all');
+  if (prefs.ad) insert(sheet(), '.homepage-listings-group-cats a.listings-gallery-text-mini');
+  if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
   if (prefs.subtitles) insert(sheet(), '.homepage .listings-gallery-subtitle');
 
   // ---- writing ---------------------------------------------------------------------------------
@@ -168,9 +172,12 @@
   // ---- the red dot on the messages icon --------------------------------------------------------
   // The site draws it while a page loads and never touches it again. In the messenger it follows the list of
   // chats from here on. Other open pages are told by the app.
+  //
+  // It also lights up for people whose messages you hide, because the site's header only knows that something is
+  // unread. The app finds out who wrote, and when it is only them the dot goes. The site still counts it as unread.
   window.__bazaarShellDot = function (on) {
     var link = document.querySelector('.header-nav-link-messages a');
-    if (!link || prefs.readNow === false) return;
+    if (!link) return;
     link.querySelectorAll('.icon-read, .icon-unread').forEach(function (icon) {
       icon.classList.toggle('icon-unread', on);
       icon.classList.toggle('icon-read', !on);
@@ -182,13 +189,18 @@
   /** Reads the site's own list of chats, so it knows without asking the site. */
   function followChats() {
     var list = document.getElementById('convos_container'), last = null;
+    if (!list && prefs.onlyHidden) window.__bazaarShellDot(false);
+    // The app answers with the function above. The extension reads the header by itself.
+    if (!list && app && document.querySelector('.header-nav-link-messages .icon-unread')) app.postMessage('dot');
     if (!list || !app) return;
     function look() {
       if (!list.querySelector('.msg-convo')) return; // still loading
       var unread = Array.prototype.slice.call(list.querySelectorAll('.msg-convo-unread'));
-      // Someone you hide can write too, but a dot you can't get rid of helps nobody. A chat the page itself put away still counts.
-      window.__bazaarShellDot(unread.some(function (chat) { return getComputedStyle(chat).display !== 'none' || chat.style.display === 'none'; }));
-      if (last !== unread.length > 0) app.postMessage('unread:' + ((last = unread.length > 0) ? 1 : 0));
+      // A chat the page itself put away still counts, one of someone you hide does not.
+      var mine = unread.some(function (chat) { return getComputedStyle(chat).display !== 'none' || chat.style.display === 'none'; });
+      if (prefs.readNow !== false || unread.length && !mine) window.__bazaarShellDot(mine);
+      var now = mine ? 1 : unread.length ? 2 : 0; // 2: only from people you hide
+      if (last !== now) app.postMessage('unread:' + (last = now));
     }
     new MutationObserver(look).observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     look();
@@ -246,6 +258,7 @@
       return;
     }
     if (refused) say(form, refused.textContent.replace(/\s+/g, ' ').trim().slice(0, 200));
+    else if (window.__bazaarShellTell) window.__bazaarShellTell('votes', 'Sent without loading the page again.');
     found.forEach(function (v) { if (v[1]) v[0].replaceWith(document.importNode(v[1], true)); });
     // Every form carries the same code, and the answer may bring a new one. A reply you are writing needs it too.
     if (token) document.querySelectorAll('.main input[name=validation]').forEach(function (input) { input.value = token.value; });
@@ -575,7 +588,7 @@
     if (prefs.mentions !== false) startMentions();
     if (prefs.clearButton !== false) addClearButton();
     if (prefs.postLinks !== false) linkPosts();
-    if (prefs.readNow !== false) followChats();
+    followChats();
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;

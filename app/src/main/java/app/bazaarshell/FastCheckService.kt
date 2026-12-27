@@ -86,7 +86,7 @@ class FastCheckService : Service() {
 
     /** Connected only for instant messages, and not while you have the messenger open yourself, which holds a connection of its own. */
     private fun syncListener(prefs: Prefs) {
-        if (prefs.speed == Schedule.INSTANT && !messengerOnScreen) listener.verify() else listener.stop()
+        if (prefs.pace == Schedule.INSTANT && !messengerOnScreen) listener.verify() else listener.stop()
     }
 
     override fun onDestroy() {

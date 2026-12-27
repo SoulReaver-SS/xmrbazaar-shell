@@ -91,11 +91,18 @@
     if (!done && navigator.onLine && !document.hidden) reloadChat();
   }
 
+  /** For the line on the screen, see tell.js. */
+  function said() { document.dispatchEvent(new Event('bazaarshell-reconnected')); }
+
   /** The site's red lines about a lost connection, once they are no longer true. */
   function hideConnectionErrors() {
     ['error_websocket_connect', 'error_could_not_fetch_convos', 'error_could_not_fetch_messages'].forEach(function (id) {
       try { show_error('hide', id); } catch (e) { /* only cosmetic */ }
     });
+    // This one stands under the box you write in. The site leaves it there until your next message.
+    var line = document.querySelector('.msg-send-message-error');
+    if (line && /^No connection/.test(line.textContent.trim())) line.textContent = '';
+    said();
   }
 
   /** The same for the trollbox. */
@@ -110,6 +117,7 @@
         await trollbox_action_fetch_messages();
         trollbox_globals.backscroll = seen; // refetching the newest ones is not scrolling back
         keepPinging(troll, function () { trollbox_action_send_ping(); });
+        said();
       }
     } catch (e) { /* the next tap tries again */ }
     troll.busy = false;

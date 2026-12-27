@@ -8,19 +8,30 @@
   const card = (...rows) => el('div.card', {}, rows);
   const note = (text) => el('p.note', {}, text);
   const heading = (text) => el('h2', {}, text);
-  /** Settings that were never tried with a real account, order or listing, by their title. Take one out once it has been seen to work. */
-  const EXPERIMENTS = new Set(['Native notifications']); // more than untested: nobody knows whether these can work at all
+  const EXPERIMENTS = new Set(['Native notifications']); // the site's own part of these never worked, and we can't see its code
+  /** Settings that only automated tests have tried, never a real account, order or listing. By their title. Take one out once it has been seen to work. */
   const UNTESTED = new Set(['Check after you close the site', 'Remind me until I read it', 'Quiet hours', 'Everything about orders, reviews and replies', 'Watch for new listings', 'Price drops on my wishlist',
-    'Keep drafts', 'Keep listing photos', 'Vote and subscribe in place', 'Clear the red dot for messages you read', 'Reconnect chats', 'Saved replies button', 'Clear all button', 'Copy part of an order note', 'Names for screen readers']);
-  const label = (title) => (EXPERIMENTS.has(title) ? 'Experimental' : UNTESTED.has(title) ? 'Untested' : '');
+    'Keep drafts', 'Keep listing photos', 'Vote and subscribe in place', 'Clear the red dot for messages you read', 'Copy part of an order note', 'Names for screen readers']);
+  const label = (title) => (EXPERIMENTS.has(title) ? 'Experimental' : UNTESTED.has(title) ? 'Automated tests only' : '');
   const words = (title, detail) => el('div', {}, el('b', {}, title), (detail || label(title)) && el('small', {}, label(title) && el('b.trial', {}, label(title) + '. '), detail));
   const row = (title, detail, ...side) => el('div.row', {}, words(title, detail), side.length ? el('div.side', {}, side) : null);
   /** For a setting that something else has taken over for now. It can still be changed. */
   const faded = (line, on) => { if (on) line.classList.add('faded'); return line; };
   const button = (text, run, main) => el(main ? 'button.main' : 'button', { type: 'button', onclick: run }, text);
   const toggle = (title, detail, on, set, undo) => el('label.row', {}, words(title, detail), undo, el('input.switch', { type: 'checkbox', role: 'switch', checked: on, onchange: (e) => set(e.target.checked) }));
+  /** For what touches your account, while the switch under Dev keeps all of that off. It shows what you had, and comes back like that. */
+  function held(line) {
+    if (!s.accountOff || !line) return line;
+    line.classList.add('held');
+    line.querySelectorAll('input, select, button').forEach((field) => { field.disabled = true; });
+    line.firstChild.append(el('small.why', {}, 'Off, because you keep your account out of this. ', el('a', { href: '#dev' }, 'The switch is under Dev')));
+    return line;
+  }
   /** A switch for one of the saved settings. */
-  const flag = (key, title, detail) => toggle(title, detail, s.on(key), (on) => Shell.save({ [key]: on }));
+  const flag = (key, title, detail) => {
+    const line = toggle(title, detail, s.picked(key), (on) => Shell.save({ [key]: on }));
+    return Shell.ACCOUNT.includes(key) ? held(line) : line;
+  };
   /** @param options [[value, text]] */
   function select(name, options, now, set) {
     const list = options.some(([v]) => v === now) ? options : [...options, [now, 'Every ' + Time.minutes(now)]];
@@ -50,7 +61,7 @@
     const hours = s.on('by_schedule'), quiet = s.quiet, push = s.raw.state_push, replaced = s.native && !!push?.who && !push.trouble;
     const time = (name, value, set) => el('input', { type: 'time', 'aria-label': name, value: Time.clock(value), onchange: (e) => { const [h, m] = e.target.value.split(':').map(Number); if (h >= 0) set(h * 60 + m); } });
     return [
-      el('p', {}, 'Your browser tells you about new messages, orders, forum replies and more, also when no XmrBazaar page is open. It has to be running, and you have to be logged in to the site in it.'),
+      s.accountOff ? el('p.warn', {}, 'Your account is left alone, so there are no alerts about messages, orders and replies. Checks only look for what you follow and watch, on public pages. ', el('a', { href: '#dev' }, 'The switch is under Dev'), '.') : el('p', {}, 'Your browser tells you about new messages, orders, forum replies and more, also when no XmrBazaar page is open. It has to be running, and you have to be logged in to the site in it.'),
       card(
         row('When to check', hours ? 'By the hour, with the hours below.' : 'The same speed all day. By the hour lets you check often at work, less in the evening and not at all at night.',
           select('When to check', [[false, 'Same speed all day'], [true, 'By the hour']], hours, (on) => Shell.save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }))),
@@ -59,16 +70,16 @@
       hours && note(hoursNote()),
       native(),
       s.alertsOn && card(
-        row('Remind me until I read it', 'Repeats the alert for messages and orders you have not read yet.',
-          select('Remind me', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), s.number('remind_every'), (v) => Shell.save({ remind_every: v }))),
+        held(row('Remind me until I read it', 'Repeats the alert for messages and orders you have not read yet.',
+          select('Remind me', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), s.raw.remind_every || 0, (v) => Shell.save({ remind_every: v })))),
         toggle('Quiet hours', FIREFOX ? 'Firefox can\'t show an alert without a sound. So in these hours alerts wait, and come when the hours are over, if it is still unread then.' : 'Alerts still arrive in these hours, without a sound. To not check at all then, use By the hour above.', !!quiet, (on) => Shell.save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null })),
         quiet && row('Quiet from and until', '', time('Quiet from', quiet.from, (v) => Shell.save({ quiet_from: v })), 'to', time('Quiet until', quiet.to, (v) => Shell.save({ quiet_to: v }))),
       ),
       s.alertsOn && [heading('What alerts say'), card(
-        row('Messages', ['You only hear that someone wrote.', 'Their name, not the text.', 'The name and up to five of the newest messages, decrypted in this browser. Anyone who can see your screen can read them.'][s.number('message_detail')],
-          select('Message alerts say', [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], s.number('message_detail'), (v) => Shell.save({ message_detail: v }))),
+        held(row('Messages', ['You only hear that someone wrote.', 'Their name, not the text.', 'The name and up to five of the newest messages, decrypted in this browser. Anyone who can see your screen can read them.'][s.number('message_detail')],
+          select('Message alerts say', [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], s.number('message_detail'), (v) => Shell.save({ message_detail: v })))),
         flag('full_alerts', 'Everything about orders, reviews and replies', 'Who ordered what, the price, the status and the order note, the stars and text of a review, or what someone answered on the forum. Off, you get the one sentence the site shows behind the bell.'),
-        flag('show_count', 'Unread count on the parrot', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : '')),
+        flag('show_count', 'Unread count on the parrot', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened. People whose messages you hide don\'t count. A click on the icon opens XmrBazaar and looks again. To take the number away until something new comes, right click the icon and pick Clear the number. That marks nothing as read.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : '')),
       ), s.number('message_detail') > 0 && note('To find out who wrote, the site\'s own messenger opens for a few seconds where you can\'t see it. No chat is opened, so nothing gets marked as read. It needs the messenger to be set up in this browser with your recovery code.')],
       heading('Try it'),
       card(
@@ -76,13 +87,18 @@
         row('Test alert', 'Nothing to see? Open Windows Settings > System > Notifications and allow them for ' + BROWSER + '. Focus assist can hold them back too.',
           button('Send', async () => { const said = await chrome.runtime.sendMessage({ test: true }); if (said !== true) toast('It did not work: ' + said); })),
       ),
-      log(),
-      note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.' + (FIREFOX ? ' Native notifications, which the site sends by itself, need Brave, Chrome or the app: Firefox has none for extensions.' : '')),
+      card(row('When an alert does not come', 'The log shows why. It is under Dev.', button('Open Dev', () => { location.hash = 'dev'; }))),
+      note('Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online. If the Android app checks too, both tell you. Turn one of them off if that is too much.'),
     ];
   }
   /** XmrBazaar's own notifications, see push.js: the switch, how it goes, and what to do when it does not. */
   function native() {
-    if (FIREFOX) return null;
+    if (FIREFOX) {
+      const line = toggle('Native notifications', 'Not possible in Firefox. These are XmrBazaar\'s own notifications, and Firefox lets no extension receive them. The checks above do the same job, only a little later. In Brave and Chrome they work.', false, () => {});
+      line.querySelector('input').disabled = true;
+      return card(faded(line, true));
+    }
+    if (s.accountOff) return card(held(toggle('Native notifications', 'XmrBazaar\'s own notifications.', s.raw.native_push === true, () => {})));
     const push = s.raw.state_push, told = { came: 0, pushed: 0, missed: 0, ...s.raw.state_pushes }, backup = s.number('backup_every'), brave = 'brave' in navigator;
     const press = (text, message, main) => button(text, async (e) => { e.target.disabled = true; e.target.textContent = 'One moment...'; await chrome.runtime.sendMessage(message); again(); }, main);
     const trouble = {
@@ -97,7 +113,7 @@
     const score = `Since ${day(push?.since)}: ${told.came || 'nothing'} arrived from XmrBazaar${told.came ? ', tests included' : ''}. ${told.pushed} ${told.pushed === 1 ? 'alert' : 'alerts'} came this way${backup || told.missed ? `, and the backup check found ${told.missed || 'none'} that did not` : ''}.` +
       (!told.pushed && told.missed >= 3 ? ' So for now you hear about news sooner with this turned off.' : '');
     return card(
-      toggle('Native notifications', 'XmrBazaar\'s own notifications. They never worked in browsers, and this tries to get them going. So far only its test notification has reached us, never one about a real message, so don\'t rely on this alone. If one comes, the extension looks up who wrote and what. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
+      toggle('Native notifications', 'XmrBazaar\'s own notifications. A mistake in the site\'s code keeps them from starting, and this extension gets around that. In Brave they arrive within seconds, also for real messages, and the extension looks up who wrote and what. In the Android app only the test notification arrives so far. We are looking into it, but the site\'s code is closed, so it is like testing a black box. Keep the backup check on. Your browser\'s push service carries them, which belongs to Google: it sees that XmrBazaar sent something and when, but not what it says.', s.native,
         async (on) => { await Shell.save({ native_push: on || null }); await chrome.runtime.sendMessage({ native: on }); again(); }),
       s.native && (!push ? row('Signing up...', 'This takes about 20 seconds.') : trouble ? row(trouble[0], trouble[1] + ' Until then the normal checks go on.', ...trouble.slice(2)) : row('Signed up', score, press('Test', { push: 'test' }))),
       s.native && row('Backup check', backup ? 'Looks at your account anyway, in case a notification gets lost. A check can make you look online, and then the site sends nothing about messages for 5 minutes, so more often is not better here.' : 'Off. If XmrBazaar sends nothing, you hear nothing about messages and orders. The extension only opens a page every 3 hours to renew the sign-up.',
@@ -117,7 +133,7 @@
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     };
-    return [heading('When something doesn\'t work'), card(
+    return [heading('Log, for when something doesn\'t work'), card(
       toggle('Keep a log', 'Writes down every check, everything that arrives from XmrBazaar, what its server answers and what the extension does with it. Never who wrote, what they wrote, your name or your login. It stays in this browser until you take it out.', on,
         async (v) => { if (!v) await Shell.log('log turned off'); await Shell.save({ keep_log: v || null }); await Shell.log('log turned on'); again(); }),
       (on || lines > 0) && row('Take it out', `${lines} ${lines === 1 ? 'line' : 'lines'}. Also puts your browser's version and your alert settings on top.`,
@@ -249,17 +265,18 @@
         el('input', { type: 'color', value: now.toLowerCase(), title: 'Any other color', 'aria-label': title + ', any color', onchange: (e) => change(key, e.target.value.toUpperCase()) })));
     };
     const option = (c) => (c.options
-      ? row(c.title, c.detail, undo(c.key), select(c.title, c.options, t.chosen(c), (v) => change(c.key, v === c.usual ? null : v)))
-      : toggle(c.title, c.detail, t.chosen(c) !== 'off', (on) => change(c.key, on ? null : 'off'), undo(c.key)));
-    const own = t.choices.filter((c) => c.season);
+      ? row(c.title, c.detail, undo(c.key), select(c.title, c.options, t.chosen(c), (v) => change(c.key, v === t.usual(c) ? null : v)))
+      : toggle(c.title, c.detail, t.chosen(c) !== 'off', (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), undo(c.key)));
+    const own = t.choices.filter((c) => c.season && c.season !== 'weather'), weather = t.choices.filter((c) => c.season === 'weather');
     const name = el('input', { type: 'text', maxLength: 24, value: ('My ' + t.name).slice(0, 24), 'aria-label': 'Name', style: 'width:100%' });
     return [
       el('p', {}, el('a', { href: '#themes', onclick: () => { scenes = !!t.season; } }, 'All themes')),
       el('h1', {}, t.name), preview,
       t.id !== s.themeId && el('p', { style: 'margin-top:14px' }, button(`Use this ${kind}`, () => Shell.save({ theme: t.id }), true)),
       own.length > 0 && [heading('What shows'), card(t.season === 'lich' && ownPicture(), own.map(option))],
-      heading('Colors'), card(Shell.themes.shades.map(shade)),
-      heading('Text and shape'), card(t.choices.filter((c) => !c.season).map(option)),
+      heading('Snow and rain'), card(weather.map(option)),
+      t.recolor && [heading('Colors'), card(Shell.themes.shades.map(shade)),
+        heading('Text and shape'), card(t.choices.filter((c) => !c.season).map(option))],
       note('For bigger or smaller text, hold Ctrl and press + or -. The browser remembers it for each site.'),
       heading(`This ${kind}`),
       card(
@@ -306,15 +323,30 @@
   }
 
   // ---- pages and chats ------------------------------------------------------------------------------------
+  const PHOTOS = [['dark', 'Our set, dark'], ['light', 'Our set, light'], ['cameras', 'AilliA\'s images only'], ['cameras_dark', 'AilliA\'s images only, dark'], ['site', 'The site\'s gray picture']];
+  /** A few of the pictures from the set you picked. */
+  function drawings() {
+    const look = /dark/.test(s.noPhoto) ? 'night' : 'light', camera = (n) => `camera_${n}_${look}.webp`;
+    return /cameras/.test(s.noPhoto) ? [1, 2, 3, 4, 5, 6, 7].map(camera) : [camera(1), ...['hire', 'work', 'business', 'auction', 'rent', 'xmr'].map((kind, i) => `${kind}_${1 + i % 4}_${look}.svg`)];
+  }
   const listings = () => [
     card(
       flag('hide_gone', 'Hide sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll.'),
       flag('hide_old', 'Hide listings older than 30 days', 'In lists and search, by the date they were posted. Reads those dates once. Boosted listings stay.'),
     ),
+    heading('Listings without a photo'),
+    card(
+      row('Show instead of the gray picture', 'A drawing for each kind of listing, another one every time a page loads. It has its own setting, so it does not change with your theme. An offer you open stays as it is.',
+        select('Listings without a photo', PHOTOS, s.noPhoto, (v) => Shell.save({ no_photo: v }))),
+      s.noPhoto !== 'site' && el('div.wide.drawings', {}, drawings().map((name) => el('img', { src: `photos/${name}`, alt: '' }))),
+    ),
+    note('The cameras are artwork by AilliA, whose placeholder images inspired all of this. The other drawings are our own.'),
     heading('On the homepage, hide'),
     card(
       flag('hide_banner', 'Banner', 'The artwork and sponsor at the top.'),
-      flag('hide_categories', 'Shop with Monero and the category icons', 'The heading "Shop with Monero" and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.'),
+      flag('hide_categories', 'Shop with Monero and the category icons', 'The heading "Shop with Monero" and the rows of icons under it.'),
+      flag('hide_buttons', 'Buy & Sell, Map and Forum buttons', 'The row of buttons under the icons. All three are in the menu of the site as well.'),
+      flag('hide_ad', 'Ad line under the buttons', 'The one line of text there, whoever advertises in it.'),
       flag('hide_featured', 'Featured section', 'The block with listings that sellers paid to boost. They still show in search.'),
       flag('hide_subtitles', 'Lines under the headings', 'The small lines under the headings, like "Buy and sell products and services peer-to-peer with Monero".'),
     ),
@@ -354,6 +386,30 @@
         flag('access', 'Names for screen readers', 'Reads out the messenger\'s buttons, chats and messages by name. You notice nothing otherwise.'),
       ),
       note('Instant messages and auto reply only work in the Android app.'),
+    ];
+  }
+
+  // ---- dev -----------------------------------------------------------------------------------------------------
+  /** For looking under the hood: the switch for your account, the small texts and the log. */
+  function dev() {
+    const tell = (key, title, detail) => flag('tell_' + key, title, detail);
+    return [
+      heading('Your account'),
+      card(toggle('Keep every feature that touches my account off', 'If you would rather not have this extension do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.', s.accountOff,
+        (on) => Shell.save({ account_off: on || null }))),
+      s.accountOff && note('What this turns off is dimmed in the other settings, and comes back the way you had it.'),
+      heading('Show what the extension is doing'),
+      note('Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text.'),
+      card(
+        tell('reconnect', 'Chats that got reconnected', 'When the site closed the connection of the messenger or the trollbox, and the extension opened it again.'),
+        tell('read', 'Messages reported as read', 'When the extension told the site that you read a chat, so the red dot can go.'),
+        tell('hidden', 'What is hidden on a page', 'How many things by people you hide, and how many stale listings.'),
+        tell('votes', 'Votes and subscriptions', 'When one was sent without loading the page again.'),
+        tell('drafts', 'Drafts that came back', 'When a form you left half written was filled in again.'),
+        tell('photos', 'Listings without a photo', 'How many got a drawing.'),
+        tell('checks', 'Checks', 'When a check for news ran, and what it found.'),
+      ),
+      log(),
     ];
   }
 
@@ -398,9 +454,9 @@
   }
   const about = (newer = s.raw.state_version) => [
     el('p', {}, `XmrBazaar Shell++ for ${FIREFOX ? 'Firefox' : 'Brave and Chrome'}, version ${chrome.runtime.getManifest().version}, alpha. Unofficial, not made by or affiliated with XmrBazaar.`),
-    el('p.warn', {}, 'This is an alpha. Most of it was tested many times by automated tests, and the basics by hand. What nobody has tried with a real account, order or listing says untested. Keep the site\'s own alerts on for what matters. Check the code yourself and use it at your own risk. We take no responsibility for anything that goes wrong.'),
+    el('p.warn', {}, 'This is an alpha. Most of it was tested many times by automated tests, and the basics by hand. What nobody has tried with a real account, order or listing says automated tests only. Keep the site\'s own alerts on for what matters. Check the code yourself and use it at your own risk. We take no responsibility for anything that goes wrong.'),
     el('p', {}, el('a', { href: 'https://github.com/SoulReaver-SS/xmrbazaar-shell', target: '_blank' }, 'Check the code on GitHub'), ', where every feature is explained too.'),
-    el('p', {}, 'Untested in front of a description means that it was never tried with a real account, order or listing.'),
+    el('p', {}, 'Automated tests only, in front of a description, means that nobody has tried it with a real account, order or listing yet.'),
     heading('Updates'),
     s.raw.state_updated === mine && el('p', {}, `Updated to version ${mine}. Now reload the XmrBazaar pages you have open.`),
     card(
@@ -433,6 +489,7 @@
     listings: ['Listings and pages', listings, () => 'Hide old listings, forum search'],
     messages: ['Chats and orders', messages, () => 'Saved replies, reconnect'],
     backup: ['Backup', backup, () => 'Take it to or from your phone', true],
+    dev: ['Dev', dev, () => (s.accountOff ? 'Your account is left alone' : s.raw.keep_log ? 'Log is on' : 'Account switch, log'), true],
     about: ['About', about, () => (s.raw.state_version ? `Version ${s.raw.state_version} is out` : 'Version ' + chrome.runtime.getManifest().version)],
   };
   const SITE = { origins: ['https://xmrbazaar.com/*'] };

@@ -7,7 +7,11 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
     'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version',
     'read_now', 'quiet_votes', 'post_links', 'tall_box', 'check_after'];
-  const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_featured', 'hide_categories', 'hide_subtitles', 'watch_prices', 'trollbox_full', 'forum_daily', 'forum_newest'];
+  /** What the extension does with your account: these read pages with your login, or send something for you. One switch turns them all off. */
+  const ACCOUNT = ['reconnect', 'read_now', 'clear_button', 'quiet_votes', 'full_alerts', 'show_count', 'watch_prices', 'check_after'];
+  /** The small texts that show what the extension is doing. */
+  const TELLS = ['tell_reconnect', 'tell_read', 'tell_hidden', 'tell_votes', 'tell_drafts', 'tell_photos', 'tell_checks'];
+  const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_flagged', 'hide_banner', 'hide_categories', 'hide_buttons', 'hide_ad', 'hide_featured', 'hide_subtitles', 'watch_prices', 'trollbox_full', 'forum_daily', 'forum_newest', 'account_off', ...TELLS];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 30, forum_every: 30, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */
@@ -20,7 +24,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   ];
   const EVERYWHERE = PLACES.map((p) => p.id), FOLLOWED = ['forum', 'listings']; // what following someone tells you about
   const shown = (place) => place + '_shown';
-  const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text'];
+  const TEXTS = ['theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
+  /** Pictures for listings that have none. The first is how it comes, the last is the site's own gray picture. */
+  const NO_PHOTO = ['dark', 'light', 'cameras', 'cameras_dark', 'site'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
   const KINDS = { plain: 'Just a note', good: 'Good', careful: 'Careful', avoid: 'Avoid', ai: 'AI account' };
   const NAME = /^[A-Za-z0-9_]{1,40}$/;
@@ -35,8 +41,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   // All settings as they were when loaded. Load again to see a change.
   class Settings {
     constructor(raw) { this.raw = raw; }
-    on(key) { return typeof this.raw[key] === 'boolean' ? this.raw[key] : FLAGS.includes(key); }
-    number(key) { return Number.isInteger(this.raw[key]) ? this.raw[key] : NUMBERS[key]; }
+    /** You want nothing here to touch your account. What you had turned on stays remembered for later, see picked. */
+    get accountOff() { return this.raw.account_off === true; }
+    on(key) { return !(this.accountOff && ACCOUNT.includes(key)) && this.picked(key); }
+    /** What you chose, whether or not it counts right now. */
+    picked(key) { return typeof this.raw[key] === 'boolean' ? this.raw[key] : FLAGS.includes(key); }
+    number(key) { return this.accountOff && key === 'remind_every' ? 0 : Number.isInteger(this.raw[key]) ? this.raw[key] : NUMBERS[key]; }
     lines(key) { return String(this.raw[key] || '').split('\n').filter((l) => l.trim()); }
 
     get changes() { return parsed(this.raw.theme_changes, {}); }
@@ -61,11 +71,16 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get notes() { return parsed(this.raw.notes, {}); }
     noteOn(name) { return this.notes[name.toLowerCase()] || null; }
     get replies() { return parsed(this.raw.replies, []); }
+    get noPhoto() { return NO_PHOTO.includes(this.raw.no_photo) ? this.raw.no_photo : NO_PHOTO[0]; }
+    /** Which of the small texts you want to see, as tell.js takes them. */
+    get tells() { return Object.fromEntries(TELLS.map((key) => [key.slice(5), this.on(key)])); }
+    /** Whether there is anything to look for on the site's public pages. */
+    get watching() { return this.searches.length > 0 || this.followed.length > 0; }
 
     get allDay() { return Shell.schedule.allowed(this.number('check_every')); }
     get slots() { return parsed(this.raw.schedule, []).map((s) => ({ ...s, speed: Shell.schedule.allowed(s.speed) })); }
     /** Native notifications. Not in a backup, because each browser has to sign up by itself. */
-    get native() { return !Shell.firefox && this.raw.native_push === true; }
+    get native() { return !Shell.firefox && !this.accountOff && this.raw.native_push === true; }
     /** The speed you picked. While native notifications work, pace() in background.js decides. */
     speedAt(time) { return this.on('by_schedule') ? Shell.schedule.speedAt(this.slots, time) : this.allDay; }
     /** Every speed in use at some time of the week, without off. */
@@ -75,6 +90,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   }
 
   Shell.KINDS = KINDS;
+  Shell.ACCOUNT = ACCOUNT;
   /** The kind of a note behind a name, like " (careful)". Nothing for a plain one. */
   Shell.kindText = ({ kind }) => (!KINDS[kind] || kind === 'plain' ? '' : ` (${kind === 'ai' ? KINDS.ai : KINDS[kind].toLowerCase()})`);
   Shell.isName = (text) => NAME.test(text);
@@ -105,9 +121,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   });
   Shell.setHidden = async (name, places) => {
     const s = await Shell.load();
-    await Shell.save({ ...hiding(s, name, places), ...(FOLLOWED.every((p) => places.includes(p)) ? { followed: listed(s, 'followed', name, false) } : {}) });
+    await Shell.save({ ...hiding(s, name, places), state_quiet: null, ...(FOLLOWED.every((p) => places.includes(p)) ? { followed: listed(s, 'followed', name, false) } : {}) });
   };
-  Shell.unhideAll = () => Shell.save(Object.fromEntries(['hidden', ...EVERYWHERE.map(shown)].map((key) => [key, null])));
+  Shell.unhideAll = () => Shell.save(Object.fromEntries(['hidden', 'state_quiet', ...EVERYWHERE.map(shown)].map((key) => [key, null])));
   Shell.setFollowed = async (name, follow) => {
     const s = await Shell.load();
     await Shell.save({ followed: listed(s, 'followed', name, follow), ...(follow && s.isHidden(name) ? hiding(s, name, whenFollowed(s.placesHidden(name))) : {}) });

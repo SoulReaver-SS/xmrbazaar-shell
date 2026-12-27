@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
     private val web: WebView get() = tabs.current.web!!
     private var resumed = false
 
-    /** What the messenger page said last about unread chats, and when. */
+    /** When the messenger page last said something about unread chats, and whether the red dot belongs there. */
     private var chats: Pair<Long, Boolean>? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
@@ -194,7 +194,8 @@ class MainActivity : AppCompatActivity() {
             "full" -> tab.full = data.endsWith("1")
             "cleared" -> cleared(data.removePrefix("cleared:"))
             "save" -> saveFile(data.removePrefix("save:"))
-            "unread" -> chatsRead(unread = data.endsWith("1"))
+            "unread" -> chatsShown(data.removePrefix("unread:"))
+            "dot" -> lifecycleScope.launch { if (Alerts.onlyHidden(applicationContext)) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot(false)", null) }
             "copy" -> copyPostLink(data.removePrefix("copy:"))
         }
         if (name.isNotEmpty()) when (data.substringBefore(':')) {
@@ -284,6 +285,7 @@ class MainActivity : AppCompatActivity() {
             web.reload()
         }
         resumed = true
+        Alerts.onChecked = { found -> web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('checks', ${JSONObject.quote("Checked at $found")})", null) }
         Logbook.add(this, "you are on the site, on ${Logbook.page(web.url.orEmpty())}")
         trackMessenger(web.url)
         showNoteBar() // it may have changed in the settings
@@ -303,6 +305,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         resumed = false
+        Alerts.onChecked = null
         trackMessenger(web.url)
         web.onPause()
         CookieManager.getInstance().flush()
@@ -379,6 +382,10 @@ class MainActivity : AppCompatActivity() {
             .put("featured", prefs.hideFeatured)
             .put("categories", prefs.hideCategories)
             .put("subtitles", prefs.hideSubtitles)
+            .put("buttons", prefs.hideButtons)
+            .put("ad", prefs.hideAd)
+            .put("noPhoto", prefs.noPhoto)
+            .put("tells", JSONObject().also { all -> Prefs.TELLS.forEach { all.put(it, prefs.tells(it)) } })
             .put("replies", prefs.showReplies)
             .put("reconnect", prefs.reconnect)
             .put("mentions", prefs.linkMentions)
@@ -399,8 +406,9 @@ class MainActivity : AppCompatActivity() {
             .put("light", !theme.isDark)
             .put("picture", if (theme.season == "lich") OwnPicture.address(this) else null)
         val files = listOfNotNull(
-            "theme.js".takeIf { theme.recolor }, "shell.js", "reconnect.js", "read.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js", "access.js",
-            theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.season != null },
+            "theme.js".takeIf { theme.recolor }, "tell.js", "shell.js", "reconnect.js", "read.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js",
+            "photos.js", "access.js",
+            theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
         )
         return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
             "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});"
@@ -420,10 +428,10 @@ class MainActivity : AppCompatActivity() {
     private fun insertReply(text: String) =
         web.evaluateJavascript("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})", null)
 
-    /** The messenger page says whether any chat still has something unread. */
-    private fun chatsRead(unread: Boolean) {
-        chats = SystemClock.elapsedRealtime() to unread
-        if (!unread) Alerts.messagesRead(this)
+    /** @param state of the messenger page: 0 when nothing is unread, 1 when something is, 2 when all of it is from people whose messages you hide */
+    private fun chatsShown(state: String) {
+        chats = SystemClock.elapsedRealtime() to (state == "1")
+        Alerts.messengerShows(this, unread = state != "0", quiet = state == "2")
     }
 
     /** @param post the numbers of the topic and the post, like 12/29. Anything else is dropped, so a page can't choose what gets copied. */
@@ -554,6 +562,7 @@ class MainActivity : AppCompatActivity() {
             person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { setFollowed(it, !prefs.isFollowed(it)) } },
             person?.let { Sheet.Item(if (prefs.isHidden(it)) "Change what is hidden of $it" else "Hide $it", icon = R.drawable.ic_eye) to { askToHide(it) } },
             person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
+            Sheet.Item("Forum", "The forum of the site", R.drawable.ic_page) to { openLink("${Alerts.SITE}/forum/") },
             Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
             Sheet.Item(getString(R.string.forum_search), "Every topic and post", R.drawable.ic_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
             Sheet.Item("Clear notifications", "Marks all of them as read", R.drawable.ic_bell) to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },

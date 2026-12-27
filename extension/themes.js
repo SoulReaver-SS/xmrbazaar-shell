@@ -2,7 +2,7 @@
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
-  const { themes, seasons, choices, shades, first, earlier } = Shell.data;
+  const { themes, seasons, shared, choices, shades, first, earlier } = Shell.data;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -51,9 +51,13 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get recolor() { return this.group !== 'ORIGINAL'; }
     get season() { return seasons.find((s) => this.base.startsWith(s)) || null; }
     get changed() { return Object.keys(this.changes).length > 0; }
-    /** Text size is missing on purpose: a browser has its own zoom, and remembers it for each site. */
-    get choices() { return this.recolor ? choices.filter((c) => c.key !== 'size' && (!c.season || c.season === this.season)) : []; }
-    chosen(choice) { return this.changes[choice.key] ?? choice.usual; }
+    /** Text size is missing on purpose: a browser has its own zoom, and remembers it for each site. Snow and rain are there for all. */
+    get choices() { return choices.filter((c) => c.key !== 'size' && (c.season ? c.season === 'weather' || c.season === this.season || shared[c.season]?.includes(this.season) : this.recolor)); }
+    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    usual(choice) { return (choice.key === 'snow' && this.season === 'christmas') || (choice.key === 'storm' && this.season === 'lich') ? 'normal' : choice.usual; }
+    chosen(choice) { return this.changes[choice.key] ?? this.usual(choice); }
+    /** Whether season.js has something to do. */
+    get busy() { const { snow, storm } = this.look(); return !!(this.season || snow || storm); }
     color(key) { return hex(key === 'link' ? this.link || this.accent : this[key]); }
 
     /** For season.js: how much of each decoration, or false for none. */
@@ -76,7 +80,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const signal = (c) => readable(blend(rgb(c), text, 0.35 * (1 - strength)), surface, 3.5);
       const link = readable(this.link || accent, surface, 4.5);
       const colors = {
-        fill: accent, onFill: contrast(WHITE, accent) >= 3 ? WHITE : BLACK, text, muted: blend(text, surface, 0.35), surface, border: blend(surface, text, 0.2),
+        fill: accent, onFill: contrast(WHITE, accent) >= 3 ? WHITE : BLACK, text, muted: blend(text, surface, 0.35), surface, bg: this.bg, border: blend(surface, text, 0.2),
         link, onLink: contrast(WHITE, link) >= 4.5 ? WHITE : BLACK, plain: text, good: signal('#4CAF50'), careful: signal('#F2B705'), avoid: signal('#E5484D'), ai: signal('#2FB4D8'),
       };
       const paint = Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, hex(c)]));

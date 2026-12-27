@@ -8,6 +8,7 @@ const CHECK = 'check', AFTER = 'after', LATER = 'later:', FORUM = 'forum', VERSI
 const AFTER_MINUTES = 6; // the site says five, see afterVisit
 const RENEW_ALONE = 180; // minutes between sign-ups at the site's push server without a backup check that does it along the way
 const LOOK_AGAIN = 15 * 60000; // for someone else who wrote while a message is still unread
+const WHO_AGAIN = 10 * 60000; // the same, when a page you open needs to know it
 const PER_PAGE = 20, MOST_TOPICS = 15; // forum posts on a page, and topics opened in one go
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -27,10 +28,11 @@ async function plan() {
 /** Minutes until the next look. The account can wait for the backup check while the site sends notifications by itself, but
  *  what you follow and watch for is on public pages the site sends nothing about. */
 async function pace(s, now) {
+  if (s.accountOff) return s.watching ? s.speedAt(now) : 0;
   const speed = s.speedAt(now), account = s.number('backup_every') || RENEW_ALONE; // that one only renews the sign-up
   if (!s.native || (s.on('by_schedule') && !speed)) return speed;
   if (!(await Shell.push.works(s))) return speed || Math.min(60, account);
-  return s.searches.length || s.followed.length || s.on('watch_prices') || (await waiting(s)) ? 15 : account;
+  return s.watching || s.on('watch_prices') || (await waiting(s)) ? 15 : account;
 }
 /**
  * The site sends nothing about a message while you are online, which it says means that you had a page of it open in the last
@@ -110,19 +112,20 @@ const check = (by = 'you') => (running ||= look(by).finally(() => { running = nu
 async function look(by) {
   const s = await Shell.load(), now = Date.now(), speed = (await pace(s, now)) || Shell.schedule.FASTEST, backup = s.number('backup_every');
   const works = await Shell.push?.works(s);
-  const full = by !== 'clock' || (await waiting(s)) || (works ? backup > 0 && now - (await state('full', 0)) >= backup * 60000 - speed * 30000 : !s.native || s.speedAt(now) > 0 || backup > 0);
+  const full = !s.accountOff && (by !== 'clock' || (await waiting(s)) || (works ? backup > 0 && now - (await state('full', 0)) >= backup * 60000 - speed * 30000 : !s.native || s.speedAt(now) > 0 || backup > 0));
   await remember({ run: now });
-  await Shell.log(`check, asked for by ${{ clock: 'the clock', you: 'you', push: 'a notification from the site', after: 'the look after a visit' }[by]}, ${full ? 'looks at the account' : 'account not due'}`);
+  await Shell.log(`check, asked for by ${{ clock: 'the clock', you: 'you', push: 'a notification from the site', after: 'the look after a visit' }[by]}, ${full ? 'looks at the account' : s.accountOff ? 'your account is left alone' : 'account not due'}`);
   let result;
   try {
     const said = [];
     let header = await state('header');
     if (full) {
+      const asked = Date.now();
       header = await read('header', await load('/about/')); // a small page, only its header matters
       if (header) await Shell.log(!header.loggedIn ? 'account: logged out' : `account: unread messages: ${header.messages ? 'yes' : 'no'} (last time: ${(await state('unread', false)) ? 'yes' : 'no'}), notifications: ${kinds(header.items)}`);
-      said.push(header ? await account(s, header, by) : 'page layout not recognized, alerts need an update');
+      said.push(header ? await account(s, header, by, asked) : 'page layout not recognized, alerts need an update');
       await remember({ full: now, header: header?.loggedIn ? { username: header.username, items: header.items } : null });
-    } else said.push('waiting for notifications from the site');
+    } else if (!s.accountOff) said.push('waiting for notifications from the site');
     if (by !== 'push') await Shell.push?.renew(s);
     // A page that fails here must not hide what the others found.
     const count = async (work, text) => {
@@ -130,9 +133,9 @@ async function look(by) {
     };
     await count(newListings(s, now, speed), 'new listings you watch for');
     // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
-    if (full || !works || !backup) await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
+    if (full || (!s.accountOff && (!works || !backup))) await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
     await count(forumPosts(s, now, speed, header), 'new forum posts by people you follow');
-    result = said.join(', ');
+    result = said.join(', ') || (s.watching ? 'nothing new' : 'nothing to look for');
   } catch (e) {
     result = `could not reach the site (${e.message})`;
   }
@@ -151,8 +154,8 @@ function kinds(items) {
 const section = (item) => new URL(item.link).pathname.split('/')[1];
 const mentions = (item, names) => names.some((n) => new RegExp(`\\b${n}\\b`, 'i').test(item.text));
 
-/** Notifications and messages, from the header that every page of the site has when you are logged in. */
-async function account(s, header, by) {
+/** Notifications and messages, from the header that every page of the site has when you are logged in. @param asked when that page was loaded */
+async function account(s, header, by, asked) {
   if (!header.loggedIn) {
     if (!(await state('told'))) await show(s, 'login', "You're logged out", 'Alerts are paused until you log in again.', SITE + '/login/', false);
     await remember({ told: true, count: null });
@@ -172,9 +175,12 @@ async function account(s, header, by) {
   // messenger, so that gets asked, and again now and then in case someone else wrote as well.
   let newMessage = false;
   if (!header.messages) await clearMessages();
-  else if (!wasUnread || (s.number('message_detail') && (by === 'push' || now - (await state('look', 0)) >= LOOK_AGAIN))) newMessage = await tellChats(s, !wasUnread);
-  await remember({ told: null, seen: header.items.map(key), unread: header.messages }); // only now, so a check that is cut off starts over
-  await counted(header);
+  else if (!wasUnread || ((s.number('message_detail') || (await state('quiet'))?.on) && (by === 'push' || now - (await state('look', 0)) >= LOOK_AGAIN))) newMessage = await tellChats(s, !wasUnread);
+  // Finding out who wrote takes seconds. What a page you opened meanwhile said is newer than this.
+  const page = await state('page', { at: 0 }), last = page.at > asked && page.loggedIn ? page : header;
+  if (header.messages && !last.messages) await clearMessages();
+  await remember({ told: null, seen: header.items.map(key), unread: last.messages }); // only now, so a check that is cut off starts over
+  await counted(last);
   if (fresh.length || newMessage) {
     // What came while the browser was closed arrives a moment after it starts, so nothing was missed yet.
     const count = fresh.length + newMessage, missed = by === 'clock' && !!(await Shell.push?.works(s)) && now - (await state('started', 0)) > 5 * 60000;
@@ -234,9 +240,10 @@ async function messengerOpen() {
  */
 async function tellChats(s, first, again = false) {
   await remember({ look: Date.now() });
-  const detail = s.number('message_detail'), marks = await state('text_marks');
-  const found = detail && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null } }) : null;
-  await Shell.log(`messenger, to find out who wrote: ${!detail ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
+  const detail = s.number('message_detail'), marks = await state('text_marks'), hidden = s.hiddenIn('messages');
+  // Without the names nobody can tell whether it was someone you hide.
+  const found = (detail || hidden.length) && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null, skip: hidden.join() } }) : null;
+  await Shell.log(`messenger, to find out who wrote: ${!detail && !hidden.length ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
   if (typeof found?.marks === 'boolean') await remember({ text_marks: found.marks });
   const chats = (found?.chats || []).filter((c) => Shell.isName(c.name));
   if (!chats.length) {
@@ -244,33 +251,72 @@ async function tellChats(s, first, again = false) {
     if (first) await show(s, 'messages', 'New message', 'You have unread messages.' + setup, SITE + '/messenger/');
     return first;
   }
-  const told = await state('told_chats', {}), wanted = chats.filter((c) => !s.isHiddenIn(c.name, 'messages'));
-  await remember({ told_chats: Object.fromEntries(chats.map((c) => [c.chat, Math.max(c.at, told[c.chat] || 0)])), chats: wanted.reduce((sum, c) => sum + c.count, 0) });
+  const told = await state('told_chats', {}), wanted = await whoWrote(s, found);
+  await remember({ told_chats: Object.fromEntries(chats.map((c) => [c.chat, Math.max(c.at, told[c.chat] || 0)])) });
   const news = wanted.filter((c) => again || c.at > (told[c.chat] || 0));
   if (news.length) chrome.notifications.clear('messages');
-  for (const c of news.reverse()) { // the newest ends up on top
+  // Without a name, like for a group, it has to do that there is something.
+  if ((news.length && !detail) || (first && !wanted.length && found.others > 0)) { await show(s, 'messages', 'New message', 'You have unread messages.', SITE + '/messenger/'); return true; }
+  for (const c of news.slice(0, 8).reverse()) { // the newest ends up on top
     const { title, text } = Shell.news.chat(c);
     await show(s, 'chat:' + c.name, title, text, `${SITE}/messenger/${c.name}/`);
   }
   return news.length > 0;
 }
+/**
+ * The site's header only says that something is unread, not from whom. So this remembers what the messenger said about it: how
+ * many messages are from people you want to see (state_chats), and whether all of it is from people whose messages you hide
+ * (state_quiet). Then neither the number nor the red dot shows. Nothing is marked as read. Returns the chats that count.
+ */
+async function whoWrote(s, found) {
+  const chats = (found?.chats || []).filter((c) => Shell.isName(c.name)), wanted = chats.filter((c) => !s.isHiddenIn(c.name, 'messages')), groups = found?.others || 0;
+  if (chats.length) await remember({ chats: wanted.reduce((sum, c) => sum + c.count, 0) + groups, quiet: { at: Date.now(), on: !wanted.length && !groups } });
+  return wanted;
+}
+let asking = null;
+/** A page says that something is unread, and you hide someone's messages. Asked again now and then, because someone else may write too. */
+async function findOutWho(s) {
+  if (asking || running || !s.hiddenIn('messages').length || Date.now() - (await state('quiet', { at: 0 })).at < WHO_AGAIN || (await messengerOpen())) return;
+  await remember({ quiet: { ...(await state('quiet', { on: false })), at: Date.now() } }); // so that a page opened meanwhile doesn't ask as well
+  await (asking = askReader({ chats: { texts: false, check: false, skip: '' } }).then((found) => whoWrote(s, found)).finally(() => { asking = null; return closeReader(); }));
+  await Shell.log(`messenger, for the red dot: ${(await state('quiet')).on ? 'only from people you hide' : 'also from others, or no answer'}`);
+}
 /** You read them on the site, so their alerts can go. */
 async function clearMessages() {
   for (const id of Object.keys(await chrome.notifications.getAll())) if (id === 'messages' || id.startsWith('chat:')) chrome.notifications.clear(id);
-  await remember({ chats: null });
+  await remember({ chats: null, quiet: null });
 }
 
 // ---- the number on the parrot ----------------------------------------------------------------------------
+// It comes from the last page of the site that this browser saw, yours or one from a check. So after you read something on your
+// phone it can be old for a while. A click on the icon looks again, and "Clear the number" takes it away until something new comes.
 /** @param header what a page of the site says, from a check or from one you have open */
-const counted = async ({ loggedIn, count, messages }) => remember({ count: loggedIn ? { items: count, messages: messages ? ((await state('chats')) ?? 1) : 0 } : null });
+async function counted({ loggedIn, count, messages }) {
+  const now = loggedIn ? { items: count, messages: messages ? ((await state('chats')) ?? 1) : 0 } : null, cleared = await state('cleared');
+  // What you cleared and then read must not swallow what comes next.
+  if (cleared) await remember({ cleared: now && { items: Math.min(cleared.items, now.items), messages: Math.min(cleared.messages, now.messages) } });
+  await remember({ count: now });
+}
+/** Takes the number away. On the site nothing changes. */
+const clearNumber = async () => remember({ cleared: await state('count') });
+/** Asks the site what is unread right now, for a page that has been open for a while. */
+async function countAgain() {
+  const s = await Shell.load();
+  if (!s.on('show_count')) return;
+  try {
+    const header = await read('header', await load('/about/'));
+    if (header) await onPage({ loggedIn: header.loggedIn, count: header.count, messages: header.messages });
+  } catch { /* offline, the number stays as it was */ } finally { await closeReader(); }
+}
 /** Redraws it from what is remembered, so it also returns after a restart. */
 async function paintCount() {
-  const { items = 0, messages = 0 } = (await state('count')) || {}, number = (await Shell.load()).on('show_count') ? items + messages : 0;
+  const count = (await state('count')) || { items: 0, messages: 0 }, cleared = (await state('cleared')) || { items: 0, messages: 0 };
+  const items = Math.max(0, count.items - cleared.items), messages = Math.max(0, count.messages - cleared.messages), number = (await Shell.load()).on('show_count') ? items + messages : 0;
   const many = (n, word) => n && `${n} unread ${word}${n === 1 ? '' : 's'}`;
   await chrome.action.setBadgeBackgroundColor({ color: '#c62f35' });
   await chrome.action.setBadgeTextColor({ color: '#ffffff' });
   await chrome.action.setBadgeText({ text: number > 99 ? '99+' : number ? String(number) : '' });
-  await chrome.action.setTitle({ title: 'XmrBazaar Shell++' + (number ? ': ' + [many(messages, 'message'), many(items, 'notification')].filter(Boolean).join(', ') : ' settings') });
+  await chrome.action.setTitle({ title: 'XmrBazaar Shell++' + (number ? ': ' + [many(messages, 'message'), many(items, 'notification')].filter(Boolean).join(', ') : '') });
 }
 
 /** Every word has to appear in the title or description. A word starting with - must not. */
@@ -497,6 +543,12 @@ async function openPage(file, page) {
   await chrome.tabs.update(open.tabId, { active: true, url });
   await chrome.windows.update(open.windowId, { focused: true });
 }
+/** A drawing for listings without a photo, as an address that a page can show. */
+async function picture(name) {
+  if (!/^[a-z]+_\d_(light|night)\.(svg|webp)$/.test(name)) return null;
+  const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL('photos/' + name))).arrayBuffer());
+  return `data:image/${name.endsWith('.svg') ? 'svg+xml' : 'webp'};base64,` + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+}
 /** These two work with the site's own functions, so they run among the site's scripts. That needs them to be registered here, and only while
  *  their setting is on, because over there they can't read your settings. Each has the setting's name and its pages. */
 const AMONG = { reconnect: ['reconnect', '/*'], read: ['read_now', '/messenger/*'] };
@@ -508,11 +560,30 @@ async function among() {
   }
 }
 
+/** The switch that keeps everything here away from your account. What the extension knew about it goes as well, and the site's push server
+ *  loses this browser's address without being told. Turning it back looks again right away. */
+async function leaveAccount(off) {
+  if (!off) return void (await check());
+  await clearMessages();
+  await remember({ count: null, cleared: null, page: null, unread: false, header: null });
+  if (!Shell.push) return;
+  await (await self.registration.pushManager.getSubscription())?.unsubscribe();
+  await remember({ push: null });
+}
+
 /** You opened a page of the site, which says what is unread right now. */
 async function onPage(header) {
-  if (header.dot) await remember({ dot: { at: Date.now(), on: header.messages } }); // the messenger, for the other pages you have open
-  if (header.loggedIn && !header.messages && (await state('unread', false))) { await clearMessages(); await remember({ unread: false }); }
+  const s = await Shell.load(), at = Date.now();
+  if (s.accountOff) return;
+  await remember({ page: { at, loggedIn: header.loggedIn, count: header.count, messages: header.messages } });
+  if (header.quiet) await remember({ quiet: { at, on: true }, chats: 0 }); // the messenger, with only hidden people in it
+  else if (header.loggedIn && !header.messages && (await state('unread', false))) { await clearMessages(); await remember({ unread: false }); }
+  else if (header.dot && (await state('quiet'))?.on) await remember({ quiet: null, chats: null });
+  if (header.dot) await remember({ dot: { at, on: header.messages } }); // the messenger, for the other pages you have open
   await counted(header);
+  if (header.loggedIn && header.messages && !header.dot) {
+    findOutWho(s).then(async () => (await state('page'))?.at === at && counted(header));
+  }
   if (header.loggedIn && !header.dot) await visited('you opened a page of the site');
 }
 /** @param what happened, for the log. Opening and leaving a page both start the five minutes again. */
@@ -531,6 +602,8 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   if (reason === 'update' && previousVersion !== version) await remember({ updated: version });
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
+  chrome.contextMenus.create({ id: 'clear', title: 'Clear the number', contexts: ['action'] });
+  if (Shell.firefox) chrome.contextMenus.create({ id: 'settings', title: 'Settings', contexts: ['action'] }); // the others have a line of their own for it
   await among();
   await plan();
   await planForum();
@@ -542,22 +615,39 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   if (await state('restarting')) { await remember({ restarting: false }); await openSettings('about'); }
 });
 chrome.runtime.onStartup.addListener(async () => { await remember({ updated: null, started: Date.now() }); await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
-chrome.action.onClicked.addListener(() => openSettings(''));
+/** To the site, in the tab that has it if there is one. When you are looking at it already, the parrot's menu opens there. */
+async function openSite(tab) {
+  if (tab?.url?.startsWith(SITE + '/')) {
+    if (!(await chrome.tabs.sendMessage(tab.id, { menu: true }).catch(() => false))) await openSettings(''); // a page from before an update
+    return countAgain();
+  }
+  const open = (await chrome.tabs.query({ url: SITE + '/*' })).sort((a, b) => (b.windowId === tab?.windowId) - (a.windowId === tab?.windowId) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+  if (!open) return chrome.tabs.create({ url: SITE + '/' });
+  await chrome.tabs.update(open.id, { active: true });
+  await chrome.windows.update(open.windowId, { focused: true });
+  await countAgain();
+}
+chrome.action.onClicked.addListener(openSite);
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'clear') return clearNumber();
+  if (info.menuItemId === 'settings') return openSettings('');
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
   if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
 });
 chrome.storage.onChanged.addListener(async (changes) => {
-  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push'].some((k) => k in changes)) await plan();
-  if ('reconnect' in changes || 'read_now' in changes) await among();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'followed'].some((k) => k in changes)) await plan();
+  if (['reconnect', 'read_now', 'account_off'].some((k) => k in changes)) await among();
+  if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
+  if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now
   if ('forum_daily' in changes) await planForum();
   if ('new_version' in changes) await planVersion();
-  if ('state_count' in changes || 'show_count' in changes) await paintCount();
+  if (['state_count', 'state_cleared', 'show_count', 'account_off'].some((k) => k in changes)) await paintCount();
 });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
+  if (message.picture) { picture(message.picture).then(answer, () => answer(null)); return true; }
   if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
   if (message.left) visited(`you left a page of the site (${Shell.pageOf(SITE + message.left)})`);
   if (message.version) askForVersion(true).then(answer);

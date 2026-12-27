@@ -155,7 +155,7 @@ abstract class Screen : AppCompatActivity() {
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
     }
 
-    /** For features nobody has used for real yet, see Untested. */
+    /** For features that only automated tests have tried, see Untested. */
     private fun labeled(label: String, detail: String) = SpannableStringBuilder(label).apply {
         setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -253,7 +253,7 @@ abstract class Screen : AppCompatActivity() {
     }
 
     /** A row with a switch at the end. */
-    protected fun LinearLayout.toggle(title: String, detail: String, on: Boolean, undo: (() -> Unit)? = null, save: (Boolean) -> Unit) {
+    protected fun LinearLayout.toggle(title: String, detail: String, on: Boolean, undo: (() -> Unit)? = null, faded: Boolean = false, save: (Boolean) -> Unit) {
         val switch = SwitchCompat(context).apply {
             isChecked = on
             isClickable = false // the whole row is the button
@@ -261,7 +261,7 @@ abstract class Screen : AppCompatActivity() {
             thumbTintList = ColorStateList.valueOf(if (on) theme.accent else ColorUtils.blendARGB(theme.text, theme.surface, 0.4f))
             trackTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(if (on) theme.accent else theme.text, 90))
         }
-        row(title, detail, extra = switch, undo = undo) {
+        row(title, detail, extra = switch, undo = undo, faded = faded) {
             save(!on)
             draw()
         }

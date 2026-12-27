@@ -55,25 +55,28 @@
   const marks = () => (s.on('show_notes') ? Object.fromEntries(Object.entries(s.notes).map(([name, n]) => [name, n.kind || 'plain'])) : {});
   /** What a page is made from. When it changes, the page loads again. */
   const made = (from) => ({
-    paint: from.theme.paint(), season: from.theme.season, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
+    tells: from.tells, noPhoto: from.noPhoto,
+    paint: from.theme.paint(), season: from.theme.season, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
     picture: from.theme.season === 'lich' ? from.raw.picture?.at || 0 : 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
-    featured: from.on('hide_featured'), categories: from.on('hide_categories'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
+    featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
     readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hiddenByPlace, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
+  const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
 
-  const ui = Shell.dialogs(prefs.paint), ears = [];
+  const ui = Shell.dialogs(prefs.paint), ears = [], pictures = {};
   let shown = '', about = '';
   const app = {
     postMessage: (text) => heard(text),
     addEventListener: (type, run) => ears.push(run),
+    /** One of the drawings for listings without a photo. A page can't open files of the extension, so the background part hands them over. */
+    picture: (name) => (pictures[name] ||= chrome.runtime.sendMessage({ picture: name }).catch(() => null)),
   };
   const send = (state) => ears.forEach((run) => run({ data: JSON.stringify(state) }));
 
   for (const [name, run] of Object.entries(Shell.page)) {
-    if (name === 'theme.js' ? now.theme : name !== 'season.js' || now.season) {
+    if (name === 'theme.js' ? now.theme : name !== 'season.js' || now.busy) {
       try { run(app, prefs, now.theme, Shell.art[now.season]?.()); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); }
     }
   }
@@ -88,7 +91,7 @@
     if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();
     if (what === 'cleared') return cleared(rest);
-    if (what === 'unread') return tellCount({ messages: rest === '1', dot: true });
+    if (what === 'unread') return tellCount({ messages: rest === '1', dot: true, quiet: rest === '2' });
     if (what === 'copy') return copyPostLink(rest);
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
     if (!Shell.isName(rest)) return;
@@ -109,6 +112,7 @@
     ui.menu('XmrBazaar Shell++', [
       { title: 'Settings', detail: 'Alerts, people, listings, backup', run: () => ask({ open: '' }) },
       { title: 'Themes', detail: theme.name, run: () => ask({ open: 'themes' }) },
+      { title: 'Forum', detail: 'The forum of the site', run: () => { location.href = '/forum/'; } },
       { title: 'Search the forum', detail: 'Every topic and post, on this computer', run: () => ask({ forum: 'open' }) },
       ...(person ? [{ title: 'Follow, hide or note', detail: person, run: () => askAbout(person) }] : []),
       ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
@@ -155,8 +159,10 @@
     ui.menu('Saved replies', s.replies.map((text) => ({ title: text.replace(/\s+/g, ' ').slice(0, 90), run: () => window.__bazaarShellReply(text) })), [{ label: 'Edit replies', run: manage }, { label: 'Cancel' }]);
   }
   /** The number on the extension's icon. What this page says is newer than the last check. */
+  let wasUnread = false; // what the site itself said when it made this page
   function tellCount(change) {
     const header = Shell.read.header(document.querySelector('.header')?.outerHTML || '');
+    if (!change) wasUnread = !!header?.messages;
     if (header && chrome.runtime?.id) chrome.runtime.sendMessage({ header: { loggedIn: header.loggedIn, count: header.count, messages: header.messages, ...change } }).catch(() => {});
   }
   if (document.readyState === 'loading') listen.call(document, 'DOMContentLoaded', () => tellCount()); else tellCount();
@@ -222,11 +228,17 @@
     document.cookie = `dark_mode=${s.theme.dark ? 'dark' : 'light'}; path=/; max-age=31536000; secure`;
     location.reload();
   }
-  let soon;
+  let soon, onlyHidden = !!s.raw.state_quiet?.on; // whether all that is unread is from people whose messages you hide
   chrome.storage.onChanged.addListener((changes) => {
     // The messenger in another tab, or a check, found out whether there is something unread. The messenger page itself knows better.
     const dot = changes.state_dot?.newValue?.on ?? changes.state_unread?.newValue;
-    if (typeof dot === 'boolean' && !location.pathname.startsWith('/messenger')) window.__bazaarShellDot?.(dot);
+    const before = onlyHidden;
+    if (changes.state_quiet) onlyHidden = !!changes.state_quiet.newValue?.on;
+    if (!location.pathname.startsWith('/messenger')) {
+      if (onlyHidden) window.__bazaarShellDot?.(false);
+      else if (typeof dot === 'boolean') { if (s.on('read_now')) window.__bazaarShellDot?.(dot); } else if (before && wasUnread) window.__bazaarShellDot?.(true); // someone else wrote as well
+    }
+    if (changes.state_line && !document.hidden) window.__bazaarShellTell?.('checks', 'Checked at ' + changes.state_line.newValue);
     if (Object.keys(changes).every((key) => key.startsWith('state_'))) return;
     clearTimeout(soon);
     soon = setTimeout(keepUp, 150);
@@ -237,5 +249,8 @@
     if (e.key === 'Escape' && html.classList.contains('bazaar-shell-trollbox-full')) window.__bazaarShellTrollbox(false);
   });
   chrome.runtime.sendMessage({ awake: true }).catch(() => {}); // alerts go on after the extension was off for a while
-  chrome.runtime.onMessage.addListener((message) => { if (Shell.isName(message.person || '')) askAbout(message.person); });
+  chrome.runtime.onMessage.addListener((message, sender, answer) => {
+    if (Shell.isName(message.person || '')) askAbout(message.person);
+    if (message.menu) { showMenu(); answer(true); } // a click on the extension's icon
+  });
 })();

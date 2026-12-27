@@ -156,9 +156,17 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** Every speed in use at some time of the week. */
     val speeds: Set<Int> get() = if (bySchedule) schedule.map { it.speed }.toSet() else setOf(speedAt(0))
 
+    /**
+     * You want nothing here to touch your account. What reads pages with your login, or sends something for you, then says that it
+     * is off, whatever you picked. Your picks stay saved and count again afterwards. What is left are the site's public pages.
+     */
+    var accountOff: Boolean
+        get() = store.getBoolean("account_off", false)
+        set(value) = store.edit { putBoolean("account_off", value) }
+
     /** Native notifications, see NativePush.kt. Not in a backup, because each phone has to sign up by itself. */
     var nativePush: Boolean
-        get() = store.getBoolean("native_push", false)
+        get() = !accountOff && store.getBoolean("native_push", false)
         set(value) = store.edit { putBoolean("native_push", value) }
 
     /** Minutes between looks at your account while the site sends notifications by itself, or Schedule.OFF. */
@@ -170,7 +178,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     val renewEvery: Int get() = if (backupEvery > 0) maxOf(60, backupEvery) else RENEW_ALONE
 
     /** Look once more some minutes after you left the site, see Alerts.afterVisit. */
-    var checkAfter by flag("check_after")
+    var checkAfter by flag("check_after", account = true)
 
     /** Write down what happens in the background, see Logbook. */
     var keepLog: Boolean
@@ -227,14 +235,17 @@ class Prefs private constructor(private val store: SharedPreferences) {
      */
     fun paceAt(time: Long): Int {
         val speed = speedAt(time)
+        if (accountOff) return if (speed != Schedule.OFF && watching) maxOf(15, Schedule.period(speed)) else Schedule.OFF
         if (speed == Schedule.INSTANT || !nativePush || bySchedule && speed == Schedule.OFF) return speed
         val account = if (backupEvery > 0) backupEvery else RENEW_ALONE // that one only renews the sign-up
         if (!pushWorks) return if (speed != Schedule.OFF) speed else minOf(60, account)
-        val busy = searches.isNotEmpty() || followed.isNotEmpty() || watchPrices || waits
-        return if (busy) 15 else account
+        return if (watching || watchPrices || waits) 15 else account
     }
 
     val pace: Int get() = paceAt(System.currentTimeMillis())
+
+    /** Whether there is anything to look for on the site's public pages. */
+    val watching: Boolean get() = searches.isNotEmpty() || followed.isNotEmpty()
 
     /** Something is unread that you want to be reminded of. */
     val waits: Boolean get() = remindEvery > 0 && status.let { it != null && (it.messages || it.orders > 0) }
@@ -273,7 +284,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** Minutes until an unread message or order alerts again, 0 for never. */
     var remindEvery: Int
-        get() = store.getInt("remind_every", 0)
+        get() = if (accountOff) 0 else store.getInt("remind_every", 0)
         set(value) = store.edit { putInt("remind_every", value) }
 
     /** How much a message alert says, see the constants. */
@@ -282,7 +293,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         set(value) = store.edit { putInt("message_detail", value) }
 
     /** Order, review and forum alerts with everything the site has on them. */
-    var fullAlerts by flag("full_alerts")
+    var fullAlerts by flag("full_alerts", account = true)
 
     /** The people whose unread messages already alerted, and when each last wrote, by the site's clock in seconds. */
     var toldChats: Map<String, Long>
@@ -293,6 +304,19 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var lastLook: Long
         get() = store.getLong("last_look", 0)
         set(value) = store.edit { putLong("last_look", value) }
+
+    /**
+     * The site says that something is unread, and all of it is from people whose messages you hide. Then no red dot shows, here or on
+     * the widget, and nothing alerts. On the site these messages stay unread.
+     */
+    var onlyHidden: Boolean
+        get() = store.getBoolean("only_hidden", false)
+        set(value) = store.edit { putBoolean("only_hidden", value) }
+
+    /** When a page with a red dot last had the messenger asked who wrote. */
+    var lastWho: Long
+        get() = store.getLong("last_who", 0)
+        set(value) = store.edit { putLong("last_who", value) }
 
     /** Whether the site counts a message as read when its text is fetched. Null until that was seen once. */
     var textMarksRead: Boolean?
@@ -392,13 +416,23 @@ class Prefs private constructor(private val store: SharedPreferences) {
             Place.entries.forEach { place ->
                 putString(place.shown, (others(shownIn(place)) + listOfNotNull(name.takeIf { places.isNotEmpty() && place !in places })).joinToString("\n"))
             }
+            askWhoAgain()
         }
         if (places.containsAll(Place.FOLLOWED)) setFollowed(name, false)
     }
 
     fun unhideAll() {
         hidden = emptyList()
-        store.edit { Place.entries.forEach { remove(it.shown) } }
+        store.edit {
+            Place.entries.forEach { remove(it.shown) }
+            askWhoAgain()
+        }
+    }
+
+    /** Whom you hide changed, so who counts for the red dot did too. */
+    private fun SharedPreferences.Editor.askWhoAgain() {
+        remove("only_hidden")
+        remove("last_who")
     }
 
     var hideGone: Boolean
@@ -433,9 +467,24 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("hide_subtitles", false)
         set(value) = store.edit { putBoolean("hide_subtitles", value) }
 
+    /** The row of buttons on the homepage: Buy & Sell, Map and Forum. */
+    var hideButtons: Boolean
+        get() = store.getBoolean("hide_buttons", false)
+        set(value) = store.edit { putBoolean("hide_buttons", value) }
+
+    /** The line of advertising under them. */
+    var hideAd: Boolean
+        get() = store.getBoolean("hide_ad", false)
+        set(value) = store.edit { putBoolean("hide_ad", value) }
+
+    /** What a listing without a photo shows, one of NO_PHOTO. Not part of a theme on purpose. */
+    var noPhoto: String
+        get() = store.getString("no_photo", null)?.takeIf { it in NO_PHOTO } ?: NO_PHOTO.first()
+        set(value) = store.edit { putString("no_photo", value) }
+
     /** Alert when something on your wishlist gets cheaper. */
     var watchPrices: Boolean
-        get() = store.getBoolean("watch_prices", false)
+        get() = !accountOff && store.getBoolean("watch_prices", false)
         set(value) = store.edit { putBoolean("watch_prices", value) }
 
     /** Prices at the last look, by listing. Null before the first one. */
@@ -490,7 +539,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** What to answer for you, and whether to. */
     var autoReply: Boolean
-        get() = store.getBoolean("auto_reply", false)
+        get() = !accountOff && store.getBoolean("auto_reply", false)
         set(value) = store.edit { putBoolean("auto_reply", value) }
 
     var autoReplyText: String
@@ -517,12 +566,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
     // ---- extras, each with its own switch ------------------------------------------------------
 
     var showReplies by flag("show_replies")
-    var reconnect by flag("reconnect")
+    var reconnect by flag("reconnect", account = true)
     var linkMentions by flag("link_mentions")
     var partialCopy by flag("partial_copy")
-    var clearButton by flag("clear_button")
-    var readNow by flag("read_now")
-    var quietVotes by flag("quiet_votes")
+    var clearButton by flag("clear_button", account = true)
+    var readNow by flag("read_now", account = true)
+    var quietVotes by flag("quiet_votes", account = true)
     var postLinks by flag("post_links")
     var tallBox by flag("tall_box")
     var keepPhotos by flag("keep_photos")
@@ -550,9 +599,13 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("forum_newest", false)
         set(value) = store.edit { putBoolean("forum_newest", value) }
 
-    /** A setting that is on until you turn it off. */
-    private fun flag(key: String) = object : ReadWriteProperty<Any?, Boolean> {
-        override fun getValue(thisRef: Any?, property: KProperty<*>) = store.getBoolean(key, true)
+    /** The short lines that show what the app is doing, see tell.js. By kind, each off until you turn it on. */
+    fun tells(kind: String) = store.getBoolean("tell_$kind", false)
+    fun setTells(kind: String, on: Boolean) = store.edit { putBoolean("tell_$kind", on) }
+
+    /** A setting that is on until you turn it off. @param account it does something with your account, see accountOff */
+    private fun flag(key: String, account: Boolean = false) = object : ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = !(account && accountOff) && store.getBoolean(key, true)
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) = store.edit { putBoolean(key, value) }
     }
 
@@ -649,6 +702,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             val trial = Prefs(scratch)
             listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
+                trial.hideCategories, trial.hideSubtitles, trial.hideButtons, trial.hideAd, trial.noPhoto, trial.accountOff, TELLS.map(trial::tells),
                 trial.trollboxFull, trial.forumDaily, trial.forumNewest, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
@@ -666,6 +720,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
         const val WHO = 1
         const val WHAT = 2
 
+        /** For noPhoto. The first is how it comes, the last is the site's own gray picture. The names are the same in photos.js. */
+        val NO_PHOTO = listOf("dark", "light", "cameras", "cameras_dark", "site")
+
+        /** For tells(). */
+        val TELLS = listOf("reconnect", "read", "hidden", "votes", "drafts", "photos", "checks")
+
         /** On until turned off, see flag(). */
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
@@ -675,9 +735,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
         private val YOURS = FLAGS + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "hide_categories",
-            "hide_subtitles", "watch_prices", "notes",
+            "hide_subtitles", "hide_buttons", "hide_ad", "no_photo", "account_off", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
             "message_detail", "icon_on_alerts", "forum_newest",
-        ) + Place.entries.map { it.shown }
+        ) + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
     }
 }

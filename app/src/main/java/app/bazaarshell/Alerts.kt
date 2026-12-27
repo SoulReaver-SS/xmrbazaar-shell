@@ -64,10 +64,17 @@ object Alerts {
     private const val AFTER = "after"
     private const val AFTER_MINUTES = 6L // the site says five
     private const val LOOK_AGAIN = 15 * 60_000L - 30_000 // checks are never exactly on time
+    private const val WHO_AGAIN = 10 * 60_000L
     private val lock = Mutex()
 
     /** What arrived in each chat since its alert was last away, so a second message does not replace the first. */
     private val arrived = ConcurrentHashMap<String, List<String>>()
+
+    /** When the messenger in the app last showed what is unread. A check that started earlier knows less. */
+    @Volatile private var seenAt = 0L
+
+    /** Hears what each check found, while the app is on the screen. */
+    var onChecked: ((String) -> Unit)? = null
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -148,12 +155,12 @@ object Alerts {
         prefs.lastRun = now
         val result = try {
             // While the site sends notifications by itself, the clock only looks at the account now and then.
-            val full = by != By.CLOCK || prefs.waits || when {
+            val full = !prefs.accountOff && (by != By.CLOCK || prefs.waits || when {
                 prefs.pushWorks -> prefs.backupEvery > 0 && Schedule.isDue(now, prefs.lastFull, prefs.backupEvery, pace)
                 else -> prefs.speed != Schedule.OFF || prefs.backupEvery > 0
-            }
-            Logbook.add(context, "check, asked for by ${by.said}, ${if (full) "looks at the account" else "account not due"}${Logbook.asleep(context)}")
-            val account = if (full) checkAccount(context, prefs, by) else "waiting for notifications from the site"
+            })
+            Logbook.add(context, "check, asked for by ${by.said}, ${if (full) "looks at the account" else if (prefs.accountOff) "your account is left alone" else "account not due"}${Logbook.asleep(context)}")
+            val account = if (full) checkAccount(context, prefs, by) else if (prefs.accountOff) null else "waiting for notifications from the site"
             val listings = checkListings(context, prefs)
             // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
             val drops = if (full || !prefs.pushWorks || prefs.backupEvery == Schedule.OFF) checkWishlist(context, prefs) else 0
@@ -163,7 +170,7 @@ object Alerts {
                 "$listings new listings you watch for".takeIf { listings > 0 },
                 "$drops cheaper on your wishlist".takeIf { drops > 0 },
                 "$posts new forum posts by people you follow".takeIf { posts > 0 },
-            ).joinToString()
+            ).joinToString().ifEmpty { if (prefs.watching) "nothing new" else "nothing to look for" }
         } catch (e: IOException) {
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
         }
@@ -171,6 +178,7 @@ object Alerts {
         prefs.lastCheck = line
         Logbook.add(context, "check done after ${System.currentTimeMillis() - now} ms: ${Logbook.clean(result)}")
         StatusWidget.update(context)
+        withContext(Dispatchers.Main) { onChecked?.invoke(line) }
         if (by != By.PUSH) NativePush.renew(context)
         if (prefs.pace != pace) applyMode(context) // native notifications began or stopped to work, or something waits for you now
         Updates.look(context)
@@ -185,7 +193,7 @@ object Alerts {
                 "notifications: ${header.notifications.groupingBy { Logbook.page(it.link) }.eachCount().entries.joinToString { "${it.value} about ${it.key}" }.ifEmpty { "none" }}"
         )
         prefs.lastSuccess = System.currentTimeMillis()
-        val result = handle(context, prefs, header, by)
+        val result = handle(context, prefs, header, by, started)
         prefs.username = header.username
         prefs.unreadLinks = header.notifications.map { it.link }.toSet()
         if (header.loggedIn) prefs.lastFull = started
@@ -251,9 +259,10 @@ object Alerts {
 
     /**
      * Compares what the page header says with last time, and alerts about what is new.
+     * @param asked when that page was loaded
      * @return a line for the settings screen
      */
-    private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader, by: By): String {
+    private suspend fun handle(context: Context, prefs: Prefs, header: SiteHeader, by: By, asked: Long): String {
         if (!header.loggedIn) {
             if (!prefs.toldLoggedOut) {
                 show(context, CHANNEL_OTHER, ID_SESSION, "You're logged out", "Alerts are paused until you log in again.", "$SITE/login/")
@@ -278,9 +287,13 @@ object Alerts {
         val now = System.currentTimeMillis()
         val nothingBefore = !prefs.messagesUnread
         var newMessage = false
-        if (!header.messagesUnread) clearMessages(context)
-        else if (nothingBefore || prefs.messageDetail != Prefs.THAT && (by == By.PUSH || now - prefs.lastLook >= LOOK_AGAIN)) newMessage = tellChats(context, prefs, first = nothingBefore)
-        prefs.messagesUnread = header.messagesUnread // only now, so a check that Android stops halfway starts over
+        if (!header.messagesUnread) prefs.onlyHidden = false
+        else if (nothingBefore || (prefs.messageDetail != Prefs.THAT || prefs.onlyHidden) && (by == By.PUSH || now - prefs.lastLook >= LOOK_AGAIN)) newMessage = tellChats(context, prefs, first = nothingBefore)
+        // Finding out who wrote takes seconds. What the messenger in the app showed meanwhile is newer than this.
+        val unread = header.messagesUnread && (seenAt <= asked || prefs.messagesUnread)
+        if (!unread) clearMessages(context)
+        prefs.messagesUnread = unread // only now, so a check that Android stops halfway starts over
+        val waiting = unread && !prefs.onlyHidden
 
         val found = fresh.size + if (newMessage) 1 else 0
         if (found > 0) {
@@ -292,12 +305,12 @@ object Alerts {
         }
 
         val orders = header.notifications.filter { it.isOrder }
-        prefs.status = Prefs.Status(header.messagesUnread, orders.size, header.count - orders.size)
+        prefs.status = Prefs.Status(waiting, orders.size, header.count - orders.size)
         if (newMessage || fresh.any { it.isOrder }) prefs.lastAlert = now
-        else if (prefs.remindEvery > 0 && !isQuiet(prefs) && (header.messagesUnread || orders.isNotEmpty()) &&
+        else if (prefs.remindEvery > 0 && !isQuiet(prefs) && (waiting || orders.isNotEmpty()) &&
             now - prefs.lastAlert >= prefs.remindEvery * 60_000L - 15_000 // checks are never exactly on time
         ) {
-            if (header.messagesUnread) tellChats(context, prefs, first = true, again = true)
+            if (waiting) tellChats(context, prefs, first = true, again = true)
             orders.take(3).forEach { showItem(context, prefs, it, header.username, full = true) }
             prefs.lastAlert = now
             return "reminded you of what is unread"
@@ -364,9 +377,11 @@ object Alerts {
     private suspend fun tellChats(context: Context, prefs: Prefs, first: Boolean, again: Boolean = false): Boolean {
         prefs.lastLook = System.currentTimeMillis()
         val started = prefs.lastLook
-        // While you have the messenger open yourself, it stays the only one.
-        val possible = prefs.messageDetail != Prefs.THAT && !FastCheckService.messengerOnScreen && InstantListener.supported()
-        val look = if (possible) InstantListener.look(context, prefs.messageDetail == Prefs.WHAT && prefs.textMarksRead != true, prefs.textMarksRead == null) else null
+        val detail = prefs.messageDetail
+        val hidden = prefs.hiddenIn(Place.MESSAGES)
+        // Without the names nobody can tell whether it was someone you hide. While you have the messenger open yourself, it stays the only one.
+        val possible = (detail != Prefs.THAT || hidden.isNotEmpty()) && !FastCheckService.messengerOnScreen && InstantListener.supported()
+        val look = if (possible) InstantListener.look(context, detail == Prefs.WHAT && prefs.textMarksRead != true, prefs.textMarksRead == null, hidden) else null
         look?.marks?.let { prefs.textMarksRead = it }
         val chats = look?.chats
         Logbook.add(
@@ -377,16 +392,54 @@ object Alerts {
                 else -> "${chats.size} chats with something unread"
             } + ", ${System.currentTimeMillis() - started} ms"
         )
-        if (chats.isNullOrEmpty()) {
+        if (look == null || chats.isNullOrEmpty()) {
+            if (FastCheckService.messengerOnScreen && prefs.onlyHidden) return false // it shows that itself
             if (first) showUnread(context, look?.needsSetup == true)
             return first
         }
         val told = prefs.toldChats
         prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
-        val news = chats.filter { (again || it.at > (told[it.id] ?: 0)) && !prefs.isHiddenIn(it.name, Place.MESSAGES) }
+        val wanted = whoWrote(prefs, look)
+        val news = wanted.filter { again || it.at > (told[it.id] ?: 0) }
+        // Without a name it has to do that there is something.
+        if (wanted.isEmpty() && look.others > 0 && first || news.isNotEmpty() && detail == Prefs.THAT) {
+            showUnread(context)
+            return true
+        }
         if (news.isNotEmpty()) cancel(context, ID_MESSAGES)
-        news.reversed().forEach { showChat(context, it) } // the newest ends up on top
+        news.take(8).reversed().forEach { showChat(context, it) } // the newest ends up on top
         return news.isNotEmpty()
+    }
+
+    /**
+     * The site's header only says that something is unread, not from whom. So this remembers whether all of it is from people whose
+     * messages you hide. Returns the chats that count.
+     */
+    private fun whoWrote(prefs: Prefs, look: InstantListener.Look): List<Chat> {
+        val chats = look.chats.orEmpty()
+        val hidden = prefs.hiddenIn(Place.MESSAGES).map { it.lowercase() }.toSet()
+        val wanted = chats.filter { it.name.lowercase() !in hidden }
+        if (chats.isNotEmpty()) prefs.onlyHidden = wanted.isEmpty() && look.others == 0
+        return wanted
+    }
+
+    /**
+     * A page of the site shows the red dot. If you hide someone's messages, it may only be about them, so the messenger gets asked
+     * who wrote, and now and then again. Returns whether the dot should go.
+     */
+    suspend fun onlyHidden(context: Context): Boolean = lock.withLock {
+        val prefs = Prefs(context)
+        val now = System.currentTimeMillis()
+        if (prefs.accountOff || prefs.hiddenIn(Place.MESSAGES).isEmpty()) return false
+        if (now - maxOf(prefs.lastWho, prefs.lastLook) < WHO_AGAIN || FastCheckService.messengerOnScreen || !InstantListener.supported()) return prefs.onlyHidden
+        prefs.lastWho = now
+        InstantListener.look(context, texts = false, check = false, skip = emptyList())?.let { whoWrote(prefs, it) }
+        Logbook.add(context, "messenger, for the red dot: ${if (prefs.onlyHidden) "only from people you hide" else "also from others, or no answer"}")
+        if (prefs.onlyHidden) {
+            prefs.status = prefs.status?.copy(messages = false)
+            StatusWidget.update(context)
+        }
+        prefs.onlyHidden
     }
 
     /** A newer message of the same person replaces the alert instead of adding one. */
@@ -427,14 +480,39 @@ object Alerts {
         clear(context, CHANNEL_MESSAGES)
     }
 
-    /** The messenger in the app shows nothing unread anymore. The next check would find that too, but only then. */
-    fun messagesRead(context: Context) {
+    /**
+     * What the messenger in the app shows. The next check would find that too, but only then.
+     * @param unread whether anything is, and @param quiet whether all of that is from people whose messages you hide
+     */
+    fun messengerShows(context: Context, unread: Boolean, quiet: Boolean) {
         val prefs = Prefs(context)
-        if (!prefs.messagesUnread) return
-        prefs.messagesUnread = false
+        if (prefs.accountOff) return
+        if (prefs.onlyHidden != quiet) prefs.onlyHidden = quiet
+        if (unread && !quiet) return
+        seenAt = System.currentTimeMillis()
+        if (prefs.messagesUnread != unread) prefs.messagesUnread = unread
         clearMessages(context)
         prefs.status = prefs.status?.copy(messages = false)
         StatusWidget.update(context)
+    }
+
+    /** You turned the switch under Dev that keeps the app away from your account. What it knew about your account goes as well. */
+    suspend fun leaveAccount(context: Context, off: Boolean) {
+        val prefs = Prefs(context)
+        prefs.accountOff = off
+        if (off) {
+            arrived.clear()
+            clear(context, CHANNEL_MESSAGES, CHANNEL_ORDERS, CHANNEL_FORUM, CHANNEL_OTHER)
+            prefs.status = null
+            prefs.messagesUnread = false
+            prefs.onlyHidden = false
+            prefs.unreadLinks = emptySet()
+            visiting(context)
+            NativePush.leave(context)
+        }
+        StatusWidget.update(context)
+        applyMode(context)
+        if (!off) check(context)
     }
 
     /** After the site's own notifications were marked as read. Messages are not among them. */
@@ -448,14 +526,16 @@ object Alerts {
     /** A message that just arrived over the open messenger connection. The name is empty for group chats. */
     fun instantMessage(context: Context, from: String, chat: String, text: String) {
         val prefs = Prefs(context)
+        val hidden = prefs.isHiddenIn(from, Place.MESSAGES)
+        if (!hidden || !prefs.messagesUnread) prefs.onlyHidden = hidden
         // The next check would find it unread and alert a second time.
         prefs.messagesUnread = true
-        prefs.status = (prefs.status ?: Prefs.Status(messages = true, orders = 0, other = 0)).copy(messages = true)
+        if (!hidden) prefs.status = (prefs.status ?: Prefs.Status(messages = true, orders = 0, other = 0)).copy(messages = true)
         StatusWidget.update(context)
         val now = System.currentTimeMillis()
         // A little ahead, because the site's clock may differ from this phone's.
         if (chat.isNotEmpty()) prefs.toldChats += chat to now / 1000 + 30
-        if (prefs.isHiddenIn(from, Place.MESSAGES)) return
+        if (hidden) return
         prefs.lastAlert = now
         if (from.isEmpty() || prefs.messageDetail == Prefs.THAT) return showUnread(context)
         val shown = context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == chatId(from) }
@@ -658,7 +738,7 @@ object Alerts {
     /** The permanent one, which Android demands for checks more often than every 15 minutes. */
     fun serviceNotification(context: Context): Notification =
         builder(context, CHANNEL_SERVICE)
-            .setContentTitle(if (Prefs(context).speed == Schedule.INSTANT) "Listening for messages" else "Checking for messages and orders")
+            .setContentTitle(if (Prefs(context).pace == Schedule.INSTANT) "Listening for messages" else "Checking for messages and orders")
             .setContentIntent(openIntent(context, SITE))
             .setOngoing(true)
             .setSilent(true)

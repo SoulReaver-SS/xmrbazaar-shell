@@ -12,6 +12,7 @@ enum class SettingsPage(val block: Int, val title: String, @DrawableRes val icon
     SITE(3, "Listings and pages", R.drawable.ic_page),
     MESSAGES(3, "Chats and orders", R.drawable.ic_chat),
     BACKUP(4, "Backup", R.drawable.ic_save),
+    DEV(4, "Dev", R.drawable.ic_dev),
     ABOUT(4, "About", R.drawable.ic_info),
     HIDDEN(0, "Hidden people", R.drawable.ic_person),
 }

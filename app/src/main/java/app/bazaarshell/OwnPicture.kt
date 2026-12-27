@@ -44,8 +44,19 @@ object OwnPicture {
     /** Back to the background that comes with the theme. */
     fun remove(context: Context) = file(context).delete()
 
-    /** Answers a page that asks for the picture, and null for everything else. */
+    /** The drawings for listings without a photo, see photos.js. They come with the app. */
+    private val DRAWING = Regex("/__bazaar-shell/photo/([a-z]+_\\d_(?:light|night)\\.(svg|webp))")
+
+    /** Answers a page that asks for one of these pictures, and null for everything else. */
     fun answer(context: Context, uri: Uri): WebResourceResponse? {
+        DRAWING.matchEntire(uri.path.orEmpty())?.let { found ->
+            val (name, type) = found.destructured
+            return runCatching {
+                WebResourceResponse(
+                    if (type == "svg") "image/svg+xml" else "image/webp", null, 200, "OK", mapOf("Cache-Control" to "private, max-age=86400"), context.assets.open("photos/$name")
+                )
+            }.getOrNull()
+        }
         if (uri.path?.startsWith(PATH) != true) return null
         return try {
             WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "private, max-age=31536000"), file(context).inputStream())

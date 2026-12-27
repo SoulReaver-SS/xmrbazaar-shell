@@ -139,6 +139,8 @@ class InstantListener(private val context: Context, private val brief: Boolean =
     class Look(
         /** Null when it could not be read. */
         val chats: List<Chat>?,
+        /** Unread chats without a name, like groups. */
+        val others: Int,
         /** The messenger wants the recovery code first. */
         val needsSetup: Boolean,
         /** Whether fetching the text made the site count it as read. Null when that was not checked. */
@@ -164,16 +166,20 @@ class InstantListener(private val context: Context, private val brief: Boolean =
             }
         }
 
-        /** Who has written, and with texts also what. @param check whether that made the site count it as read */
-        suspend fun look(context: Context, texts: Boolean, check: Boolean): Look? = use(context) {
-            ask("__bazaarShellLook", texts, check)?.let { answer ->
+        /**
+         * Who has written, and with texts also what.
+         * @param check whether that made the site count it as read
+         * @param skip people whose texts are left alone
+         */
+        suspend fun look(context: Context, texts: Boolean, check: Boolean, skip: List<String>): Look? = use(context) {
+            ask("__bazaarShellLook", texts, check, skip.joinToString(","))?.let { answer ->
                 val chats = answer.optJSONArray("chats")?.let { all ->
                     (0 until all.length()).map(all::getJSONObject).map { chat ->
                         val lines = chat.getJSONArray("texts")
                         Chat(chat.getString("name"), chat.getString("chat"), chat.getInt("count"), chat.getLong("at"), (0 until lines.length()).map(lines::getString))
                     }
                 }
-                Look(chats, answer.optString("state") == "setup", if (answer.isNull("marks")) null else answer.optBoolean("marks"))
+                Look(chats, answer.optInt("others"), answer.optString("state") == "setup", if (answer.isNull("marks")) null else answer.optBoolean("marks"))
             }
         }
 

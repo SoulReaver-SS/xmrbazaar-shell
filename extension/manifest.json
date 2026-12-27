@@ -11,7 +11,7 @@
   "permissions": ["storage", "alarms", "notifications", "scripting", "offscreen", "contextMenus"],
   "host_permissions": ["https://xmrbazaar.com/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "XmrBazaar Shell++ settings" },
+  "action": { "default_title": "XmrBazaar Shell++" },
   "options_ui": { "page": "settings.html", "open_in_tab": true },
   "content_scripts": [
     {

@@ -12,7 +12,7 @@
 //   those a push may still be on its way for}
 'use strict';
 const PUSH_KEY = 'BIr-vsCZ5A2ZayK5A3J_RcVKLmaqk_Dx8gn7nlXft4fsc74M-h2W9NWYpnvb36NZbUm9jkgdD-3gy3UufxgXpnU'; // public, from the site's file
-const SIGN_UP_AGAIN = 15 * 60000, TOLD_ALREADY = 10 * 60000, SURE_AFTER = 60000, NO_PUSHES = { came: 0, last: 0, pushed: 0, missed: 0 };
+const SIGN_UP_AGAIN = 15 * 60000, TOLD_ALREADY = 10 * 60000, SURE_AFTER = 60000, GREETING = 60000, NO_PUSHES = { came: 0, last: 0, pushed: 0, missed: 0 };
 
 Shell.push = {
   /** Google can refuse what is sent to an address that it gave out only a moment ago, with "410, unsubscribed or expired". The
@@ -34,11 +34,18 @@ Shell.push = {
    */
   async renew(s) {
     if (!s.native) return;
+    if (this.signing) return this.signing; // two at once would sign up twice, and the site would greet you twice
     const { asked = 0, trouble, sure } = (await state('push')) || {};
     if (Date.now() - asked >= (trouble ? SIGN_UP_AGAIN : !sure ? SURE_AFTER : (Math.max(60, s.number('backup_every') || RENEW_ALONE) - 5) * 60000)) await this.signUp();
   },
-  /** @param test has the site send its test notification */
+  signing: null,
+  greeted: 0, // when the site last got this browser's address. It greets you then, which says nothing about real news.
+  /** One at a time. @param test has the site send its test notification */
   async signUp(test = false) {
+    while (this.signing) await this.signing.catch(() => {});
+    return (this.signing = this.enroll(test).finally(() => { this.signing = null; }));
+  },
+  async enroll(test) {
     const before = (await state('push')) || {}, since = before.since || Date.now();
     let sure = !!before.sure;
     const end = async (who, trouble, detail) => { await remember({ push: { who, since, asked: Date.now(), trouble, detail, sure } }); await Shell.log(`sign-up: ${trouble ? `trouble, ${trouble} ${Shell.clean(detail)}` : 'fine'}`); };
@@ -50,6 +57,7 @@ Shell.push = {
     if (test) await remember({ push_test: Date.now() }); // so that it shows, whatever came before
     let mine = await self.registration.pushManager.getSubscription();
     const action = !mine || !before.who ? '' : test ? 'test' : sure ? 'ping' : 'register';
+    if (action === 'register') this.greeted = Date.now();
     let me = await ask({ action, subscription: JSON.stringify(mine), who: before.who });
     if (!me.found) return end(before.who, 'site');
     if (me.guest) return end(before.who, 'login');
@@ -64,6 +72,7 @@ Shell.push = {
       sure = false;
       await pause(this.settle);
       await remember({ push: { who: me.who, since, asked: Date.now(), trouble: 'site' } }); // before the site hears of it, because it greets you with a first notification at once
+      this.greeted = Date.now();
       me = await ask({ action: 'register', subscription: JSON.stringify(mine), who: me.who });
     }
     if (me.done) return end(me.who, null);
@@ -97,14 +106,23 @@ Shell.push = {
     const s = await Shell.load(), { who } = (await state('push')) || {}, now = Date.now();
     if (!s.native) return Shell.log('push: left alone, native notifications are off');
     const count = async (values) => remember({ pushes: { ...(await state('pushes', NO_PUSHES)), ...values } });
-    await count({ came: ((await state('pushes', NO_PUSHES)).came || 0) + 1, last: now }); // before anything can go wrong with it
     let said = {};
     try { said = event.data.json() || {}; } catch (e) { await Shell.log(`push: could not be read, ${event.data ? event.data.arrayBuffer().byteLength : 0} bytes, ${e.name}`); }
     const to = String(said.data?.recipient ?? ''), link = String(said.data?.link || ''), title = String(said.title ?? ''), body = String(said.body ?? '');
+    const text = [title === 'XmrBazaar' ? '' : title, body].filter(Boolean).join(': ').slice(0, 500);
+    // About no page in particular, right after a sign-up.
+    const greeting = now - this.greeted < GREETING && now - (await state('push_test', 0)) > GREETING && ['', '/'].includes(link.replace(SITE, ''));
+    if (!greeting) await count({ came: ((await state('pushes', NO_PUSHES)).came || 0) + 1, last: now });
     // Maybe for an account that was logged in before. A look costs little, but its words are not for you.
     const other = !!to && !!who && to !== String(who);
     await Shell.log(`push: arrived for ${!to ? 'nobody in particular' : other ? `ANOTHER account than the one signed up (${to.length} characters, yours has ${who.length})` : 'this account'}, about ${link ? Shell.pageOf(link) : 'no page'}, ` +
       `${title.length} and ${body.length} characters of text, fields: ${[...Object.keys(said), ...Object.keys(said.data || {}).map((k) => 'data.' + k)].join(' ')}`);
+    if (greeting) {
+      await Shell.log('push: the site\'s greeting, so not counted');
+      // Shown once, so you see that something can arrive. A second sign-up soon after brings another one.
+      if (text && now - ((await state('push'))?.since || 0) < 60000) await show(s, 'push:' + now, 'XmrBazaar', text, SITE + '/');
+      return;
+    }
     if (s.on('by_schedule') && !s.speedAt(now)) return Shell.log('push: these are hours without alerts'); // the first check after them finds it
     if (running) await running;
     for (const wait of [0, 4000]) { // in case the site sent it before its pages know of it
@@ -130,7 +148,6 @@ Shell.push = {
     const known = (i) => i.link === link || link === SITE + '/notifications/';
     if (!testing && header && (link.startsWith(SITE + '/messenger') || header.items.some(known))) return Shell.log('push: nothing new on the site, so not shown');
     // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
-    const text = [title === 'XmrBazaar' ? '' : title, body].filter(Boolean).join(': ').slice(0, 500);
     await Shell.log(`push: ${testing ? 'the test you asked for' : 'the check could not tell more'}, ${text ? 'so its own words are shown' : 'and it says nothing'}`);
     if (text) await show(s, 'push:' + now, 'XmrBazaar', text, link.startsWith(SITE + '/') ? link : SITE + '/notifications/');
   },

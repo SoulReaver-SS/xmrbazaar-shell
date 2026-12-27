@@ -50,7 +50,7 @@
         f.dispatchEvent(new Event('change', { bubbles: true }));
         back = true;
       });
-      if (back) say(form, key);
+      if (back) { say(form, key); if (window.__bazaarShellTell) window.__bazaarShellTell('drafts', 'Put your draft back.'); }
     }
 
     var timer;

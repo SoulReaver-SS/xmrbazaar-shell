@@ -23,7 +23,11 @@ enum class Shade(val key: String, val title: String, val detail: String, val of:
     private fun colors(vararg hex: String) = hex.map(Color::parseColor)
 }
 
-/** What else you can change about a theme, each out of a few choices. */
+/**
+ * What else you can change about a theme, each out of a few choices.
+ * season says which themes have it: one of them, a group of them (see SHARED in ShellTheme.kt), every one ("weather"), or null for all
+ * that bring their own colors.
+ */
 enum class Choice(
     val key: String, val title: String, val detail: String, val options: List<Pair<String, String>>, val usual: String, val season: String? = null
 ) {
@@ -36,8 +40,11 @@ enum class Choice(
     BAR("bar", "Top and bottom bar", "", listOf("normal" to "Like the cards", "accent" to "In the accent color"), "normal"),
 
     SNOW("snow", "Snow", "Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.",
-        listOf("light" to "Mild", "normal" to "Mid", "high" to "High", "blizzard" to "Blizzard", "tornado" to "Tornado"), "normal", "christmas"),
-    PILE("pile", "Snow piles up", "On cards, buttons and along the bottom, deeper the longer a page stays open. A refresh clears it.", ON_OFF, ON, "christmas"),
+        listOf("off" to "Off", "light" to "Mild", "normal" to "Mid", "high" to "High", "blizzard" to "Blizzard", "tornado" to "Tornado"), "off", "weather"),
+    PILE("pile", "Snow piles up", "On cards, buttons and along the bottom, deeper the longer a page stays open. A refresh clears it.", ON_OFF, ON, "weather"),
+    STORM("storm", "Rain", "Splashes on cards and buttons, drips off their edges and makes puddles along the bottom. A storm blows it sideways, and the last one has lightning.",
+        listOf("off" to "Off", "light" to "Drizzle", "normal" to "Rain", "heavy" to "Downpour", "storm" to "Storm", "thunder" to "Thunderstorm"), "off", "weather"),
+
     SANTA("santa", "Santa", "Flies by now and then, and loses a present. Tap it to see what is inside.", ON_OFF, ON, "christmas"),
     WALL("wall", "Wallpaper", "Snowy hills with a few trees, a cabin, candy canes and strings of lights behind the page.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "light", "christmas"),
@@ -77,10 +84,32 @@ enum class Choice(
 
     BACKDROP("backdrop", "Background", "Your picture, or a ruined tower in a storm. Where there is a lot to read it stays darker.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "lich"),
-    STORM("storm", "Rain", "Falls behind the page, never over a card.",
-        listOf("off" to "Off", "light" to "Light", "normal" to "Normal", "heavy" to "Heavy"), "normal", "lich"),
     MAGIC("magic", "Magic", "A violet strand winds across the page now and then.", ON_OFF, ON, "lich"),
-    GLASS("glass", "See-through cards", "Lets the background shine through a little.", ON_OFF, ON, "lich");
+
+    VIEW("view", "Picture", "One person on a rock above the fog, while the old buildings of power sink into it.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "sovereign"),
+    NET("net", "Net in the sky", "Points that are all equal, and what they send each other.", ON_OFF, ON, "sovereign"),
+    BINARY("binary", "Binary", "The manifesto as zeros and ones, behind the page.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "manifesto"),
+    WORDS("words", "The text", "Types itself beside the page, or in the lower left corner when there is no room. It steps aside while you scroll.", ON_OFF, ON, "manifesto"),
+    SCREEN("screen", "Screen", "Someone makes a key with PGP on an old PC, in 1993.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "cypherpunk"),
+    MONITOR("monitor", "Monitor", "The beige case around the page.", ON_OFF, ON, "cypherpunk"),
+    MEADOW("meadow", "Meadow", "Dandelions under the moon.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "dandelion"),
+    SEEDS("seeds", "Flying seeds", "Drift across behind the page.", ON_OFF, ON, "dandelion"),
+    MARKET("market", "Market", "Stalls and an old town after sunset.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "bazaar"),
+    LANTERNS("lanterns", "Lanterns", "Swing on their wires across the top.", ON_OFF, ON, "bazaar"),
+    CIRCLES("circles", "Rings", "Sixteen possible senders each, and a light that never stops at the real one.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "rings"),
+    PAYMENTS("payments", "Payments", "Go from one ring to another now and then.", ON_OFF, ON, "rings"),
+    MAP("map", "Map", "Streets with pins of people who trade.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "localmonero"),
+    TRADES("trades", "Trades", "A coin goes from one pin to another now and then.", ON_OFF, ON, "localmonero"),
+    MOVE("move", "Movement", "Off shows the same picture standing still.", ON_OFF, ON, "drawn"),
+    MONO("mono", "Typewriter letters", "All letters equally wide, like on a screen of that time.", ON_OFF, ON, "typed"),
+    GLASS("glass", "See-through cards", "Lets the background shine through a little.", ON_OFF, ON, "scenic");
 
     val isSwitch get() = options === ON_OFF
 }
@@ -129,6 +158,7 @@ fun ShellTheme.paint(): JSONObject {
         "text" to text,
         "muted" to ColorUtils.blendARGB(text, surface, 0.35f),
         "surface" to surface,
+        "bg" to bg,
         "border" to ColorUtils.blendARGB(surface, text, 0.2f),
         "link" to shown,
         "onLink" to if (ColorUtils.calculateContrast(Color.WHITE, shown) >= 4.5) Color.WHITE else Color.BLACK,

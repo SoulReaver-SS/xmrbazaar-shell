@@ -30,13 +30,27 @@ data class ShellTheme(
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
 
     /** Which decorations season.js puts up, if any. */
-    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich").firstOrNull { base.startsWith(it) }
+    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign").firstOrNull { base.startsWith(it) }
+
+    /** Whether season.js has something to do. */
+    val busy: Boolean get() = season != null || listOf(Choice.SNOW, Choice.STORM).any { chosen(it) != "off" }
+
+    /** Which options of Look.kt go with this theme, by the last word there. Snow and rain go with all of them, also with the site's own colors. */
+    private val kinds: Set<String?> get() = buildSet {
+        add("weather")
+        if (recolor) add(null)
+        season?.let(::add)
+        SHARED.forEach { (kind, seasons) -> if (season in seasons) add(kind) }
+    }
 
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
-    val choices: List<Choice> get() = if (recolor) Choice.entries.filter { it.season == null || it.season == season } else listOf(Choice.SIZE)
+    val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE } }
+
+    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    fun usual(choice: Choice) = if (choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich") "normal" else choice.usual
 
     /** What you picked for an option, or how it is without that. */
-    fun chosen(choice: Choice) = changes[choice.key] ?: choice.usual
+    fun chosen(choice: Choice) = changes[choice.key] ?: usual(choice)
 
     val textSize: Int get() = chosen(Choice.SIZE).toIntOrNull() ?: 100
 
@@ -64,6 +78,13 @@ data class ShellTheme(
             ShellTheme(id, name, Color.parseColor(bg), Color.parseColor(surface), Color.parseColor(text), Color.parseColor(accent), group)
 
         const val CUSTOM = "custom"
+
+        /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
+        private val SHARED = mapOf(
+            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
+            "scenic" to listOf("lich", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
+            "typed" to listOf("cypherpunk", "manifesto"),
+        )
 
         /** For building your own from nothing. */
         val BLANK get() = EARLIER.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
@@ -131,6 +152,13 @@ data class ShellTheme(
             theme(Group.SCENE, "silkroad", "Silk Road", "#F1F3EF", "#FFFFFF", "#1D231B", "#2F8F0F"),
             theme(Group.SCENE, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
             theme(Group.SCENE, "lich", "Lich Witch", "#0A0E19", "#161C30", "#E6E6F5", "#7A68EE"),
+            theme(Group.SCENE, "sovereign", "Sovereign Individual", "#101A2A", "#152235", "#EFE9DC", "#E8B45A"),
+            theme(Group.SCENE, "manifesto", "Hacker Manifesto", "#0D0D0D", "#151715", "#CDEFCD", "#8CF08C"),
+            theme(Group.SCENE, "cypherpunk", "Cypherpunk 1993", "#060606", "#111111", "#C4C4C4", "#F2F2F2"),
+            theme(Group.SCENE, "dandelion", "Dandelion", "#0A1122", "#131C31", "#E9EEF8", "#F3A75B"),
+            theme(Group.SCENE, "bazaar", "Night bazaar", "#140D1E", "#211629", "#F6EAD9", "#F0983A"),
+            theme(Group.SCENE, "rings", "Ring signatures", "#0B0B0E", "#17171B", "#ECECEF", "#FF7A1A"),
+            theme(Group.SCENE, "localmonero", "LocalMonero", "#0A182B", "#12243D", "#E6F1FC", "#4C97F0"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

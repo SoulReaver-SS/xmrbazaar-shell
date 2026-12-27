@@ -101,24 +101,27 @@
     return texts;
   }
 
-  // Who wrote. With texts, also what. With check, whether reading the text made the site count it as read.
-  window.__bazaarShellLook = async function (id, texts, check) {
-    var result = { id: id, state: 'no', chats: null, marks: null };
+  // Who wrote. With texts, also what, except for the names in skip, which stay unread and unopened. With check, whether
+  // reading the text made the site count it as read. others counts unread chats without a name, like groups.
+  window.__bazaarShellLook = async function (id, texts, check, skip) {
+    var result = { id: id, state: 'no', chats: null, others: 0, marks: null };
+    var left = String(skip || '').toLowerCase().split(',');
     try {
       result.state = await ready();
       var list = result.state === 'yes' ? await ask('fetch_convos_list') : null;
       if (list) {
-        var found = list.filter(function (c) {
-          return c && unread(c) > 0 && nameOf(c.username) && c.partner !== messenger_globals.user_guid;
-        }).sort(function (a, b) { return b.last_updated - a.last_updated; }).slice(0, 8);
+        var all = list.filter(function (c) { return c && unread(c) > 0 && c.partner !== messenger_globals.user_guid; });
+        var found = all.filter(function (c) { return nameOf(c.username); }).sort(function (a, b) { return b.last_updated - a.last_updated; });
+        result.others = all.length - found.length;
         result.chats = found.map(function (c) {
           return { name: c.username, chat: c.partner, count: unread(c), at: parseInt(c.last_updated, 10) || 0, texts: [] };
         });
-        for (var i = 0; texts && i < found.length; i++) {
-          result.chats[i].texts = await read(found[i].partner, unread(found[i]));
-          if (i > 0 || !check || !result.chats[0].texts.length) continue;
+        var open = result.chats.filter(function (c) { return left.indexOf(c.name.toLowerCase()) === -1; }).slice(0, 8);
+        for (var i = 0; texts && i < open.length; i++) {
+          open[i].texts = await read(open[i].chat, open[i].count);
+          if (i > 0 || !check || !open[0].texts.length) continue;
           var after = await ask('fetch_convos_list');
-          var same = after && after.filter(function (c) { return c.partner === found[0].partner; })[0];
+          var same = after && after.filter(function (c) { return c.partner === open[0].chat; })[0];
           if (same) result.marks = unread(same) === 0;
           if (result.marks) texts = false; // leave the others alone
         }

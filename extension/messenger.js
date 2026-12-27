@@ -5,7 +5,8 @@
   'use strict';
   const SITE = 'https://xmrbazaar.com', NOTHING = { state: 'no', chats: null, marks: null };
 
-  /** @param wish {texts: also what they wrote, check: whether reading the text made the site count it as read} */
+  /** @param wish {texts: also what they wrote, check: whether reading the text made the site count it as read, skip: names, comma
+   *  between them, whose texts nobody asked for} */
   function look(wish) {
     return new Promise((done) => {
       const frame = document.createElement('iframe');

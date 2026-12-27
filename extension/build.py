@@ -22,7 +22,7 @@ BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmr
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
 # In the order they run. Reconnecting needs the site's own functions, so it goes in separately.
-PAGE = ['theme.js', 'shell.js', 'browse.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'access.js', 'season.js']
+PAGE = ['theme.js', 'tell.js', 'shell.js', 'browse.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'season.js']
 
 # Where the app's wording speaks of a phone.
 WORDS = {
@@ -51,12 +51,13 @@ def themes():
     assert len(found) == source.count('theme(Group.') > 50, 'a theme was not understood'
     keys = ['group', 'id', 'name', 'bg', 'surface', 'text', 'accent']
     groups = pairs(re.sub(r'(\w+)\("([^"]+)"\)', r'"\1" to "\2"', re.search(r'enum class Group.*?\{(.*?)\n\}', source, re.S)[1]))
+    shared = {kind: re.findall(r'"(\w+)"', names) for kind, names in re.findall(r'"(\w+)" to listOf\((.*?)\)', re.search(r'SHARED = mapOf\((.*?)\n        \)', source, re.S)[1])}
     seasons = re.findall(r'"(\w+)"', re.search(r'season: String\? get\(\) = listOf\((.*?)\)', source)[1])
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
     first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
     assert {first, earlier} <= {t[1] for t in found}
-    assert len(groups) == 6 and len(seasons) > 6 and len(accents) > 9
-    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'accents': accents, 'first': first, 'earlier': earlier}
+    assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 3 and all(set(s) <= set(seasons) for s in shared.values())
+    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
 # The same for the options that each scene has.
@@ -131,7 +132,7 @@ def messenger_code(manifest):
         'const home = window.parent;\n'
         'window.bazaarShell = { framed: true, postMessage: (text) => home.postMessage(text, HOME) };\n'
         "window.addEventListener('message', (e) => {\n"
-        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true);\n'
+        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.skip || ''));\n'
         f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
 
 
@@ -144,7 +145,7 @@ def pack(out, to, folder):
             info = zipfile.ZipInfo(folder + name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            packed.writestr(info, files[name] if name.endswith('.png') else files[name].replace(b'\r\n', b'\n'))
+            packed.writestr(info, files[name] if name.endswith(('.png', '.webp')) else files[name].replace(b'\r\n', b'\n'))
 
 
 # browser is 'brave' (also for Chrome) or 'firefox'. Files are packed in a fixed order with a fixed date, so everyone gets the same file.
@@ -153,6 +154,7 @@ def build(version, browser):
     shutil.rmtree(out, ignore_errors=True)
     not_here = ['parser.html', 'reader.js', 'push.js', 'signup.js'] if browser is FIREFOX else ['frame.js']
     shutil.copytree(HERE, out, ignore=shutil.ignore_patterns('build.py', 'firefox-updates.json', 'tests', '__pycache__', *not_here))
+    shutil.copytree(ASSETS / 'photos', out / 'photos')
     manifest = json.loads(read(HERE / 'manifest.json'))
     manifest['version'] = version
     if browser is FIREFOX:

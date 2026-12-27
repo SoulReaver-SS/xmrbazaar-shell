@@ -88,6 +88,7 @@ object NativePush {
     private const val AGAIN = 15 * 60_000L
     private const val NEW_ADDRESS = 7 * 24 * 60 * 60_000L // Google may change it now and then
     private const val TOLD_ALREADY = 10 * 60_000L
+    private const val GREETING = 60_000L
 
     /**
      * Google can refuse what is sent to an address that it gave out only a moment ago, with "410, unsubscribed or expired".
@@ -98,20 +99,25 @@ object NativePush {
     private const val SURE_AFTER = 60_000L
     private val lock = Mutex()
 
+    /** When the site last got this phone's address. It greets you then, which says nothing about whether real news arrives. */
+    @Volatile private var greetedAt = 0L
+
     /**
      * Tells the site that this phone is still here, or signs it up when it is not: the site forgets everyone when its push
      * server restarts, and its own pages renew it every hour. Does nothing while that is recent enough.
      */
-    suspend fun renew(context: Context) {
+    suspend fun renew(context: Context): Unit = lock.withLock { // looks at the time in here, because two checks at once would sign up twice
         val prefs = Prefs(context)
         if (!prefs.nativePush) return
         val push = prefs.push
         val pause = if (push?.trouble != null) AGAIN else if (push?.sure == false) SURE_AFTER else (prefs.renewEvery - 5) * 60_000L
-        if (System.currentTimeMillis() - (push?.asked ?: 0) >= pause) signUp(context)
+        if (System.currentTimeMillis() - (push?.asked ?: 0) >= pause) enroll(context, test = false)
     }
 
     /** @param test has the site send its test notification */
-    suspend fun signUp(context: Context, test: Boolean = false): Unit = lock.withLock {
+    suspend fun signUp(context: Context, test: Boolean = false): Unit = lock.withLock { enroll(context, test) }
+
+    private suspend fun enroll(context: Context, test: Boolean) {
         val prefs = Prefs(context)
         val now = System.currentTimeMillis()
         var push = prefs.push ?: Push(since = now)
@@ -154,6 +160,7 @@ object NativePush {
         }
         // Before the site hears of it, because it greets you with a first notification at once.
         if (action == "register" && prefs.nativePush) prefs.push = push.copy(trouble = Push.Trouble.SITE)
+        if (action == "register") greetedAt = System.currentTimeMillis()
         val (code, answer) = try {
             withContext(Dispatchers.IO) { Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form(action, push.subscription(), now)) }
         } catch (e: IOException) {
@@ -196,13 +203,20 @@ object NativePush {
         Alerts.applyMode(context)
     }
 
+    /** For the switch that keeps the app away from your account. Without its address nothing arrives, and the site is not told. */
+    suspend fun leave(context: Context) = lock.withLock {
+        val prefs = Prefs(context)
+        val push = prefs.push
+        prefs.push = null
+        forget(context, push)
+    }
+
     /** Something arrived. The site says little in it, so the check says the rest. */
     suspend fun arrived(context: Context, message: ByteArray?) {
         val prefs = Prefs(context)
         val push = prefs.push
         if (!prefs.nativePush || push == null) return Logbook.add(context, "push: left alone, native notifications are off")
         val now = System.currentTimeMillis()
-        prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) } // before anything can go wrong with it
         val said = try {
             JSONObject(push.keys!!.decrypt(message!!))
         } catch (e: Exception) { // damaged or in another format, still a signal
@@ -212,12 +226,22 @@ object NativePush {
         val data = said.optJSONObject("data") ?: JSONObject()
         val link = data.optString("link")
         val to = data.optString("recipient")
+        val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
+        // About no page in particular, right after a sign-up.
+        val greeting = now - greetedAt < GREETING && now - prefs.pushes.testAt > GREETING && link.removePrefix(Alerts.SITE) in setOf("", "/")
+        if (!greeting) prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) }
         // Maybe for an account that was logged in before. A look costs little, but its words are not for you.
         val other = to.isNotEmpty() && to != push.who
         Logbook.add(
             context, "push: for ${if (to.isEmpty()) "nobody in particular" else if (other) "ANOTHER account than the one signed up (${to.length} characters, yours has ${push.who?.length})" else "this account"}, " +
                 "about ${if (link.isEmpty()) "no page" else Logbook.page(link)}, ${said.optString("title").length} and ${said.optString("body").length} characters of text, fields: ${(said.keys().asSequence() + data.keys().asSequence().map { "data.$it" }).joinToString(" ")}"
         )
+        if (greeting) {
+            Logbook.add(context, "push: the site's greeting, so not counted")
+            // Shown once, so you see that something can arrive. A second sign-up soon after brings another one.
+            if (now - push.since < 60_000 && text.isNotEmpty()) Alerts.fromTheSite(context, text, "${Alerts.SITE}/")
+            return
+        }
         if (prefs.bySchedule && prefs.speed == Schedule.OFF) return Logbook.add(context, "push: these are hours without alerts") // the first check after them finds it
         for (wait in listOf(0L, 4_000L)) { // in case the site sent it before its pages know of it
             delay(wait)
@@ -240,7 +264,6 @@ object NativePush {
         val known = link in prefs.unreadLinks || link == "${Alerts.SITE}/notifications/" && prefs.unreadLinks.isNotEmpty()
         if (!testing && prefs.lastFull >= now && (link.startsWith("${Alerts.SITE}/messenger") || known)) return Logbook.add(context, "push: nothing new on the site, so not shown")
         // Otherwise the check failed, or this is something its pages don't list, like the test. Then its own words have to do.
-        val text = listOf(said.optString("title").takeIf { it != "XmrBazaar" }, said.optString("body")).filterNot { it.isNullOrBlank() }.joinToString(": ").take(500)
         Logbook.add(context, "push: ${if (testing) "the test you asked for" else "the check could not tell more"}, ${if (text.isEmpty()) "and it says nothing" else "so its own words are shown"}")
         if (text.isNotEmpty()) Alerts.fromTheSite(context, text, link.takeIf { it.startsWith("${Alerts.SITE}/") } ?: "${Alerts.SITE}/notifications/")
     }

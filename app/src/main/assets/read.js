@@ -47,6 +47,7 @@
     busy = false;
     if (!ok) return; // tried again when you come back or tap something
     told[chat] = last;
+    document.dispatchEvent(new Event('bazaarshell-read')); // for the line on the screen, see tell.js
     later(); // something may have come in meanwhile
   }
 

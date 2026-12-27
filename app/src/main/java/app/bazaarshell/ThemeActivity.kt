@@ -44,7 +44,7 @@ class ThemeActivity : Screen() {
             draw()
         }
 
-        if (!theme.recolor) list.note("This one leaves the site's own colors alone, so only the text size can change.")
+        if (!theme.recolor) list.note("This one leaves the site's own colors alone, so only the text size and the weather can change.")
         if (theme.recolor) {
             list.heading("Colors")
             Shade.entries.forEach { shade ->
@@ -60,12 +60,12 @@ class ThemeActivity : Screen() {
             }
         }
 
-        theme.choices.groupBy { it.season }.forEach { (season, choices) ->
-            list.heading(if (season == null) "Text and shape" else when (season) {
-                "robot" -> "Mr. Robot"
-                "silkroad" -> "Silk Road"
-                "lich" -> "Lich Witch"
-                else -> season.replaceFirstChar(Char::uppercase)
+        // What belongs to the scene stands together, also what several of them have.
+        theme.choices.groupBy { if (it.season == null || it.season == "weather") it.season else theme.season }.forEach { (season, choices) ->
+            list.heading(when (season) {
+                null -> "Text and shape"
+                "weather" -> "Snow and rain"
+                else -> "What shows"
             })
             if (season == "lich") {
                 val own = OwnPicture.exists(this)
@@ -86,11 +86,11 @@ class ThemeActivity : Screen() {
                     val name = choice.options.firstOrNull { it.first == now }?.second.orEmpty()
                     list.row(choice.title, listOf(name, choice.detail).filter(String::isNotEmpty).joinToString(". ")
                         .replace(". .", "."), undo = undo) {
-                        choose(choice.title, choice.options, now) { prefs.change(id, choice.key, it.takeIf { picked -> picked != choice.usual }) }
+                        choose(choice.title, choice.options, now) { prefs.change(id, choice.key, it.takeIf { picked -> picked != theme.usual(choice) }) }
                     }
                 }
             }
-            if (season != null) list.note("In your messages it stays behind the text. Orders and forms always stay clear.")
+            if (season != null && season != "weather") list.note("In your messages it stays behind the text. Orders and forms always stay clear.")
         }
 
         list.heading("This $kind")

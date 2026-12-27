@@ -8,17 +8,21 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
 import android.text.format.DateFormat
+import android.util.Base64
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
+import android.webkit.WebView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -58,7 +62,9 @@ class SettingsActivity : Screen() {
                 "Your login and messages stay as they are. Auto reply stays off until you turn it on.",
             "Restore",
         ) {
+            val before = prefs.accountOff
             toast(if (Backup.restore(this, file)) "Restored" else "This file is damaged, so nothing was changed")
+            if (prefs.accountOff != before) native { Alerts.leaveAccount(applicationContext, prefs.accountOff) }
             draw()
         }
     }
@@ -69,6 +75,7 @@ class SettingsActivity : Screen() {
     /** On the themes page: the ones with a scene, or the ones that only change colors. Starts with the kind you use. */
     private var picked: Boolean? = null
     private var signingUp = false
+    private var samples: Pair<String, View>? = null
     private val scenes get() = picked ?: (prefs.theme.season != null)
 
     /** Which color schemes are shown. */
@@ -100,6 +107,7 @@ class SettingsActivity : Screen() {
         SettingsPage.SITE -> drawBrowsing(list)
         SettingsPage.MESSAGES -> drawMessages(list)
         SettingsPage.BACKUP -> drawBackup(list)
+        SettingsPage.DEV -> drawDev(list)
         SettingsPage.ABOUT -> drawAbout(list)
         SettingsPage.HIDDEN -> drawHidden(list)
     }
@@ -127,9 +135,10 @@ class SettingsActivity : Screen() {
             SettingsPage.ICON -> AppIcon.current(this).run { "$set, ${title.lowercase()}" }
             SettingsPage.PEOPLE -> listOfNotNull(prefs.hidden.size.takeIf { it > 0 }?.let { "$it hidden" }, count(prefs.notes.size, "note", "notes"))
                 .joinToString(", ").ifEmpty { "Hide people, private notes" }
-            SettingsPage.SITE -> "Hide old listings or the banner, drafts, forum search, trollbox"
+            SettingsPage.SITE -> "Old listings, pictures, homepage, drafts, forum search, trollbox"
             SettingsPage.MESSAGES -> if (prefs.autoReply) "Auto reply is on" else "Saved replies, auto reply, reconnect"
             SettingsPage.BACKUP -> "Save or restore everything you set up"
+            SettingsPage.DEV -> if (prefs.accountOff) "Your account is left alone" else if (prefs.keepLog) "The log is on" else "Log, account features, see what the app does"
             SettingsPage.ABOUT -> Updates.waiting(this, prefs)?.let { "Version $it is out" } ?: "Version ${version()}, check for updates"
             SettingsPage.HIDDEN -> if (prefs.hidden.isEmpty()) "Nobody. Hide someone here or on their profile." else prefs.hidden.joinToString(", ")
         }
@@ -155,7 +164,7 @@ class SettingsActivity : Screen() {
                 "Keep the site's own alerts on for what matters.\n\nCheck the code yourself and use it at your own risk. " +
                 "We take no responsibility for anything that goes wrong."
         )
-        list.note("Untested in front of a description means that it was never tried with a real account, order or listing.")
+        list.note("Automated tests only, in front of a description, means that nobody has tried it with a real account, order or listing yet.")
         list.row("Check the code", "Opens the project on GitHub, where every feature is explained too.") {
             startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/SoulReaver-SS/xmrbazaar-shell".toUri()))
         }
@@ -178,15 +187,48 @@ class SettingsActivity : Screen() {
                 "Silk Road: the camel, traced from a court exhibit of the US government.\n\n" +
                 "Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.\n\n" +
                 "Lich Witch: drawn for this app, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.\n\n" +
+                "Hacker Manifesto: the text is by The Mentor, 1986.\n\n" +
+                "Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk's Manifesto by Eric Hughes.\n\n" +
+                "Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.\n\n" +
+                "LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.\n\n" +
                 "None of them is involved in this app or endorses it."
         )
+        list.heading("Pictures for listings without a photo")
+        list.note("The cameras are by AilliA, who also had the idea. The other drawings were made for this app in the same spirit.")
     }
+
+    /** For people who want to see how it works, or keep the app away from their account. */
+    private fun drawDev(list: LinearLayout) {
+        list.heading("Your account")
+        list.toggle(
+            "Keep every feature that touches my account off",
+            "If you would rather not have this app do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. " +
+                "You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.",
+            prefs.accountOff,
+        ) { off ->
+            prefs.accountOff = off // at once, so the switch moves
+            native { Alerts.leaveAccount(applicationContext, off) }
+        }
+        if (prefs.accountOff) list.note("What this turns off is dimmed in the other settings, and comes back the way you had it.")
+        list.heading("Show what the app is doing")
+        list.note("Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text.")
+        TELLS.forEach { (kind, title, detail) -> list.toggle(title, detail, prefs.tells(kind)) { prefs.setTells(kind, it) } }
+        drawLog(list)
+    }
+
+    /** For what touches your account. While the switch under Dev keeps all of that off it is dimmed, and a tap leads there. */
+    private fun LinearLayout.accountToggle(title: String, detail: String, on: Boolean, save: (Boolean) -> Unit) =
+        if (prefs.accountOff) toggle(title, detail + LEFT_ALONE, false, faded = true) { open(SettingsPage.DEV) } else toggle(title, detail, on, save = save)
+
+    private fun LinearLayout.accountRow(title: String, detail: String, onClick: () -> Unit) =
+        if (prefs.accountOff) row(title, detail + LEFT_ALONE, faded = true) { open(SettingsPage.DEV) } else row(title, detail, onClick = onClick)
 
     // ---- alerts ----------------------------------------------------------------------------------
 
     /** When to check, what alerts say, and what Android needs for them to arrive. */
     private fun drawAlerts(list: LinearLayout) {
         val on = prefs.alertsOn
+        if (prefs.accountOff) list.note("Your account is left alone, so alerts only come for people you follow and listings you watch for. The switch is under Dev.")
         list.row("When to check", if (prefs.bySchedule) "By the hour, with the hours below." else "The same speed all day. By the hour lets you check often at work, less in the evening and not at all while you sleep.") {
             choose("When to check", listOf(false to "Same speed all day", true to "By the hour"), prefs.bySchedule) {
                 if (it && prefs.schedule.isEmpty()) prefs.schedule = Schedule.EXAMPLE
@@ -202,6 +244,7 @@ class SettingsActivity : Screen() {
             val detail = when {
                 replaced && every == Schedule.OFF -> "Replaced by native notifications. Off, so nothing takes over if they stop working."
                 replaced -> "Replaced by native notifications. Takes over again if they stop working: every ${minutes(every)}."
+                prefs.accountOff && every != Schedule.OFF -> "Every ${minutes(maxOf(15, Schedule.period(every)))}, and only the public pages with what you follow and watch."
                 every == Schedule.OFF -> "Off. You only see news when you open the app."
                 every == Schedule.INSTANT -> "Instant messages, the rest every ${Schedule.FASTEST} minutes. Permanent notification, uses the most battery."
                 Schedule.isFast(every) -> "Every ${minutes(every)}. Permanent notification, more battery, about ${dailyData(every)} MB a day."
@@ -217,7 +260,7 @@ class SettingsActivity : Screen() {
             }
         }
         drawNative(list)
-        if (prefs.speeds.any(Schedule::isFast) && (!prefs.pushWorks || Schedule.INSTANT in prefs.speeds)) {
+        if (!prefs.accountOff && prefs.speeds.any(Schedule::isFast) && (!prefs.pushWorks || Schedule.INSTANT in prefs.speeds)) {
             // Android only lets you flip this one yourself, so go straight to its switch.
             val shown = Alerts.serviceNotificationShown(this)
             list.row(
@@ -236,7 +279,7 @@ class SettingsActivity : Screen() {
             list.heading("What alerts say")
             val detail = prefs.messageDetail
             val blocked = detail == Prefs.WHAT && prefs.textMarksRead == true
-            list.row(
+            list.accountRow(
                 "Messages",
                 when {
                     blocked -> "Who wrote. The site counts a message as read when its text is fetched, so the text stays out."
@@ -247,7 +290,7 @@ class SettingsActivity : Screen() {
             ) {
                 choose("Message alerts say", listOf(Prefs.WHAT to "Who wrote and what", Prefs.WHO to "Only who wrote", Prefs.THAT to "Only that something is new"), detail) { prefs.messageDetail = it }
             }
-            list.toggle(
+            list.accountToggle(
                 "Full details",
                 (if (prefs.orderMarksRead == true) "Order alerts with the person, item, price and status. The site counts an order as read when its page is opened, so the payment and order note stay out."
                 else "Order alerts with the person, item, price, status, payment and order note.") +
@@ -257,7 +300,7 @@ class SettingsActivity : Screen() {
             list.note("Anyone who sees your phone can read them, also while it is locked. To change that, look for sensitive notifications on the lock screen in Android's settings.")
             list.heading("When alerts come")
             val remind = prefs.remindEvery
-            list.row("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders you have not read alert again every ${minutes(remind)}.") {
+            list.accountRow("Remind me until I read it", if (remind == 0) "Off. Repeats the alert for messages and orders you have not read yet." else "Messages and orders you have not read alert again every ${minutes(remind)}.") {
                 choose("Remind me", listOf(0, 5, 10, 15, 30, 60, 120).map { it to if (it == 0) "Off" else "Every ${minutes(it)}" }, remind) {
                     prefs.remindEvery = it
                 }
@@ -296,17 +339,18 @@ class SettingsActivity : Screen() {
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
         }
-        list.row("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
-        drawLog(list)
-        if (on) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
+        list.accountRow("Home screen widget", "A small box for your home screen with unread messages and orders as of the last check. Uses no extra data.") { addWidget() }
+        list.row("When an alert does not come", "Under Dev you can keep a log of what the app does in the background, and send it to someone who can help.") { open(SettingsPage.DEV) }
+        if (on && !prefs.accountOff) list.note("Each check may make you look online on the site, and the site can hold back its own email and push alerts while you look online.")
     }
 
     /** XmrBazaar's own notifications, see NativePush.kt: the switch, how it goes, and what to do when it does not. */
     private fun drawNative(list: LinearLayout) {
-        list.toggle(
+        list.accountToggle(
             "Native notifications",
-            "XmrBazaar's own notifications. They never worked in browsers, and this tries to get them going. So far only its test notification has reached us, never one about a real message, so don't rely on this alone. " +
-                "If one comes, the app looks up who wrote and what, without a permanent notification. " +
+            "XmrBazaar's own notifications. A mistake in the site's code keeps them from starting, and this app gets around that. " +
+                "In the browser extension that works: in Brave they arrive within seconds. On the phone it does not work yet. Only the site's test notification arrives, never one about a real message. " +
+                "We are looking into it, but the site's code is closed, so it is like testing a black box. For now, leave this off and use the checks above. " +
                 "Google Play services carries them: Google sees that XmrBazaar sent something to this phone and when, but not what it says.",
             prefs.nativePush,
         ) { on ->
@@ -368,7 +412,7 @@ class SettingsActivity : Screen() {
 
     /** For finding out why an alert did not come, see Logbook. */
     private fun drawLog(list: LinearLayout) {
-        list.heading("When something doesn't work")
+        list.heading("Log, for when something doesn't work")
         val lines = Logbook.lines(this)
         list.toggle(
             "Keep a log",
@@ -423,7 +467,7 @@ class SettingsActivity : Screen() {
             prefs.followForum,
         ) { prefs.followForum = it }
         list.row("Watch for new listings", if (searches.isEmpty()) "Off. Write down words like thinkpad, and you get an alert when a new listing has them." else "Alerts for: ${searches.joinToString(", ")}") { editSearches() }
-        list.toggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) { prefs.watchPrices = it }
+        list.accountToggle("Price drops on my wishlist", "Alerts you when something on your XmrBazaar wishlist gets cheaper.", prefs.watchPrices) { prefs.watchPrices = it }
 
         val listings = searches.isNotEmpty() || followed.isNotEmpty()
         val posts = prefs.followForum && followed.isNotEmpty()
@@ -505,7 +549,7 @@ class SettingsActivity : Screen() {
     /** All speeds you can pick. Never faster than Schedule.FASTEST, to go easy on the site. */
     private fun speeds() = buildList {
         add(Schedule.OFF to speedName(Schedule.OFF))
-        if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (untested)")
+        if (InstantListener.supported()) add(Schedule.INSTANT to "Instant messages (automated tests only)")
         listOf(Schedule.FASTEST, 10).forEach { add(it to speedName(it)) }
         add(15 to "Every 15 minutes, light on battery")
         listOf(30, 60).forEach { add(it to speedName(it)) }
@@ -552,7 +596,7 @@ class SettingsActivity : Screen() {
                 "Keeps the site's messenger connected in the background, so every message alerts right away. " +
                     "Orders and the rest are checked every ${Schedule.FASTEST} minutes.\n\n$permanent\n\nIt uses the " +
                     "most battery. You look online all the time, so the site will hold back its own message " +
-                    "alerts. It needs your messenger to be set up in this app.\n\nThis is untested: it has never run with a real account."
+                    "alerts. It needs your messenger to be set up in this app.\n\nOnly automated tests have tried this, never a real account."
             } else {
                 "$permanent\n\nIt uses more battery, and about ${dailyData(speed)} MB of data if it runs all day.\n\n" +
                     "At 15 minutes or slower there is no permanent notification."
@@ -735,11 +779,19 @@ class SettingsActivity : Screen() {
             prefs.pullRefresh = it
         }
 
+        list.heading("Listings without a photo")
+        list.row("Show instead of the gray picture", "${PHOTOS.getValue(prefs.noPhoto)}. A drawing for each kind of listing, another one every time a page loads. It has its own setting, so it does not change with your theme. An offer you open stays as it is.") {
+            choose("Listings without a photo", PHOTOS.toList(), prefs.noPhoto) { prefs.noPhoto = it }
+        }
+        if (prefs.noPhoto != "site") list.addView(drawings())
+
         list.heading("On the homepage, hide")
         list.toggle("Banner", "The artwork and sponsor at the top.", prefs.hideBanner) { prefs.hideBanner = it }
         list.toggle(
-            "Shop with Monero and the category icons", "The heading \"Shop with Monero\" and the row of icons under it. The buttons Buy & Sell, Map and Forum stay.", prefs.hideCategories
+            "Shop with Monero and the category icons", "The heading \"Shop with Monero\" and the row of icons under it.", prefs.hideCategories
         ) { prefs.hideCategories = it }
+        list.toggle("Buy & Sell, Map and Forum buttons", "The row of buttons under the icons. The forum is in the parrot menu too.", prefs.hideButtons) { prefs.hideButtons = it }
+        list.toggle("Ad line under the buttons", "The one line of text there, whoever advertises in it.", prefs.hideAd) { prefs.hideAd = it }
         list.toggle("Featured section", "The block with listings that sellers paid to boost. They still show in search.", prefs.hideFeatured) { prefs.hideFeatured = it }
         list.toggle("Lines under the headings", "The small lines under the headings, like \"Buy and sell products and services peer-to-peer with Monero\".", prefs.hideSubtitles) {
             prefs.hideSubtitles = it
@@ -764,7 +816,7 @@ class SettingsActivity : Screen() {
             prefs.forumDaily = it
             ForumWorker.planDaily(this, it)
         }
-        list.toggle(
+        list.accountToggle(
             "Vote and subscribe in place", "The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.", prefs.quietVotes
         ) { prefs.quietVotes = it }
         list.toggle("Links on post numbers", "Tap the #123 in the corner of a forum post to open that post's own address. Hold it to copy the link.", prefs.postLinks) { prefs.postLinks = it }
@@ -777,11 +829,39 @@ class SettingsActivity : Screen() {
 
     // ---- chats and orders --------------------------------------------------------------------------
 
+    /**
+     * A few of the pictures you picked. Android can't draw this kind of file itself, so it is a small page without any scripts.
+     * Kept, because this screen is drawn again after every tap.
+     */
+    private fun drawings(): View {
+        val wish = prefs.noPhoto
+        samples?.takeIf { it.first == wish }?.second?.let { old ->
+            (old.parent as? ViewGroup)?.removeView(old)
+            return old
+        }
+        val look = if ("dark" in wish) "night" else "light"
+        val names = if (wish.startsWith("cameras")) (1..5).map { "camera_${it}_$look.webp" }
+        else listOf("camera_1_$look.webp") + listOf("hire", "work", "auction", "xmr").mapIndexed { i, kind -> "${kind}_${i + 1}_$look.svg" }
+        val pictures = names.joinToString("") { name ->
+            val type = if (name.endsWith("svg")) "svg+xml" else "webp"
+            "<img alt='' src='data:image/$type;base64,${Base64.encodeToString(assets.open("photos/$name").use { it.readBytes() }, Base64.NO_WRAP)}'>"
+        }
+        val page = "<style>body{margin:0;display:flex;gap:6px}img{flex:1;min-width:0;height:56px;object-fit:cover;border-radius:6px}</style>$pictures"
+        return WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            isVerticalScrollBarEnabled = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            loadData(Base64.encodeToString("<meta name=viewport content='width=device-width'>$page".toByteArray(), Base64.NO_WRAP), "text/html", "base64")
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(58)).apply { bottomMargin = dp(8) }
+            samples = wish to this
+        }
+    }
+
     private fun drawMessages(list: LinearLayout) {
-        list.toggle("Reconnect chats", "When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) {
+        list.accountToggle("Reconnect chats", "When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.", prefs.reconnect) {
             prefs.reconnect = it
         }
-        list.toggle(
+        list.accountToggle(
             "Clear the red dot for messages you read",
             "The website does not report messages that arrive while their chat is open, so the red dot can stay after you read them. " +
                 "With this on they are reported as read, and the dot goes away once nothing is unread.",
@@ -801,8 +881,8 @@ class SettingsActivity : Screen() {
             else -> "On" + (if (prefs.bySchedule) ", during hours with Instant messages" else "") + ": ${prefs.autoReplyText}" + if (prefs.lastAutoReply == 0L) "" else
                 "\nLast sent ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(prefs.lastAutoReply)}"
         }
-        list.row("Auto reply", auto) { editAutoReply() }
-        list.toggle("Clear all button", "At the top of the list that opens when you tap the bell. Marks everything in it as read on the site.", prefs.clearButton) {
+        list.accountRow("Auto reply", auto) { editAutoReply() }
+        list.accountToggle("Clear all button", "At the top of the list that opens when you tap the bell. Marks everything in it as read on the site.", prefs.clearButton) {
             prefs.clearButton = it
         }
         list.toggle(
@@ -1052,5 +1132,24 @@ class SettingsActivity : Screen() {
 
     companion object {
         const val PAGE = "page"
+
+        private const val LEFT_ALONE = "\n\nOff, because you keep your account out of this. Tap to get to the switch, it is under Dev."
+
+        /** For Prefs.noPhoto, in the order they are offered. */
+        private val PHOTOS = mapOf(
+            "dark" to "Our set, dark", "light" to "Our set, light", "cameras" to "AilliA's images only", "cameras_dark" to "AilliA's images only, dark",
+            "site" to "The site's gray picture",
+        )
+
+        /** The lines of tell.js, each with its title and what it says. */
+        private val TELLS = listOf(
+            Triple("reconnect", "Chats that got reconnected", "When the site closed the connection of the messenger or the trollbox, and the app opened it again."),
+            Triple("read", "Messages reported as read", "When the app told the site that you read a chat, so the red dot can go."),
+            Triple("hidden", "What is hidden on a page", "How many things by people you hide, and how many stale listings."),
+            Triple("votes", "Votes and subscriptions", "When one was sent without loading the page again."),
+            Triple("drafts", "Drafts that came back", "When a form you left half written was filled in again."),
+            Triple("photos", "Listings without a photo", "How many got a drawing."),
+            Triple("checks", "Checks", "When a check for news ran, and what it found."),
+        )
     }
 }

@@ -52,7 +52,7 @@ class StatusWidget : AppWidgetProvider() {
                 cell(R.id.messages, R.id.messages_label, if (status == null) "?" else if (status.messages) "New" else "0", status?.messages == true)
                 cell(R.id.orders, R.id.orders_label, status?.orders?.toString() ?: "?", (status?.orders ?: 0) > 0)
                 cell(R.id.other, R.id.other_label, status?.other?.toString() ?: "?", (status?.other ?: 0) > 0)
-                setTextViewText(R.id.checked, if (status == null) "Tap to check now" else "${prefs.lastCheck.substringBefore(": ")}, tap to check now")
+                setTextViewText(R.id.checked, if (prefs.accountOff) "Off, see Dev in the settings" else if (status == null) "Tap to check now" else "${prefs.lastCheck.substringBefore(": ")}, tap to check now")
                 setTextColor(R.id.checked, faint)
                 setOnClickPendingIntent(R.id.messages_cell, Alerts.openIntent(context, "${Alerts.SITE}/messenger/"))
                 setOnClickPendingIntent(R.id.orders_cell, Alerts.openIntent(context, "${Alerts.SITE}/notifications/"))
