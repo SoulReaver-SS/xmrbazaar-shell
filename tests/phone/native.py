@@ -74,7 +74,7 @@ if part('log'):
             settings('ALERTS'); switch('Native notifications'); time.sleep(7); asked(); switch('Native notifications'); time.sleep(26); say([a for a in asked() if 'push' in a or 'thrown' in a])
     @step('the log')
     def _():
-        settings('ALERTS')
+        fresh(); settings('DEV')
         for _ in range(12):
             if find('^Empty the log$'): break
             sh('input swipe 500 1700 500 700 400'); time.sleep(.8)

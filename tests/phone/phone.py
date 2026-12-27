@@ -141,7 +141,10 @@ def check(wait=25):
         if x and time.time()-t0>4: break
         time.sleep(1)
     time.sleep(2); say('  check says',texts('nothing new|logged out|new |reach'),round(time.time()-t0),'s'); show()
-def begin(more=''):
+def begin(more=''): # once more if it fails: a new emulator updates its Play services, and Android takes down every app that uses them
+    try: start(more)
+    except Exception as e: say('once more after',repr(e)); time.sleep(25); start(more)
+def start(more):
     put(S('theme','amber')+EVERY+more); world(unread={},items=[],upto=6,last={}); view('/',9); page('document.cookie="session=yes;path=/;max-age=99999"'); view('/messenger/',6)
     for _ in range(25):
         if json.loads(site('/__state'))['ready'] and page('window.started===true'): break
