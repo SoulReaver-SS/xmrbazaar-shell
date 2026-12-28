@@ -1,6 +1,6 @@
 # Features
 
-What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, and how it works. Where someone asked for it on the forum, their post is linked. [Please read this before you use it](#please-read-before-you-use-it).
+What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, and how it works. Where someone asked for it on the forum, their post is linked. [Please read this before you use it](#please-read-before-you-use-it). If you would rather keep it away from your account, [one switch](#leave-my-account-alone) does that and leaves you the rest.
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
@@ -687,5 +687,7 @@ XmrBazaar Shell++ is **unofficial**. It is not made by, affiliated with or endor
 
 > [!CAUTION]
 > **Use it at your own risk.** The app opens your XmrBazaar account and holds your messenger keys, so check the code before you install it, and DYOR. We take no responsibility for anything that goes wrong, like lost messages, orders, keys or money.
+
+**Your account:** if you want the themes, hiding and the forum search but nothing that touches your account, [one switch](#leave-my-account-alone) turns all of that off.
 
 **Made by AI.** All of the code, tests and documentation here was written by Claude Opus 5.6, an AI model by Anthropic, at extra effort. The owner of this repository had the idea, chose the features and directed the work. Nobody has independently reviewed the code.

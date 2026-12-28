@@ -2,7 +2,7 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. Alpha.</p>
+<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. If you would rather keep it away from your account, <a href="#leaving-your-account-alone">one switch</a> does that. Alpha.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-your-browser-on-a-pc">For your browser</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
 
@@ -85,6 +85,20 @@ These notifications pass through Google, which sees that something was sent, but
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
+## Leaving your account alone
+
+If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. One switch in the settings, under Dev, turns off everything that touches your account: "Keep every feature that touches my account off". It is in the app and in the browser extension.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/account-switch.png" width="270" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on"></td>
+<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and auto reply are dimmed and say that they are off and where the switch is"></td>
+<td valign="top"><b>What goes off</b><br>Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.<br><br><b>What stays</b><br>Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.</td>
+</tr>
+</table>
+
+The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#leave-my-account-alone)
+
 ## Forum search and the menu
 
 The site has no search for its forum. The app reads the public forum once and searches that copy. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
@@ -161,7 +175,7 @@ The cameras are by AilliA, and their dark versions were made from them. The othe
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 
-The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox).
+The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox). The switch that [leaves your account alone](#leaving-your-account-alone) is in all of them.
 
 ## All features
 
