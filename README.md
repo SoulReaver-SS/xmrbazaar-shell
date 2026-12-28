@@ -243,6 +243,7 @@ For the next version. None of this is in the app yet:
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
 - **A link to the forum** in the row under the search box, next to Browse categories, List view and Map.
 - **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
+- **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. Snow will only settle on the top row, and the scene will show at the sides.
 
 ## Install
 
