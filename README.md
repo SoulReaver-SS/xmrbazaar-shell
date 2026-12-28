@@ -236,6 +236,14 @@ Automated tests only means that it went through tests on emulated phones and in 
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
 
+## Planned
+
+For the next version. None of this is in the app yet:
+
+- **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
+- **A link to the forum** in the row under the search box, next to Browse categories, List view and Map.
+- **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
+
 ## Install
 
 ### On your phone
