@@ -2,9 +2,13 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. If you would rather keep it away from your account, <a href="#leaving-your-account-alone">one switch</a> does that. Alpha.</p>
+<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. Alpha.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-your-browser-on-a-pc">For your browser</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
+
+It works a bit like an ad blocker. With uBlock Origin, a website still sends you its normal page, and your browser leaves out the ads before you see them. This does the same kind of thing for XmrBazaar: the page comes straight from the site, and on your device it hides the people and listings you don't want to see, changes the colors and adds what is missing, like a forum search. The site itself stays as it is, everyone else sees it as always, and without the app or the extension you have the normal site again.
+
+It goes further than an ad blocker in one way: for things like message alerts, it also uses your login to look at the site by itself. [One switch](#leaving-your-account-alone) turns all of that off.
 
 ## Chats that reconnect
 
