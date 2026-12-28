@@ -85,20 +85,6 @@ These notifications pass through Google, which sees that something was sent, but
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
-## Leaving your account alone
-
-If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. One switch in the settings, under Dev, turns off everything that touches your account: "Keep every feature that touches my account off". It is in the app and in the browser extension.
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/account-switch.png" width="270" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on"></td>
-<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and auto reply are dimmed and say that they are off and where the switch is"></td>
-<td valign="top"><b>What goes off</b><br>Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.<br><br><b>What stays</b><br>Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.</td>
-</tr>
-</table>
-
-The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#leave-my-account-alone)
-
 ## Forum search and the menu
 
 The site has no search for its forum. The app reads the public forum once and searches that copy. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
@@ -167,6 +153,20 @@ In the settings, under Listings and pages, you choose between two sets, each lig
 There are several of each, picked at random every time a page loads, so a page full of jobs does not show the same picture everywhere. They show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
 The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. The listings in these pictures are made up. [More about it](FEATURES.md#drawings-for-listings-without-a-photo).
+
+## Leaving your account alone
+
+If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. One switch in the settings, under Dev, turns off everything that touches your account: "Keep every feature that touches my account off". It is in the app and in the browser extension.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/account-switch.png" width="270" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on"></td>
+<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and auto reply are dimmed and say that they are off and where the switch is"></td>
+<td valign="top"><b>What goes off</b><br>Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.<br><br><b>What stays</b><br>Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.</td>
+</tr>
+</table>
+
+The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#leave-my-account-alone)
 
 ## In your browser on a PC
 
