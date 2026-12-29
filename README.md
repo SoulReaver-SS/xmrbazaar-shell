@@ -247,6 +247,7 @@ For the next version. None of this is in the app yet:
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
 - **A link to the forum** in the row under the search box, next to Browse categories, List view and Map.
 - **Hide listings without a photo**, on the homepage, in searches and among new listings. Off at first.
+- **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
 - **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
 - **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. Snow will only settle on the top row, and the scene will show at the sides.
