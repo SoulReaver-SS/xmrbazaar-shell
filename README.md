@@ -128,17 +128,7 @@ At first the app looks like the site's own dark mode. There are 52 color schemes
 
 ## Listings without a photo
 
-Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** made seven pictures of cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
-
-In the settings, under Listings and pages, you choose what shows instead, or keep the gray picture. It does not change with your theme.
-
-**Only AilliA's cameras**, on every listing without a photo:
-
-<p align="center">
-<img src="docs/no-photo-cameras.webp" alt="Seven listings without a photo, each with a different camera by AilliA that has the Monero sign in its lens">
-</p>
-
-**A drawing for each kind of listing**, light or dark. The minimalist set in these pictures comes with the next version:
+Many listings have no photo, and the site shows the same gray picture for all of them. The app puts a drawing there instead, one for each kind of listing, light or dark. The minimalist set in these pictures comes with the next version:
 
 <p align="center">
 <img src="docs/no-photo-minimalist.webp" alt="Ten listings without a photo, each with a simple line drawing for its kind: price tag, magnifying glass, service bell, briefcase, shop, gavel, house and banknote">
@@ -156,7 +146,13 @@ In the settings, under Listings and pages, you choose what shows instead, or kee
 | Places to rent | house | house with a key |
 | Monero for cash, and the other way round | banknote | coin with banknotes |
 
-The app starts with the colorful set in dark. That one has several drawings of each, picked at random every time a page loads. All of them show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+The app starts with the colorful set in dark. That one has several drawings of each, picked at random every time a page loads. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+
+**How this came to be:** AilliA made seven pictures of cameras with the Monero sign in the lens, to use in place of the gray one. Those placeholder images inspired this whole feature. They are in the app as a set of their own, for every listing without a photo:
+
+<p align="center">
+<img src="docs/no-photo-cameras.webp" alt="Seven listings without a photo, each with a different camera by AilliA that has the Monero sign in its lens">
+</p>
 
 The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. The listings in these pictures are made up. [More about it](FEATURES.md#drawings-for-listings-without-a-photo).
 
