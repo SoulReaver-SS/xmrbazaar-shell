@@ -130,7 +130,7 @@ At first the app looks like the site's own dark mode. There are 52 color schemes
 
 Many listings have no photo, and the site shows the same gray picture for all of them. **AilliA** made seven pictures of cameras with the Monero sign in the lens to use in its place, and those placeholder images inspired this whole feature.
 
-In the settings, under Listings and pages, you choose between two sets, each light or dark, or keep the gray picture. It starts with the dark drawings, whatever theme you use.
+In the settings, under Listings and pages, you choose what shows instead, or keep the gray picture. It does not change with your theme.
 
 **Only AilliA's cameras**, on every listing without a photo:
 
@@ -138,23 +138,25 @@ In the settings, under Listings and pages, you choose between two sets, each lig
 <img src="docs/no-photo-cameras.webp" alt="Seven listings without a photo, each with a different camera by AilliA that has the Monero sign in its lens">
 </p>
 
-**A drawing for each kind of listing**, with her cameras for things that are for sale:
-
-- **Things for sale:** AilliA's cameras
-- **Things people are looking for:** a paper with a magnifying glass
-- **Services:** a toolbox
-- **Jobs:** a briefcase
-- **Businesses:** a shop
-- **Auctions:** a gavel
-- **Places to rent:** a house with a key
-- **Monero for cash, and the other way round:** a coin with banknotes
+**A drawing for each kind of listing**, light or dark. The minimalist set in these pictures comes with the next version:
 
 <p align="center">
-<img src="docs/no-photo.webp" alt="Ten listings without a photo, each with a drawing for its kind: camera, paper with magnifying glass, toolbox, briefcase, shop, gavel, house with a key, and a Monero coin with banknotes">
-<img src="docs/no-photo-dark.webp" alt="The same ten listings in dark mode, with the dark versions of the drawings">
+<img src="docs/no-photo-minimalist.webp" alt="Ten listings without a photo, each with a simple line drawing for its kind: price tag, magnifying glass, service bell, briefcase, shop, gavel, house and banknote">
+<img src="docs/no-photo-minimalist-dark.webp" alt="The same ten listings in dark mode, with the drawings in gray lines on black">
 </p>
 
-There are several of each, picked at random every time a page loads, so a page full of jobs does not show the same picture everywhere. They show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+| | Minimalist, next version | Colorful, in the app now |
+|---|---|---|
+| For sale | price tag | AilliA's cameras |
+| Wanted | magnifying glass | paper with a magnifying glass |
+| Services | service bell | toolbox |
+| Jobs | briefcase | briefcase |
+| Businesses | shop | shop |
+| Auctions | gavel | gavel |
+| Places to rent | house | house with a key |
+| Monero for cash, and the other way round | banknote | coin with banknotes |
+
+The app starts with the colorful set in dark. That one has several drawings of each, picked at random every time a page loads. All of them show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
 The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. The listings in these pictures are made up. [More about it](FEATURES.md#drawings-for-listings-without-a-photo).
 
