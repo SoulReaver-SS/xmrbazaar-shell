@@ -146,7 +146,7 @@ Many listings have no photo, and the site shows the same gray picture for all of
 | Places to rent | house | house with a key |
 | Monero for cash, and the other way round | banknote | coin with banknotes |
 
-The app starts with the colorful set in dark. That one has several drawings of each, picked at random every time a page loads. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+The next version starts with the minimalist set in dark, and today it is the colorful one in dark. The colorful set has several drawings of each, picked at random every time a page loads. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
 **How this came to be:** AilliA made seven pictures of cameras with the Monero sign in the lens, to use in place of the gray one. Those placeholder images inspired this whole feature. They are in the app as a set of their own, for every listing without a photo:
 
