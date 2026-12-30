@@ -250,6 +250,7 @@ For the next version. None of this is in the app yet:
 - **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
 - **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
 - **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
+- **A readable error page** in the app for when a page can't be loaded, for example without internet: in the colors of your theme, with a "Try again" button.
 - **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. Snow will only settle on the top row, and the scene will show at the sides.
 
 ## Install
