@@ -59,11 +59,11 @@ data class ShellTheme(
     fun chosen(choice: Choice) = changes[choice.key] ?: usual(choice)
 
     /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
-    private val slot get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
+    private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
 
     /** A copy shows the picture and plays the music of the theme it came from until it has its own. See themes.js for the same in the settings. */
-    val pictureKeys get() = listOf(slot, slot.replace(id, base)).map { "picture_$it" }
-    val musicKeys get() = listOf(id, base).map { "music_$it" }
+    val pictureKeys: List<String> get() = listOf(slot, slot.replace(id, base)).map { "picture_$it" }
+    val musicKeys: List<String> get() = listOf(id, base).map { "music_$it" }
 
     /** How loud your own music plays, from 0 to 100. */
     val volume get() = (changes["volume"]?.toIntOrNull() ?: 30).coerceIn(0, 100)
