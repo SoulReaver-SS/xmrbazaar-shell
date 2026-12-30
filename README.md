@@ -266,6 +266,7 @@ For the next version. None of this is in the app yet:
 - **A fix for the blank Monero Map**. The site's map page stays empty since a single character in one profile text trips it up. The app will read the same data in a way that can't trip, and stays out of it once the site has repaired the page.
 - **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
 - **A readable error page** in the app for when a page can't be loaded, for example without internet: in the colors of your theme, with a "Try again" button.
+- **Fixed: no "Search the forum" button at xmrbazaar.com/forum.** It only showed when the address ended with a slash. The same goes for the links on post numbers.
 - **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. The scene will show at the sides, and you choose where snow settles: only on the top row, which is how it starts, or on every row in a thin layer.
 
 ## Install
