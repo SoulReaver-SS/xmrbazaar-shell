@@ -243,7 +243,7 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 For the next version. None of this is in the app yet:
 
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
-- **Links to the forum**: one next to the logo at the top left, on every page, and one in the row under the search box, next to Map. Each has its own switch, and the one at the logo is on at first.
+- **Links to the forum**: an icon at the top right of every page, left of the notifications bell, and a link in the row under the search box, next to Map. Each has its own switch, and the icon is on at first.
 - **Hide listings without a photo**, on the homepage, in searches and among new listings. Off at first.
 - **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
