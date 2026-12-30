@@ -248,6 +248,7 @@ For the next version. None of this is in the app yet:
 - **Pick what you follow someone for**: their listings, their forum posts or both, for each person on their own. Trollbox messages may join them, if that turns out to work. Comments can't, because the site has no page that lists what someone wrote on other people's listings.
 - **Links to the forum**: an icon on every page, in the bar at the bottom on phones and left of the notifications bell on a PC, and a link in the row under the search box, next to Map. Each has its own switch, and the icon is on at first.
 - **Hide the "New Listing" button at the top** of the site on a PC. The parrot menu then has an entry for it, so you can still post one. Off at first.
+- **Hide the strip with the numbers** at the top of the homepage, the one that counts users, listings and orders. Off at first.
 - **A homepage without the "Browse" buttons**: one switch removes the buttons under each section, like "Browse 16 auctions". Another one turns the headings into links, so a tap on "What's new" or "Auctions" opens the same list.
 - **No empty space on the homepage** where hidden parts used to be. With everything above "What's new" hidden, that heading moves up.
 - **Hide listings without a photo**, on the homepage, in searches and among new listings. Off at first.
