@@ -242,6 +242,7 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 
 For the next version. None of this is in the app yet:
 
+- **Settings that show what they do**: a small drawing of the homepage where you tap the parts you want to hide, drawings on top of other settings where they help, and one short line in place of long texts. The full explanation stays one tap away.
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
 - **Links to the forum**: an icon at the top right of every page, left of the notifications bell, and a link in the row under the search box, next to Map. Each has its own switch, and the icon is on at first.
 - **A homepage without the "Browse" buttons**: one switch removes the buttons under each section, like "Browse 16 auctions". Another one turns the headings into links, so a tap on "What's new" or "Auctions" opens the same list.
