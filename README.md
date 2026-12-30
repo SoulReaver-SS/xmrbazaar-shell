@@ -247,7 +247,7 @@ For the next version. None of this is in the app yet:
 - **Hide listings without a photo**, on the homepage, in searches and among new listings. Off at first.
 - **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
-- **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
+- **Cypherpunk 1993 without the monitor**: the frame around the page and the lines across it go, because they cover parts of the page on phones. The gray DOS screen behind the page stays. Until then, hold the theme in the list and turn off Monitor.
 - **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
 - **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
 - **A readable error page** in the app for when a page can't be loaded, for example without internet: in the colors of your theme, with a "Try again" button.
