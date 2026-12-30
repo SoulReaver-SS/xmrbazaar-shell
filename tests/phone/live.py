@@ -247,7 +247,7 @@ if part('dev'):
         put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('listings'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
     @step('the small texts')
     def _():
-        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('dev'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
+        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('dev'); tap('^Listings that got a drawing$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
         for _ in range(30): # a line only stays for a few seconds
             try: x=page("document.getElementById('bazaar-shell-tell')?.textContent||''")
             except Exception: x=''
@@ -289,15 +289,19 @@ if part('picture'):
     def _():
         adb('push','docs/christmas.png','/sdcard/Download/background.png'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/background.png')
         put(S('theme','lich')); view('/',14); shot('drawn'); say(page(BACK)); settings('theme-lich'); tap('^Choose a picture$',8,5); shot('picker'); say(texts())
-        if not find('background.png|^background$'): tap('Show roots',0,2); tap('^Downloads$',0,3); shot('downloads')
-        tap('background.png|^background$',0,5); shot('chosen'); say(texts('picture')); say(sh('ls -la /data/data/app.bazaarshell/files/picture.jpg'))
+        # Android's own window for photos has no names in it, so this taps the first one. Before that window there was a list of files.
+        if find('only access the photos'): sh('input tap 177 1580'); time.sleep(5)
+        else:
+            if not find('background.png|^background$'): tap('Show roots',0,2); tap('^Downloads$',0,3); shot('downloads')
+            tap('background.png|^background$',0,5)
+        shot('chosen'); say(texts('picture')); say(sh('ls -la /data/data/app.bazaarshell/files/own'))
     @step('on the pages')
     def _():
         view('/',14); say(page(BACK)); shot('home'); say('loads',page("fetch(getComputedStyle(document.querySelector('div.bz-back')).backgroundImage.slice(5,-2)).then(r=>r.status+' '+r.headers.get('content-type'))"))
         view('/forum/topic/29/',12); say(page(BACK)); shot('topic'); view('/login/',8); say('calm page',page(BACK))
     @step('and gone again')
     def _():
-        settings('theme-lich'); tap('^Remove$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files').strip())); view('/',12); say(page(BACK))
+        settings('theme-lich'); tap('^Remove$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files/own').strip())); view('/',12); say(page(BACK))
 if part('icons'):
     def looks():
         for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:]:

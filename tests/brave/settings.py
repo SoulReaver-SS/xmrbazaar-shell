@@ -20,7 +20,7 @@ for(const e of all){const i=e.i;if(!i||i.kind!=='switch'||!i.key)continue;keys.p
 for(const e of all){const i=e.i;if(!i||i.kind!=='choice')continue;const other=i.options.find(([v])=>v!==i.now);if(!other)continue;const before=await read();i.set(other[0]);await wait(15);for(let n=0;n<12&&!document.querySelector('dialog[open]')&&same(before,await read());n++)await wait(20);const d=document.querySelector('dialog[open]');if(d){d.close();continue}if(same(before,await read()))choices.push(i.title);await chrome.storage.local.clear();await chrome.storage.local.set(before)}
 return {count:all.length,lost,stuck,keys,same:choices,words}})()"""
 async def main():
-    what=sys.argv[1]; b=browser.B(); await b.start(size=(1180,900)); w=await b.worker()
+    what=sys.argv[1]; b=browser.B(); await b.start(size=(1180,900)); w=await b.worker(); await asyncio.sleep(1.5) # the extension opens its settings by itself after the first start
     p=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1.2)
     if 1:
         await p.js(SETUP); await asyncio.sleep(.4)
