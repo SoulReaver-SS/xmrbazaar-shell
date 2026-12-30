@@ -49,14 +49,14 @@ data class ShellTheme(
     val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE || it == Choice.FONT } }
 
     /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
-    fun usual(choice: Choice) = when {
+    fun usual(choice: Choice): String = when {
         choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich" -> "normal"
         choice == Choice.CORNER && chosen(Choice.WORDS) == "off" -> "off" // whoever turned the text off, before there was a switch for each
         else -> choice.usual
     }
 
     /** What you picked for an option, or how it is without that. */
-    fun chosen(choice: Choice) = changes[choice.key] ?: usual(choice)
+    fun chosen(choice: Choice): String = changes[choice.key] ?: usual(choice)
 
     /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
     private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
