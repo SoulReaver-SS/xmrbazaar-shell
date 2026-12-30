@@ -242,6 +242,7 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 
 For the next version. None of this is in the app yet:
 
+- **Search in the settings**, in the app and in the browser extension. Type a word like "photo" or "quiet" and you get every setting about it, with its switch right there.
 - **A second look for the settings, with pictures and short lines**. Eight settings get a drawing that you tap or pick from, like a small homepage where you tap the parts you want to hide. All others get one short line, with the full explanation one tap away. The settings with full texts stay the standard for now, and you switch the look under Dev.
 - **Four retro looks for the app's own screens**, in the same place under Dev: an office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989. They change the settings, menus and windows of the app, not the website.
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
