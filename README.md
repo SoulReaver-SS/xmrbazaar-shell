@@ -248,6 +248,8 @@ For the next version. None of this is in the app yet:
 - **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
 - **A fix for the Cypherpunk 1993 theme** on phones, where the monitor's frame cuts off the edges of the page. Until then, hold the theme in the list and turn off Monitor.
+- **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
+- **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
 - **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. Snow will only settle on the top row, and the scene will show at the sides.
 
 ## Install
