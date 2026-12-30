@@ -266,7 +266,9 @@ For the next version. None of this is in the app yet:
 - **A choice of fonts** for each theme, like typewriter, pixel or handwriting. They come with the app, so nothing is loaded from elsewhere.
 - **Sharing a theme**: a short code with the colors, font and options of a theme you made. Paste it in a chat or the forum, and others can add it in their settings. Your picture is not part of it.
 - **A theme set in the Zone around Chernobyl**, with three photos of the real place to pick from: the ferris wheel, an abandoned truck and the big radar. You can also use pictures of your own.
-- **Cursors that match the theme**, in Brave and Firefox on a PC, like candy stripes at Christmas. You can turn them off.
+- **Cursors that match the theme**, in Brave and Firefox on a PC, like a candy cane at Christmas or a USB stick in Mr. Robot. You can turn them off.
+- **A switch for every terminal in the themes**, both the small one in the lower left corner and the one that types behind the page. That is for Mr. Robot, Hacker Manifesto and Cypherpunk 1993.
+- **A sharper camel in Silk Road**, with the fine lines and colors of the original logo.
 - **Cypherpunk 1993 without the monitor**: the frame around the page and the lines across it go, because they cover parts of the page on phones. The gray DOS screen behind the page stays. Until then, hold the theme in the list and turn off Monitor.
 - **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
 - **No more "Websocket connection closed"**. A switch under Dev hides the red warnings the site shows when you leave a chat and come back, because the app reconnects anyway. If reconnecting doesn't work, you still see one. Off at first.
