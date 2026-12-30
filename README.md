@@ -258,6 +258,9 @@ For the next version. None of this is in the app yet:
 - **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
 - **Full width on a PC**, in Brave and Firefox. The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick which sections use the whole width: the homepage, search, profiles, offers or the forum. On a screen 2560 pixels wide the homepage then shows 8 listings in a row in place of 5. Off at first.
+- **Your own picture behind any theme**, with a setting for how strong it shows. So far only Lich Witch takes one. The picture stays on your device.
+- **A choice of fonts** for each theme, like typewriter, pixel or handwriting. They come with the app, so nothing is loaded from elsewhere.
+- **Sharing a theme**: a short code with the colors, font and options of a theme you made. Paste it in a chat or the forum, and others can add it in their settings. Your picture is not part of it.
 - **A theme set in the Zone around Chernobyl**, with three photos of the real place to pick from: the ferris wheel, an abandoned truck and the big radar. You can also use pictures of your own.
 - **Cursors that match the theme**, in Brave and Firefox on a PC, like candy stripes at Christmas. You can turn them off.
 - **Cypherpunk 1993 without the monitor**: the frame around the page and the lines across it go, because they cover parts of the page on phones. The gray DOS screen behind the page stays. Until then, hold the theme in the list and turn off Monitor.
