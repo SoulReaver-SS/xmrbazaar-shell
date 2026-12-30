@@ -3,9 +3,9 @@
     "xmrbazaar-shell@soulreaver-ss.github.io": {
       "updates": [
         {
-          "version": "0.1.98",
-          "update_link": "https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/download/v0.1.98-alpha/xmrbazaar-shell-firefox.xpi",
-          "update_hash": "sha256:fb2736e55d6686c978f189434220463ab6f2ad3822916c60451bf79a24d39e98"
+          "version": "0.1.106",
+          "update_link": "https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/download/v0.1.106-alpha/xmrbazaar-shell-firefox.xpi",
+          "update_hash": "sha256:fb37f4c7fd4078c10cc1d52db5d0afa5bdd91bc9ef17625187eb5c5e0d659cd4"
         }
       ]
     }
