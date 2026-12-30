@@ -127,7 +127,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   /** Makes them all known to one of our own pages. The browser only loads the ones in use. */
   Shell.useFonts = () => {
     const style = document.createElement('style');
-    style.textContent = FONTS.flatMap((f) => f.files.map(([w, file]) => `@font-face{font-family:"${f.family}";font-weight:${w};font-display:swap;src:url(${file}) format("woff2")}`)).join('');
+    style.textContent = FONTS.flatMap((f) => f.files.map(([w, file]) => `@font-face{font-family:"${f.family}";font-weight:${w};font-display:swap;src:url(${file}) format("woff2")}`)).join('') +
+      // Pixelify Sans has a 5 that looks like an 8, so the pixel look takes its digits from VT323.
+      '@font-face{font-family:"Bazaar digits";unicode-range:U+30-39;size-adjust:125%;src:url(fonts/vt323-400.woff2) format("woff2")}';
     document.head.append(style);
   };
 
