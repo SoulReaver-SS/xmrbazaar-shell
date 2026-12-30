@@ -280,7 +280,7 @@ if part('follow'):
         p=prefs(); s=seen(); sh('cmd statusbar collapse'); put(base+S('followed',who[0][1])+S('forum_seen',json.dumps(s))); view('/login/',8); before=len(notes()); look(); say('alerts before',before,'after',len(notes()))
     @step('frequency and switch')
     def _():
-        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('follow'); shot('often'); say(texts()); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 24 hours',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
+        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('follow'); shot('often'); say(texts()); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 12 hours$',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
         tap('^Somebody$',4,1.5); shot('places'); say(ticks()); tap('^Forum posts$',0,.6); tap('^Save$',0,1.5); say('places',pref('follow_not_forum'),pref('follow_forum'))
         go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/user/SoulReaver/'); time.sleep(11); shot('profile')
 if part('picture'):

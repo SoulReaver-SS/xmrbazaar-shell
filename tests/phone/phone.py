@@ -133,7 +133,7 @@ let e=[...open.querySelectorAll('button,a,label,summary,input[aria-label],.row b
 const row=e.matches('.row b')&&e.closest('.row');if(row)e=row.querySelector('input.switch,.side button.go,.side button:not(.help),.pic button')||row;
 if(scroll){e.scrollIntoView({block:'center',behavior:'instant'});return true}
 const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,innerWidth]}'''
-def panel(): return 'SettingsActivity' in sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"')
+def panel(): return 'SettingsActivity' in sh('dumpsys window | grep mCurrentFocus') # not while the shade or a question of Android is over it
 def inside(js):
     pages(); t=[t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=15)) if t['url'].startswith(PANEL)][0]
     with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
