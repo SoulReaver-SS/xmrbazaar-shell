@@ -249,6 +249,7 @@ For the next version. None of this is in the app yet:
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
 - **Cypherpunk 1993 without the monitor**: the frame around the page and the lines across it go, because they cover parts of the page on phones. The gray DOS screen behind the page stays. Until then, hold the theme in the list and turn off Monitor.
 - **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
+- **A fix for the blank Monero Map**. The site's map page stays empty since a single character in one profile text trips it up. The app will read the same data in a way that can't trip, and stays out of it once the site has repaired the page.
 - **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
 - **A readable error page** in the app for when a page can't be loaded, for example without internet: in the colors of your theme, with a "Try again" button.
 - **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. Snow will only settle on the top row, and the scene will show at the sides.
