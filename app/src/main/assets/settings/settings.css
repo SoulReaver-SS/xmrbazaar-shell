@@ -221,6 +221,7 @@ i.dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px s
 .part[aria-pressed=true] > svg { color: var(--link) }
 .part.plain { padding-right: 39px }
 .inside .btn { font-size: 10px; line-height: 1; font-weight: 600; padding: 4px 6px; border-radius: 4px; background: var(--fill); color: var(--onFill); white-space: nowrap }
+@media (max-width: 430px) { .home .inside { gap: 3px } .home .btn { padding: 4px; font-size: 9px } } /* three in a row on a small phone */
 .inside .round { width: 15px; height: 15px; border-radius: 50%; background: var(--fill); opacity: .75 }
 .inside .card { width: 44px; height: 22px; border-radius: 4px; margin: 0; background: var(--border) }
 .inside .strip { width: 100%; height: 9px; background: var(--fill) }
@@ -372,7 +373,7 @@ body.note textarea { background: var(--bg) }
 .look-setup .words b { color: #0000a8 }
 .look-setup .row.can:hover .words b, .look-setup .row:focus-within .words b { background: #0000a8; color: #fff; display: inline-block }
 .look-setup .pic, .look-setup small.full, .look-setup .pick, .look-setup input, .look-setup textarea, .look-setup select { background: #b8b8b8 }
-.look-setup input.switch { width: auto; height: auto; border: 0; background: none }
+.look-setup input.switch { width: max-content; height: auto; border: 0; border-radius: 0; background: none }
 .look-setup input.switch::after { content: "[Off]"; position: static; width: auto; height: auto; background: none; color: #0000a8; transform: none !important }
 .look-setup input.switch:checked { background: #0000a8 }
 .look-setup input.switch:checked::after { content: "[On]"; background: none; color: #fff }
@@ -414,6 +415,7 @@ body.note textarea { background: var(--bg) }
 .look-handheld h2 { color: #0f380f }
 .look-handheld .row.can:hover .words b::before, .look-handheld .row:focus-within .words b::before { content: "▶ " }
 .look-handheld .pic, .look-handheld small.full, .look-handheld .pick, .look-handheld input, .look-handheld textarea, .look-handheld select { background: #8bac0f }
+.look-handheld .home .btn { font: 700 11px/1.3 "Bazaar VT323", monospace !important; text-transform: none } /* the wide letters don't fit in there */
 .look-handheld input.switch { width: auto; height: auto; border: 0; background: none }
 .look-handheld input.switch::after { content: "OFF"; position: static; width: auto; height: auto; background: none; color: #306230; transform: none !important; font: 11.5px/1.6 "Bazaar Press Start 2P", monospace }
 .look-handheld input.switch:checked { background: none }
