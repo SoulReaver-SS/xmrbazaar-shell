@@ -262,6 +262,7 @@ For the next version. None of this is in the app yet:
 - **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
 - **Full width on a PC**, in Brave and Firefox. The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick which sections use the whole width: the homepage, search, profiles, offers or the forum. On a screen 2560 pixels wide the homepage then shows 8 listings in a row in place of 5. Off at first.
 - **Your own picture behind any theme**, with a setting for how strong it shows. So far only Lich Witch takes one. The picture stays on your device.
+- **Your own music** with any theme. You add a file once, and it stays on your device. Off at first.
 - **A choice of fonts** for each theme, like typewriter, pixel or handwriting. They come with the app, so nothing is loaded from elsewhere.
 - **Sharing a theme**: a short code with the colors, font and options of a theme you made. Paste it in a chat or the forum, and others can add it in their settings. Your picture is not part of it.
 - **A theme set in the Zone around Chernobyl**, with three photos of the real place to pick from: the ferris wheel, an abandoned truck and the big radar. You can also use pictures of your own.
