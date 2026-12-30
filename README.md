@@ -324,10 +324,10 @@ The app: `gradle testReleaseUnitTest assembleRelease` with JDK 17 and Gradle 8.1
 **You don't need to trust us.** The same code gives the same files, byte for byte. We had it built on Linux, Windows and macOS, and all three came out identical to ours. Only the signatures differ, because nobody else has our key or Mozilla's: the one of the app, those of the 14 tiny parts in it that [change its icon on alerts](FEATURES.md#app-icons), and the one of the file for Firefox. The script below leaves these out and compares everything else. Build it with JDK 17 and Gradle 8.11 and compare (on Windows in Git Bash):
 
 ```
-git clone --branch v0.1.98-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
+git clone --branch v0.1.105-alpha https://github.com/SoulReaver-SS/xmrbazaar-shell
 cd xmrbazaar-shell
-GITHUB_RUN_NUMBER=98 gradle assembleRelease
-python extension/build.py 0.1.98
+GITHUB_RUN_NUMBER=105 gradle assembleRelease
+python extension/build.py 0.1.105
 python tools/compare.py app/build/outputs/apk/release/app-release.apk DOWNLOADED.apk
 python tools/compare.py build/xmrbazaar-shell-brave.zip DOWNLOADED.zip
 python tools/compare.py build/xmrbazaar-shell-firefox.zip DOWNLOADED.xpi
@@ -378,7 +378,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 | How | What |
 |---|---|
-| Emulated Android phones with the live site, not logged in | Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
+| Emulated Android phones with the live site, not logged in | Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, the trollbox on the left and see-through, the forum icon and its Follow buttons, a font, your own background and music, the page you see without internet, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
 | Emulated Android phones with a pretend site and real pushes through Google | Native notifications, the check after you close the site, the log |
 | Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that keeps everything off that touches your account, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
@@ -386,7 +386,6 @@ Nearly everything here went through automated tests, most of it many times: on e
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
 | Copies of the site's pages in a test browser | The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
-| Emulated Android phones, new in this version | PHONENEW |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.

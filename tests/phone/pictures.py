@@ -33,16 +33,17 @@ if part('update'):
     @step('a newer version')
     def _(): put(DEFAULT); go('UpdateActivity'); time.sleep(8); tidy(); time.sleep(1); shot('update'); say(texts())
 if part('settings'):
+    HIDDEN=S('hidden','Bob\nCarol\nZed')+S('listings_shown','Bob\nZed')+''.join(S(p+'_shown','Zed') for p in ('forum','comments','messages')) # nobody real
     @step('settings')
     def _():
-        put(DEFAULT+EVERY+S('hidden','Bob\nCarol\nZed')+S('listings_shown','Bob\nZed')+''.join(S(p+'_shown','Zed') for p in ('forum','comments','messages'))+S('followed','Alice\nDave')+S('searches','thinkpad')); go('SettingsActivity'); time.sleep(3); tidy(); time.sleep(1); shot('settings'); say(texts())
+        put(DEFAULT+EVERY+HIDDEN+S('followed','Alice\nDave')+S('searches','thinkpad')); go('SettingsActivity'); time.sleep(3); tidy(); time.sleep(1); shot('settings'); say(texts())
         turn('listings')
         shot('switches'); put(DEFAULT+EVERY+S('settings_look','pictures')); turn('listings'); shot('switches_pictures')
         turn('alerts')
         ask('at','^What message alerts say$',True); time.sleep(1); shot('say')
     @step('hidden people')
     def _():
-        turn('hidden'); shot('hidden'); hide_someone('Dave'); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
+        put(DEFAULT+EVERY+HIDDEN); turn('hidden'); shot('hidden'); hide_someone('Dave'); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
     @step('hours')
     def _():
         rows=[{'from':480,'to':1020,'days':'WEEKDAYS','speed':5},{'from':1020,'to':1380,'days':'EVERY','speed':15},{'from':1380,'to':480,'days':'EVERY','speed':0}]

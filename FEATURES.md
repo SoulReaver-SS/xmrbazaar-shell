@@ -178,7 +178,7 @@ Follow the whole forum or only some of its sections, and get told about new thre
 - **Where:** Each section of the forum has a **Follow** button next to its name, and the forum's front page has one for all of it. The settings have the same list under Follow and watch.
 - **How it works:** The forum's front page says how many posts each section has, and the app only opens what grew. Only new threads count, not every reply. It needs no login. At first it looks once a day.
 - **On the site:** New threads get a red dot, see [the forum icon](#forum-icon-and-red-dots). You can keep the dots and turn the alerts off.
-- **Tested:** TESTTHREADS
+- **Tested:** In Brave and Firefox on copies of the forum: following a section, the dot, the list on top and Clear. The Follow button also on an emulated Android 15 phone with the live forum. Which threads count has unit tests. No alert about a new thread of the real forum has been seen yet.
 - **Code:** [forum.js](app/src/main/assets/forum.js), [ForumNew.kt](app/src/main/java/app/bazaarshell/ForumNew.kt), [ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt)
 
 ### Price drops on your wishlist
@@ -657,7 +657,7 @@ Any theme or color scheme takes a picture of yours as its background, another fo
 - **Fonts:** Plain, book, typewriter, code, handwriting, comic, pixels, or as on the site. Addresses, keys and codes keep the site's font, so that no letter can be taken for another. They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, JetBrains Mono, Patrick Hand, Comic Neue and Pixelify Sans, all under the [SIL Open Font License](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once. It plays while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
-- **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. TESTOWN
+- **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. On an emulated Android 15 phone: a font, music that starts, goes on to the next page and pauses in the background, and a picture from an older version that is still there after the update.
 - **Code:** [OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt), [Music.kt](app/src/main/java/app/bazaarshell/Music.kt), [font.js](app/src/main/assets/font.js), [player.js](app/src/main/assets/player.js), [sound.js](extension/sound.js)
 
 ### Share a theme
