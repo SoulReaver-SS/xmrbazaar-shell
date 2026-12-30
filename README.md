@@ -251,6 +251,7 @@ For the next version. None of this is in the app yet:
 - **Links to the forum**: an icon at the top of every page, right of the notifications bell, on phones and on a PC, and a link in the row under the search box, next to Map. The icon turns red for what you follow in the forum with this app, like new threads in a section or posts by someone you follow, and a red dot shows which topic it is, like in your chats. Mentions and topics you subscribed to stay behind the bell, where XmrBazaar puts them. Each has its own switch, and the icon is on at first.
 - **Buttons for BBCode** above the forum's writing box: bold, underline, link and picture, plus a preview of your post. A "?" next to the buttons explains how to use them, and that XmrBazaar only shows BBCode in posts by donors.
 - **Report a listing with one click.** A small flag under the lock on each listing in the lists, and a button on the listing's own page, send XmrBazaar's own report form with the reason "Remove inappropriate content". You have a few seconds to undo it. Off at first.
+- **A tidier list of hidden people** in the settings, grouped by what you hide of them.
 - **Delete all private notes** at once, in the settings. It asks first, and offers to save a backup.
 - **Hide the "New Listing" button at the top** of the site on a PC. The parrot menu then has an entry for it, so you can still post one. Off at first.
 - **Hide the strip with the numbers** at the top of the homepage, the one that counts users, listings and orders. Off at first.
