@@ -95,10 +95,6 @@ def pref(k):
     m=re.search(rf'name="{k}"(?: value="([^"]*)"|>([^<]*)<)',prefs()); return [m[0],m[1],m[2]] if m else [0,None,None]
 def fresh(): # a slow phone takes the app's alerts away a while after the stop, new ones included, so wait for that
     sh('am force-stop app.bazaarshell; timeout 25 am wait-for-broadcast-idle'); time.sleep(1)
-adb('root'); time.sleep(4); adb('wait-for-device')
-say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
-say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
-time.sleep(20); sh('input keyevent 3'); calm()
 # The tests run in parts, each on a phone of its own.
 def part(n): return PART==n
 
@@ -195,3 +191,10 @@ def follow(p,name,wait=9): # tap an alert in the shade and see which page opens
     say('  left',[a[0] for a in alerts()]); sh('cmd statusbar collapse')
 def done():
     say('done'); c=adb('logcat','-d'); open('shots/logcat.txt','w').write('\n'.join(l for l in c.splitlines() if re.search(r'bazaar|AndroidRuntime|chromium.*CONSOLE|WM-',l) and 'NodeInfoDumper' not in l)[-400000:]); log.close()
+
+
+# Starts the phone. This comes last, because it already uses what stands above.
+adb('root'); time.sleep(4); adb('wait-for-device')
+say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
+say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
+time.sleep(20); sh('input keyevent 3'); calm()

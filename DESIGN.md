@@ -6,7 +6,7 @@ This is for anyone who wants to check this code, change it, or take it over. It 
 - How to install it, and its limits: [README.md](README.md)
 - How to run the tests: [tests/README.md](tests/README.md)
 
-It describes version 0.1.98 of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
+It describes the version after 0.1.98, of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
 
 **Contents**
 
@@ -94,12 +94,12 @@ Rules the code follows, and that changes should keep:
 | `Prefs.kt`, `Place.kt`, `Backup.kt` | `prefs.js` | settings, hiding, the backup file |
 | `ShellTheme.kt`, `Look.kt` | `themes.js`, with data made by `build.py` | colors and theme options |
 | `ForumIndex.kt`, `ForumWorker.kt` | `store.js`, `copy.js` | the copy of the forum |
-| `Untested.kt` | `UNTESTED` in `settings.js` | which settings say "Automated tests only" or "Experimental" |
 
 ## 3. Where things are
 
 ```
 app/src/main/assets/         page scripts, shared with the extension (section 6)
+app/src/main/assets/settings/   the settings page, shared too (section 7)
 app/src/main/java/app/bazaarshell/   the Android app (section 7)
 app/src/main/res/            icons, the widget, texts
 app/src/test/                unit tests for everything that reads the site or decides about alerts
@@ -124,8 +124,9 @@ The app needs Android 8 (`minSdk 26`). Themes and all page features also need an
 ```js
 (function (app, prefs, theme) {
   delete window.bazaarShell;
-  /* theme.js, tell.js, shell.js, reconnect.js, read.js, browse.js, people.js,
-     trollbox.js, drafts.js, listing.js, photos.js, access.js, art-SCENE.js, season.js */
+  /* map.js, theme.js, font.js, tell.js, shell.js, reconnect.js, quiet.js, read.js, layout.js,
+     browse.js, forum.js, write.js, report.js, people.js, trollbox.js, drafts.js, listing.js,
+     photos.js, access.js, player.js, art-SCENE.js, season.js */
 })(window.bazaarShell, {...settings...}, {...theme...});
 ```
 
@@ -133,7 +134,7 @@ Three things matter here:
 
 - **`app`** is the line to the Kotlin side (section 5). The closure takes it and deletes the public name. Since this runs first, the site's code never gets hold of it.
 - **`prefs`** and **`theme`** are written into the text. Nothing asks for settings later, so pages don't wait for anything.
-- **Order.** `theme.js` goes first so that no page shows up in the wrong colors. `reconnect.js` must replace `WebSocket` before the site opens one. `tell.js` comes early, because the others hand it their lines (`__bazaarShellTell`). `season.js` goes last, because it draws on top of the others.
+- **Order.** `map.js` has to be there before the script of the map page. `theme.js` goes next so that no page shows up in the wrong colors. `reconnect.js` must replace `WebSocket` before the site opens one. `tell.js` comes early, because the others hand it their lines (`__bazaarShellTell`). `season.js` goes last, because it draws on top of the others.
 
 When a setting changes, the new text differs from the one that is installed (`Tab.installed`), and `onResume` loads the page again. Who you hide or wrote about is the exception: `refreshPeople()` updates the open page without loading it.
 
@@ -141,7 +142,7 @@ When a setting changes, the new text differs from the one that is installed (`Ta
 
 Brave and Firefox give an extension its own **world**: it sees the same page, but the site's code can't see its variables. `build.py` wraps each file into a function in `site.js`, and `page.js` calls them with the same three arguments. There `app` is a plain object with the same `postMessage` and `addEventListener`, so the shared files don't notice the difference.
 
-Three files need the site's own functions, so they run among the site's scripts (`world: MAIN`): `reconnect.js` and, in the messenger, `read.js`, each only while its setting is on (`among()` in `background.js`), and `listen.js`, only inside the unseen messenger.
+Five files need the site's own functions, so they run among the site's scripts (`world: MAIN`): `reconnect.js`, `quiet.js`, `map.js` on the map page and `read.js` in the messenger, each only while its setting is on (`among()` in `background.js`), and `listen.js`, only inside the unseen messenger.
 
 Settings arrive a moment after a page starts, because `chrome.storage` answers later. Until then `page.js` hides the page, for at most 1.5 seconds.
 
@@ -162,6 +163,11 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 | `follow:NAME`, `hide:NAME`, `edit:NAME`, `note:NAME` | buttons in that box. `hide` always asks where, also for someone who is hidden already |
 | `unread:1`, `unread:0` | whether the messenger's list still has an unread chat, for the red dot and the alerts. It also says when all that is unread is from people whose messages you hide |
 | `copy:TOPIC/POST` | a post number was held. The app makes the link from the two numbers itself, so a page can't choose what gets copied |
+| `section:NAME,1,NUMBER`, `section:NAME,0,NUMBER` | a Follow button on the forum was pressed. NAME is a section as in its address, or `*` for the whole forum. Topics up to NUMBER count as known |
+| `topic:NUMBER` | a forum topic is open, so its red dot can go |
+| `threads:[...]` | threads on this page of the forum that no check has seen yet. It comes from a page, so `ForumNew.fromPage` only takes what fits |
+| `forumclear:NUMBER` | Clear was pressed in the list of what is new. Topics up to NUMBER count as known |
+| `music:1`, `music:0` | the button for your own music |
 | `pull:1`, `pull:0` | whether pulling down may refresh here |
 | `full:1`, `full:0` | the trollbox fills the screen, so Back makes it small first |
 | `cleared:done`, `cleared:none`, `cleared:open` | how clearing the notifications went |
@@ -186,11 +192,19 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 |---|---|---|
 | [theme.js](app/src/main/assets/theme.js) | gives the site other colors | section 10 |
 | [shell.js](app/src/main/assets/shell.js) | parrot button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
-| [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
-| [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, sellers who are gone, parts of the homepage, the height of boxes to write in, forum search button, the red dot, also for people you hide, votes and subscriptions without a reload, links on post numbers | hiding is only CSS, see section 11. Votes and the dot are explained below |
+| [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. A connection can also die without a word, so it asks the server for a sign of life when you come back, and connects again after five seconds of silence. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
+| [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, listings without a photo, sellers who are gone, the height of boxes to write in, forum search button, the red dot, also for people you hide, votes and subscriptions without a reload, links on post numbers | hiding is only CSS, see section 11. Votes and the dot are explained below |
+| [layout.js](app/src/main/assets/layout.js) | parts of the homepage, headings that open their list, full width | only CSS and two links, nothing is asked of the site |
+| [forum.js](app/src/main/assets/forum.js) | the forum icon, red dots, Follow buttons, the link next to Map | what is new comes with `prefs.forum`, it asks the site for nothing. See section 8 |
+| [write.js](app/src/main/assets/write.js) | buttons for BBCode and the preview | the preview is built from elements and text, never from HTML, and only takes `http` and `https` links |
+| [report.js](app/src/main/assets/report.js) | reports a listing after a few seconds to undo | off at first. Loads the site's own report form with your login, picks the reason and sends it once. If the form looks different it opens the page |
+| [quiet.js](app/src/main/assets/quiet.js) | holds back the site's lines about closed connections | shows them after 20 seconds if connecting again did not work |
+| [map.js](app/src/main/assets/map.js) | the Monero Map when the site's own page stays blank | only steps in when the site's `JSON.parse` failed, and reads the same text again |
+| [font.js](app/src/main/assets/font.js) | your font for a theme | the files come like the drawings of `photos.js`. The list is also in `settings/themes.js` |
+| [player.js](app/src/main/assets/player.js) | the button for your own music | the sound is not in the page, so it goes on from page to page: `Music.kt`, or `sound.js` in the unseen page |
 | [read.js](app/src/main/assets/read.js) | tells the site which messages you have read | only on messenger pages. Uses the site's own functions and variables, like `reconnect.js` |
 | [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
-| [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, and an X that a finger can hit | |
+| [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, and an X that a finger can hit | |
 | [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
 | [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form | photos wait in IndexedDB on the site's address |
 | [photos.js](app/src/main/assets/photos.js) | drawings for listings without a photo | goes by the label on the card, and draws lots every time a page loads. In the app the pictures have an address on the site that `shouldInterceptRequest` answers, so no request leaves the phone. In the extension the background part hands them over, because a page can't open the extension's files |
@@ -202,7 +216,7 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 
 **How notes stay private.** `people.js` draws them inside a *closed shadow root*, a part of the page the site's code has no handle on. It also takes the browser functions it needs (`attachShadow`, `postMessage` and so on) before the site's code runs, so the site can't swap them for its own. The note arrives over the line from section 5 and is never written into the script text or the normal page. What the site can see is which names have an icon, not what you wrote.
 
-**Reading other pages.** `browse.js` asks for profiles, search pages and the RSS feed to learn how old a listing is or whether its seller is gone. It asks without your login (`credentials: 'omit'`), so those visits are not tied to your account. Only what presses one of the site's own buttons uses the login: clearing the notifications, votes and subscriptions.
+**Reading other pages.** `browse.js` asks for profiles, search pages and the RSS feed to learn how old a listing is or whether its seller is gone. It asks without your login (`credentials: 'omit'`), so those visits are not tied to your account. Only what presses one of the site's own buttons uses the login: clearing the notifications, votes and subscriptions, and reporting a listing.
 
 **The red dot.** The site has two gaps here. Its messenger only sends `mark_as_read` for a chat that has something unread *when you open it*. For a message that arrives in the open chat it sets the message to read on the screen, but as the chat counted as read already, it sends nothing, and the server goes on counting. And the dot in the header is drawn once, when a page loads. `read.js` closes the first gap: it sends the same signed command once a new message is really on your screen, so not for a page in the background or a phone that shows the list of chats. `browse.js` closes the second: in the messenger the dot follows the list of chats, and `unread:` tells the app or the extension, which passes it on to the other open pages (`Tab.leftAt`, `state_dot`) and takes away the message alerts.
 
@@ -217,17 +231,21 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | Files | Size | Needs a script? |
 |---|---|---|
 | `theme.js` | 14 KB | **No.** It reads the site's stylesheets in the page and writes new rules. The same could run once when building, for a known version of the site's CSS, and give a plain `.css` file per theme. The extension can add that with `scripting.insertCSS`. A WebView has no such thing, so the app would have to answer the request for the site's stylesheet itself (`shouldInterceptRequest`). The price: when the site changes its CSS, colors are wrong until there is an update, while the script adapts by itself |
-| `browse.js`, hiding people, parts of the homepage, height of boxes | about a third of 35 KB | **No.** The result is only CSS, with `:has()`. Same way as above. The names you hide are a setting, so those rules have to be made on the device |
+| `browse.js` for hiding people and the height of boxes, and `layout.js` | about a third of 34 KB, and 5 KB | **No.** The result is only CSS, with `:has()`. Same way as above. The names you hide are a setting, so those rules have to be made on the device |
 | `browse.js`, the rest | the other two thirds | **Yes.** Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
 | `people.js` | 11 KB | **Yes,** as long as notes have to stay out of the site's reach. In the app, the buttons could be Android's own, above the page |
-| `drafts.js`, `listing.js` | 11 KB | **Yes.** They keep what you type |
-| `photos.js` | 3 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
+| `drafts.js`, `listing.js`, `write.js` | 27 KB | **Yes.** They keep what you type or help to write it |
+| `forum.js` | 13 KB | **Yes.** It adds buttons, and dots at some topics |
+| `report.js` | 11 KB | **Yes,** and only there if you turn it on |
+| `font.js` | 3 KB | **No.** The same way as the colors |
+| `photos.js` | 5 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
 | `tell.js` | 3 KB | **Yes,** and only there if you turn it on |
-| `season.js` and `art-*.js` | 126 KB and up to 17 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
-| `reconnect.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 30 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
-| the extension's own files | about 180 KB | **Yes.** Browsers run nothing else in an extension |
+| `season.js` and `art-*.js` | 127 KB and up to 58 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
+| `reconnect.js`, `quiet.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 36 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
+| the settings page | about 140 KB | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
+| the extension's own files | about 150 KB | **Yes.** Browsers run nothing else in an extension |
 
-In the app everything outside the page is Kotlin: alerts, the forum search, all settings. Only who wrote a message, and what, comes from the site's messenger, so from JavaScript.
+In the app everything outside the page is Kotlin, except the settings page: alerts, the forum search, and everything the settings do. Only who wrote a message, and what, comes from the site's messenger, so from JavaScript.
 
 **With the site's own scripts blocked** ("Don't allow sites to use JavaScript" in Brave), the extension still works, because browsers run its scripts apart from the page. Checked: colors, scenes, parts of the homepage, hiding people, links on names and numbers, the box on profiles. A change of who you hide shows after loading the page again. The messenger, the trollbox and the alerts' texts of messages do not work then. The app's WebView can't tell the site's scripts from ours, so there it is all or nothing.
 
@@ -245,12 +263,31 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 | [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt) | going back without loading: opening a listing from a list gets a WebView of its own, and the list waits in memory |
 | [Screen.kt](app/src/main/java/app/bazaarshell/Screen.kt) | base of all other screens: rows, switches, tabs, questions, in the theme's colors |
 | [Sheet.kt](app/src/main/java/app/bazaarshell/Sheet.kt) | every window that opens over a page. Use this, never Android's own grey dialogs |
-| [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt), [SettingsPage.kt](app/src/main/java/app/bazaarshell/SettingsPage.kt) | the settings: a first page with a list, each entry a page of its own |
-| [ThemeActivity.kt](app/src/main/java/app/bazaarshell/ThemeActivity.kt) | changing one theme, with a preview |
+| [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt) | shows the settings page and does for it what only an app can, see below |
 | [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt) | the forum search |
+| [ErrorPage.kt](app/src/main/java/app/bazaarshell/ErrorPage.kt) | what stands there when a page does not load |
 | [UpdateActivity.kt](app/src/main/java/app/bazaarshell/UpdateActivity.kt) | looking for and installing a new version |
 | [Hiding.kt](app/src/main/java/app/bazaarshell/Hiding.kt), [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [Replies.kt](app/src/main/java/app/bazaarshell/Replies.kt) | their questions and windows |
 | [StatusWidget.kt](app/src/main/java/app/bazaarshell/StatusWidget.kt) | home screen widget. Shows what the last check found, never checks itself |
+
+**The settings page.** One page for the app, Brave and Firefox, in [app/src/main/assets/settings](app/src/main/assets/settings):
+
+| File | What |
+|---|---|
+| `list.js` | every setting once: title, short line, full text, what it does. `item`, `flag`, `pick` and `open` make them. `account` marks what needs the login, `untested` puts "Automated tests only" on it |
+| `settings.js` | draws that list in the look you picked, and searches in it |
+| `settings.css` | the looks: text, pictures, and the four retro ones |
+| `pictures.js` | the eight drawings you can tap, and the previews |
+| `themes.js` | cards, the options of a theme, copies, codes to share, fonts |
+| `prefs.js`, `schedule.js`, `ui.js` | what the settings mean, the hours, small helpers. The rest of the extension uses them too |
+| `host-app.js`, [extension/host.js](extension/host.js) | what differs: how something is saved, and what only the app or only a browser can do |
+| `old.js` | says so when the web view is too old for the page (before Chromium 86) |
+
+In the app it runs in a WebView of its own, under an address that never leaves the phone and with a policy that lets it load nothing else. Only there is `window.bazaarSettings`, the way to the Kotlin side (`Bridge`). The site never gets into this WebView, and the settings page never into the site's.
+
+**Your own files** ([OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt)): pictures, cursors and music, one per theme or wallpaper, in the app's own folder. In the extension they are in its IndexedDB. No backup and no shared theme has them.
+
+**When a page does not load** Android draws a page of its own. `MainActivity` writes ours into it. Going back to a page that was the answer to a form fails with `ERR_CACHE_MISS`, since the WebView does not send forms twice. Then the same address is loaded in the normal way.
 
 **`Tabs` in short.** Only pages that are safe to keep are kept (`KEPT`: lists, listings, profiles, the forum). Only known pages open in front of a kept one (`OPENED`), because an unknown address could be an action like logging out. Two pages wait, one on phones with little memory. A kept page loads again after ten minutes, or when the site's cookies changed in between, for example because you logged out.
 
@@ -274,7 +311,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 - **Hours of the day** ([Schedule.kt](app/src/main/java/app/bazaarshell/Schedule.kt)): each row has a from, a to, days and a speed. Where rows overlap the upper one counts. Hours without a row are off. `ScheduleReceiver` wakes the app when the speed changes.
 - **With native notifications on** the app looks less often by itself, see below. `Prefs.pace` is how often it really looks, `Prefs.speed` what you picked.
 - **Quiet hours** ([QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt)) only take the sound away. Checks go on.
-- **Things with a rhythm of their own** (new listings, forum posts, prices) are part of a normal check, when they are due. `Schedule.isDue` allows for half a check, since checks are never exactly on time.
+- **Things with a rhythm of their own** (new listings, the forum, prices) are part of a normal check, when they are due. The first two start at once a day. `Schedule.isDue` allows for half a check, since checks are never exactly on time.
 
 ### One check
 
@@ -293,6 +330,8 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 **Forum posts of people you follow** ([ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt)). The front page of the forum says how many posts each section has. When nothing changed, that one page is all it loads. Otherwise only the topics that grew are opened, at most 15 at a time. It reads as a guest.
 
+**New threads.** The same reading finds them, for the sections you follow (`forum_sections`, `*` for all, `-name` for one that is taken out). What is new is kept in `forum_new`, also when the alert for it is off, and turns the forum icon red until you opened the topic (`forum_opened`) or pressed Clear. If you look at the forum yourself before the next check, `forum.js` finds newer threads there by their number (`forum_from`) and reports them with `threads:`. The bell is left alone: the site has no way to mark a single notification as read, so taking the forum out of it would have to clear all of it.
+
 **Unread, but only from people you hide.** The header can't tell. So `whoWrote` in both looks at the names in the unseen messenger's list, takes out those whose private messages are hidden, and if nothing is left, keeps that in `only_hidden` (`state_quiet` in the extension). Then no alert, no number and no red dot shows, on open pages neither. Three rules keep this from swallowing a real message:
 
 - Chats without a name, like groups, always count (`others` in the answer of `listen.js`).
@@ -301,7 +340,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 Nothing is sent to the site for this, so the other person's message stays unread there.
 
-**Leaving the account alone** (`account_off`). One switch on the settings page Dev. It does not change the other settings, it only makes them read as off: `Prefs.flag(key, account = true)` and a few getters in the app, `ACCOUNT` in `prefs.js` in the extension. So everything comes back the way it was. A check then loads no page with your login and only looks at the public ones for what you follow and watch. Turning it on also signs off from native notifications (`leaveAccount`). **A new feature that uses the login has to ask for this switch too.**
+**Without your account** (`account_off`, "Keep every feature that touches my account off"). One switch on the settings page Dev. It does not change the other settings, it only makes them read as off: `Prefs.flag(key, account = true)` and a few getters in the app, `ACCOUNT` in `prefs.js` in the extension. So everything comes back the way it was. A check then loads no page with your login and only looks at the public ones for what you follow and watch. Turning it on also signs off from native notifications (`leaveAccount`). **A new feature that uses the login has to ask for this switch too.**
 
 ### Native notifications
 
@@ -385,26 +424,29 @@ The site has no variables for its colors, only hundreds of fixed values. Listing
 - **A theme is four colors:** page, card, text, accent. Everything else is worked out from these.
 - **Fast from the second page on.** The result is kept in `localStorage` under `__bazaarShellCss` with a stamp. **Raise the number at the end of the stamp when you change how colors are worked out**, or people keep the old result.
 - **Light or dark** comes from the site's own `dark_mode` cookie, which the app sets to match, so icons match too.
-- **Site dark and Site light** leave the colors alone. Then `theme` is `null`.
+- **Site dark and Site light** leave the colors alone. Then `theme` is `null`, but a scene, a font or a picture of yours can still be on (`theme.busy`).
 - Style elements added by us get recolored like the site's. Rules that already have the right colors belong in an adopted style sheet.
 
-[ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt) lists all themes. [Look.kt](app/src/main/java/app/bazaarshell/Look.kt) has the options you get when you hold one. In the settings both kinds share one page, which opens on the half your theme is from (`halves` in `Screen.kt` and `settings.js`). Whatever you pick, text is moved toward black or white until its contrast is at least 4.5. `build.py` reads both files with regular expressions, so keep the shape of these lines, and it stops with an error if one doesn't fit.
+[ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt) lists all themes. [Look.kt](app/src/main/java/app/bazaarshell/Look.kt) has the options you get when you hold one. In the settings both kinds share one page, which opens on the half your theme is from. Whatever you pick, text is moved toward black or white until its contrast is at least 4.5. `build.py` reads both files with regular expressions, so keep the shape of these lines, and it stops with an error if one doesn't fit.
 
 ### Scenes
 
 A theme whose id begins with one of the names in `ShellTheme.season` gets a scene from [season.js](app/src/main/assets/season.js).
 
-There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonymous`, `robot`, `silkroad`, `onion`, `lich`) each have a function there. The seven newer ones (`dandelion`, `bazaar`, `rings`, `cypherpunk`, `localmonero`, `manifesto`, `sovereign`) are one drawing each in their `art-*.js`: `ART = {strength, still, move, over, says}`. `season.js` gives them two canvases behind the page, draws `still` once per size and `move` about 30 times a second, and passes along where the page and its header are (`T`), so that a drawing can keep to the free space beside them. `says` is text for a small box at the bottom when there is no such space.
+There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonymous`, `robot`, `silkroad`, `onion`, `lich`) each have a function there. The newer ones (`dandelion`, `bazaar`, `rings`, `cypherpunk`, `localmonero`, `manifesto`, `sovereign`, `zone`) are one drawing each in their `art-*.js`: `ART = {strength, still, move, over, says}`. `season.js` gives them two canvases behind the page, draws `still` once per size and `move` about 30 times a second, and passes along where the page and its header are (`T`), so that a drawing can keep to the free space beside them. `says` is text for a small box at the bottom when there is no such space.
 
 - **Where:** everywhere, but toned down behind chats, and not on orders, forms, login and account pages (`calm`).
 - **Animations turned off in Android don't stop them.** Pages can see that switch as `prefers-reduced-motion`, and the scenes leave it unread on purpose. Many people turn it off to make a phone feel faster, and then wondered why no snow fell. Whoever picks a Christmas theme wants snow. Someone who can't stand movement has all the color schemes, and most scenes can be toned down.
-- **The camels** in `art-silkroad.js` are the original drawing, cut into body, head, legs and shins. They walk in the pace, both legs of a side together, like real ones. The speed across the page comes from the length of a step (`--step`), so the feet don't slide.
+- **In the site's List view** the rows leave no gaps, so the scene shows at the sides and snow settles on the first row, or thinly on each (`Choice` for it in `Look.kt`).
+- **Cursors** are SVG files in [cursors](app/src/main/assets/cursors), one per scene, or a picture of yours. A CSS rule sets them for the page, and links and boxes to write in keep the browser's own.
+- **The camels** in `art-silkroad.js` are the original logo, cut into body, head, legs and shins. They walk in the pace, both legs of a side together, like real ones. The speed across the page comes from the length of a step (`--step`), so the feet don't slide.
 - **Clicks go through.** Nothing in a scene catches a tap, except presents.
 - **Nothing runs while the page is hidden**, and slow phones get fewer flakes.
 - **Snow** is kept as heights in columns three pixels wide, one list for each thing it settles on (`ledge`). Pushing moves height sideways and rolls it into a ball. What lies on the ground is remembered for half an hour, so it doesn't start over on each page.
 - **Rain** (`storm`) is a canvas in front of the page. The drops know the same edges as the snow (`ledge`), splash there and leave water that gathers into hanging drops. The glow of the lightning is drawn once onto a small canvas and only stretched later, because drawing it at full size held up the page for half a second.
 - **Snow and rain on any theme** are options like the others (`Choice.SNOW`, `Choice.STORM`, season `weather`), off by default. `usual` turns them on for Christmas and Lich Witch. They also work with the site's own colors, where `theme` is `null`.
-- **Your own background** for Lich Witch stays on the device. The app answers `/__bazaar-shell/picture-…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
+- **Your own background** works with every theme and stays on the device. The app answers `/__bazaar-shell/picture_…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
+- **Codes to share a theme** hold its name, what it is based on, colors and options, as text. `themes.js` checks every value against the options there are and leaves out the rest, so a code can't bring in an address, a style or a script.
 
 Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared.
 
@@ -422,6 +464,8 @@ Drawings that are not ours say where they are from and under which license, in t
 **On the page** it is one CSS rule per person and place, like `.forum-post:has(.forum-post-username a[href*="/user/NAME/" i])`. No script goes through the posts, so messages that arrive later are hidden before you see them. Two exceptions: a person's own profile stays readable, with a bar on top, and nothing about an order is ever hidden, since you could miss an address. Their trollbox messages stay hidden on those pages too.
 
 **In alerts** the lists are asked again, for each kind.
+
+**Following per person** works the same way: `followed` has the names, and `follow_not_listings` and `follow_not_forum` are the exceptions. A new place would be followed without converting anything. The trollbox is not one of them, because it has no page to read: a check would have to open it and wait.
 
 **Following and hiding** can go together: you can follow someone's listings and hide them in the trollbox. If everything they post was hidden, following brings that back, and hiding both their forum posts and listings ends following (`Prefs.setFollowed`, `Prefs.setHidden`).
 
@@ -474,13 +518,14 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `copy.js`, `store.js` | unseen page | copies the forum into IndexedDB |
 | `page.js`, `dialogs.js` | site pages, own world | runs the page scripts, menus, windows |
 | `note.html`, `note.js` | frame in a site page | where you type a note |
-| `settings.*`, `forum.*`, `ui.js` | their own tabs | settings and forum search |
-| `prefs.js`, `themes.js`, `schedule.js`, `news.js` | everywhere | shared rules |
+| `host.js` and the files in `app/src/main/assets/settings`, `forum.*` | their own tabs | settings and forum search |
+| `prefs.js`, `schedule.js`, `ui.js` (from the same folder), `news.js` | everywhere | shared rules |
+| `music.js`, `sound.js` | background and unseen page | your own music |
 | `push.js` | background | native notifications, section 8. Not in Firefox |
 | `log.js` | background and settings | the log, section 8 |
 | `signup.js` | unseen page, and `/about/` in a frame there | signs up for them. Not in Firefox |
 
-**Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `listen.js`, and the final `manifest.json`.
+**Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `quiet.js`, `map.js`, `read.js`, `listen.js`, the settings page, fonts, cursors and drawings, and the final `manifest.json`.
 
 **The unseen page.** In Chromium the background part has no `DOMParser`, so it opens `parser.html` as an *offscreen document* while there is work. In Firefox the background part is a page itself and does this alone. `Shell.firefox` tells the two apart.
 
@@ -504,13 +549,13 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 |---|---|
 | Look | `theme`, `theme_changes`, `theme_copies`, `no_photo` |
 | When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every`, `native_push`, `backup_every`, `check_after`, `keep_log` |
-| Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
-| People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `notes` |
-| Watching | `searches` |
-| Pages | `hide_gone`, `hide_old`, `hide_flagged`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full` |
+| Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `thread_alerts`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
+| People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `follow_not_listings`, `follow_not_forum`, `notes` |
+| Watching | `searches`, `forum_sections` |
+| Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
-| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
+| Dev | `account_off`, `settings_look`, `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
+| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push`, `backup_every` and `keep_log` are not in it, because each device has to sign up by itself.
 
@@ -529,7 +574,7 @@ Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off
 
 They are there because page scripts can use nothing else directly, and because it is all either public or typed into the site anyway. **Notes, people you follow, searches and replies must never go there.**
 
-**Files of the app:** `forum.db` with the forum copy, `picture.jpg` with your own background. Pictures lose their place and date when they are saved.
+**Files of the app:** `forum.db` with the forum copy, and the folder `own` with your pictures, cursors and music, like `picture_lich` or `music_matrix`. In the extension these are in its own IndexedDB. Pictures lose their place and date when they are saved.
 
 ## 16. For auditors: what to check
 
@@ -548,6 +593,7 @@ The app opens your account, so here is the short way to check the claims.
 | an auto reply | only if you wrote one and turned it on | `__bazaarShellAutoReply` |
 | `mark_as_read` for a chat | when you press Mark as read, and when a new message is on your screen in the open chat, unless `read_now` is off | `__bazaarShellMarkRead`, `read.js` |
 | your vote or subscription | when you press the site's button for it | `press` in `browse.js` |
+| a report of a listing | only when you press the flag or the button for it, and after the seconds to undo. Both are off at first | `send` in `report.js` |
 | the site's own "mark as read" form | only when you press Clear | `clearNotifications` in `browse.js` |
 | your sign-up for its push notifications | only while native notifications are on: once, then with every backup check, or every 3 hours without one, and when you turn them off | `NativePush`, `signup.js` |
 | opening the page of a notification, which the site counts as reading it | when you press Mark as read. For full details also once by itself, to find out whether it counts, see section 8 | `ReadWorker`, `Alerts.words` |
@@ -593,6 +639,10 @@ None of this is promised by the site. When something here breaks after a change 
 | sockets at `/ws/msg/` and `/ws/tb/`, commands `fetch_convos_list`, `fetch_messages`, `mark_as_read` | the same |
 | the cookie `dark_mode` | light or dark |
 | `pwa_globals` on `/about/`, `POST /api/push`, the key in `/service-worker.js` | native notifications. If the site gets a new key, `SITE_KEY` has to change in `NativePush.kt` and `push.js` |
+| `.forum-group`, `.forum-category-title a`, `.forum-topics`, topic numbers that only grow | Follow buttons, red dots, new threads |
+| `/report-listing/ID/`, its reasons and its form | reporting a listing |
+| `/img/listings/default_thumb.jpeg`, `.listings-product-label` | listings without a photo |
+| `JSON.parse('` in the script of `/map/` | the map |
 | `.homepage-listings-group-cats`, `.listings-gallery-title`, `.listings-gallery-subtitle`, `.homepage-subcategories-icons` | parts of the homepage |
 
 **How it fails:** quietly, and without guessing. An unknown header stops alerts and says so. A page that can't be read is skipped. Hiding old listings stops when the search page looks different.
@@ -601,7 +651,7 @@ None of this is promised by the site. When something here breaks after a change 
 
 It is a small site, and it is not ours.
 
-- No check more often than every 5 minutes. Watching things starts at 15, wishlists at 60.
+- No check more often than every 5 minutes. Watching things starts at 15, wishlists at 60, and following is set to once a day at first.
 - Forum pages one at a time with a pause of 350 ms. The full copy is loaded once, and only if you ask for it.
 - Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days.
 - Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
@@ -653,18 +703,18 @@ Please keep it that way. If the site ever says no, respect it.
 **A setting**
 
 1. `Prefs.kt`: a property with its key. On by default means adding the key to `FLAGS`. Add it to `YOURS` so backups have it.
-2. `extension/prefs.js`: the same key in `FLAGS`, `SWITCHES` or `NUMBERS`.
-3. `SettingsActivity.kt` and `extension/settings.js`: a row on the page it belongs to, never on the first page. Say what it does, where you see it, and what it costs.
+2. `settings/prefs.js`: the same key in `FLAGS`, `SWITCHES`, `NUMBERS` or `TEXTS`.
+3. `settings/list.js`: one line on the page it belongs to, with a title, a short line and the full text. Say what it does, where you see it, and what it costs. The app, both browsers, the search and all looks get it from there.
 4. If a page script needs it: `pageScripts()` in `MainActivity.kt`, `made()` in `page.js`, and the list at the top of that script.
-5. If nobody has tried it for real: its title in `Untested.kt` and in `UNTESTED`.
-6. If it does something with the account: make it ask for `account_off`, see section 8.
+5. If nobody has tried it for real: `untested: true` on that line.
+6. If it does something with the account: add it to `ACCOUNT` in `prefs.js` and make it ask for `account_off` in the app, see section 8.
 7. `FEATURES.md`: why, how, what was tested. This document, if it changes how things work.
 
 **A color scheme:** one line in `ShellTheme.kt`. Check the contrast on the search page, a listing, the forum and a chat.
 
-**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
+**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name, and a cursor in `assets/cursors`. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
 
-**A place to hide people in:** an entry in `Place.kt` and `PLACES` in `prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11.
+**A place to hide people in:** an entry in `Place.kt` and `PLACES` in `settings/prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11.
 
 **A kind of alert:** read it in a parser with a unit test, add it to `Alerts.check()` and to `look()` in `background.js`, its words to both News files. The first check may only learn. Hidden people must not alert.
 
@@ -723,7 +773,7 @@ The code is under the [MIT license](LICENSE). The site's logo and the drawings l
 | What | Where |
 |---|---|
 | application id | `applicationId` and the icon task in `app/build.gradle.kts`, `AppIcon.kt`, `shortcuts.xml` |
-| where new versions come from | `RELEASES` in `Updates.kt` and in `background.js`, the links in `settings.js` and `SettingsActivity.kt` |
+| where new versions come from | `RELEASES` in `Updates.kt` and in `background.js`, the links in `settings/list.js` and `extension/host.js` |
 | the extension in Brave and Chrome | `key` and `homepage_url` in `manifest.json` |
 | the extension in Firefox | `id` and `update_url` in `build.py`, `ADDON` in `tools/signed.py`, `firefox-updates.json` |
 | the repository in the checks | `.github/workflows/verify.yml` |
@@ -735,10 +785,11 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 ## 23. Known problems and open points
 
 - **The first typo costs a moment.** The extension has to go through all words of the forum once for that.
-- **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`Untested.kt`, `UNTESTED`, FEATURES.md, README.md).
+- **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`untested` in `settings/list.js`, FEATURES.md, README.md).
 - **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
-- **Comments on listings by people you follow** don't alert, only listings and forum posts.
+- **Comments on listings and trollbox messages by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments, and the trollbox can only be read by opening it.
+- **The camel** of Silk Road is that marketplace's logo. Nobody knows who holds the rights to it.
 - **Android 11 and older:** updating asks each time, and the app can't change the icon Android has for it.
 - **From 2027 on** Google wants developers of apps outside its store to register. The README says what that means for installing this one. The app is not registered.
 - **The names in the code** are still from an earlier name of the project, Bazaar Shell.

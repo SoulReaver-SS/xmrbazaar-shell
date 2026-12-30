@@ -8,7 +8,7 @@
 
 It works a bit like an ad blocker. With uBlock Origin, a website still sends you its normal page, and your browser leaves out the ads before you see them. This does the same kind of thing for XmrBazaar: the page comes straight from the site, and on your device it hides the people and listings you don't want to see, changes the colors and adds what is missing, like a forum search.
 
-It goes further than an ad blocker in one way: for things like message alerts, it also uses your login to look at the site by itself. [One switch](#leaving-your-account-alone) turns all of that off.
+It goes further than an ad blocker in one way: for things like message alerts, it also uses your login to look at the site by itself. [One switch](#using-it-without-your-account) turns all of that off.
 
 ## Chats that reconnect
 
@@ -34,12 +34,12 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages"></td>
-<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, each with what is hidden of them and a button to show them again"></td>
+<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, grouped by what is hidden of them"></td>
 <td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
 </tr>
 <tr>
 <td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>A list of everyone you hide, where you can change what is hidden, or show one or all of them again.</td>
+<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>Everyone you hide, grouped by what is hidden of them. Press a name to change it, or show one or all of them again.</td>
 <td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
 </tr>
 </table>
@@ -55,7 +55,7 @@ The site keeps showing listings of sellers who have not been online for months. 
 <td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
 </tr>
 <tr>
-<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the banner, the category icons, the row of buttons, the ad line, the featured section, and the lines under the headings.</td>
+<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, <a href="FEATURES.md#hide-listings-without-a-photo">listings without a photo</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the numbers at the top, the banner, the category icons, the row of buttons, the ad line, the featured section and more.</td>
 <td valign="top"><b>The homepage as it is</b><br>With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.</td>
 <td valign="top"><b>With two parts hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
 </tr>
@@ -89,20 +89,35 @@ These notifications pass through Google, which sees that something was sent, but
 
 If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
-## Forum search and the menu
+## The forum
 
-The site has no search for its forum. The app reads the public forum once and searches that copy. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
+The site has no search for its forum. The app reads the public forum once and searches that copy. It also tells you about new threads and makes writing easier. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search with the best match first and the found words marked"></td>
-<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more"></td>
-<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more"></td>
+<td width="33%" valign="top"><img src="docs/forum.png" width="270" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic"></td>
+<td width="33%" valign="top"><img src="docs/bbcode.png" width="270" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below"></td>
 </tr>
 <tr>
 <td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every topic and post, best match or newest first. It forgives typos, works offline, and what you type stays on your phone.</td>
+<td valign="top"><b><a href="FEATURES.md#forum-icon-and-red-dots">What is new</a></b><br>Follow the whole forum or some of its sections. The icon at the top turns red, and a red dot shows which topic it is. <a href="FEATURES.md#new-forum-threads">Alerts</a> if you like.</td>
+<td valign="top"><b><a href="FEATURES.md#buttons-for-bbcode">Buttons for BBCode</a></b><br>With a preview. XmrBazaar only shows BBCode in posts by people who donated.</td>
+</tr>
+</table>
+
+## The menu and the settings
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more"></td>
+<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top"></td>
+<td width="33%" valign="top"><img src="docs/settings-pictures.png" width="270" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide"></td>
+</tr>
+<tr>
 <td valign="top"><b>Menu</b><br>Behind the parrot at the top right, with the <a href="FEATURES.md#fullscreen-trollbox">fullscreen trollbox</a> and <a href="FEATURES.md#clear-notifications">Clear notifications</a>. <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup></td>
-<td valign="top"><b>Settings</b><br>Nearly everything the app adds can be turned off, with a line on what it does.</td>
+<td valign="top"><b><a href="FEATURES.md#the-settings">Settings</a></b><br>Nearly everything the app adds can be turned off, with a line on what it does. Type a word on top to find a setting.</td>
+<td valign="top"><b>Another look</b><br>With pictures and short lines, or as an old computer. You pick it under Dev.</td>
 </tr>
 </table>
 
@@ -110,7 +125,7 @@ The site has no search for its forum. The app reads the public forum once and se
 
 <p align="center">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
-<img src="docs/dracula.png" width="19%" alt="Homepage in Dracula">
+<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
 <img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
 <img src="docs/matrix.png" width="19%" alt="Homepage in Matrix, with code raining behind the page">
 <img src="docs/christmas.png" width="19%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
@@ -121,21 +136,21 @@ The site has no search for its forum. The app reads the public forum once and se
 <img src="docs/bazaar.png" width="19%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
 <img src="docs/dandelion.png" width="19%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
 <img src="docs/manifesto.png" width="19%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
-<img src="docs/localmonero.png" width="19%" alt="Homepage in LocalMonero, with a city map and pins behind the page">
+<img src="docs/zone.png" width="19%" alt="Homepage in The Zone, with an abandoned truck behind the page">
 </p>
 
-At first the app looks like the site's own dark mode. There are 52 color schemes, and 17 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), [snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 18 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Listings without a photo
 
-Many listings have no photo, and the site shows the same gray picture for all of them. The app puts a drawing there instead, one for each kind of listing, light or dark. The minimalist set in these pictures comes with the next version:
+Many listings have no photo, and the site shows the same gray picture for all of them. The app puts a drawing there instead, one for each kind of listing, light or dark:
 
 <p align="center">
 <img src="docs/no-photo-minimalist.webp" alt="Ten listings without a photo, each with a simple line drawing for its kind: price tag, magnifying glass, service bell, briefcase, shop, gavel, house and banknote">
 <img src="docs/no-photo-minimalist-dark.webp" alt="The same ten listings in dark mode, with the drawings in gray lines on black">
 </p>
 
-| | Minimalist, next version | Colorful, in the app now |
+| | Minimalist | Colorful |
 |---|---|---|
 | For sale | price tag | AilliA's cameras |
 | Wanted | magnifying glass | paper with a magnifying glass |
@@ -146,7 +161,7 @@ Many listings have no photo, and the site shows the same gray picture for all of
 | Places to rent | house | house with a key |
 | Monero for cash, and the other way round | banknote | coin with banknotes |
 
-The next version starts with the minimalist set in dark, and today it is the colorful one in dark. The colorful set has several drawings of each, picked at random every time a page loads. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+It starts with the minimalist set in dark. The colorful set has several drawings of each, picked at random every time a page loads. There is also plain black, and the static of an old TV. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
 **How this came to be:** AilliA made seven pictures of cameras with the Monero sign in the lens, to use in place of the gray one. Those placeholder images inspired this whole feature. They are in the app as a set of their own, for every listing without a photo:
 
@@ -156,9 +171,9 @@ The next version starts with the minimalist set in dark, and today it is the col
 
 The cameras are by AilliA, and their dark versions were made from them. The other drawings are our own. The listings in these pictures are made up. [More about it](FEATURES.md#drawings-for-listings-without-a-photo).
 
-## Leaving your account alone
+## Using it without your account
 
-If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. One switch in the settings, under Dev, turns off everything that touches your account: "Keep every feature that touches my account off". It is in the app and in the browser extension.
+If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. "Keep every feature that touches my account off" is a switch in the settings, under Dev, in the app and in the browser extension.
 
 <table>
 <tr>
@@ -168,7 +183,7 @@ If you would rather not have an unofficial app do anything with your account, yo
 </tr>
 </table>
 
-The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#leave-my-account-alone)
+The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#keep-every-feature-that-touches-my-account-off)
 
 ## In your browser on a PC
 
@@ -176,8 +191,11 @@ The site itself works as always, so you can still log in and trade. Turn the swi
 <img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
+<p align="center">
+<img src="docs/brave-wide.png" width="98%" alt="The homepage on a screen 2560 pixels wide, with eight listings in a row in place of five">
+</p>
 
-The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox). The switch that [leaves your account alone](#leaving-your-account-alone) is in all of them.
+The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. On a wide screen the site can use [the full width](FEATURES.md#full-width), and themes have [their own cursors](FEATURES.md#cursors). Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox). The switch that [keeps it off your account](#using-it-without-your-account) is in all of them.
 
 ## All features
 
@@ -186,7 +204,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 **Messenger**
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, and does not show for people whose messages you hide, automated tests only
-- [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox)
+- [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox), or [on the left, in the middle, and see-through](FEATURES.md#trollbox-where-you-want-it), automated tests only
 - [Saved replies](FEATURES.md#saved-replies)
 - [Auto reply](FEATURES.md#auto-reply), automated tests only
 - [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, automated tests only
@@ -201,7 +219,10 @@ Automated tests only means that it went through tests on emulated phones and in 
 **Browsing and selling**
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
+- [Hide listings without a photo](FEATURES.md#hide-listings-without-a-photo), automated tests only
 - [Forum search](FEATURES.md#forum-search), best match or newest first
+- [Forum icon and red dots](FEATURES.md#forum-icon-and-red-dots) for new threads and posts you follow, automated tests only
+- [Buttons for BBCode](FEATURES.md#buttons-for-bbcode) with a preview, automated tests only
 - [Votes and subscriptions](FEATURES.md#votes-and-subscriptions-in-place) without the page loading again, automated tests only
 - [Links on post numbers](FEATURES.md#links-on-post-numbers), hold one to copy it
 - [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
@@ -210,6 +231,9 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) at once
 - [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
+- [Report a listing](FEATURES.md#report-a-listing-with-one-click) with one click and a few seconds to undo it, off at first, automated tests only
+- [The Monero Map](FEATURES.md#the-monero-map) works when the site's own page stays blank, automated tests only
+- [Full width](FEATURES.md#full-width) on a PC, for the parts of the site you pick, automated tests only
 - [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
 
 **Alerts**
@@ -223,7 +247,8 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, automated tests only
 - [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), automated tests only
 - [New listings](FEATURES.md#watch-for-new-listings) that contain your words, automated tests only
-- [New listings and forum posts of people you follow](FEATURES.md#follow-people)
+- [New listings and forum posts of people you follow](FEATURES.md#follow-people), or only one of the two
+- [New forum threads](FEATURES.md#new-forum-threads), in the whole forum or some of its sections, automated tests only
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, automated tests only
 - [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, automated tests only
 
@@ -231,52 +256,15 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Check for updates](FEATURES.md#check-for-updates), and install them from the app
 - [Going back](FEATURES.md#instant-back) shows the page as you left it, and [pulling down](FEATURES.md#pull-down-to-refresh) refreshes it
 - [Drafts](FEATURES.md#drafts) of forum posts and listings are kept when you close the app, automated tests only
+- [A readable page](FEATURES.md#when-a-page-does-not-load) when the site or the internet is down, automated tests only
+- [Search in the settings](FEATURES.md#the-settings), and other looks for them, automated tests only
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
-- [One switch](FEATURES.md#leave-my-account-alone) that turns off everything that touches your account, and keeps the rest
+- [One switch](FEATURES.md#keep-every-feature-that-touches-my-account-off) that turns off everything that touches your account, and keeps the rest
 - [Small texts on the page](FEATURES.md#see-what-the-app-does) that say what the app just did, like reconnecting a chat, off at first
+- [Your own picture, fonts and music](FEATURES.md#your-own-picture-fonts-and-music) for any theme, and [codes to share one](FEATURES.md#share-a-theme), automated tests only
 - [Snow and rain](FEATURES.md#snow-and-rain) on any theme, off at first
 
 Many of these started as a post on the XmrBazaar forum, which is where the small links lead. [The feature page](FEATURES.md) says how each one works and how it was tested.
-
-## Planned
-
-For the next version. None of this is in the app yet:
-
-- **Search in the settings**, in the app and in the browser extension. Type a word like "photo" or "quiet" and you get every setting about it, with its switch right there.
-- **A second look for the settings, with pictures and short lines**. Eight settings get a drawing that you tap or pick from, like a small homepage where you tap the parts you want to hide. All others get one short line, with the full explanation one tap away. The settings with full texts stay the standard for now, and you switch the look under Dev.
-- **Four retro looks for the app's own screens**, in the same place under Dev: an office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989. They change the settings, menus and windows of the app, not the website.
-- **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. It works without your login. Each section of the forum gets a "Follow" button next to its name, and there is one for the whole forum. Nothing is followed until you press one.
-- **Pick what you follow someone for**: their listings, their forum posts or both, for each person on their own. Trollbox messages may join them, if that turns out to work. Comments can't, because the site has no page that lists what someone wrote on other people's listings.
-- **Once a day to begin with**: new listings and the forum will be checked every 24 hours for what you follow and watch, not every 30 minutes. You can still pick anything from every 15 minutes to once a day.
-- **Links to the forum**: an icon at the top of every page, right of the notifications bell, on phones and on a PC, and a link in the row under the search box, next to Map. The icon turns red for what you follow in the forum with this app, like new threads in a section or posts by someone you follow, and a red dot shows which topic it is, like in your chats. Mentions and topics you subscribed to stay behind the bell, where XmrBazaar puts them. Each has its own switch, and the icon is on at first.
-- **Buttons for BBCode** above the forum's writing box: bold, underline, link and picture, plus a preview of your post. A "?" next to the buttons explains how to use them, and that XmrBazaar only shows BBCode in posts by donors.
-- **Report a listing with one click.** A small flag under the lock on each listing in the lists, and a button on the listing's own page, send XmrBazaar's own report form with the reason "Remove inappropriate content". You have a few seconds to undo it. Off at first.
-- **A tidier list of hidden people** in the settings, grouped by what you hide of them.
-- **Delete all private notes** at once, in the settings. It asks first, and offers to save a backup.
-- **Hide the "New Listing" button at the top** of the site on a PC. The parrot menu then has an entry for it, so you can still post one. Off at first.
-- **Hide the strip with the numbers** at the top of the homepage, the one that counts users, listings and orders. Off at first.
-- **A homepage without the "Browse" buttons**: one switch removes the buttons under each section, like "Browse 16 auctions". Another one turns the headings into links, so a tap on "What's new" or "Auctions" opens the same list.
-- **No empty space on the homepage** where hidden parts used to be. With everything above "What's new" hidden, that heading moves up.
-- **Hide listings without a photo**, on the homepage, in searches and among new listings. Off at first.
-- **More pictures for listings without a photo**: a minimalist set, pitch black and TV static, and a selector that shows a small preview of each set.
-- **Trollbox where you want it**: on the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
-- **Full width on a PC**, in Brave and Firefox. The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick which sections use the whole width: the homepage, search, profiles, offers or the forum. On a screen 2560 pixels wide the homepage then shows 8 listings in a row in place of 5. Off at first.
-- **Your own picture behind any theme**, with a setting for how strong it shows. So far only Lich Witch takes one. The picture stays on your device.
-- **Your own music** with any theme. You add a file once, and it stays on your device. Off at first.
-- **A choice of fonts** for each theme, like typewriter, pixel or handwriting. They come with the app, so nothing is loaded from elsewhere.
-- **Sharing a theme**: a short code with the colors, font and options of a theme you made. Paste it in a chat or the forum, and others can add it in their settings. Your picture is not part of it.
-- **A theme set in the Zone around Chernobyl**, with three photos of the real place to pick from: the ferris wheel, an abandoned truck and the big radar. You can also use pictures of your own.
-- **Cursors that match the theme**, in Brave and Firefox on a PC, like a candy cane at Christmas or a USB stick in Mr. Robot. You can turn them off.
-- **A switch for every terminal in the themes**, both the small one in the lower left corner and the one that types behind the page. That is for Mr. Robot, Hacker Manifesto and Cypherpunk 1993.
-- **A sharper camel in Silk Road**, with the fine lines and colors of the original logo.
-- **Cypherpunk 1993 without the monitor**: the frame around the page and the lines across it go, because they cover parts of the page on phones. The gray DOS screen behind the page stays. Until then, hold the theme in the list and turn off Monitor.
-- **A fix for chats that lose their connection without a sign**. Sometimes the connection of the trollbox or messenger is gone, but neither the site nor the app is told, so nothing reconnects. The app will ask for a sign of life when you come back to the page.
-- **No more "Websocket connection closed"**. A switch under Dev hides the red warnings the site shows when you leave a chat and come back, because the app reconnects anyway. If reconnecting doesn't work, you still see one. Off at first.
-- **A fix for the blank Monero Map**. The site's map page stays empty since a single character in one profile text trips it up. The app will read the same data in a way that can't trip, and stays out of it once the site has repaired the page.
-- **A fix for "Webpage not available"** in the app, which can come up instead of a forum page when you return to it after posting or subscribing there.
-- **A readable error page** in the app for when a page can't be loaded, for example without internet: in the colors of your theme, with a "Try again" button.
-- **The "Search the forum" button at xmrbazaar.com/forum too.** So far it only shows when the address ends with a slash, and so do the links on post numbers.
-- **Calmer themes in the site's List view**, where the rows cut the scene into slices and snow settles on every one of them. The scene will show at the sides, and you choose where snow settles: only on the top row, which is how it starts, or on every row in a thin layer.
 
 ## Install
 
@@ -358,7 +346,7 @@ The key for builds from here is in the repository's secrets `SIGNING_KEY` and `S
 - *Page layout not recognized* under Check now: the site changed its header. Fix the selectors in `SiteHeader.kt`.
 - Someone hidden still shows somewhere: add the place to `PLACES` in `browse.js`. The extension uses the same file.
 - A part of the site keeps its old color: adjust `map()` in `theme.js`.
-- A new theme is one line in `ShellTheme.kt`.
+- A new theme is one line in `ShellTheme.kt`, and a new setting one line in `settings/list.js`.
 
 ## What was tested, and how
 
@@ -392,12 +380,13 @@ Nearly everything here went through automated tests, most of it many times: on e
 |---|---|
 | Emulated Android phones with the live site, not logged in | Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
 | Emulated Android phones with a pretend site and real pushes through Google | Native notifications, the check after you close the site, the log |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that leaves your account alone, the lock screen, the themes behind a chat |
+| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that keeps everything off that touches your account, the lock screen, the themes behind a chat |
 | Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
 | Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, messages from people you hide, a click on its icon, and what it does when a native notification arrives |
 | Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
 | Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | Hiding parts of the homepage, drawings for listings without a photo, the switch that leaves your account alone, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
+| Copies of the site's pages in a test browser | The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
+| Emulated Android phones, new in this version | PHONENEW |
 | Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
@@ -428,9 +417,10 @@ Quite a lot, and that is not ideal. Less of it would be easier to check, and som
 
 | | JavaScript of ours | Of the site |
 |---|---|---|
-| Every page | about 110 KB for hiding, links, notes, drafts and colors. A moving theme takes another 125 to 145 KB, and so do snow and rain. A color scheme without them does not | two small files, for the trollbox and its push notifications |
+| Every page | about 140 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not | two small files, for the trollbox and its push notifications |
 | Messenger | the same, and 8 KB that read who wrote | all of it: it encrypts and decrypts your chats on your device |
-| Alerts, settings, forum search | none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else | |
+| Alerts, forum search | none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else | |
+| Settings | about 140 KB, one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet | |
 
 None of it is minified or loaded from somewhere else, and there are no libraries in it.
 
@@ -444,7 +434,7 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you would rather not have it do anything with your account, [one switch](FEATURES.md#leave-my-account-alone) turns all of that off and leaves you the themes, hiding and the rest. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you would rather not have it do anything with your account, [one switch](FEATURES.md#keep-every-feature-that-touches-my-account-off) turns all of that off and leaves you the themes, hiding and the rest. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says "automated tests only"](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).

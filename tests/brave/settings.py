@@ -48,7 +48,7 @@ async def main():
             import re
             src=open('../../app/src/main/assets/settings/prefs.js',encoding='utf8').read(); names=lambda n: re.findall(r"'([a-z_]+)'",re.search(r'const '+n+r' = \[(.*?)\];',src,re.S)[1])
             known={*names('FLAGS'),*names('SWITCHES'),*names('TELLS')}; seen=set()
-            for app in (False,True):
+            for app in (False,) if browser.FF else (False,True): # Firefox can't play the app's page
                 if app: await p.cmd('Page.addScriptToEvaluateOnNewDocument',source="globalThis.Shell={app:true}"); u=(await p.js('location.href')).split('#')[0]; await p.go('about:blank',.1); await p.go(u,.8)
                 await p.js("Shell.save({by_schedule:false,check_every:15})"); await asyncio.sleep(.3)
                 r=await p.js(SAVES); tag='app' if app else 'browser'
@@ -56,7 +56,7 @@ async def main():
                 seen|=set(r['keys']); ok(f"{tag}: {r['count']} settings, each found by its title",not r['lost'],r['lost']); ok(f"{tag}: {len(r['keys'])} switches save and go back",not r['stuck'],r['stuck']); ok(tag+': choices save',not r['same'],r['same'])
                 ok(tag+': words people may use',not r['words'],r['words'])
             # These have a place of their own: a speed, a row that only shows with another setting on, an old name, or the search page.
-            left=known-seen-{'account_off','instant','by_schedule','check_after','follow_forum','forum_newest'}; ok('every switch has its place in the settings',not left,left)
+            left=set() if browser.FF else known-seen-{'account_off','instant','by_schedule','check_after','follow_forum','forum_newest'}; ok('every switch has its place in the settings',not left,left)
         if what=='looks':
             await p.cmd('Emulation.setDeviceMetricsOverride',width=900,height=1100,deviceScaleFactor=1,mobile=False)
             for look in ('office','setup','desktop','handheld'):

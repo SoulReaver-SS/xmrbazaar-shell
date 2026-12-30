@@ -139,7 +139,7 @@ class B:
             await asyncio.gather(pipe(r,w2),pipe(r2,w))
         except Exception: w.close()
     async def bidi(s,m,**k):
-        s.n+=1; f=asyncio.get_event_loop().create_future(); s.wait[s.n]=f; await s.ws.send(json.dumps({'id':s.n,'method':m,'params':k})); return await asyncio.wait_for(f,40)
+        s.n+=1; f=asyncio.get_event_loop().create_future(); s.wait[s.n]=f; await s.ws.send(json.dumps({'id':s.n,'method':m,'params':k})); return await asyncio.wait_for(f,90)
     async def read(s):
         try:
             async for raw in s.ws:

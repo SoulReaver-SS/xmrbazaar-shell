@@ -25,6 +25,7 @@ You need Brave, Python 3.10 or newer, `openssl` and `pip install websockets`. Th
 - `search.py` goes through [search.json](search.json), the same questions and answers that the app's unit test uses.
 - `push.py` and `native_log.py` are about native notifications, the second one above all about the log, only in Brave. They share [push_server.py](brave/push_server.py). `PUSH=off` is a browser that does not allow them. No real push is sent, the test plays the part of the push service.
 - `who.py` is about messages from people you hide and the number on the icon, `dev.py` about the settings page Dev, drawings for listings without a photo, and snow and rain. Both run in pieces: `ONLY=people` or `number`, and `ONLY=account`, `page` or `themes`.
+- `settings.py` opens every settings page in every look, finds each setting by its name and presses each switch. `everyday.py PART` is about what people meet on the pages: `forum`, `write`, `report`, `chat`, `follow`, `look`, `map`, or `old` for a copy of the real pages. The report goes to the pretend site, never to the real one.
 - `parts.py` can run in pieces: `ONLY=home`, `ONLY=write`, `ONLY=camel`.
 - On a slow machine or the first time, give a test longer: `LIMIT=120 python alerts.py`.
 - Two at once need different ports: `PORT=8444 python drafts.py`. More than two at once can fail for no other reason than that.
@@ -39,7 +40,7 @@ The easiest way is GitHub: fork the repository, open **Actions**, **phone tests*
 - **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
   With it run `native push` and `native log`: native notifications with real pushes, and the log. They go through Google to the emulated phone, with a key made for that one run ([webpush.py](webpush.py))
 - **update:** an old version that installs a newer one
-- **live:** the app as it is on the real site, as a guest and at the pace of a person
+- **live:** the app as it is on the real site, as a guest and at the pace of a person. `live added` is the newest part: the forum icon, the trollbox on the left, drawings and a font, your own music, a page without internet, and the settings in all looks
 - **Or only these:** single tests by name, like `"live search 35 app", "chats read 35 test"`. The number is the Android version
 - **pictures:** no test, but the phone pictures on the GitHub page, taken from the latest release
 

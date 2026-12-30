@@ -113,6 +113,7 @@ class B:
 # On the settings page: a row by its title, and the buttons people press there. Without the ? and the links at the bottom.
 def row(title): return "[...document.querySelectorAll('#main .row')].find(r=>r.querySelector('b')?.textContent===%s)"%json.dumps(title)
 BUTTONS="[...document.querySelectorAll('#main .side button:not(.help)')].map(b=>b.textContent).filter(t=>t!=='Open')"
+if 'firefox' in sys.modules: firefox.row,firefox.BUTTONS=row,BUTTONS
 def run(main):
     '''Whatever goes wrong, the browser started here gets closed.'''
     keep=[]; first=B.__init__

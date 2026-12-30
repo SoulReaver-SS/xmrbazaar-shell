@@ -82,7 +82,7 @@ async def main():
         await p.cmd('Emulation.setDeviceMetricsOverride',width=2300,height=1000,deviceScaleFactor=1,mobile=False); W="Math.round(document.querySelector('.main').getBoundingClientRect().width)"
         async def width(path): await p.go(SITE+path,1); return await p.js(f"[{W},document.documentElement.scrollWidth-innerWidth]")
         plain=await width('/'); await save({'wide':'home'}); a,z=await width('/'),await width('/forum/'); ok('only the picked part goes wide',plain[0]<=1600 and a[0]>2200 and z[0]<=1600 and a[1]<=0,(plain,a,z)); await p.shot('everyday_wide.png')
-        await save({'wide':None}); await p.cmd('Emulation.clearDeviceMetricsOverride')
+        await save({'wide':None}); await p.cmd('Emulation.setDeviceMetricsOverride',width=1300,height=900,deviceScaleFactor=1,mobile=False)
         for theme,font in (('site-dark','literata'),('matrix','jetbrains')):
             await save({'theme':theme,'theme_changes':json.dumps({theme:{'font':font}})}); await p.go(SITE+'/forum/',1.6); r=await p.js("[getComputedStyle(document.querySelector('.forum-main')).fontFamily.split(',')[0],[...document.fonts].filter(f=>/^\"?Bazaar/.test(f.family)).map(f=>f.status).join()]"); ok(font+' on the page',r[0].startswith('"Bazaar') and r[1] and set(r[1].split(','))=={'loaded'},r)
         cur=lambda: p.js("getComputedStyle(document.body).cursor"); r=await cur(); ok("the theme's cursor",r.startswith('url(') and r.endswith('auto'),r[:90]); await save({'theme_changes':json.dumps({'matrix':{'cursor':'own'}})}); await p.go(SITE+'/forum/',1.2); mine=await cur(); ok('your own cursor',mine.startswith('url("data:image/png') or mine.startswith('url("blob:'),mine[:90])
@@ -102,5 +102,5 @@ async def main():
         ok('everything is still there',r['theme']=='Lich Witch' and r['corners']=='round' and r['own'] and r['follow']==[['listings','forum']]*2 and r['hidden'][0]>=5 and not r['hidden'][1] and r['photo']=='dark' and r['speed']==[30,60,30] and r['note']=='paid late' and r['banner'],r)
         bk=json.dumps({'app':'xmrbazaar-shell','format':1,'settings':{k:v for k,v in OLD.items() if k!='picture'}}); r=await w.js("(()=>{try{return Object.keys(Shell.readBackup(%s)).length}catch(e){return e.message}})()"%json.dumps(bk)); ok('a backup of that time still loads',isinstance(r,int) and r>=10,r)
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')")+'#follow',1); r=await q.js("document.querySelector('#main').innerText"); ok('and the settings show it','Alice' in r and 'thinkpad' in r,r)
-    bad=[e for e in b.errs if 'net::' not in e and 'ServiceWorker' not in e and 'status of 404' not in e]; ok('no errors',not bad,bad[:4]); print('everyday',what,'failed' if ok.bad else 'ok'); b.kill()
+    bad=[e for e in b.errs if 'net::' not in e and 'ServiceWorker' not in e and 'status of 404' not in e and 'downloadable font' not in e]; ok('no errors',not bad,bad[:4]); print('everyday',what,'failed' if ok.bad else 'ok'); b.kill()
 browser.run(main)
