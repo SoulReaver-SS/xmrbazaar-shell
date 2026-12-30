@@ -242,8 +242,8 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 
 For the next version. None of this is in the app yet:
 
-- **Settings that show what they do**: a small drawing of the homepage where you tap the parts you want to hide, drawings on top of other settings where they help, and one short line in place of long texts. The full explanation stays one tap away.
-- **A retro look for the app's own screens**, off at first, with four to pick from: an office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989. It changes the settings, menus and windows of the app, not the website.
+- **A second look for the settings, with pictures and short lines**. Eight settings get a drawing that you tap or pick from, like a small homepage where you tap the parts you want to hide. All others get one short line, with the full explanation one tap away. The settings with full texts stay the standard for now, and you switch the look under Dev.
+- **Four retro looks for the app's own screens**, in the same place under Dev: an office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989. They change the settings, menus and windows of the app, not the website.
 - **Alerts for new forum threads**, for the whole forum or only the sections you pick. Only new threads, not every reply. Off at first, and it works without your login. A button on the forum's section pages turns it on right there.
 - **Links to the forum**: an icon on every page, in the bar at the bottom on phones and left of the notifications bell on a PC, and a link in the row under the search box, next to Map. Each has its own switch, and the icon is on at first.
 - **A homepage without the "Browse" buttons**: one switch removes the buttons under each section, like "Browse 16 auctions". Another one turns the headings into links, so a tap on "What's new" or "Auctions" opens the same list.
