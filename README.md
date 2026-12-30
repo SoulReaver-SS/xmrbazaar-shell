@@ -178,7 +178,7 @@ If you would rather not have an unofficial app do anything with your account, yo
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/account-switch.png" width="270" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on"></td>
-<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and auto reply are dimmed and say that they are off and where the switch is"></td>
+<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is"></td>
 <td valign="top"><b>What goes off</b><br>Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.<br><br><b>What stays</b><br>Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.</td>
 </tr>
 </table>
