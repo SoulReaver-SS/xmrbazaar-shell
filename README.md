@@ -68,7 +68,7 @@ The site tells you about messages and orders, and those come only sometimes. The
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order"></td>
-<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The settings for what alerts say, for messages and for the full details of orders, reviews and forum posts"></td>
+<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The choice of what message alerts say: who wrote and what, only who wrote, or only that something is new"></td>
 <td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
 </tr>
 <tr>
