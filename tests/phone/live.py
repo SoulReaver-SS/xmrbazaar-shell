@@ -434,5 +434,5 @@ if part('added'): # new after 0.1.98: the forum's icon, the trollbox elsewhere, 
         put(S('theme','matrix')); sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable'); time.sleep(6); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/forum/'); time.sleep(12); shot('offline'); say(texts()); sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(35); shot('online'); say('loaded by itself:',page('location.pathname'),page("document.querySelectorAll('.forum-topic').length"))
     @step('the settings in every look')
     def _():
-        for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); settings('listings'); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
+        for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); tap('^Listings and pages$',3); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
 done()

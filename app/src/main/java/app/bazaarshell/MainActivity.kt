@@ -788,7 +788,15 @@ class MainActivity : AppCompatActivity() {
 
         override fun onPageFinished(view: WebView, url: String?) {
             val failure = tab.failure
-            if (failure == null) visible() else view.evaluateJavascript(ErrorPage.script(prefs.theme, failure)) { visible() }
+            if (failure == null) visible() else explain(view, failure)
+        }
+
+        /** Writes our page over Android's. That one counts as finished before anything is in it, so this waits for it, two seconds at most. */
+        private fun explain(view: WebView, failure: Failure, tries: Int = 40) {
+            view.evaluateJavascript(ErrorPage.script(prefs.theme, failure)) { done ->
+                if (tab.failure !== failure) return@evaluateJavascript
+                if (done == "true" || tries == 0) visible() else view.postDelayed({ if (tab.failure === failure) explain(view, failure, tries - 1) }, 50)
+            }
         }
 
         /** What stands there instead gets written once Android's own error page is there, see onPageFinished. */

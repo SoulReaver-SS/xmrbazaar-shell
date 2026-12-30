@@ -18,7 +18,7 @@ object ErrorPage {
 
     fun isOffline(context: Context) = context.getSystemService(ConnectivityManager::class.java).activeNetwork == null
 
-    /** A script for the page that failed. */
+    /** A script for the page that failed. It answers false while there is no page yet to write on. */
     fun script(theme: ShellTheme, why: Failure): String {
         val paint = theme.paint()
         fun color(key: String) = paint.getString(key)
@@ -36,7 +36,7 @@ object ErrorPage {
             </style>
             <main><h1>$title</h1><p>$text</p>$sent<a class="go" href="$RETRY">Try again</a><a class="more" href="$MENU">App menu</a><small></small></main>"""
         // The code comes from Android, so it goes in as text.
-        return "document.documentElement.innerHTML='<head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body></body>';" +
-            "document.body.innerHTML=${JSONObject.quote(html)};document.title=${JSONObject.quote(title)};document.querySelector('small').textContent=${JSONObject.quote(why.code)};"
+        return "(function(){if(!document.body||document.readyState==='loading')return false;document.documentElement.innerHTML='<head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body></body>';" +
+            "document.body.innerHTML=${JSONObject.quote(html)};document.title=${JSONObject.quote(title)};document.querySelector('small').textContent=${JSONObject.quote(why.code)};return true})()"
     }
 }
