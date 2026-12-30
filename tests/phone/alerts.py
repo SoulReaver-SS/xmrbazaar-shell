@@ -37,11 +37,8 @@ if part('modes'):
 if part('say'):
     @step('what alerts say')
     def _():
-        put(S('theme','amber')+EVERY); settings('ALERTS')
-        for _ in range(4):
-            if find('^What alerts say$'): break
-            sh('input swipe 500 1700 500 900 400'); time.sleep(.8)
-        shot('say'); tap('^Messages$',3,2); shot('say_choose'); say(texts()); tap('^Only who wrote$',0,2); say(pref('message_detail')); tap('^Full details$',4,1); say(pref('full_alerts')); shot('say_after')
+        put(S('theme','amber')+EVERY); settings('alerts')
+        shot('say'); tap('^What message alerts say$',3,2); shot('say_choose'); say(texts()); tap('^Only who wrote$',0,2); say(pref('message_detail')); tap('^Full details$',4,1); say(pref('full_alerts')); shot('say_after')
     @step('on a locked phone')
     def _():
         begin(); world(unread={'aliceguid':2},last={'aliceguid':1004},items=['new']); check()
@@ -108,8 +105,8 @@ if part('who'): # people whose messages you hide, a group, and the switch that l
     def _(): put(S('theme','amber')+EVERY+S('hidden','Alice')+S('messages_shown','Alice')); world(unread={},items=[]); check(); world(unread={'aliceguid':1},last={'aliceguid':1004}); check(); dot('Alice counts')
     @step('leaving the account alone')
     def _():
-        fresh(); settings('DEV'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
-        world(unread={'aliceguid':1,'bobguid':1},items=['new']); fresh(); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); fresh(); settings('ALERTS'); shot('alerts_off'); say(texts()); fresh(); settings('MESSAGES'); shot('chats_off'); say(texts('Tap to get|under Dev'))
+        fresh(); settings('dev'); shot('dev'); say(texts()); tap('^Keep every feature that touches my account off$',2,3); shot('dev_off'); say(pref('account_off'),'alerts left',alerts()); asked()
+        world(unread={'aliceguid':1,'bobguid':1},items=['new']); fresh(); check(); say('asked',asked()); view('/',8); say('page',page(DOT),'reconnect',page('typeof window.__bazaarShellReconnect')); fresh(); settings('alerts'); shot('alerts_off'); say(texts()); fresh(); settings('messages'); shot('chats_off'); say(texts('Tap to get|under Dev'))
     @step('and back')
-    def _(): fresh(); settings('DEV'); tap('^Keep every feature that touches my account off$',2,25); say(pref('account_off')); show('after'); say('asked',asked())
+    def _(): fresh(); settings('dev'); tap('^Keep every feature that touches my account off$',2,25); say(pref('account_off')); show('after'); say('asked',asked())
 done()

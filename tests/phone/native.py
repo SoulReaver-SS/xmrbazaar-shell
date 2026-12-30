@@ -22,7 +22,7 @@ if part('push'):
     @step('turning it on')
     def _():
         say('Play services',sh('dumpsys package com.google.android.gms | grep -m1 versionName')); begin(B('keep_log',True))
-        before=alerts(); settings('ALERTS'); switch('Native notifications'); came(before,60); settings('ALERTS'); shot('dimmed'); say(texts('How fast|Replaced|Experimental|Native|Signed|came this|arrived|Backup|answer|address|did not')); since(0); say(state())
+        before=alerts(); settings('alerts'); switch('Native notifications'); came(before,60); settings('alerts'); shot('dimmed'); say(texts('How often|Replaced|Experimental|Native|Signed|came this|arrived|Backup|answer|address|did not')); since(0); say(state())
         
         for _ in range(8):
             if find('^Backup check$'): break
@@ -35,7 +35,7 @@ if part('push'):
     @step('something its pages do not list')
     def _(): b=alerts(); say(push('/news/',body='Something else happened')); came(b)
     @step('the test button, soon after an alert')
-    def _(): b=alerts(); settings('ALERTS'); tap('^Signed up$',8,1); came(b,30); sh('input keyevent 3')
+    def _(): b=alerts(); settings('alerts'); tap('^Signed up$',8,1); came(b,30); sh('input keyevent 3')
     @step('for someone else, and one about nothing new')
     def _(): n=len(lines()); b=alerts(); say(push('/',body='NOT FOR YOU',recipient='someone')); came(b,15); since(n); b=alerts(); say(push('/messenger/alice/',body='New message from Alice')); came(b,25)
     @step('after Android closed the app')
@@ -51,14 +51,14 @@ if part('push'):
     @step('fast checks need no permanent notification any more')
     def _():
         flip('check_every',5,'int'); view('/',8); say('works',state()['push'] and json.loads(state()['push']).get('trouble'),'permanent',forever())
-        world(pushcode=500); settings('ALERTS'); tap('^Signed up$',8,8); say(texts('did not|answer|Signed')); shot('refused'); say('refused, permanent',forever()); world(pushcode=None); tap('did not take',8,14); say(texts('did not|answer|Signed|came this')); say('again, permanent',forever()); say(asked())
+        world(pushcode=500); settings('alerts'); tap('^Signed up$',8,8); say(texts('did not|answer|Signed')); shot('refused'); say('refused, permanent',forever()); world(pushcode=None); tap('did not take',8,14); say(texts('did not|answer|Signed|came this')); say('again, permanent',forever()); say(asked())
     @step('turning it off')
-    def _(): settings('ALERTS'); old=json.loads(site('/__state')).get('push'); switch('Native notifications'); time.sleep(9); say(state(),asked()); b=alerts(); say('sent anyway',site('/__webpush',{'to':old,'body':'TOO LATE','link':SITE+'/'})); came(b,20); say('permanent',forever())
+    def _(): settings('alerts'); old=json.loads(site('/__state')).get('push'); switch('Native notifications'); time.sleep(9); say(state(),asked()); b=alerts(); say('sent anyway',site('/__webpush',{'to':old,'body':'TOO LATE','link':SITE+'/'})); came(b,20); say('permanent',forever())
     @step('logged out')
-    def _(): view('/',6); page('document.cookie="session=;path=/;max-age=0"'); settings('ALERTS'); switch('Native notifications'); time.sleep(8); say(texts('logged|Log in|Signed')); shot('logged_out')
+    def _(): view('/',6); page('document.cookie="session=;path=/;max-age=0"'); settings('alerts'); switch('Native notifications'); time.sleep(8); say(texts('logged|Log in|Signed')); shot('logged_out')
 if part('log'):
     @step('turning it on')
-    def _(): begin(B('keep_log',True)); settings('ALERTS'); switch('Native notifications'); time.sleep(40); say(state()['pushes']); since(0)
+    def _(): begin(B('keep_log',True)); settings('alerts'); switch('Native notifications'); time.sleep(40); say(state()['pushes']); since(0)
     @step('six minutes after you leave the site')
     def _():
         view('/',7); n=len(lines()); b=alerts(); sh('input keyevent 3'); time.sleep(3); world(items=['new']); asked(); jobs(); time.sleep(6); say('too early',asked()); since(n); n=len(lines())
@@ -67,18 +67,18 @@ if part('log'):
     def _(): sh('am force-stop app.bazaarshell'); flipped('check_after',False); view('/',7); b=alerts(); n=len(lines()); sh('input keyevent 3'); time.sleep(3); asked(); later(.12); jobs(); time.sleep(8); say(asked()); since(n)
     @step('no backup check')
     def _():
-        settings('ALERTS'); tap('^Backup check$',8,2); say(texts('.')[-8:]); tap('^Off$',0,2); shot('ask_off'); say(texts('Turn off|Then only')); tap('^Turn off$',0,2); say(pref('backup_every'),texts('Backup|sends nothing')); n=len(lines()); b=alerts(); world(items=['new','paid']); asked(); later(2.5); jobs(); time.sleep(12); say(asked()); came(b,8); later(1); jobs(); time.sleep(12); say('renewed',asked()); came(b,8); since(n); b=alerts(); say(push('/order/EfGh/',body='Order paid')); came(b,40)
+        settings('alerts'); tap('^Backup check$',8,2); say(texts('.')[-8:]); tap('^Off$',0,2); shot('ask_off'); say(texts('Turn off|Then only')); tap('^Turn off$',0,2); say(pref('backup_every'),texts('Backup|sends nothing')); n=len(lines()); b=alerts(); world(items=['new','paid']); asked(); later(2.5); jobs(); time.sleep(12); say(asked()); came(b,8); later(1); jobs(); time.sleep(12); say('renewed',asked()); came(b,8); since(n); b=alerts(); say(push('/order/EfGh/',body='Order paid')); came(b,40)
     @step('signing up five times')
     def _():
         for _ in range(5):
-            settings('ALERTS'); switch('Native notifications'); time.sleep(7); asked(); switch('Native notifications'); time.sleep(26); say([a for a in asked() if 'push' in a or 'thrown' in a])
+            settings('alerts'); switch('Native notifications'); time.sleep(7); asked(); switch('Native notifications'); time.sleep(26); say([a for a in asked() if 'push' in a or 'thrown' in a])
     @step('the log')
     def _():
-        fresh(); settings('DEV')
+        fresh(); settings('dev')
         for _ in range(12):
             if find('^Empty the log$'): break
             sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
         shot('log'); say(texts('log|line')); tap('^Copy the log$',0,2); say('LOG FILE',len(lines()),'lines'); tap('^Share the log$',0,4); shot('share'); sh('input keyevent 4'); time.sleep(1); tap('^Save the log as a file$',0,4); shot('save'); sh('input keyevent 4'); time.sleep(1)
         text='\n'.join(lines()); say('private in it',[w for w in ('alice','Alice','bob','Bob','NOT FOR','aliceguid','session=','/order/Ab','fcm/send') if w in text])
-        settings('ALERTS'); switch('Keep a log'); n=len(lines()); view('/',6); say('off, new lines',len(lines())-n); settings('ALERTS'); tap('^Empty the log$',14,2); tap('^Empty it$',0,2); say('emptied',lines(),texts('log'))
+        settings('alerts'); switch('Keep a log'); n=len(lines()); view('/',6); say('off, new lines',len(lines())-n); settings('alerts'); tap('^Empty the log$',14,2); tap('^Empty it$',0,2); say('emptied',lines(),texts('log'))
 done()

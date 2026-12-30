@@ -55,7 +55,8 @@ async def main():
                 if not isinstance(r,dict): ok(tag+' went through',False,r); continue
                 seen|=set(r['keys']); ok(f"{tag}: {r['count']} settings, each found by its title",not r['lost'],r['lost']); ok(f"{tag}: {len(r['keys'])} switches save and go back",not r['stuck'],r['stuck']); ok(tag+': choices save',not r['same'],r['same'])
                 ok(tag+': words people may use',not r['words'],r['words'])
-            left=known-seen; ok('every switch has its place in the settings',not left,left)
+            # These have a place of their own: a speed, a row that only shows with another setting on, an old name, or the search page.
+            left=known-seen-{'account_off','instant','by_schedule','check_after','follow_forum','forum_newest'}; ok('every switch has its place in the settings',not left,left)
         if what=='looks':
             await p.cmd('Emulation.setDeviceMetricsOverride',width=900,height=1100,deviceScaleFactor=1,mobile=False)
             for look in ('office','setup','desktop','handheld'):

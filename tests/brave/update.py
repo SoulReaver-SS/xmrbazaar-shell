@@ -9,11 +9,11 @@ FAKE='''globalThis.shown=[];globalThis.asked=0;globalThis.tag="TAG";{const o=chr
 async def main():
     b=browser.B(); await b.start(size=(1000,1100)); d=await b.tab('chrome://extensions/',1,size=(1000,900)); await d.js('new Promise(r=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true},()=>r(1)))'); w=await b.worker(); await asyncio.sleep(.8); V=await w.js('chrome.runtime.getManifest().version')
     await w.js(FAKE.replace('TAG','v'+V+'-alpha')); await w.js("Shell.save({theme:'dracula',hidden:'Mallory'})")
-    p=await b.tab(f'chrome-extension://{b.id}/settings.html#about',.9,size=(1000,1100)); B="[...document.querySelectorAll('button')].map(b=>b.textContent)"
+    p=await b.tab(f'chrome-extension://{b.id}/settings.html#about',.9,size=(1000,1100)); B=browser.BUTTONS
     t('buttons without news',await p.js(B),['Check']); press=lambda n:p.js("[...document.querySelectorAll('button')].find(b=>b.textContent==='%s').click()"%n)
     await press('Check'); await asyncio.sleep(.7); t('newest',await p.js("document.querySelector('#toast').textContent"),'You have the newest version, '+V+'.')
     await w.js("Shell.save({new_version:false})"); await w.js('tag="v0.1.99-alpha";0'); n=await w.js('asked'); await press('Check'); await asyncio.sleep(.8)
-    t('works with the daily check off',await w.js('asked'),n+1); t('no alert for a button',await w.js('shown.length'),0); t('steps',await p.js(B),['Check','See what is new','Download','Show me where','Restart']); await p.shot('up_steps.png')
+    t('works with the daily check off',await w.js('asked'),n+1); t('no alert for a button',await w.js('shown.length'),0); t('steps',await p.js(B),['See what is new','Check','Download','Show me where','Restart']); await p.shot('up_steps.png')
     await w.js("Shell.save({new_version:true})"); await w.js("remember({version_told:null})"); await w.js('askForVersion()'); t('daily alert',await w.js('shown'),[['version','Version 0.1.99 is out','You have '+V+'. Click to update.']])
     t('alert opens',await w.js("state('alerts').then(a=>a.version.link)"),f'chrome-extension://{b.id}/settings.html#about')
     await w.js('globalThis.f0=fetch;globalThis.fetch=(u,o)=>String(u).includes("github")?Promise.resolve(new Response("",{status:403})):f0(u,o);0'); t('too many questions',await w.js('askForVersion(true)'),'GitHub gets too many questions from your internet address right now. Try again in an hour.'); t('keeps what it knew',await w.js("state('version')"),'0.1.99')

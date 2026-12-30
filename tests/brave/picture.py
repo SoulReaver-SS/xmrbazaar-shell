@@ -8,9 +8,10 @@ async def main():
     await w.js("Shell.save({theme:'lich'})"); p=await b.tab('https://xmrbazaar.com/login-now/',.3); await p.cmd('Page.bringToFront'); await p.go('https://xmrbazaar.com/',3.5)
     seen=await p.js(BACK); ok('the drawn scene without a picture',any('svg' not in x and ' 0.8 ' in x for x in seen),seen); await p.shot('lich_drawn.png')
     e=await b.tab('chrome-extension://'+(await w.js('chrome.runtime.id'))+'/settings.html#theme-lich',1.5); await e.shot('lich_settings.png')
+    await e.js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Choose a picture').click()") # a script may not open the browser's window for it, but the field is there
     n=await e.cmd('Runtime.evaluate',expression="document.querySelector('input[type=file][accept=\"image/*\"]')")
     await e.cmd('DOM.setFileInputFiles',files=[FILE],objectId=n['result']['objectId']); await asyncio.sleep(2)
-    kept=await w.js("chrome.storage.local.get('picture').then(r=>r.picture&&[r.picture.data.slice(0,23),r.picture.data.length])"); ok('the picture is kept in this browser',bool(kept),kept)
+    kept=await w.js("chrome.storage.local.get('picture_lich').then(r=>r.picture_lich&&[r.picture_lich.data.slice(0,23),r.picture_lich.data.length])"); ok('the picture is kept in this browser',bool(kept),kept)
     ok('the settings offer to change or remove it',await e.js("['Change','Remove'].every(t=>[...document.querySelectorAll('button')].some(b=>b.textContent===t))")); await e.shot('lich_settings_own.png')
     await p.cmd('Page.bringToFront'); await asyncio.sleep(3)
     seen=await p.js(BACK); ok('the open page shows it by itself',any('data:image/jpeg' in x for x in seen),seen); await p.shot('lich_own.png')

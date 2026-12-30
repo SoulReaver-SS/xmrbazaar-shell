@@ -36,23 +36,17 @@ if part('settings'):
     @step('settings')
     def _():
         put(DEFAULT+EVERY+S('hidden','Bob\nCarol\nZed')+S('listings_shown','Bob\nZed')+''.join(S(p+'_shown','Zed') for p in ('forum','comments','messages'))+S('followed','Alice\nDave')+S('searches','thinkpad')); go('SettingsActivity'); time.sleep(3); tidy(); time.sleep(1); shot('settings'); say(texts())
-        turn('SITE')
-        for i in range(12):
-            if find('^Banner$') and find('^Lines under the headings$'): break
-            sh('input swipe 500 1500 500 1200 600'); time.sleep(1)
-        shot('switches')
-        turn('ALERTS')
-        for i in range(8):
-            if find('^What alerts say$') and find('^Full details$'): break
-            sh('input swipe 500 1600 500 1100 500'); time.sleep(1)
-        shot('say')
+        turn('listings')
+        shot('switches'); put(DEFAULT+EVERY+S('settings_look','pictures')); turn('listings'); shot('switches_pictures')
+        turn('alerts')
+        ask('at','^What message alerts say$',True); time.sleep(1); shot('say')
     @step('hidden people')
     def _():
-        turn('HIDDEN'); shot('hidden'); tap('^Hide someone$',2,2); sh("input text 'Dave'"); time.sleep(1); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
+        turn('hidden'); shot('hidden'); hide_someone('Dave'); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
     @step('hours')
     def _():
         rows=[{'from':480,'to':1020,'days':'WEEKDAYS','speed':5},{'from':1020,'to':1380,'days':'EVERY','speed':15},{'from':1380,'to':480,'days':'EVERY','speed':0}]
-        put(DEFAULT+EVERY+B('by_schedule','true')+S('schedule',json.dumps(rows))); turn('ALERTS'); shot('schedule'); say(texts())
+        put(DEFAULT+EVERY+B('by_schedule','true')+S('schedule',json.dumps(rows))); turn('alerts'); shot('schedule'); say(texts())
 if part('pages'):
     NOW=int(time.time()*1000)
     @step('menu')
@@ -73,7 +67,7 @@ if part('themes'):
         look(S('theme','christmas')+CALM,'christmas',wait=22)
         for i in range(12): time.sleep(2.5); shot('christmas%02d'%i)
     @step('theme settings')
-    def _(): put(S('theme','matrix')); go('ThemeActivity','--es theme matrix'); time.sleep(4); tidy(); time.sleep(1); shot('theme_settings'); say(texts())
+    def _(): put(S('theme','matrix')); settings('theme-matrix'); tidy(); time.sleep(1); shot('theme_settings'); say(texts())
 if part('search'):
     @step('forum')
     def _():

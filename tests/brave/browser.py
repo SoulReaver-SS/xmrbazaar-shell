@@ -110,6 +110,9 @@ class B:
         await asyncio.sleep(.5)
         s.kill(); s.timer.cancel(); s.srv.shutdown(); time.sleep(.3); shutil.rmtree(s.prof,ignore_errors=True)
 
+# On the settings page: a row by its title, and the buttons people press there. Without the ? and the links at the bottom.
+def row(title): return "[...document.querySelectorAll('#main .row')].find(r=>r.querySelector('b')?.textContent===%s)"%json.dumps(title)
+BUTTONS="[...document.querySelectorAll('#main .side button:not(.help)')].map(b=>b.textContent).filter(t=>t!=='Open')"
 def run(main):
     '''Whatever goes wrong, the browser started here gets closed.'''
     keep=[]; first=B.__init__

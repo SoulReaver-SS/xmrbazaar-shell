@@ -8,7 +8,7 @@ async def main():
     state=lambda k: w.js("state('%s')"%k); alarm=lambda k: w.js("chrome.alarms.get('%s').then(a=>a?Math.round((a.scheduledTime-Date.now())/6000)/10:null)"%k)
     log=lambda: w.js("chrome.storage.local.get('state_log').then(x=>(x.state_log||[]).map(l=>l.slice(25)).join('\\n'))")
     pace=lambda: w.js("Shell.load().then(s=>pace(s,Date.now()))"); card=lambda text: s.js("[...document.querySelectorAll('.card')].find(c=>c.textContent.includes(%s))?.innerText"%json.dumps(text))
-    row=lambda name: "[...document.querySelectorAll('.row')].find(r=>r.querySelector('b')?.textContent===%s)"%json.dumps(name)
+    row=browser.row
     async def at(page): await s.js("location.hash='%s'"%page); await asyncio.sleep(.4)
     async def deliver(data): await s.cmd('ServiceWorker.deliverPushMessage',origin='chrome-extension://'+b.id,registrationId=[i for i,u in workers if b.id in u][-1],data=json.dumps(data))
     await s.cmd('ServiceWorker.enable'); await asyncio.sleep(.4)
@@ -18,7 +18,7 @@ async def main():
     answer['words']='{"status":"registered","key":"abcdefghijklmnopqrstuvwxyz0123456789"}'
     p=await b.tab('https://xmrbazaar.com/login-now/',.8); await s.cmd('Page.bringToFront')
     await w.js('Shell.push.settle=200;0'); await w.js('Shell.push.set(true)'); await asyncio.sleep(1); l=await log(); print('    '+l.replace('\n','\n    ')[:1500])
-    t('what the push server said','sent "register", the site\'s push server said 200: {"status":"registered","key":"[...]"}' in l); t('dimmed',await s.js(row('How fast')+".classList.contains('faded')")); t('and says why','Replaced by native' in await card('How fast'))
+    t('what the push server said','sent "register", the site\'s push server said 200: {"status":"registered","key":"[...]"}' in l); t('dimmed',await s.js(row('How often to check')+".classList.contains('faded')")); t('and says why','Replaced by native' in await card('How often to check'))
     t('hourly',await pace(),60); await w.js("state('push').then(p=>remember({push:{...p,asked:Date.now()-61000}})).then(()=>Shell.load()).then(s=>Shell.push.renew(s))"); t('sure of the address now',(await state('push'))['sure'])
     # what arrives
     S['account']['items']=[('Bob asks: Order 7 was funded','https://xmrbazaar.com/order/7/')]; await w.js('shown.length=0')
@@ -34,7 +34,7 @@ async def main():
     S['pages']['/messenger/']=srv.account('<html class="dark-mode"><body><div class="header"></div><div class="main"></div></body></html>',False); m=await b.tab('https://xmrbazaar.com/messenger/',1); await s.cmd('Page.bringToFront'); t('messenger open: your own speed',await pace(),15)
     await w.js('lookAfter()'); t('and no look','waits, the messenger is still open' in await log()); await m.cmd('Page.close'); await asyncio.sleep(1); t('closed: hourly again',await pace(),60); t('and a look later',(await alarm('after') or 0)>5.5)
     # no backup check
-    await s.js("{const x=%s.querySelector('select');x.selectedIndex=0;x.dispatchEvent(new Event('change'))}"%row('Backup check')); await asyncio.sleep(.4); t('asks first',await s.js("document.querySelector('dialog h2').textContent"),'Turn off the backup check?'); await s.shot('native_ask.png')
+    await s.js(row('Backup check')+".querySelector('.pick').click()"); await asyncio.sleep(.2); await s.js("[...document.querySelectorAll('dialog label,dialog button')].find(x=>x.textContent.trim().startsWith('Off')).click()"); await asyncio.sleep(.4); t('asks first',await s.js("document.querySelector('dialog h2').textContent"),'Turn off the backup check?'); await s.shot('native_ask.png')
     await s.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.6); t('off',(await w.js("Shell.load().then(s=>s.number('backup_every'))"),'Off. If XmrBazaar sends nothing' in await card('Backup check')),(0,True)); t('only to renew',await pace(),180); t('alerts are still on',await w.js("Shell.load().then(s=>s.alertsOn)"))
     S['account']['items'].append(('Order 9 was funded','https://xmrbazaar.com/order/9/')); await w.js("shown.length=0;remember({full:0})"); posts.clear(); await w.js("check('clock')"); t('the clock leaves the account alone',(await w.js('shown'),posts),([],[]))
     await w.js("state('push').then(p=>remember({push:{...p,asked:Date.now()-176*60000}}))"); await w.js("check('clock')"); t('but renews',([x['action'] for x in posts],await w.js('shown')),(['ping'],[]))
@@ -43,6 +43,6 @@ async def main():
     x=await s.js('Shell.exportLog()'); print('    '+x[:1700].replace('\n','\n    ')); t('the setup is on top','native notifications: signed up' in x and 'arrived from the site: 2' in x and x.startswith('XmrBazaar Shell++ '))
     t('nothing private in it',[k for k in ('Bob','id1secret','tok+','name1','SoulReaver','funded','abcdefghij','fcm/send','order/7') if k in x],[])
     f=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#dev'"),1.2,size=(1100,2300)); await f.shot('native_log.png')
-    await at('dev'); await s.js(row('Take it out')+".querySelectorAll('button')[2].click()"); await asyncio.sleep(.3); await s.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.6); t('emptied',await log(),''); await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.5); await w.js("check('you')"); t('off again','check' in (await log()),False)
+    await at('dev'); await s.js(row('Empty the log')+".querySelector('.side button:not(.help)').click()"); await asyncio.sleep(.3); await s.js("document.querySelector('dialog .main').click()"); await asyncio.sleep(.6); t('emptied',await log(),''); await s.js(row('Keep a log')+".querySelector('input').click()"); await asyncio.sleep(.5); await w.js("check('you')"); t('off again','check' in (await log()),False)
     print('errors',[e for e in b.errs if 'service-worker.js' not in e][:4]); print(len(bad),'bad'); await b.stop()
 browser.run(main)

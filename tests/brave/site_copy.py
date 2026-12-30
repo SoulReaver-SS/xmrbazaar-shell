@@ -64,13 +64,14 @@ class R(http.server.BaseHTTPRequestHandler):
                 k=self.rfile.read(4); b=bytes(c^k[i%4] for i,c in enumerate(self.rfile.read(n)))
                 if h[0]&15!=1: continue
                 m=json.loads(b); c=m.get('content',''); me['got'].append(c); r=[]
+                if S.get('silent'): continue # a connection that is gone, and nobody said so
                 if c=='fetch_convos_list': r=[{'partner':g,'username':u,'avatar':'x','public_key':'k','last_updated':d,'unread':0,'badges':'[]'} for g,u,d in (('alpha1','Alpha',2),('beta1','Beta',5))]
                 elif c.startswith('fetch_messages'): r=M[c.split(' ')[1]]
                 push({'id':m['id'],'status':'success','message':{'content':r}})
         except Exception: pass
         me['open']=False; self.close_connection=True
     def do_GET(self):
-        if self.path=='/ws/msg/' and self.headers.get('Upgrade'): return self.ws()
+        if self.path in ('/ws/msg/','/ws/tb/') and self.headers.get('Upgrade'): return self.ws()
         path=self.path.split('?')[0]; c=self.headers.get('Cookie','')
         if not re.search(r'\.(css|js|png|svg|webp|jpg|woff2?|ico|json|webmanifest)$',path): S['log'].append([self.path,c,self.headers.get('Sec-Fetch-Mode','')])
         inside='session=yes' in c; was=S['account']

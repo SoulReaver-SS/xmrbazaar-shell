@@ -23,16 +23,22 @@ def nodes():
         b=list(map(int,re.findall(r'\d+',g('bounds')))); out.append((g('text'),g('content-desc'),b,g('class')))
     return out
 def find(p,ns=None):
+    if ns is None and panel(): return ask('at',p)
     for t,d,b,c in (ns or nodes()):
         if (re.search(p,t,re.I|re.S) or re.search(p,d,re.I|re.S)) and b[3]>b[1]: return ((b[0]+b[2])//2,(b[1]+b[3])//2)
 # Taps what has this text, and scrolls down to it if asked to.
 def tap(p,scroll=0,wait=1.5):
+    if panel(): # it finds things on the whole page and scrolls there by itself
+        at=ask('at',p,True)
+        if at: time.sleep(.5); at=ask('at',p); sh(f'input tap {at[0]} {at[1]}'); time.sleep(wait); return True
+        say('NOT FOUND',p); shot('notfound'); return False
     for i in range(scroll+1):
         at=find(p)
         if at: sh(f'input tap {at[0]} {at[1]}'); time.sleep(wait); return True
         if i<scroll: sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
     say('NOT FOUND',p); shot('notfound'); return False
 def ticks(): # the checkboxes in an open question, and whether they are ticked
+    if panel(): return ask('ticks')
     sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); g=lambda t,k:html.unescape((re.search(rf' {k}="([^"]*)"',t) or [0,''])[1])
     return {g(m[0],'text').split('\n')[0]:g(m[0],'checked')=='true' for m in re.finditer(r'<node [^>]*CheckBox[^>]*>',sh('cat /sdcard/u.xml'))}
 def go(cls,data=''): return sh(f"am start -W -n app.bazaarshell/app.bazaarshell.{cls} {data}")
@@ -68,7 +74,9 @@ def page(js):
     ts=pages(); t=([t for t in ts if shown(t)] or ts)[0]
     with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
 def view(u,wait=10): go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
-def texts(p='.'): return [t[:110] for t,d,_,_ in nodes() if t and re.search(p,t,re.I)]
+def texts(p='.'):
+    if panel(): return [t[:110] for t in ask('texts') if re.search(p,t,re.I)]
+    return [t[:110] for t,d,_,_ in nodes() if t and re.search(p,t,re.I)]
 def at(js): # the middle of something on the page, in screen pixels
     page('(()=>{const e='+js+';window.__at=e;e&&e.scrollIntoView({block:"center",behavior:"instant"})})()'); time.sleep(.9)
     r=page('(()=>{const e=window.__at;if(!e)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,innerWidth]})()')
@@ -119,8 +127,35 @@ def S(k,v): return f'<string name="{k}">{html.escape(v)}</string>'
 EVERY='<int name="check_every" value="30" />'
 def L(k,v): return I(k,v,'long')
 def I(k,v,t='int'): return f'<{t} name="{k}" value="{v}" />'
-def settings(page,wait=2): go('SettingsActivity',f'--es page {page}'); time.sleep(wait)
-def schemes(): settings('THEMES'); tap('^Color schemes$',0,1.5) # the page opens on the half of the theme in use
+# The settings are a page of the app's own, in a view of their own.
+PANEL='https://appassets.androidplatform.net/'
+FINDS='''(what,wanted,scroll)=>{const open=document.querySelector('dialog[open]')||document.body,like=wanted&&new RegExp(wanted,'i');
+const seen=(e)=>e.getClientRects().length>0,text=(e)=>(e.getAttribute('aria-label')&&!e.textContent.trim()?e.getAttribute('aria-label'):e.innerText||'').split('\\n')[0].trim();
+if(what==='texts')return open.innerText.split('\\n').map((t)=>t.trim()).filter(Boolean);
+if(what==='ticks')return Object.fromEntries([...open.querySelectorAll('label')].filter((l)=>l.querySelector('input[type=checkbox]')).map((l)=>[text(l),l.querySelector('input').checked]));
+let e=[...open.querySelectorAll('button,a,label,summary,input[aria-label],.row b,h2,h3,b,small,p,span')].filter((x)=>seen(x)&&like.test(text(x)))[0];if(!e)return null;
+const row=e.matches('.row b')&&e.closest('.row');if(row)e=row.querySelector('input.switch,.side button.go,.side button:not(.help),.pic button')||row;
+if(scroll){e.scrollIntoView({block:'center',behavior:'instant'});return true}
+const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,innerWidth]}'''
+def panel(): return 'SettingsActivity' in sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"')
+def inside(js):
+    pages(); t=[t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=15)) if t['url'].startswith(PANEL)][0]
+    with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
+def ask(what,p='',scroll=False):
+    r=inside(f'({FINDS})({json.dumps(what)},{json.dumps(p)},{json.dumps(scroll)})')
+    if what!='at' or scroll or not r: return r
+    top=web()[1]; k=1080/r[2]; return int(r[0]*k),int(top+r[1]*k)
+def settings(page,wait=2):
+    go('SettingsActivity')
+    for _ in range(12):
+        time.sleep(1)
+        try:
+            if inside(f"document.querySelector('#main')?(location.hash={json.dumps(page)},true):false") is True: break
+        except Exception as e: last=e
+    else: say('NO SETTINGS PAGE',repr(last) if 'last' in locals() else '')
+    time.sleep(wait)
+def hide_someone(name): tap('^Hide someone$',2,1); sh(f"input text '{name}'"); time.sleep(1)
+def schemes(): settings('themes'); tap('^Color schemes$',0,1.5) # the page opens on the half of the theme in use
 def site(path,data=None): return urllib.request.urlopen(urllib.request.Request(SITE+path,json.dumps(data).encode() if data is not None else None),timeout=20).read().decode()
 def world(**k): site('/__set',k)
 def asked(): return json.loads(site('/__log'))
@@ -135,7 +170,7 @@ def show(what=''):
     for t in alerts():
         if t[3]!='running' and t[0]: say('  ALERT',what,json.dumps(t,ensure_ascii=False))
 def check(wait=25):
-    settings('ALERTS'); t0=time.time(); tap('^Check now$',7,1)
+    settings('alerts'); t0=time.time(); tap('^Check now$',7,1)
     for _ in range(wait):
         x=texts('^(nothing|.*(?:AM|PM|\\d):? .*(?:new|logged|reach|nothing))')
         if x and time.time()-t0>4: break

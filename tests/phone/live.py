@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons, added."""
 from phone import *
 
 if part('people'):
@@ -57,7 +57,7 @@ if part('tabs'):
         view('/',12); sh('input tap 1020 183'); time.sleep(2); say(texts()); tap('^Trollbox$',wait=5); shot('trollbox_full'); say(page('document.documentElement.className'))
         sh('input keyevent 4'); time.sleep(2); shot('trollbox_small'); say('still here:',page('location.pathname'),page('document.documentElement.className'))
     @step('instant back off')
-    def _(): settings('SITE'); tap('^Instant back$',10); sh('input keyevent 4'); time.sleep(1); trip('loaded')
+    def _(): settings('listings'); tap('^Instant back$',10); sh('input keyevent 4'); time.sleep(1); trip('loaded')
 if part('forum'):
     works=lambda: re.findall(r'isForeground=\w+[^\n]*|SystemForegroundService',sh('dumpsys activity services app.bazaarshell'))[:3]
     @step('download')
@@ -94,10 +94,10 @@ if part('search'): # the forum search itself, and a copy of the forum from befor
 if part('extras'):
     @step('themes on one page')
     def _():
-        put(S('theme','amber')); view('/',9); settings('THEMES'); say(texts()[:14]); shot('schemes'); tap('^Scenes$',0,2); say(texts()[:14]); shot('scenes'); tap('^Christmas night$',6,3); say(pref('theme')); settings('THEMES'); say('opens on its half',texts()[:6]); tap('^Color schemes$',0,2); shot('back'); go('SettingsActivity'); time.sleep(2); say(texts()); shot('first')
+        put(S('theme','amber')); view('/',9); settings('themes'); say(texts()[:14]); shot('schemes'); tap('^Scenes$',0,2); say(texts()[:14]); shot('scenes'); tap('^Christmas night$',6,3); say(pref('theme')); settings('themes'); say('opens on its half',texts()[:6]); tap('^Color schemes$',0,2); shot('back'); go('SettingsActivity'); time.sleep(2); say(texts()); shot('first')
     @step('show everyone again')
     def _():
-        put(S('theme','amber')+S('hidden','Ann\nBen\nCarl')+S('listings_shown','Ben')); settings('HIDDEN'); say(texts()); tap('^Show everyone again$',9,2); shot('sure'); say(texts()); tap('^Cancel$',0,1); say(pref('hidden')); tap('^Show everyone again$',9,2); tap('^Show everyone$',0,2); say(pref('hidden'),pref('listings_shown'),texts()); shot('empty')
+        put(S('theme','amber')+S('hidden','Ann\nBen\nCarl')+S('listings_shown','Ben')); settings('hidden'); say(texts()); tap('^Show everyone again$',9,2); shot('sure'); say(texts()); tap('^Cancel$',0,1); say(pref('hidden')); tap('^Show everyone again$',9,2); tap('^Show everyone$',0,2); say(pref('hidden'),pref('listings_shown'),texts()); shot('empty')
     @step('the button on a hidden profile')
     def _():
         put(S('theme','amber')+S('hidden','SoulReaver')); view('/user/SoulReaver/',12); shot('profile'); say(texts('hiding|Hidden|Change|Show again')); tap('^Hidden',3,2); say(ticks()); shot('boxes'); sh('input keyevent 4'); time.sleep(1); say('still hidden',pref('hidden'))
@@ -142,8 +142,8 @@ if part('hide'):
         tap('^Change$',0,2); say('again',ticks(),texts('Save|Stop|Cancel')); tap('^Everything$',0,.6); tap('^Everything$',0,.6); tap('^Trollbox$',0,.6); shot('change'); tap('^Save$',0,2); saved(); say(texts('hiding'))
     @step('the list in the settings')
     def _():
-        settings('HIDDEN'); shot('list'); say(texts('.')); tap('^What is hidden$',0,1.5); say(ticks()); tap('^Everything$',0,.6); tap('^Save$',0,1.5); saved(); say(texts('^Everything|^Only'))
-        tap('^What is hidden$',0,1.5); tap('^Stop hiding$',0,1.5); saved(); tap('^Hide someone$',2,2); sh("input text 'Dave'"); time.sleep(1); tap('^Hide$',0,2); say(texts('Dave'),ticks()); tap('^Private messages',0,.6); tap('^Hide$',0,2); saved(); shot('list_after'); say(texts('Dave|^Everything')); tap('^Show again$',0,1.5); saved()
+        settings('hidden'); shot('list'); say(texts('.')); NAME=(pref('hidden')[2] or '').split('\n')[0]; tap('^'+NAME+'$',0,1.5); say(ticks()); tap('^Everything$',0,.6); tap('^Save$',0,1.5); saved(); say(texts())
+        tap('^'+NAME+'$',0,1.5); tap('^Stop hiding$',0,1.5); saved(); hide_someone('Dave'); time.sleep(1); tap('^Hide$',0,2); say(texts('Dave'),ticks()); tap('^Private messages',0,.6); tap('^Hide$',0,2); saved(); shot('list_after'); say(texts('Dave|^Everything')); tap('^Show Dave again$|^✕$',0,1.5); saved()
     CARDS="(()=>{const by=n=>[...document.querySelectorAll('.listings-product')].filter(c=>c.querySelector('.listings-product-user a[href*=\"/user/'+n+'/\" i]')&&c.offsetHeight).length;const w=%s;return [w,by(w),document.querySelectorAll('.listings-product').length]})()"
     @step('cards on the search page')
     def _():
@@ -175,7 +175,7 @@ if part('change'):
         put(S('theme','amber')); pick('Nord','/','Color schemes'); pick('Anonymous','/forum/topic/29/','Scenes'); pick('Silk Road','/search/','Scenes'); pick('Matrix','/user/SoulReaver/','Scenes')
     @step('change on the hold screen')
     def _():
-        view('/',11); say('before',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); settings('THEMES')
+        view('/',11); say('before',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); settings('themes')
         p=find('^Onion routing$'); say('held at',p); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(2.5); shot('hold')
         tap('^Use',8,2); shot('used'); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(9); say('after',page("getComputedStyle(document.body).backgroundColor+' bz '+document.querySelectorAll('.bz').length")); shot('onion_on')
 if part('pages'):
@@ -189,7 +189,7 @@ if part('pages'):
             sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^Follow and watch$')))
     @step('odd rows')
     def _():
-        put(S('theme','amber')); settings('THEMES'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); schemes()
+        put(S('theme','amber')); settings('themes'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); schemes()
         for t in ('Your own','Black','Light','Dark'):
             for _ in range(3):
                 if find('^'+t+'(, selected)?$'): break
@@ -207,7 +207,7 @@ if part('pages'):
             say(t,tap('^'+t+'(, selected)?$',0,1),texts('.')[:12]); shot('tab_'+t.split()[0])
     @step('big text')
     def _():
-        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); schemes(); shot('big_schemes'); settings('WATCH'); shot('big_watch'); sh('settings put system font_scale 1.0')
+        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); schemes(); shot('big_schemes'); settings('follow'); shot('big_watch'); sh('settings put system font_scale 1.0')
     @step('light and dark themes')
     def _():
         for t in ('silkroad','christmas','dracula'): put(S('theme',t)); go('SettingsActivity'); time.sleep(2); shot('look_'+t)
@@ -218,16 +218,16 @@ if part('scenes'):
         def _():
             put(S('theme',t)); view('/',10); shot(t+'1'); say(page("[matchMedia('(prefers-reduced-motion: reduce)').matches,[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | '),document.getAnimations().filter(a=>a.playState==='running').length]"))
             time.sleep(5); shot(t+'2'); view('/forum/topic/29/',11); shot(t+'3'); view('/login/',8); say('calm page',page("[...document.querySelectorAll('.bz')].map(e=>e.className).join(' | ')"))
-            go('ThemeActivity',f'--es theme {t}'); time.sleep(3); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
+            settings('theme-'+t); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
 def scene(name,path='/',wait=11):
     view(path,wait); shot(name); say(name,page("[document.documentElement.className.match(/(dark|light)-mode/)?.[0],document.querySelectorAll('.bz').length,document.querySelectorAll('canvas.bz').length]"),'frames a second',page(FPS))
 if part('new'): # the seven themes that came last
     for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero'):
         @step(t)
-        def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); go('ThemeActivity',f'--es theme {t}'); time.sleep(3); shot(t+'3'); say(texts('.')[:16])
+        def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); settings('theme-'+t); shot(t+'3'); say(texts('.')[:16])
 if part('weather'):
     @step('off at first, and the choices')
-    def _(): put(S('theme','amber')); scene('plain'); go('ThemeActivity','--es theme amber'); time.sleep(3); shot('choices'); say(texts('Snow|Rain')); tap('^Rain$',8,2); shot('rain_choices'); say(texts()); sh('input keyevent 4')
+    def _(): put(S('theme','amber')); scene('plain'); settings('theme-amber'); shot('choices'); say(texts('Snow|Rain')); tap('^Rain$',8,2); shot('rain_choices'); say(texts()); sh('input keyevent 4')
     for t,c,v in (('amber','snow','normal'),('site-light','storm','normal'),('site-dark','storm','heavy'),('nord','storm','thunder'),('matrix','storm','normal'),('silkroad','snow','blizzard')):
         @step(t+' '+c+' '+v)
         def _(): put(S('theme',t)+S('theme_changes',json.dumps({t:{c:v}}))); scene(t+'_'+v,wait=16)
@@ -241,13 +241,13 @@ if part('dev'):
         put(S('theme','amber')); view('/',14); say('usual',page(CARDS)); page("document.querySelector('.listings-product-photo img[src*=__bazaar-shell]')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('photos'); a=page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()"); view('/',12); say('others the next time',page("[...document.querySelectorAll('img[src*=__bazaar-shell]')].map(i=>i.src).join()")!=a)
         for v in ('light','cameras','cameras_dark','site'): put(S('theme','amber')+S('no_photo',v)); view('/',12); say(v,page(CARDS))
     @step('its setting')
-    def _(): settings('SITE'); tap('^Show instead of the gray picture$',10,2); shot('photo_choices'); say(texts()); tap('^Our set, light$',0,3); say(pref('no_photo')); shot('photo_samples')
+    def _(): settings('listings'); tap('^Pictures for listings without a photo$',10,2); shot('photo_choices'); say(texts()); tap('^Our set, light$',0,3); say(pref('no_photo')); shot('photo_samples')
     @step('two more parts of the homepage')
     def _():
-        put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('SITE'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
+        put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('listings'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
     @step('the small texts')
     def _():
-        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('DEV'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
+        put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('dev'); tap('^Listings without a photo$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
         for _ in range(30): # a line only stays for a few seconds
             try: x=page("document.getElementById('bazaar-shell-tell')?.textContent||''")
             except Exception: x=''
@@ -263,7 +263,7 @@ if part('follow'):
     def notes(): return sorted(set(re.findall(r'android\.(?:title|text)=String \(([^\n]*)\)',sh('dumpsys notification --noredact'))))
     def seen():
         m=re.search(r'<string name="forum_seen">(.*?)</string>',prefs(),re.S); return json.loads(html.unescape(m[1])) if m else None
-    def look(): settings('ALERTS'); tap('^Check now$',8,18); say(texts('nothing new|logged out|new |reach')); say('  app alerts:',re.findall(r'NotificationRecord\([^)]*?pkg=app\.bazaarshell[^)]*?id=(-?\d+)',sh('dumpsys notification --noredact')))
+    def look(): settings('alerts'); tap('^Check now$',8,18); say(texts('nothing new|logged out|new |reach')); say('  app alerts:',re.findall(r'NotificationRecord\([^)]*?pkg=app\.bazaarshell[^)]*?id=(-?\d+)',sh('dumpsys notification --noredact')))
     base=S('theme','amber')+I('check_every',60)
     @step('the first look only learns')
     def _():
@@ -280,15 +280,15 @@ if part('follow'):
         p=prefs(); s=seen(); sh('cmd statusbar collapse'); put(base+S('followed',who[0][1])+S('forum_seen',json.dumps(s))); view('/login/',8); before=len(notes()); look(); say('alerts before',before,'after',len(notes()))
     @step('frequency and switch')
     def _():
-        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('WATCH'); shot('often'); say(texts('^Every|forum posts too|How often|People you|listings|posts')); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 24 hours',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
-        tap('Their forum posts too',4,1.5); shot('off'); say('switch',pref('follow_forum'),'row gone',not find('^Forum posts$'))
+        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('follow'); shot('often'); say(texts()); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 24 hours',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
+        tap('^Somebody$',4,1.5); shot('places'); say(ticks()); tap('^Forum posts$',0,.6); tap('^Save$',0,1.5); say('places',pref('follow_not_forum'),pref('follow_forum'))
         go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/user/SoulReaver/'); time.sleep(11); shot('profile')
 if part('picture'):
     BACK="[...document.querySelectorAll('div.bz-back')].map(e=>[e.style.backgroundImage.slice(0,60),e.style.opacity,e.offsetWidth,e.offsetHeight].join(' '))"
     @step('choosing a background')
     def _():
         adb('push','docs/christmas.png','/sdcard/Download/background.png'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/background.png')
-        put(S('theme','lich')); view('/',14); shot('drawn'); say(page(BACK)); go('ThemeActivity','--es theme lich'); time.sleep(3); tap('^Choose a picture$',8,5); shot('picker'); say(texts())
+        put(S('theme','lich')); view('/',14); shot('drawn'); say(page(BACK)); settings('theme-lich'); tap('^Choose a picture$',8,5); shot('picker'); say(texts())
         if not find('background.png|^background$'): tap('Show roots',0,2); tap('^Downloads$',0,3); shot('downloads')
         tap('background.png|^background$',0,5); shot('chosen'); say(texts('picture')); say(sh('ls -la /data/data/app.bazaarshell/files/picture.jpg'))
     @step('on the pages')
@@ -297,32 +297,32 @@ if part('picture'):
         view('/forum/topic/29/',12); say(page(BACK)); shot('topic'); view('/login/',8); say('calm page',page(BACK))
     @step('and gone again')
     def _():
-        go('ThemeActivity','--es theme lich'); time.sleep(3); tap('^Remove your picture$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files').strip())); view('/',12); say(page(BACK))
+        settings('theme-lich'); tap('^Remove$',8,3); shot('removed'); say(texts('picture'),repr(sh('ls /data/data/app.bazaarshell/files').strip())); view('/',12); say(page(BACK))
 if part('icons'):
     def looks():
         for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:]:
             if 'pkg=app.bazaarshell' in r[:300]: say('  ',re.findall(r'id=(\d+)',r)[:1],re.findall(r'color=0x\w+',r)[:1],re.findall(r'icon=Icon\([^)]*\)',r)[:1],'picture:',re.findall(r'android.largeIcon=([^\n]{0,40})',r)[:1])
     @step('as it comes')
     def _():
-        put(S('theme','amber')+I('check_every',5)); view('/',12); settings('ALERTS'); tap('^Send a test alert$',7,2); looks(); shade(); shot('first'); sh('cmd statusbar collapse')
+        put(S('theme','amber')+I('check_every',5)); view('/',12); settings('alerts'); tap('^Send a test alert$',7,2); looks(); shade(); shot('first'); sh('cmd statusbar collapse')
     for k,name in enumerate(("Pirate parrot, Christmas","XmrBazaar's own logo, White","Pirate parrot, Black","Pirate logo, Black","Pirate logo, Orange")):
         @step(name)
         def _():
-            sh('cmd uimode night '+('no' if k==2 else 'yes')); settings('ICON'); tap('^'+name+'$',6,6); say('picked',texts('selected'),'the lasting one, before anything else happens:'); looks()
-            settings('ALERTS'); tap('^Send a test alert$',7,2); looks(); shade(); shot('icon'); sh('cmd statusbar collapse')
+            sh('cmd uimode night '+('no' if k==2 else 'yes')); settings('icon'); tap('^'+name+'$',6,6); say('picked',texts('selected'),'the lasting one, before anything else happens:'); looks()
+            settings('alerts'); tap('^Send a test alert$',7,2); looks(); shade(); shot('icon'); sh('cmd statusbar collapse')
 if part('builtin'): # the icon Android has for the app, which newer phones put on alerts
     def state(): return re.findall(r'splits=\[[^\]]*\]',sh('dumpsys package app.bazaarshell'))[:1],'pid',sh('pidof app.bazaarshell').strip(),[t for t in texts('alerts|icon|update') ][:9]
-    def test(): settings('ALERTS'); tap('^Send a test alert$',7,2)
+    def test(): settings('alerts'); tap('^Send a test alert$',7,2)
     def empty(): # Android's own stack marker has no title, and there is one per stack at most
         rows=[r for r in re.split(r'\n\s*NotificationRecord\(',sh('dumpsys notification --noredact'))[1:] if 'pkg=app.bazaarshell' in r[:300]]
         return [(re.search(r' id=(-?\d+)',r) or [0,''])[1]+' '+(re.search(r' tag=(\S+)',r) or [0,''])[1] for r in rows if 'android.title=String' not in r]
     def look(name): shade(); say('  alerts',texts('Test alert|icon|Checking|Updated|open it'),'without a title:',empty()); shot(name); sh('cmd statusbar collapse')
-    def pick(name,wait=1): settings('ICON'); say('tapped',tap('^'+name+'$',6,wait))
+    def pick(name,wait=1): settings('icon'); say('tapped',tap('^'+name+'$',6,wait))
     @step('at first')
     def _(): put(S('theme','amber')+I('check_every',5)); view('/',12); test(); look('first'); say(state())
     @step('Christmas, not allowed yet')
     def _():
-        pick('Pirate parrot, Christmas',3); shot('ask'); say(texts('allow|alerts')[:4]); tap('^Go there$',0,4); shot('android'); say('switch',tap('^(Allow (from|app)|Always allow$)',0,3)); sh('input keyevent 4'); time.sleep(3); shot('changing'); say(state()); time.sleep(9); say(state()); look('christmas'); test(); look('christmas_test'); settings('ICON'); shot('page')
+        pick('Pirate parrot, Christmas',3); shot('ask'); say(texts('allow|alerts')[:4]); tap('^Go there$',0,4); shot('android'); say('switch',tap('^(Allow (from|app)|Always allow$)',0,3)); sh('input keyevent 4'); time.sleep(3); shot('changing'); say(state()); time.sleep(9); say(state()); look('christmas'); test(); look('christmas_test'); settings('icon'); shot('page')
     @step('Halloween, too soon after it')
     def _():
         pick('Pirate parrot, Halloween',4); shot('soon'); say(texts()[:8]); say(tap('^(update|install)$',0,12)); say(state()); look('halloween')
@@ -330,7 +330,7 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
     def _():
         time.sleep(33); pick("XmrBazaar's own logo, White",2); say(state()); time.sleep(10); say(state()); look('white'); shade(); say('opens',tap('Your icon is on',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
     @step('switched off')
-    def _(): time.sleep(20); settings('ICON'); say(tap('^Use it on alerts too$',9,2)); say(tap('^Pirate parrot, Black$',0,4)); say(state()); tap('^Use it on alerts too$',9,0); shot('off')
+    def _(): time.sleep(20); settings('icon'); say(tap('^Use it on alerts too$',9,2)); say(tap('^Pirate parrot, Black$',0,4)); say(state()); tap('^Use it on alerts too$',9,0); shot('off')
     @step('switched on again')
     def _(): say(tap('^Use it on alerts too$',9,12)); say(state()); look('black')
     @step('the app opened again and again while it changes') # a start and a stop of the service at the same time once made Android crash the app
@@ -355,11 +355,11 @@ if part('menus'): # every kind of window, in dark, light and black themes
     @step('questions in the settings')
     def _():
         for t in ('site-dark','solarized-light'):
-            put(S('theme',t)+EVERY+S('hidden','Bob')+S('followed','Alice\nDave')+S('replies',json.dumps(['Yes, still available. Ships within 2 days.','Sorry, sold.']))); fresh(); settings('ALERTS'); tap('^How fast$',0,2); shot('how_fast'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^When to check$',0,2); shot('when'); sh('input keyevent 4'); time.sleep(1); shot('alerts')
-            fresh(); settings('WATCH'); shot('watch'); tap('^People you follow$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Watch for new listings$',0,2); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
-            fresh(); settings('HIDDEN'); tap('^What is hidden$',0,2); shot('hidden'); say(texts()); sh('input keyevent 4')
-            fresh(); settings('MESSAGES'); shot('chats'); tap('^Edit saved replies$',0,2); shot('replies'); say(texts()); sh('input keyevent 4')
-            fresh(); go('ThemeActivity','--es theme '+t); time.sleep(3); tap('^Accent$',3,2); shot('color'); say(texts())
+            put(S('theme',t)+EVERY+S('hidden','Bob')+S('followed','Alice\nDave')+S('replies',json.dumps(['Yes, still available. Ships within 2 days.','Sorry, sold.']))); fresh(); settings('alerts'); tap('^How often to check$',0,2); shot('how_fast'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Different speeds by the hour$',0,2); shot('when'); sh('input keyevent 4'); time.sleep(1); shot('alerts')
+            fresh(); settings('follow'); shot('watch'); tap('^Alice$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Words you watch for$',0,2); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
+            fresh(); settings('hidden'); tap('^Bob$',0,2); shot('hidden'); say(texts()); sh('input keyevent 4')
+            fresh(); settings('messages'); shot('chats'); tap('^Edit saved replies$',0,2); shot('replies'); say(texts()); sh('input keyevent 4')
+            fresh(); settings('theme-'+t); tap('^Accent$',3,2); shot('color'); say(texts())
 if part('troll'): # closing the trollbox with a finger, and hiding people in it. Names never get written down.
     BOX="document.querySelector('.trollbox')"
     LIVE="(()=>{const m={};document.querySelectorAll('.trollbox-message').forEach(e=>{const n=e.querySelector('.trollbox-message-username a').textContent;(m[n]=m[n]||[]).push(getComputedStyle(e).display!=='none')});return m})()"
@@ -412,4 +412,27 @@ if part('first'): # the look of a new install, and of an old one that never pick
     @step('old install, nothing picked')
     def _():
         put(EVERY+S('hidden','Somebody')); view('/',16); say(pref('theme')[2],page(LOOK)); shot('old'); fresh(); view('/',14); say('opened again:',pref('theme')[2],page(LOOK))
+if part('added'): # new after 0.1.98: the forum's icon, the trollbox elsewhere, fonts, your own files, and what stands there when a page doesn't load
+    OWN='/data/data/app.bazaarshell/files'
+    def give(name,data): open('f.bin','wb').write(data); adb('push','f.bin','/data/local/tmp/f.bin'); sh(f'mkdir -p {OWN}/own; cp /data/local/tmp/f.bin {OWN}/{name}; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {OWN}; restorecon -R {OWN}')
+    @step('forum icon, follow buttons, trollbox on the left')
+    def _():
+        put(S('theme','matrix')+S('trollbox_place','left')+I('trollbox_clear',50)); view('/forum/',14); shot('forum'); say(page("({icon:!!document.querySelector('.bazaar-shell-forum-icon'),follow:document.querySelectorAll('.bazaar-shell-follow').length,wide:document.documentElement.scrollWidth-innerWidth,troll:document.querySelector('.trollbox')?.getBoundingClientRect().left})"))
+        press("[...document.querySelectorAll('.bazaar-shell-follow')][1]",2); say('follows',pref('forum_sections')); shot('following')
+    @step('pictures for listings without a photo, and a font')
+    def _():
+        put(S('theme','amber')+S('theme_changes',json.dumps({'amber':{'font':'courier'}}))); view('/',16); say(page("({font:getComputedStyle(document.body).fontFamily.slice(0,30),faces:[...document.fonts].filter(f=>/Bazaar/.test(f.family)).map(f=>f.status),gray:document.querySelectorAll('img[src*=default_thumb]').length,ours:[...document.images].filter(i=>/__bazaar-shell/.test(i.src)).map(i=>i.naturalWidth>0).join().slice(0,60)})")); page("([...document.images].find(i=>/__bazaar-shell/.test(i.src))||document.body).scrollIntoView({block:'center'})"); time.sleep(1.5); shot('drawings')
+    @step('your own music, and the picture from an older version')
+    def _():
+        import math,struct; n=16000; wav=b'RIFF'+struct.pack('<I',36+n*2)+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,1,8000,16000,2,16)+b'data'+struct.pack('<I',n*2)+b''.join(struct.pack('<h',int(3000*math.sin(i/8))) for i in range(n))
+        put(S('theme','lich')); sh(f'rm -rf {OWN}/own'); sh(f'mkdir -p {OWN}'); open('f.png','wb').write(adb('exec-out','screencap','-p',b=True)); adb('push','f.png','/data/local/tmp/f.png'); sh(f'cp /data/local/tmp/f.png {OWN}/picture.jpg; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {OWN}; restorecon -R {OWN}')
+        view('/',14); say('files',sh(f'ls {OWN} {OWN}/own').split()); say('own picture',page("[...document.querySelectorAll('div.bz-back')].map(e=>e.style.backgroundImage.slice(0,60))")); shot('own_picture')
+        sounding=lambda: 'state:started' in sh('dumpsys audio | grep -A40 "PlaybackActivityMonitor" | grep "u/pid" | grep -i mediaplayer | tail -1')
+        fresh(); give('own/music_lich',wav); view('/',14); say('button',page("!!document.querySelector('#bazaar-shell-music')"),'sounds',sounding()); view('/forum/',9); say('next page',sounding()); press("document.querySelector('#bazaar-shell-music')",2); say('stopped',not sounding(),pref('music_off')); press("document.querySelector('#bazaar-shell-music')",2); say('again',sounding()); sh('input keyevent 3'); time.sleep(3); say('app in the background, quiet',not sounding()); shot('home')
+    @step('no internet, and back')
+    def _():
+        put(S('theme','matrix')); sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable'); time.sleep(6); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/forum/'); time.sleep(12); shot('offline'); say(texts()); sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(35); shot('online'); say('loaded by itself:',page('location.pathname'),page("document.querySelectorAll('.forum-topic').length"))
+    @step('the settings in every look')
+    def _():
+        for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); settings('listings'); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
 done()

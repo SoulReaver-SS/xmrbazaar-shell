@@ -129,10 +129,11 @@
     // Right under the lock, wherever that is on this card. All places are read first, so that the page is only laid out once.
     Array.prototype.map.call(document.querySelectorAll('.bazaar-shell-flag:not([data-placed])'), function (flag) {
       var card = flag.parentElement, lock = card.closest('.listings-compressed') ? null : card.querySelector('.listing-badge'), c = card.getBoundingClientRect(), l = lock && lock.getBoundingClientRect();
-      return [flag, l && l.height ? { top: l.bottom - c.top - 1, right: c.right - (l.left + l.right) / 2 - 13 } : null];
+      return [flag, l && l.height ? { top: l.bottom - c.top - 1, right: c.right - l.right + l.height / 2 - 13 } // its picture may not be there yet, but it is as wide as high
+         : null];
     }).forEach(function (one) {
       one[0].dataset.placed = '';
-      if (one[1]) { one[0].style.top = one[1].top.toFixed(1) + 'px'; one[0].style.right = Math.max(0, one[1].right).toFixed(1) + 'px'; }
+      if (one[1]) { one[0].style.top = one[1].top.toFixed(1) + 'px'; one[0].style.right = Math.max(-4, one[1].right).toFixed(1) + 'px'; }
     });
   }
 

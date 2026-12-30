@@ -13,7 +13,7 @@ async def main():
     t('newer',await w.js('askForVersion()'),'Version 0.1.99 is out. You have '+V+'.'); t('alert',await w.js('shown'),[['version','Version 0.1.99 is out','You have '+V+'. Click to update.',0]])
     t('asked without anything about you',await w.js('asked'),[['https://api.github.com/repos/SoulReaver-SS/xmrbazaar-shell/releases/latest','omit','no-referrer']])
     await w.js('askForVersion()'); t('told once',await w.js('shown.length'),1); t('link',await w.js("state('alerts').then(a=>a.version.link)"),f'chrome-extension://{b.id}/settings.html#about')
-    p=await b.tab(f'chrome-extension://{b.id}/settings.html#about',.8,size=(1200,1000)); await p.shot('v_about.png'); t('button',await p.js("[...document.querySelectorAll('button')].map(b=>b.textContent)"),['Check','See what is new','Download','Show me where','Restart'])
+    p=await b.tab(f'chrome-extension://{b.id}/settings.html#about',.8,size=(1200,1000)); await p.shot('v_about.png'); t('button',await p.js(browser.BUTTONS),['See what is new','Check','Download','Show me where','Restart'])
     await p.go(f'chrome-extension://{b.id}/settings.html#alerts',.8); await p.shot('v_alerts.png')
     await w.js('tag="v0.0.1-alpha";0'); t('newest',await w.js('askForVersion()'),'You have the newest version, '+V+'.'); await w.js('tag="";0'); t('offline',await w.js('askForVersion()'),'Could not ask GitHub (offline).')
     n=await w.js('asked.length'); await w.js("Shell.save({new_version:false})"); await asyncio.sleep(.4); t('off: no clock',await w.js("chrome.alarms.get('version').then(a=>!!a)"),False); t('off: does not ask',(await w.js('askForVersion()'),await w.js('asked.length')),('',n))

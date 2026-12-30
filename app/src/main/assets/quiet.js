@@ -3,7 +3,7 @@
 //
 // It works with the site's own functions, so in a browser it has to run among the page's own scripts.
 //
-// Expects prefs = {quietSocket: boolean, on unless false, reconnect: the same}.
+// Expects prefs = {quietSocket: boolean, reconnect: boolean}. The extension only adds this file when both are on.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellQuiet || prefs.quietSocket === false || prefs.reconnect === false) return;
