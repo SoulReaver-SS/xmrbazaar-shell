@@ -9,6 +9,8 @@ import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -63,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private val web: WebView get() = tabs.current.web!!
     private var resumed = false
+    private val music by lazy { Music(applicationContext) }
 
     /** When the messenger page last said something about unread chats, and whether the red dot belongs there. */
     private var chats: Pair<Long, Boolean>? = null
@@ -197,6 +200,25 @@ class MainActivity : AppCompatActivity() {
             "unread" -> chatsShown(data.removePrefix("unread:"))
             "dot" -> lifecycleScope.launch { if (Alerts.onlyHidden(applicationContext)) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot(false)", null) }
             "copy" -> copyPostLink(data.removePrefix("copy:"))
+            "section" -> followSection(data.removePrefix("section:"))
+            "topic" -> data.removePrefix("topic:").toIntOrNull()?.let { id ->
+                val before = prefs.forumNew.size + prefs.forumOpened.size
+                prefs.openedTopic(id)
+                if (prefs.forumNew.size + prefs.forumOpened.size != before) forumChanged()
+            }
+            "forumclear" -> data.removePrefix("forumclear:").toIntOrNull()?.let { highest ->
+                prefs.forumNew = emptyList()
+                prefs.forumFrom = highest
+                forumChanged()
+            }
+            "threads" -> {
+                prefs.forumNew = ForumNew.fromPage(data.removePrefix("threads:"), System.currentTimeMillis()) + prefs.forumNew
+                forumChanged()
+            }
+            "music" -> {
+                prefs.musicOff = data.endsWith("0")
+                music.play(prefs, resumed)
+            }
         }
         if (name.isNotEmpty()) when (data.substringBefore(':')) {
             "who" -> tell(tab, name)
@@ -214,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         showNoteBar()
         uncover()
         if (tab.installed != null && tab.installed != pageScripts()) refreshPeople(tab)
+        if (tab.leftAt > 0) forumChanged()
         // You came back to a page from before you read your messages, or before a new one came.
         val (at, unread) = chats ?: return
         if (tab.leftAt in 1 until at) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot($unread)", null)
@@ -285,7 +308,11 @@ class MainActivity : AppCompatActivity() {
             web.reload()
         }
         resumed = true
-        Alerts.onChecked = { found -> web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('checks', ${JSONObject.quote("Checked at $found")})", null) }
+        Alerts.onChecked = { found ->
+            web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('checks', ${JSONObject.quote("Checked at $found")})", null)
+            forumChanged()
+        }
+        music.play(prefs, true)
         Logbook.add(this, "you are on the site, on ${Logbook.page(web.url.orEmpty())}")
         trackMessenger(web.url)
         showNoteBar() // it may have changed in the settings
@@ -294,10 +321,26 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         Alerts.visiting(this)
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(online)
+    }
+
+    /** A page that didn't load for want of internet loads by itself once that is back. */
+    private val online = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            runOnUiThread { if (!tabs.isEmpty && tabs.current.failure?.offline == true) retry(tabs.current) }
+        }
+    }
+
+    /** Asks for the page itself. A form is never sent a second time. */
+    private fun retry(tab: Tab) {
+        val failure = tab.failure ?: return
+        tab.failure = null
+        tab.web?.loadUrl(failure.url)
     }
 
     override fun onStop() {
         super.onStop()
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(online)
         if (isChangingConfigurations) return
         Logbook.add(this, "you left the site, on ${Logbook.page(web.url.orEmpty())}")
         Alerts.afterVisit(this)
@@ -306,6 +349,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         resumed = false
         Alerts.onChecked = null
+        music.play(prefs, false)
         trackMessenger(web.url)
         web.onPause()
         CookieManager.getInstance().flush()
@@ -319,6 +363,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        music.stop()
         if (isFinishing) FastCheckService.messengerOnScreen = false
         tabs.close()
         super.onDestroy()
@@ -358,17 +403,17 @@ class MainActivity : AppCompatActivity() {
         web.settings.textZoom = textZoom()
         web.setBackgroundColor(prefs.theme.bg)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        val source = pageScripts()
         tab.scripts?.remove()
-        tab.scripts = WebViewCompat.addDocumentStartJavaScript(web, source, setOf(Alerts.SITE))
-        tab.installed = source
+        tab.scripts = WebViewCompat.addDocumentStartJavaScript(web, pageScripts(live = true), setOf(Alerts.SITE))
+        tab.installed = pageScripts()
     }
 
     /**
      * One closure around all of the app's code. The channel to the app and everything it knows, like who
      * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
+     * @param live with what is new on the forum, too. Without it this only changes with your settings, which is when a page loads again.
      */
-    private fun pageScripts(): String {
+    private fun pageScripts(live: Boolean = false): String {
         val theme = prefs.theme
         val values = JSONObject()
             .put("hidden", hiddenByPlace())
@@ -377,13 +422,23 @@ class MainActivity : AppCompatActivity() {
             .put("people", prefs.showPeople)
             .put("gone", prefs.hideGone)
             .put("old", prefs.hideOld)
+            .put("bare", prefs.hideNoPhoto)
             .put("flagged", prefs.hideFlagged)
+            .put("newListing", prefs.hideNewListing)
+            .put("stats", prefs.hideStats)
             .put("banner", prefs.hideBanner)
             .put("featured", prefs.hideFeatured)
             .put("categories", prefs.hideCategories)
             .put("subtitles", prefs.hideSubtitles)
             .put("buttons", prefs.hideButtons)
             .put("ad", prefs.hideAd)
+            .put("browse", prefs.hideBrowse)
+            .put("headings", prefs.headingLinks)
+            .put("map", prefs.mapFix)
+            .put("bbButtons", prefs.bbButtons)
+            .put("report", JSONObject().put("cards", prefs.reportCards).put("page", prefs.reportPage).put("wait", prefs.reportWait))
+            .put("quietSocket", prefs.quietSocket)
+            .put("forum", JSONObject().put("icon", prefs.forumIcon).put("link", prefs.forumLink).put("dots", prefs.forumDots).put("follow", prefs.forumFollow).also { if (live) forumState(it) })
             .put("noPhoto", prefs.noPhoto)
             .put("tells", JSONObject().also { all -> Prefs.TELLS.forEach { all.put(it, prefs.tells(it)) } })
             .put("replies", prefs.showReplies)
@@ -399,19 +454,54 @@ class MainActivity : AppCompatActivity() {
             .put("keepPhotos", prefs.keepPhotos)
             .put("drafts", prefs.keepDrafts)
             .put("trollboxFull", prefs.trollboxFull)
+            .put("trollboxPlace", prefs.trollboxPlace)
+            .put("trollboxClear", prefs.trollboxClear)
             .put("access", prefs.access)
             .put("screenReader", getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled)
             .put("season", theme.season ?: JSONObject.NULL)
             .put("look", theme.look())
             .put("light", !theme.isDark)
-            .put("picture", if (theme.season == "lich") OwnPicture.address(this) else null)
+            .put("picture", theme.pictureKeys.firstNotNullOfOrNull { OwnFiles.address(this, it) })
+            .put("font", theme.chosen(Choice.FONT))
+            .put("music", JSONObject().put("on", !prefs.musicOff).takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } })
         val files = listOfNotNull(
-            "theme.js".takeIf { theme.recolor }, "tell.js", "shell.js", "reconnect.js", "read.js", "browse.js", "people.js", "trollbox.js", "drafts.js", "listing.js",
-            "photos.js", "access.js",
+            "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "drafts.js", "listing.js",
+            "photos.js", "access.js", "player.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
         )
         return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
             "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});"
+    }
+
+    /** What forum.js needs to know about what is new. */
+    private fun forumState(into: JSONObject = JSONObject()) = into
+        .put("sections", JSONArray(prefs.sections))
+        .put("news", JSONArray(ForumNew.save(prefs.forumNew)))
+        .put("newest", maxOf(prefs.forumFrom, prefs.forumSeen?.newest ?: 0))
+        .put("opened", JSONArray(prefs.forumOpened))
+
+    /** Brings the red dots and the Follow buttons up to date, on this page and on the next one you open. */
+    private fun forumChanged() {
+        if (tabs.isEmpty) return
+        web.evaluateJavascript("window.__bazaarShellForum && __bazaarShellForum(${forumState()})", null)
+        installScripts(tabs.current, web)
+    }
+
+    /** @param data the section, 1 or 0, and the highest topic number on the page, like questions,1,353 */
+    private fun followSection(data: String) {
+        val (id, on, highest) = Regex("(\\*|[a-z][a-z-]{0,60}),([01]),(\\d{1,9})").matchEntire(data)?.destructured ?: return
+        prefs.setSection(id, on == "1")
+        if (on == "1") prefs.forumFrom = highest.toInt()
+        forumChanged()
+        Alerts.applyMode(this)
+        val name = if (id == "*") "the whole forum" else prefs.forumNames[id] ?: id.replace('-', ' ').replaceFirstChar { it.uppercase() }
+        toast(
+            when {
+                on == "0" -> "You no longer follow $name"
+                !prefs.threadAlerts || !prefs.alertsOn -> "Following $name. New threads get a red dot."
+                else -> "Following $name. New threads get a red dot and an alert."
+            }
+        )
     }
 
     /** Names you wrote a note about, for the small icons. The page's own code sees that there is one, not what it says. */
@@ -467,14 +557,13 @@ class MainActivity : AppCompatActivity() {
 
     /** Someone's name was held. They are never told about any of this. */
     private fun askAbout(name: String) {
-        val followed = prefs.isFollowed(name)
-        val forumToo = if (prefs.followForum) " or write on the forum" else ""
+        val follows = prefs.followsFor(name)
         val choices = mutableListOf(
-            Sheet.Item(
-                if (followed) "Unfollow" else "Follow", if (followed) "No more alerts about what they post." else "Alerts you when they post a new listing$forumToo.", R.drawable.ic_star
-            ) to { setFollowed(name, !followed) },
+            if (follows.isEmpty()) Sheet.Item("Follow", "Alerts you when they post a new listing or write on the forum.", R.drawable.ic_star) to { setFollowed(name, true) }
+            else Sheet.Item("Unfollow", "No more alerts about what they post.", R.drawable.ic_star) to { setFollowed(name, false) },
             Sheet.Item("Private note", prefs.noteOn(name)?.text.orEmpty().take(120).ifEmpty { "Only you can read it. Shows on their profile, listings and chat." }, R.drawable.ic_page) to { editNote(name) },
         )
+        if (follows.isNotEmpty()) choices.add(1, Sheet.Item("Change what you follow", Prefs.Follow.entries.filter { it in follows }.joinToString { it.inText }.replaceFirstChar { it.uppercase() } + ".", R.drawable.ic_bell) to { askWhatToFollow(name) })
         if (prefs.isHidden(name)) {
             choices += Sheet.Item("Change what is hidden", "${Place.summary(prefs.placesHidden(name))}.", R.drawable.ic_eye) to { askToHide(name) }
             choices += Sheet.Item("Stop hiding", "Show them again everywhere.", R.drawable.ic_undo) to { stopHiding(name) }
@@ -502,16 +591,41 @@ class MainActivity : AppCompatActivity() {
 
     private fun editNote(name: String) = Notes.edit(this, prefs, name, ::peopleChanged)
 
+    private fun askWhatToFollow(name: String) {
+        val all = Prefs.Follow.entries
+        val picked = prefs.followsFor(name).toMutableSet()
+        val space = (18 * resources.displayMetrics.density).toInt()
+        val boxes = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(space, 0, space, 0)
+            all.forEach { one ->
+                addView(Hiding.box(this@MainActivity, prefs.theme, one.title, one.detail).apply {
+                    isChecked = one in picked
+                    setOnCheckedChangeListener { _, on -> if (on) picked += one else picked -= one }
+                })
+            }
+        }
+        Sheet(this).setTitle("What to follow of $name")
+            .setView(boxes)
+            .setPositiveButton("Save") { _, _ ->
+                prefs.setFollows(name, picked)
+                peopleChanged()
+                Alerts.applyMode(this)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     /** Says what will happen now, because alerts may be off or part of this person hidden. */
     private fun setFollowed(name: String, follow: Boolean) {
-        prefs.setFollowed(name, follow)
+        prefs.setFollows(name, if (follow) Prefs.Follow.entries.toSet() else emptySet())
         peopleChanged()
+        Alerts.applyMode(this)
         toast(
             when {
                 !follow -> "You no longer follow $name"
                 !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear from them."
-                prefs.followForum -> "Following $name. You get an alert when they post a new listing or write on the forum."
-                else -> "Following $name. You get an alert when they post a new listing."
+                else -> "Following $name. You get an alert when they post a new listing or write on the forum."
             } + if (follow && prefs.isHidden(name)) " What you hide of them stays hidden, without alerts." else ""
         )
     }
@@ -555,9 +669,9 @@ class MainActivity : AppCompatActivity() {
         // These three are buttons on the profile itself, unless you turned that off.
         val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
         val actions = listOfNotNull<Pair<Sheet.Item, () -> Unit>>(
-            Sheet.Item(getString(R.string.settings), "Alerts, people, listings, backup", R.drawable.ic_gear) to { startActivity(Intent(this, SettingsActivity::class.java)) },
+            Sheet.Item(getString(R.string.settings), "Alerts, people, listings, backup", R.drawable.ic_gear) to { SettingsActivity.open(this) },
             Sheet.Item("Themes", prefs.theme.name, R.drawable.ic_drop) to {
-                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, SettingsPage.THEMES.name))
+                SettingsActivity.open(this, "themes")
             },
             person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { setFollowed(it, !prefs.isFollowed(it)) } },
             person?.let { Sheet.Item(if (prefs.isHidden(it)) "Change what is hidden of $it" else "Hide $it", icon = R.drawable.ic_eye) to { askToHide(it) } },
@@ -585,7 +699,7 @@ class MainActivity : AppCompatActivity() {
 
     /** The shortcut you get by holding the app's icon. */
     private fun openSettingsIfAsked(intent: Intent) {
-        if (intent.action == "app.bazaarshell.SETTINGS") startActivity(Intent(this, SettingsActivity::class.java))
+        if (intent.action == "app.bazaarshell.SETTINGS") SettingsActivity.open(this)
     }
 
     /** Another app can send any address. Only pages of the site open here. */
@@ -627,7 +741,7 @@ class MainActivity : AppCompatActivity() {
     private inner class Client(private val tab: Tab) : WebViewClient() {
         /** Your own background has an address on the site, which is answered here and never asked for there. */
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            if (isOwn(request.url)) OwnPicture.answer(this@MainActivity, request.url) else null
+            if (isOwn(request.url)) OwnFiles.answer(this@MainActivity, request.url) else null
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
@@ -644,7 +758,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 uri.scheme == "bazaarshell" -> {
-                    if (request.hasGesture()) showMenu()
+                    if (request.hasGesture()) if (uri.toString() == ErrorPage.RETRY) retry(tab) else showMenu()
                     true
                 }
                 // Other sites, monero: payment links and so on go to the app that handles them.
@@ -664,15 +778,33 @@ class MainActivity : AppCompatActivity() {
             tab.person = ""
             tab.pulls = true
             tab.full = false
+            tab.failure = null
             if (!tabs.isEmpty && tab === tabs.current) showNoteBar()
         }
 
-        override fun onPageCommitVisible(view: WebView, url: String?) = visible()
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            if (tab.failure == null) visible()
+        }
 
-        override fun onPageFinished(view: WebView, url: String?) = visible()
+        override fun onPageFinished(view: WebView, url: String?) {
+            val failure = tab.failure
+            if (failure == null) visible() else view.evaluateJavascript(ErrorPage.script(prefs.theme, failure)) { visible() }
+        }
 
+        /** What stands there instead gets written once Android's own error page is there, see onPageFinished. */
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame) visible()
+            if (!request.isForMainFrame) return
+            val url = request.url.toString()
+            val why = error.description?.toString().orEmpty()
+            Logbook.add(this@MainActivity, "a page didn't load: ${Logbook.page(url)}, $why")
+            // Going back to the answer to a form, which Android didn't keep. The page itself is still there to be asked for, and
+            // the form must never go out twice.
+            if ("ERR_CACHE_MISS" in why && tab.again != url) {
+                tab.again = url
+                view.post { view.loadUrl(url) }
+                return
+            }
+            tab.failure = Failure(url, why, ErrorPage.isOffline(this@MainActivity), request.method == "POST")
         }
 
         /** There is something to see, so the page before it can go. */

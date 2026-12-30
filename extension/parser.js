@@ -70,6 +70,10 @@
         return name && [name, all(row, '.forum-category-stat a').map(text).join('|')];
       }).filter(Boolean));
     },
+    /** What each section is called. */
+    names(html) {
+      return Object.fromEntries(all(page(html), '.forum-category-title a[href]').map((a) => [(a.getAttribute('href').match(/\/forum\/([a-z][a-z-]*)\/?$/) || [])[1], text(a)]).filter(([id]) => id));
+    },
     topics(html) {
       return all(page(html), '.forum-topic').map((row) => {
         const a = row.querySelector('.forum-topic-title a[href]'), id = a && +(a.getAttribute('href').match(/\/forum\/topic\/(\d+)\//) || [])[1];

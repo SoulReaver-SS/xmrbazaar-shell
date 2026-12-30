@@ -1,31 +1,6 @@
 // Menus, questions and short messages on the site's pages. All of it sits in closed shadow roots made in the
 // extension's own world, so the site's code can neither read nor restyle it.
 var Shell = globalThis.Shell || (globalThis.Shell = {});
-/** The boxes for hiding someone, in the settings too. changed gets the ticked places, now and after every click. */
-Shell.placeBoxes = function (ticked, changed) {
-  const list = document.createElement('div'), boxes = [];
-  list.className = 'places';
-  /** One line with its box. */
-  function box(title, detail, run) {
-    const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
-    input.type = 'checkbox';
-    input.addEventListener('change', () => { run(input.checked); draw(); });
-    text.textContent = title;
-    if (detail) text.append(Object.assign(document.createElement('small'), { textContent: detail }));
-    label.append(input, text);
-    list.append(label);
-    return input;
-  }
-  const every = Shell.PLACES.map((p) => p.id), all = box('Everything', '', (on) => { ticked = on ? every : []; });
-  Shell.PLACES.forEach((p) => boxes.push([p.id, box(p.title, p.detail, (on) => { ticked = every.filter((id) => (id === p.id ? on : ticked.includes(id))); })]));
-  function draw() {
-    all.checked = ticked.length === every.length;
-    boxes.forEach(([id, input]) => { input.checked = ticked.includes(id); });
-    changed(ticked);
-  }
-  draw();
-  return list;
-};
 Shell.dialogs = function (paint) {
   'use strict';
   const STYLE = `*{box-sizing:border-box}
@@ -114,6 +89,14 @@ Shell.dialogs = function (paint) {
         box.append(make('p', 'Untick what you still want to see. They are not told.'),
           Shell.placeBoxes(places.length ? places : Shell.PLACES.map((p) => p.id), (ticked) => { picked = ticked; if (main) main.disabled = !ticked.length; }));
         main = buttons(box, [...(places.length ? [{ label: 'Stop hiding', run: () => set([]) }] : []), { label: 'Cancel' }, { label: places.length ? 'Save' : 'Hide', run: () => set(picked), main: true }]).querySelector('.main');
+      });
+    },
+    /** What following someone tells you about. Nothing ticked stops following them. */
+    follow(name, now, set) {
+      dialog(`What to follow of ${name}`, (box) => {
+        let picked = now;
+        box.append(Shell.boxes(Shell.FOLLOWS, now, (ticked) => { picked = ticked; }));
+        buttons(box, [{ label: 'Cancel' }, { label: 'Save', run: () => set(picked), main: true }]);
       });
     },
     read(title, text, date, change) {

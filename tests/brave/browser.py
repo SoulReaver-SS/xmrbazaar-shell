@@ -31,6 +31,7 @@ class Tab:
         if 'exceptionDetails' in r: d=r['exceptionDetails']; return 'EXC '+str((d.get('exception') or {}).get('description',d.get('text')))[:500]
         return r.get('result',{}).get('value',r)
     async def shot(s,name,**k):
+        await s.cmd('Page.bringToFront') # the settings open by themselves after installing, and a page behind them draws nothing
         r=await s.cmd('Page.captureScreenshot',format='png',**k); open(os.path.join(H,name),'wb').write(base64.b64decode(r['data']))
     async def go(s,u,wait=1.2):
         '''Waits that long, and longer if the page is still loading then, because a busy computer takes its time.'''

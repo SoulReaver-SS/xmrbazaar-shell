@@ -11,7 +11,7 @@ var ART = {
     'My crime is that of outsmarting you, something that you will never forgive me for.', '-- The Mentor, 1986'],
   /** The first line that goes to the right side. */
   RIGHT: 5,
-  says(T) { return T.look.words === false ? null : this.lines; },
+  says() { return this.lines; },
   byte(k) { return (k || ' ').charCodeAt(0).toString(2).padStart(8, '0'); },
   /** Where the byte with this number stands. */
   place(i, s) { return [14 + i % s.across * s.wide, s.top + Math.floor(i / s.across) * s.high]; },

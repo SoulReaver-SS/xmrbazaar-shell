@@ -3,7 +3,7 @@
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
 // Expects app, the channel to the app, and prefs = {hidden: names by place, onlyHidden: whether what is unread is all from
-// people whose messages you hide, gone, old, flagged, banner, categories, buttons, ad, featured, subtitles: booleans, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
+// people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
 // on unless false}.
 (function () {
   'use strict';
@@ -53,24 +53,11 @@
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 
-  // In the order of the page.
-  if (prefs.banner) insert(sheet(), '.home-banner');
-  // The heading Shop with Monero and the row of icons. The buttons under them are in the same box and stay.
-  if (prefs.categories) ['.listings-gallery-title', '.listings-gallery-subtitle', '.homepage-subcategories-icons'].forEach(function (part) {
-    insert(sheet(), '.homepage-listings-group-cats > ' + part);
-  });
-  // Buy & Sell, Map and Forum, and the ad right under them. That goes by its place, whoever advertises there.
-  var LAST = '.homepage-listings-group-cats > .listings-gallery-view-all';
-  if (prefs.buttons) insert(sheet(), LAST + (prefs.ad ? '' : ' a.button'));
-  if (prefs.ad) insert(sheet(), LAST + ' a.listings-gallery-text-mini');
-  if (prefs.featured) insert(sheet(), '.homepage-listings-group-boosted');
-  if (prefs.subtitles) insert(sheet(), '.homepage .listings-gallery-subtitle');
-
   // ---- writing ---------------------------------------------------------------------------------
   // The site makes every box to write in 120 pixels high. This gives forum posts and listings more room, and all of them
   // grow with the text. You can still drag the corner of a box, because that sets a height of its own.
   if (prefs.tallBox !== false) {
-    var room = sheet(), tall = /^\/(forum\/|new-listing|edit-listing)/.test(location.pathname);
+    var room = sheet(), tall = /^\/(forum(\/|$)|new-listing|edit-listing)/.test(location.pathname);
     var BOX = 'html .main textarea.input:not(.input-textarea-single)';
     room.insertRule(BOX + '{height:auto;min-height:' + (tall ? 'min(45vh,420px)' : '120px') + ';max-height:80vh;field-sizing:content}');
     // Older browsers don't know field-sizing, so there the height is measured.
@@ -274,7 +261,7 @@
   // ---- post numbers ------------------------------------------------------------------------------
   // The #123 on a forum post leads to that post. Holding it copies the link.
   function linkPosts() {
-    var topic = (location.pathname.match(/^\/forum\/topic\/(\d+)\//) || [])[1];
+    var topic = (location.pathname.match(/^\/forum\/topic\/(\d+)(?:\/|$)/) || [])[1];
     if (topic) document.querySelectorAll('.forum-post[id^=post_] .forum-post-id').forEach(function (box) {
       var id = box.closest('.forum-post').id.slice(5), a = document.createElement('a'), timer = 0, copied = false;
       if (box.textContent.trim() !== '#' + id) return;
@@ -317,7 +304,7 @@
   // ---- forum search ----------------------------------------------------------------------------
   function addForumSearch() {
     var main = document.querySelector('.main');
-    if (!main || !app || location.pathname.indexOf('/forum/') !== 0) return;
+    if (!main || !app || !/^\/forum(\/|$)/.test(location.pathname)) return;
     var button = document.createElement('button');
     button.type = 'button';
     button.id = 'bazaar-shell-forum';
@@ -437,7 +424,7 @@
     var n = document.querySelectorAll('.bazaar-shell-stale').length;
     note.style.display = n ? 'block' : 'none';
     var all = document.documentElement.classList.contains('bazaar-shell-all');
-    note.textContent = all ? 'Hide ' + n + ' stale listings again' : n + (n === 1 ? ' stale listing' : ' stale listings') + ' hidden. Show';
+    note.textContent = all ? 'Hide ' + n + (n === 1 ? ' listing' : ' listings') + ' again' : n + (n === 1 ? ' listing' : ' listings') + ' hidden. Show';
   }
 
   // Listings older than 30 days. Cards carry no date, but the newest first search is in date order, so
@@ -533,6 +520,15 @@
     hideOld(state, true);
   }
 
+  // Listings without a photo, which show the site's gray picture. Your own stay, and so do your wishlist and the pages of sellers.
+  function hideBare() {
+    var own = me();
+    document.querySelectorAll('.listings-product .listings-product-photo img[src$="/default_thumb.jpeg"]').forEach(function (img) {
+      var card = img.closest('.listings-product'), a = card.querySelector('.listings-product-user a[href*="/user/"]');
+      if (!own || !a || a.pathname.toLowerCase().indexOf('/user/' + own + '/') !== 0) hide(card);
+    });
+  }
+
   // Sellers who have not been online for 30 days. Cards show a badge for today and this week, so only
   // the rest need a look at their profile, a few at a time, before their listing comes on the screen.
   var SEEN = '__bazaarShellGone', LOOKUPS = 4;
@@ -593,6 +589,10 @@
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;
+    if (prefs.bare) {
+      hideBare();
+      new MutationObserver(hideBare).observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
+    }
     if (prefs.old) hideOldListings().catch(function (e) { console.warn('Listing ages: ' + e.message); });
     if (prefs.gone) hideGone();
   });

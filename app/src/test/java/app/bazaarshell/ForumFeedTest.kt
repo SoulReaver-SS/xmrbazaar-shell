@@ -30,10 +30,10 @@ class ForumFeedTest {
             }
         }
 
-        fun look(before: ForumFeed.Seen?) = runBlocking {
+        fun look(before: ForumFeed.Seen?, all: Boolean = true, vararg follows: String = arrayOf("help", "monero")) = runBlocking {
             asked.clear()
             // Every state goes through what is really stored.
-            ForumFeed.look(before?.let { ForumFeed.Seen.load(it.save()) }) { page(it) }!!
+            ForumFeed.look(before?.let { ForumFeed.Seen.load(it.save()) }, all, { it in follows }) { page(it) }!!
         }
     }
 
@@ -51,28 +51,46 @@ class ForumFeedTest {
         val (seen, found) = forum.look(null)
         assertEquals(emptyList<String>(), found.brief())
         assertEquals(listOf("", "help/", "monero/"), forum.asked)
-        assertEquals(emptyList<String>(), forum.look(seen).second.brief())
+        assertEquals(emptyList<String>(), forum.look(seen).found.brief())
         assertEquals(listOf(""), forum.asked)
     }
 
     @Test fun `new posts and topics are found, and only once`() {
         val forum = forum()
-        var seen = forum.look(null).first
+        var seen = forum.look(null).seen
         forum.sections.getValue("help").getValue(5).add(50 to "Alice")
         forum.sections.getValue("help")[8] = mutableListOf(51 to "Alice", 52 to "Bob")
         val (next, found) = forum.look(seen)
         assertEquals(listOf("Alice post_50 in 5 page 3", "Alice post_51 in 8 page 1 first", "Bob post_52 in 8 page 1"), found.brief())
         assertEquals(listOf("", "help/", "topic/5/page/3/", "topic/8/page/1/"), forum.asked)
         seen = next
-        assertEquals(emptyList<String>(), forum.look(seen).second.brief())
+        assertEquals(emptyList<String>(), forum.look(seen).found.brief())
+    }
+
+    @Test fun `for new threads alone only those are opened, in the sections that count`() {
+        val forum = forum()
+        var seen = forum.look(null, false, "help").seen
+        assertEquals(listOf("", "help/"), forum.asked)
+        forum.sections.getValue("help").getValue(5).add(50 to "Alice")
+        forum.sections.getValue("help")[8] = mutableListOf(51 to "Alice", 52 to "Bob")
+        forum.sections.getValue("monero")[9] = mutableListOf(53 to "Eve")
+        forum.look(seen, false, "help").let { (next, found, names) ->
+            assertEquals(listOf("Alice post_51 in 8 page 1 first"), found.brief())
+            assertEquals(listOf("", "help/", "topic/8/page/1/"), forum.asked)
+            assertEquals(mapOf("help" to "help", "monero" to "monero"), names)
+            seen = next
+        }
+        assertEquals(emptyList<String>(), forum.look(seen, false, "help").found.brief())
+        // A section that starts to count later alerts about nothing from before.
+        assertEquals(emptyList<String>(), forum.look(seen, false, "help", "monero").found.brief())
     }
 
     @Test fun `deleted posts neither alert nor hide a new one`() {
         val forum = forum()
-        var seen = forum.look(null).first
+        var seen = forum.look(null).seen
         val posts = forum.sections.getValue("help").getValue(5)
         posts.add(50 to "Alice")
-        seen = forum.look(seen).first
+        seen = forum.look(seen).seen
         repeat(3) { posts.removeAt(0) }
         forum.look(seen).let { (next, found) ->
             assertEquals(emptyList<String>(), found.brief())
@@ -81,19 +99,19 @@ class ForumFeedTest {
         posts.removeAt(0)
         posts.add(53 to "Alice")
         posts.add(54 to "Alice")
-        assertEquals(listOf("Alice post_53 in 5 page 2", "Alice post_54 in 5 page 2"), forum.look(seen).second.brief())
+        assertEquals(listOf("Alice post_53 in 5 page 2", "Alice post_54 in 5 page 2"), forum.look(seen).found.brief())
     }
 
     @Test fun `an old topic that comes back alerts about its last post only`() {
         val forum = forum()
-        val seen = forum.look(null).first
+        val seen = forum.look(null).seen
         forum.sections.getValue("monero")[2] = mutableListOf(3 to "Alice", 4 to "Alice", 60 to "Alice")
-        assertEquals(listOf("Alice post_60 in 2 page 1"), forum.look(seen).second.brief())
+        assertEquals(listOf("Alice post_60 in 2 page 1"), forum.look(seen).found.brief())
     }
 
     @Test fun `a busy day is spread over several checks without losing anything`() {
         val forum = forum()
-        var seen = forum.look(null).first
+        var seen = forum.look(null).seen
         (100..119).forEach { forum.sections.getValue("help")[it] = mutableListOf(it to "Alice") }
         val found = mutableListOf<String>()
         repeat(3) { forum.look(seen).let { (next, more) -> seen = next; found += more.brief() } }

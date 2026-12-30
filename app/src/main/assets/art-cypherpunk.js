@@ -72,36 +72,5 @@ var ART = {
       c.drawImage(column.page, 0, 0, w, h);
       if (t % 1 < 0.55) { c.fillStyle = this.ink; c.fillRect(last[1] + (many ? 8 * z : 0), first + (last[2] - up) * line + 9 * z, 8 * z, 2 * z); }
     });
-  },
-
-  /** The monitor around it all: fine dark lines across the glass, and the beige case. The site's own bar on top is the upper edge of it. */
-  over(c, w, h, s, T) {
-    if (T.look.monitor === false) return;
-    const y = T.top, high = T.floor - T.top, edge = T.phone ? 8 : 24, low = edge * (T.phone ? 1 : 1.3), inside = (out, r) => T.rounded(c, edge - out, y - 60, w - (edge - out) * 2, high + 60 - low + out, r, true);
-    c.beginPath(); // nothing above the site's bar
-    c.rect(0, y, w, high);
-    c.clip();
-    c.fillStyle = 'rgba(0,0,0,.07)';
-    for (let i = y; i < T.floor; i += 3) c.fillRect(0, i, w, 1);
-    c.beginPath();
-    c.rect(0, y - 80, w, high + 80);
-    inside(0, T.phone ? 12 : 26);
-    c.fillStyle = T.fade(c, 0, y, 0, T.floor, [[0, '#D9D3C3'], [0.5, '#C8C1AF'], [1, '#ABA491']]);
-    c.fill('evenodd');
-    c.strokeStyle = 'rgba(30,28,22,.9)';
-    c.lineWidth = T.phone ? 3 : 5;
-    c.beginPath();
-    inside(-1, T.phone ? 11 : 25);
-    c.stroke();
-    c.strokeStyle = 'rgba(255,252,240,.55)';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    inside(3, T.phone ? 14 : 29);
-    c.stroke();
-    if (T.phone) return;
-    c.fillStyle = '#5BE383';
-    T.dot(c, 90, T.floor - low / 2, 3.5);
-    c.fillStyle = '#857E6C';
-    [0, 1, 2].forEach((i) => T.dot(c, 130 + i * 20, T.floor - low / 2, 5));
   }
 };

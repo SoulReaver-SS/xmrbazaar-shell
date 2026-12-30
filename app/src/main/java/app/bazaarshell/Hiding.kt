@@ -16,24 +16,28 @@ import androidx.core.graphics.ColorUtils
 
 /** Hiding someone, and picking where. They are never told about any of this. */
 object Hiding {
+    /** One line to tick, with a smaller explanation under it. */
+    fun box(activity: Activity, theme: ShellTheme, title: String, detail: String = "") = CheckBox(activity).apply {
+        fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
+        text = SpannableStringBuilder(title).apply {
+            if (detail.isEmpty()) return@apply
+            append("\n").append(detail)
+            setSpan(RelativeSizeSpan(0.82f), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f)), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        textSize = 16f
+        minHeight = dp(48)
+        setLineSpacing(dp(4).toFloat(), 1f)
+        setPadding(dp(12), dp(8), 0, dp(8))
+    }
+
     /** Everything is ticked at first. For someone you hide already, it starts with what is hidden now. */
     fun ask(activity: Activity, prefs: Prefs, name: String, changed: () -> Unit) {
         val before = prefs.placesHidden(name)
         val ticked = before.ifEmpty { Place.ALL }.toMutableSet()
         val theme = prefs.theme
         fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
-        fun box(title: String, detail: String = "") = CheckBox(activity).apply {
-            text = SpannableStringBuilder(title).apply {
-                if (detail.isEmpty()) return@apply
-                append("\n").append(detail)
-                setSpan(RelativeSizeSpan(0.82f), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(ForegroundColorSpan(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f)), title.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-            textSize = 16f
-            minHeight = dp(48)
-            setLineSpacing(dp(4).toFloat(), 1f)
-            setPadding(dp(12), dp(8), 0, dp(8))
-        }
+        fun box(title: String, detail: String = "") = box(activity, theme, title, detail)
         val all = box("Everything")
         val boxes = Place.entries.associateWith { box(it.title, it.detail) }
         val dialog = Sheet(activity, theme)

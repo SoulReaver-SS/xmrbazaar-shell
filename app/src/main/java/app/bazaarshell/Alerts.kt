@@ -50,6 +50,7 @@ object Alerts {
     private const val CHANNEL_FORUM = "forum"
     private const val CHANNEL_LISTINGS = "listings"
     private const val CHANNEL_FOLLOWED = "followed"
+    private const val CHANNEL_THREADS = "threads"
     private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
     const val CHANNEL_DOWNLOAD = "download"
@@ -85,6 +86,7 @@ object Alerts {
             Triple(CHANNEL_FORUM, "Forum", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_LISTINGS, "New listings and prices", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_FOLLOWED, "Forum posts by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_THREADS, "New forum threads", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(serviceChannel())
@@ -159,7 +161,7 @@ object Alerts {
                 prefs.pushWorks -> prefs.backupEvery > 0 && Schedule.isDue(now, prefs.lastFull, prefs.backupEvery, pace)
                 else -> prefs.speed != Schedule.OFF || prefs.backupEvery > 0
             })
-            Logbook.add(context, "check, asked for by ${by.said}, ${if (full) "looks at the account" else if (prefs.accountOff) "your account is left alone" else "account not due"}${Logbook.asleep(context)}")
+            Logbook.add(context, "check, asked for by ${by.said}, ${if (full) "looks at the account" else if (prefs.accountOff) "features that touch your account are off" else "account not due"}${Logbook.asleep(context)}")
             val account = if (full) checkAccount(context, prefs, by) else if (prefs.accountOff) null else "waiting for notifications from the site"
             val listings = checkListings(context, prefs)
             // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
@@ -549,7 +551,7 @@ object Alerts {
     private suspend fun checkListings(context: Context, prefs: Prefs): Int {
         val now = System.currentTimeMillis()
         val searches = prefs.searches
-        if (searches.isEmpty() && prefs.followed.isEmpty()) {
+        if (searches.isEmpty() && prefs.followedFor(Prefs.Follow.LISTINGS).isEmpty()) {
             prefs.seenListings = null // start fresh next time, instead of alerting about everything since
             prefs.lastFeed = 0
             return 0
@@ -558,7 +560,7 @@ object Alerts {
         val listings = withContext(Dispatchers.IO) { ListingFeed.parse(fetch(prefs, "$SITE/rss", signedIn = false)) }
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
-        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followed, prefs.hiddenIn(Place.LISTINGS))
+        val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followedFor(Prefs.Follow.LISTINGS), prefs.hiddenIn(Place.LISTINGS))
         found.take(5).forEach {
             if (prefs.isFollowed(it.seller)) {
                 show(context, CHANNEL_LISTINGS, it.id.hashCode(), "${it.seller} posted a listing", "${it.title}, ${it.price}", it.link)
@@ -591,9 +593,10 @@ object Alerts {
         return drops.size
     }
 
-    /** Looks for forum posts of people you follow. Returns how many there are. */
+    /** Looks for forum posts of people you follow, and for new threads in the sections you follow. Returns how many there are. */
     private suspend fun checkForum(context: Context, prefs: Prefs): Int {
-        if (!prefs.followForum || prefs.followed.isEmpty()) {
+        val people = prefs.followedFor(Prefs.Follow.FORUM)
+        if (people.isEmpty() && prefs.sections.isEmpty()) {
             prefs.forumSeen = null // start fresh next time, instead of alerting about everything since
             prefs.lastForum = 0
             return 0
@@ -601,27 +604,43 @@ object Alerts {
         val now = System.currentTimeMillis()
         if (!Schedule.isDue(now, prefs.lastForum, prefs.forumEvery, prefs.pace)) return 0
         prefs.lastForum = now // first, so a page that fails is not fetched again at every check
-        val (seen, posts) = withContext(Dispatchers.IO) {
-            ForumFeed.look(prefs.forumSeen) { path ->
+        val (seen, posts, names) = withContext(Dispatchers.IO) {
+            ForumFeed.look(prefs.forumSeen, people.isNotEmpty(), prefs::followsSection) { path ->
                 delay(350)
                 fetch(prefs, "$SITE/forum/$path", signedIn = false)
             }
         } ?: return 0
         prefs.forumSeen = seen
+        prefs.forumNames = names
         // The site itself already told you about replies to you.
         val told = prefs.unreadLinks.filter { Uri.parse(it).pathSegments.firstOrNull() == "forum" }.mapNotNull { link -> Regex("\\d+").findAll(link).lastOrNull()?.value }
-        val wanted = posts.filter { prefs.isFollowed(it.post.author) && !prefs.isHiddenIn(it.post.author, Place.FORUM) && it.post.id.removePrefix("post_") !in told }
-        // One alert for each person and topic, however much they write.
-        wanted.groupBy { it.post.author to it.topic.id }.values.take(8).forEach { group ->
+        val fresh = posts.filter { !prefs.isHiddenIn(it.post.author, Place.FORUM) && it.post.id.removePrefix("post_") !in told }
+        fun follows(name: String) = people.any { it.equals(name, ignoreCase = true) }
+        // You had these on your screen already, on the forum's own pages.
+        val known = prefs.forumOpened + prefs.forumNew.filter { it.thread }.map { it.topic }
+        val threads = fresh.filter { it.first && prefs.followsSection(it.section) && it.topic.id !in known }
+        // One alert for each person and topic, however much they write, and one for a new thread, whoever started it.
+        val groups = fresh.filter { one -> follows(one.post.author) && threads.none { it.topic.id == one.topic.id && it.post.author == one.post.author } }
+            .groupBy { it.post.author to it.topic.id }.values
+        prefs.forumNew = (threads.map { ForumNew.of(it, now) } + groups.map { ForumNew.of(it.first(), now) }) + prefs.forumNew
+        fun link(one: ForumFeed.Found) = "$SITE/forum/topic/${one.topic.id}/page/${one.page}/#${one.post.id}"
+        val alerts = if (prefs.threadAlerts) threads else threads.filter { follows(it.post.author) }
+        alerts.take(8).forEach {
+            val section = names[it.section] ?: "the forum"
+            show(
+                context, CHANNEL_THREADS, "forum:${it.post.id}".hashCode(), if (follows(it.post.author)) "${it.post.author} started a topic in $section" else "New in $section: ${it.topic.title}",
+                if (follows(it.post.author)) "${it.topic.title}: ${it.post.text.take(300)}" else "${it.post.author}: ${it.post.text.take(300)}", link(it),
+            )
+        }
+        groups.take(8).forEach { group ->
             val one = group.first()
             show(
                 context, CHANNEL_FOLLOWED, "forum:${one.post.id}".hashCode(),
                 "${one.post.author} ${if (one.first) "started a topic" else "posted on the forum"}",
-                if (group.size == 1) "${one.topic.title}: ${one.post.text.take(300)}" else "${group.size} new posts in ${one.topic.title}",
-                "$SITE/forum/topic/${one.topic.id}/page/${one.page}/#${one.post.id}",
+                if (group.size == 1) "${one.topic.title}: ${one.post.text.take(300)}" else "${group.size} new posts in ${one.topic.title}", link(one),
             )
         }
-        return wanted.size
+        return alerts.size + groups.sumOf { it.size }
     }
 
     /** Quiet hours only take the sound away. */
@@ -713,7 +732,7 @@ object Alerts {
     fun stackLink(channel: String) = when (channel) {
         CHANNEL_MESSAGES -> "$SITE/messenger/"
         CHANNEL_LISTINGS -> "$SITE/whats-new/"
-        CHANNEL_FOLLOWED -> "$SITE/forum/"
+        CHANNEL_FOLLOWED, CHANNEL_THREADS -> "$SITE/forum/"
         else -> "$SITE/notifications/"
     }
 

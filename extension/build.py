@@ -16,16 +16,18 @@ import zipfile
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 ASSETS = ROOT / 'app/src/main/assets'
+SETTINGS = ASSETS / 'settings'  # the settings page, which the app shows as well
 KOTLIN = ROOT / 'app/src/main/java/app/bazaarshell'
 # For each: its folder, its zip, and the folder inside the zip. Firefox wants none.
 BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmrbazaar-shell-brave/'
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
-# In the order they run. Reconnecting needs the site's own functions, so it goes in separately.
-PAGE = ['theme.js', 'tell.js', 'shell.js', 'browse.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'season.js']
+# In the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
+PAGE = ['theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
 
 # Where the app's wording speaks of a phone.
 WORDS = {
+    'For the whole site, on top of the text size of your phone.': '',  # a browser has its own zoom, so nobody sees this one
     'Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.': 'Push it aside with your mouse. The last two blow across the page with a fast wind.',
     'One ghost comes to wherever you tap.': 'One ghost comes to wherever you click.',
 }
@@ -52,7 +54,7 @@ def themes():
     keys = ['group', 'id', 'name', 'bg', 'surface', 'text', 'accent']
     groups = pairs(re.sub(r'(\w+)\("([^"]+)"\)', r'"\1" to "\2"', re.search(r'enum class Group.*?\{(.*?)\n\}', source, re.S)[1]))
     shared = {kind: re.findall(r'"(\w+)"', names) for kind, names in re.findall(r'"(\w+)" to listOf\((.*?)\)', re.search(r'SHARED = mapOf\((.*?)\n        \)', source, re.S)[1])}
-    seasons = re.findall(r'"(\w+)"', re.search(r'season: String\? get\(\) = listOf\((.*?)\)', source)[1])
+    seasons = re.findall(r'"(\w+)"', re.search(r'SEASONS = listOf\((.*?)\)', source)[1])
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
     first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
     assert {first, earlier} <= {t[1] for t in found}
@@ -73,8 +75,8 @@ def options():
         shade['detail'] = WORDS_ABOUT_COLORS.get(shade['detail'], shade['detail'])
 
     body = re.search(r'enum class Choice\(.*?\) \{\n(.*?);\n\n', source, re.S)[1]
-    found = re.findall(r'([A-Z]+)\("(\w+)", "([^"]*)", "([^"]*)",\s*(ON_OFF|listOf\(.*?\)), (ON|"[^"]*")(?:, "(\w+)")?\)', body, re.S)
-    assert len(found) == len(re.findall(r'^    [A-Z]+\(', body, re.M)) > 20, 'an option was not understood'
+    found = re.findall(r'([A-Z_]+)\("(\w+)", "([^"]*)", "([^"]*)",\s*(ON_OFF|listOf\(.*?\)), (ON|"[^"]*")(?:, "(\w+)")?\)', body, re.S)
+    assert len(found) == len(re.findall(r'^    [A-Z_]+\(', body, re.M)) > 20, 'an option was not understood'
     words = dict(WORDS)
     choices = []
     for _, key, title, detail, values, usual, season in found:
@@ -105,7 +107,7 @@ def firefox(manifest):
     del manifest['key'], manifest['minimum_chrome_version']
     manifest['permissions'].remove('offscreen')
     manifest['content_scripts'] = [c for c in manifest['content_scripts'] if c['js'] != ['signup.js']]  # Firefox has no push for extensions
-    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'background.js']}
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'background.js']}
     manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
     manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {
@@ -145,7 +147,7 @@ def pack(out, to, folder):
             info = zipfile.ZipInfo(folder + name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            packed.writestr(info, files[name] if name.endswith(('.png', '.webp')) else files[name].replace(b'\r\n', b'\n'))
+            packed.writestr(info, files[name] if name.endswith(('.png', '.webp', '.woff2', '.jpg')) else files[name].replace(b'\r\n', b'\n'))
 
 
 # browser is 'brave' (also for Chrome) or 'firefox'. Files are packed in a fixed order with a fixed date, so everyone gets the same file.
@@ -154,7 +156,9 @@ def build(version, browser):
     shutil.rmtree(out, ignore_errors=True)
     not_here = ['parser.html', 'reader.js', 'push.js', 'signup.js'] if browser is FIREFOX else ['frame.js']
     shutil.copytree(HERE, out, ignore=shutil.ignore_patterns('build.py', 'firefox-updates.json', 'tests', '__pycache__', *not_here))
-    shutil.copytree(ASSETS / 'photos', out / 'photos')
+    shutil.copytree(SETTINGS, out, ignore=shutil.ignore_patterns('host-app.js'), dirs_exist_ok=True)
+    for name in ('photos', 'fonts', 'cursors', 'zone'):
+        shutil.copytree(ASSETS / name, out / name)
     manifest = json.loads(read(HERE / 'manifest.json'))
     manifest['version'] = version
     if browser is FIREFOX:
@@ -166,7 +170,7 @@ def build(version, browser):
             '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
             f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),
         'site.js': page_code(),
-        **{name: f'(function (prefs) {{\n{read(ASSETS / name)}\n}})({{}});\n' for name in ('reconnect.js', 'read.js')},  # among the site's own scripts
+        **{name: f'(function (prefs) {{\n{read(ASSETS / name)}\n}})({{}});\n' for name in ('reconnect.js', 'read.js', 'quiet.js', 'map.js')},  # among the site's own scripts
         'listen.js': messenger_code(manifest),
     }
     for name, text in made.items():

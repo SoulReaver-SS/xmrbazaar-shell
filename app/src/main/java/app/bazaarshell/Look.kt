@@ -25,12 +25,14 @@ enum class Shade(val key: String, val title: String, val detail: String, val of:
 
 /**
  * What else you can change about a theme, each out of a few choices.
- * season says which themes have it: one of them, a group of them (see SHARED in ShellTheme.kt), every one ("weather"), or null for all
- * that bring their own colors.
+ * season says which themes have it: one of them, a group of them (see SHARED in ShellTheme.kt), every one ("weather"), all without a place
+ * of their own for a picture ("yours"), or null for all that bring their own colors. "pointer" is only for a mouse, so the app leaves it out.
  */
 enum class Choice(
     val key: String, val title: String, val detail: String, val options: List<Pair<String, String>>, val usual: String, val season: String? = null
 ) {
+    FONT("font", "Font", "Comes along, so nothing is loaded from elsewhere. Addresses, codes and keys keep the site's font.",
+        listOf("site" to "As on the site", "inter" to "Plain", "literata" to "Book", "courier" to "Typewriter", "jetbrains" to "Code", "patrick" to "Handwriting", "comic" to "Comic", "pixel" to "Pixels"), "site"),
     STRENGTH("strength", "Text brightness", "Softer is easier on the eyes at night, stronger reads better in the sun.",
         listOf("soft" to "Soft", "normal" to "Normal", "strong" to "Strong"), "normal"),
     SIZE("size", "Text size", "For the whole site, on top of the text size of your phone.",
@@ -42,8 +44,16 @@ enum class Choice(
     SNOW("snow", "Snow", "Push it aside with your finger, or shake the phone. The last two blow across the page with a fast wind, and use more battery.",
         listOf("off" to "Off", "light" to "Mild", "normal" to "Mid", "high" to "High", "blizzard" to "Blizzard", "tornado" to "Tornado"), "off", "weather"),
     PILE("pile", "Snow piles up", "On cards, buttons and along the bottom, deeper the longer a page stays open. A refresh clears it.", ON_OFF, ON, "weather"),
+    PILE_LIST("pile_list", "Snow in List view", "In the site's List view the listings are thin rows. A thick layer on every one of them looks striped.",
+        listOf("top" to "Top row only", "thin" to "Every row, thin layer"), "top", "weather"),
     STORM("storm", "Rain", "Splashes on cards and buttons, drips off their edges and makes puddles along the bottom. A storm blows it sideways, and the last one has lightning.",
         listOf("off" to "Off", "light" to "Drizzle", "normal" to "Rain", "heavy" to "Downpour", "storm" to "Storm", "thunder" to "Thunderstorm"), "off", "weather"),
+
+    PICTURE("picture", "How strong it is", "Behind the text it stays fainter, and orders and forms stay clear.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "off", "yours"),
+    PICTURE_FIT("picture_fit", "How it fills the page", "A pattern repeats a small picture.", listOf("cover" to "One large picture", "tile" to "As a pattern"), "cover", "yours"),
+    CURSOR("cursor", "Cursor", "The arrow turns into something from this theme. Links keep the hand, and fields the text cursor.",
+        listOf("on" to "Matches the theme", "own" to "Your own file", "off" to "The normal one"), ON, "pointer"),
 
     SANTA("santa", "Santa", "Flies by now and then, and loses a present. Tap it to see what is inside.", ON_OFF, ON, "christmas"),
     WALL("wall", "Wallpaper", "Snowy hills with a few trees, a cabin, candy canes and strings of lights behind the page.",
@@ -67,10 +77,10 @@ enum class Choice(
     SLOGAN("slogan", "Slogan", "Types itself behind the page.", ON_OFF, ON, "anonymous"),
 
     TERMINAL("terminal", "Terminal", "Types behind the page, never over a card.",
-        listOf("light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "robot"),
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "robot"),
     LOGO("logo", "Logo", "Fades in and out behind the page.", ON_OFF, ON, "robot"),
     GLITCH("glitch", "Glitches", "A short flicker every now and then.", ON_OFF, ON, "robot"),
-    HELLO("hello", "Hello, friend", "A greeting on the homepage.", ON_OFF, ON, "robot"),
+    HELLO("hello", "Terminal in the corner", "A greeting on the homepage, in a small window at the lower left.", ON_OFF, ON, "robot"),
 
     SYMBOL("symbol", "Big camel", "Stands behind the middle of the page, never over a card.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "silkroad"),
@@ -86,15 +96,19 @@ enum class Choice(
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "lich"),
     MAGIC("magic", "Magic", "A violet strand winds across the page now and then.", ON_OFF, ON, "lich"),
 
+    WALLPAPER("wallpaper", "Wallpaper", "Photos of the real places by Jorge Franganillo. Each can be swapped for a picture of your own.",
+        listOf("wheel" to "Ferris wheel", "truck" to "Truck", "radar" to "Radar"), "truck", "zone"),
+    PLACE("place", "How strong it is", "Where there is a lot to read it stays darker.",
+        listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "zone"),
+
     VIEW("view", "Picture", "One person on a rock above the fog, while the old buildings of power sink into it.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "sovereign"),
     NET("net", "Net in the sky", "Points that are all equal, and what they send each other.", ON_OFF, ON, "sovereign"),
     BINARY("binary", "Binary", "The manifesto as zeros and ones, behind the page.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "manifesto"),
-    WORDS("words", "The text", "Types itself beside the page, or in the lower left corner when there is no room. It steps aside while you scroll.", ON_OFF, ON, "manifesto"),
+    WORDS("words", "The text", "Types itself beside the page, when there is room.", ON_OFF, ON, "manifesto"),
     SCREEN("screen", "Screen", "Someone makes a key with PGP on an old PC, in 1993.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "cypherpunk"),
-    MONITOR("monitor", "Monitor", "The beige case around the page.", ON_OFF, ON, "cypherpunk"),
     MEADOW("meadow", "Meadow", "Dandelions under the moon.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "dandelion"),
     SEEDS("seeds", "Flying seeds", "Drift across behind the page.", ON_OFF, ON, "dandelion"),
@@ -109,6 +123,7 @@ enum class Choice(
     TRADES("trades", "Trades", "A coin goes from one pin to another now and then.", ON_OFF, ON, "localmonero"),
     MOVE("move", "Movement", "Off shows the same picture standing still.", ON_OFF, ON, "drawn"),
     MONO("mono", "Typewriter letters", "All letters equally wide, like on a screen of that time.", ON_OFF, ON, "typed"),
+    CORNER("corner", "Terminal in the corner", "Where there is no room beside the page, a small window at the lower left. It steps aside while you scroll.", ON_OFF, ON, "typed"),
     GLASS("glass", "See-through cards", "Lets the background shine through a little.", ON_OFF, ON, "scenic");
 
     val isSwitch get() = options === ON_OFF

@@ -33,6 +33,11 @@ class Tab {
     /** False while a touch belongs to something on the page that scrolls by itself. */
     var pulls = true
 
+    /** Set while Android's error page stands here instead of the page, see ErrorPage. */
+    var failure: Failure? = null
+    /** The address that was loaded again without the form it answered, so that this happens only once. */
+    var again = ""
+
     /** The trollbox covers the screen. */
     var full = false
     var fromSearch = false

@@ -14,7 +14,7 @@
       line = document.createElement('div');
       line.id = 'bazaar-shell-tell';
       line.setAttribute('role', 'status');
-      line.style.cssText = 'position:fixed;left:12px;bottom:64px;z-index:9998;max-width:min(340px,80vw);padding:9px 13px;pointer-events:none;' +
+      line.style.cssText = 'position:fixed;' + (prefs.trollboxPlace === 'left' ? 'right' : 'left') + ':12px;bottom:' + (prefs.music ? 100 : 64) + 'px;z-index:9998;max-width:min(340px,80vw);padding:9px 13px;pointer-events:none;' +
         'font:13px/1.4 system-ui,sans-serif;text-align:left;border:1px solid ' + (paint.border || '#555') + ';border-left:3px solid ' + (paint.link || '#f60') + ';border-radius:8px;' +
         'background:' + (paint.surface || '#222') + ';color:' + (paint.text || '#eee') + ';box-shadow:0 3px 14px rgba(0,0,0,.35)';
       document.body.append(line);
@@ -38,7 +38,7 @@
       if (getComputedStyle(el).display !== 'none' || el.style.display === 'none') return;
       if (el.classList.contains('bazaar-shell-stale')) stale++; else people++;
     });
-    var said = [people && people + (people === 1 ? ' thing' : ' things') + ' by people you hide', stale && stale + (stale === 1 ? ' stale listing' : ' stale listings')].filter(Boolean);
+    var said = [people && people + (people === 1 ? ' thing' : ' things') + ' by people you hide', stale && stale + (stale === 1 ? ' listing' : ' listings')].filter(Boolean);
     if (said.length) window.__bazaarShellTell('hidden', 'Hidden on this page: ' + said.join(' and ') + '.');
   }
   if (tells.hidden) window.addEventListener('load', function () {

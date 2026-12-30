@@ -76,7 +76,7 @@ async function load(path, signedIn = true) {
 const reader = async () => Shell.firefox || (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
 const tellReader = async (message) => (Shell.firefox ? Shell.work[Object.keys(message)[0]](message) : chrome.runtime.sendMessage(message).catch(() => null));
 if (Shell.firefox) {
-  Shell.tell = async (message) => message.copied && copied(message.copied);
+  Shell.tell = async (message) => (message.copied ? copied(message.copied) : message.silent && silent(message.silent));
   setInterval(() => { if (running || Shell.copying()) chrome.runtime.getPlatformInfo(); }, 10000);
 }
 let opening = null;
@@ -84,7 +84,7 @@ let opening = null;
 async function askReader(message) {
   for (let i = 0; ; i++) {
     if (!(await reader())) {
-      opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER', 'IFRAME_SCRIPTING'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search' }).finally(() => { opening = null; });
+      opening ||= chrome.offscreen.createDocument({ url: 'parser.html', reasons: ['DOM_PARSER', 'IFRAME_SCRIPTING'], justification: 'Reads the pages of xmrbazaar.com for alerts and the forum search, and plays your own music for a theme' }).finally(() => { opening = null; });
       await opening;
     }
     const answer = await tellReader(message);
@@ -92,9 +92,9 @@ async function askReader(message) {
     await pause(200);
   }
 }
-/** Once neither a check nor the copying of the forum needs it. */
+/** Once neither a check, the copying of the forum nor your music needs it. */
 async function closeReader() {
-  if (!Shell.firefox && !running && !(await state('copy'))?.busy && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
+  if (!Shell.firefox && !running && !(await state('copy'))?.busy && !(await state('sounding')) && (await reader())) await chrome.offscreen.closeDocument().catch(() => {});
 }
 /** Lets the hidden reader page take something out of a page of the site. A service worker can't parse HTML itself. */
 async function read(what, source, about) {
@@ -114,7 +114,7 @@ async function look(by) {
   const works = await Shell.push?.works(s);
   const full = !s.accountOff && (by !== 'clock' || (await waiting(s)) || (works ? backup > 0 && now - (await state('full', 0)) >= backup * 60000 - speed * 30000 : !s.native || s.speedAt(now) > 0 || backup > 0));
   await remember({ run: now });
-  await Shell.log(`check, asked for by ${{ clock: 'the clock', you: 'you', push: 'a notification from the site', after: 'the look after a visit' }[by]}, ${full ? 'looks at the account' : s.accountOff ? 'your account is left alone' : 'account not due'}`);
+  await Shell.log(`check, asked for by ${{ clock: 'the clock', you: 'you', push: 'a notification from the site', after: 'the look after a visit' }[by]}, ${full ? 'looks at the account' : s.accountOff ? 'features that touch your account are off' : 'account not due'}`);
   let result;
   try {
     const said = [];
@@ -328,15 +328,16 @@ function matches(listing, search) {
 
 /** New listings that fit a saved search, or are from someone you follow. One look at the site's public feed covers both. */
 async function newListings(s, now, speed) {
-  if (!s.searches.length && !s.followed.length) { await remember({ listings: null, feed: null }); return 0; } // starts fresh next time
+  const followed = s.followedFor('listings').map((n) => n.toLowerCase()), follows = (l) => followed.includes(l.seller.toLowerCase());
+  if (!s.searches.length && !followed.length) { await remember({ listings: null, feed: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('feed', 0), s.number('listings_every'), speed)) return 0;
   const listings = await read('listings', await load('/rss', false));
   if (!listings.length) return 0;
   const seen = await state('listings');
-  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (s.isFollowed(l.seller) || s.searches.some((q) => matches(l, q))))
-    .sort((a, b) => s.isFollowed(b.seller) - s.isFollowed(a.seller)) : [];
+  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (follows(l) || s.searches.some((q) => matches(l, q))))
+    .sort((a, b) => follows(b) - follows(a)) : [];
   for (const l of found.slice(0, 5)) {
-    if (s.isFollowed(l.seller)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
+    if (follows(l)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
     else await show(s, 'listing:' + l.id, l.title, `${l.price}, by ${l.seller}`, l.link);
   }
   await remember({ listings: listings.map((l) => l.id), feed: now });
@@ -369,34 +370,39 @@ async function lowerPrices(s, now, speed, username) {
 
 /** The front page of the forum says how many posts each section has, so one page is enough when nothing happened. Otherwise only the topics that grew are opened. */
 async function forumPosts(s, now, speed, header) {
-  if (!s.on('follow_forum') || !s.followed.length) { await remember({ forum: null, posts: null }); return 0; }
+  const people = s.followedFor('forum').map((n) => n.toLowerCase()), all = people.length > 0, follows = (name) => people.includes(name.toLowerCase());
+  if (!all && !s.sections.length) { await remember({ forum: null, posts: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('posts', 0), s.number('forum_every'), speed)) return 0;
   await remember({ posts: now }); // first, so a page that fails is not loaded again at every check
   const forum = async (what, path) => { await pause(350); return read(what, await load('/forum/' + path, false)); };
-  const current = await forum('sections', '');
+  const front = await load('/forum/', false), current = await read('sections', front);
   if (!Object.keys(current).length) return 0;
+  const names = await read('names', front);
+  await remember({ sections: Object.entries(names) }); // for the settings
   const { sections, topics } = await state('forum', { sections: {}, topics: {} }); // topics: id -> [posts, number of the newest post read there]
   const newest = Math.max(0, ...Object.keys(topics).map(Number)); // topics with a higher number were started since
   const found = [];
   let left = MOST_TOPICS;
   for (const [name, stats] of Object.entries(current)) {
+    if (!all && !s.followsSection(name)) { delete sections[name]; continue; } // learned again once it counts, so nothing from before alerts
     if (sections[name] === stats) continue;
     let done = true;
     for (const topic of await forum('topics', name + '/')) {
       const known = topics[topic.id];
-      if (!(name in sections)) { topics[topic.id] ||= [topic.posts, 0]; continue; } // seen for the first time: only learned
+      if (!(name in sections)) { topics[topic.id] = [topic.posts, (known?.[0] === topic.posts && known[1]) || 0]; continue; } // seen for the first time: only learned
       if (known?.[0] === topic.posts) continue;
+      if (!all && topic.id <= newest) { topics[topic.id] = [topic.posts, 0]; continue; }
       if (left-- <= 0) { done = false; break; }
       // An old topic that was never listed before came back because of its last post.
       const before = known ? known[0] : topic.id > newest ? 0 : topic.posts - 1;
       let last = known?.[1] || 0;
-      const from = Math.floor(Math.min(before, topic.posts - 1) / PER_PAGE) + 1, to = Math.max(1, Math.ceil(topic.posts / PER_PAGE));
+      const from = all ? Math.floor(Math.min(before, topic.posts - 1) / PER_PAGE) + 1 : 1, to = all ? Math.max(1, Math.ceil(topic.posts / PER_PAGE)) : 1;
       for (let number = from; number <= to; number++) {
         (await forum('posts', `topic/${topic.id}/page/${number}/`)).forEach((post, i) => {
           if (!post.id) return;
           const place = (number - 1) * PER_PAGE + i + 1;
           // Post numbers only go up. Places shift when someone deletes a post, so they are second best.
-          if (known?.[1] ? post.id > known[1] : place > before) found.push({ topic, number, post, first: place === 1 });
+          if ((known?.[1] ? post.id > known[1] : place > before) && (all || place === 1)) found.push({ section: name, topic, number, post, first: place === 1 });
           last = Math.max(last, post.id);
         });
       }
@@ -408,17 +414,51 @@ async function forumPosts(s, now, speed, header) {
 
   // The site itself already told you about replies to you.
   const told = (header?.items || []).filter((i) => section(i) === 'forum').map((i) => +(i.link.match(/\d+/g) || [0]).pop());
-  const groups = new Map(); // one alert for each person and topic, however much they write
-  found.filter((f) => s.isFollowed(f.post.author) && !s.isHiddenIn(f.post.author, 'forum') && !told.includes(f.post.id)).forEach((f) => {
+  const fresh = found.filter((f) => !s.isHiddenIn(f.post.author, 'forum') && !told.includes(f.post.id));
+  // You had these on your screen already, on the forum's own pages.
+  const news = await state('forum_new', []), seen = [...(await state('forum_opened', [])), ...news.filter((n) => n.thread).map((n) => n.topic)];
+  const threads = fresh.filter((f) => f.first && s.followsSection(f.section) && !seen.includes(f.topic.id));
+  const groups = new Map(); // one alert for each person and topic, however much they write, and one for a new thread, whoever started it
+  fresh.filter((f) => follows(f.post.author) && !threads.some((t) => t.topic.id === f.topic.id && t.post.author === f.post.author)).forEach((f) => {
     const key = f.post.author + '|' + f.topic.id;
     groups.set(key, [...(groups.get(key) || []), f]);
   });
-  for (const group of [...groups.values()].slice(0, 8)) {
-    const { topic, number, post, first } = group[0];
-    await show(s, 'post:' + post.id, `${post.author} ${first ? 'started a topic' : 'posted on the forum'}`,
-      group.length === 1 ? `${topic.title}: ${post.text}` : `${group.length} new posts in ${topic.title}`, `${SITE}/forum/topic/${topic.id}/page/${number}/#post_${post.id}`);
+  const entry = (f) => ({ topic: f.topic.id, title: f.topic.title, section: f.section, who: f.post.author, page: f.number, post: f.post.id, thread: f.first, at: now });
+  await forumNews([...threads.map(entry), ...[...groups.values()].map((g) => entry(g[0]))]);
+  const link = ({ topic, number, post }) => `${SITE}/forum/topic/${topic.id}/page/${number}/#post_${post.id}`;
+  const alerts = s.on('thread_alerts') ? threads : threads.filter((f) => follows(f.post.author));
+  for (const f of alerts.slice(0, 8)) {
+    const where = names[f.section] || 'the forum', friend = follows(f.post.author);
+    await show(s, 'post:' + f.post.id, friend ? `${f.post.author} started a topic in ${where}` : `New in ${where}: ${f.topic.title}`, `${friend ? f.topic.title : f.post.author}: ${f.post.text}`, link(f));
   }
-  return [...groups.values()].flat().length;
+  for (const group of [...groups.values()].slice(0, 8)) {
+    const { topic, post, first } = group[0];
+    await show(s, 'post:' + post.id, `${post.author} ${first ? 'started a topic' : 'posted on the forum'}`, group.length === 1 ? `${topic.title}: ${post.text}` : `${group.length} new posts in ${topic.title}`, link(group[0]));
+  }
+  return alerts.length + [...groups.values()].flat().length;
+}
+/** Adds to what turns the forum's icon red: {topic, title, section, who, page, post, thread, at}. One for each topic, the newest first. */
+async function forumNews(more) {
+  if (!more.length) return;
+  const all = [...more, ...(await state('forum_new', []))].sort((a, b) => b.at - a.at);
+  await remember({ forum_new: all.filter((n, i) => all.findIndex((o) => o.topic === n.topic) === i).slice(0, 60) });
+}
+/** What a page of the forum has to say, see forum.js. */
+async function onForum({ opened, clear, threads, section, on, highest }) {
+  // Topics with a higher number were started since you last looked, or since you follow a section.
+  const from = async () => Number.isInteger(highest) && remember({ forum_from: Math.max(highest, await state('forum_from', 0)) });
+  if (clear) { await remember({ forum_new: null }); await from(); }
+  if (/^(\*|[a-z][a-z-]{0,60})$/.test(section || '')) { if (on) await from(); await Shell.setSection(section, on === true); }
+  if (Number.isInteger(opened)) {
+    const topics = await state('forum_opened', []), news = await state('forum_new', []);
+    if (!topics.includes(opened)) await remember({ forum_opened: [...topics, opened].slice(-100) });
+    if (news.some((n) => n.topic === opened)) await remember({ forum_new: news.filter((n) => n.topic !== opened) });
+  }
+  // Threads a page has that no check has seen yet.
+  if (Array.isArray(threads)) {
+    await forumNews(threads.slice(0, 60).filter((t) => t && Number.isInteger(t.topic) && t.topic > 0 && /^[a-z][a-z-]{0,60}$/.test(t.section))
+      .map((t) => ({ topic: t.topic, title: String(t.title).slice(0, 200), section: t.section, who: '', page: 1, post: 0, thread: true, at: Date.now() })));
+  }
 }
 
 // ---- the forum, copied for the search --------------------------------------------------------------------
@@ -544,19 +584,39 @@ async function openPage(file, page) {
   await chrome.windows.update(open.windowId, { focused: true });
 }
 /** A drawing for listings without a photo, as an address that a page can show. */
-async function picture(name) {
-  if (!/^[a-z]+_\d_(light|night)\.(svg|webp)$/.test(name)) return null;
-  const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL('photos/' + name))).arrayBuffer());
-  return `data:image/${name.endsWith('.svg') ? 'svg+xml' : 'webp'};base64,` + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+async function ownFile(name) {
+  const type = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2' }[(/^(photos|fonts|cursors|zone)\/[A-Za-z0-9_-]{1,60}\.(\w+)$/.exec(name) || [])[2]];
+  if (!type) return null;
+  const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL(name))).arrayBuffer());
+  return `data:${type};base64,` + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 }
-/** These two work with the site's own functions, so they run among the site's scripts. That needs them to be registered here, and only while
- *  their setting is on, because over there they can't read your settings. Each has the setting's name and its pages. */
-const AMONG = { reconnect: ['reconnect', '/*'], read: ['read_now', '/messenger/*'] };
+
+// ---- your own music ------------------------------------------------------------------------------------
+/** @param what a page of the site is in 'front' or went 'away', or you pressed the button there: 'on' or 'off' */
+async function music(what) {
+  if (what === 'on' || what === 'off') await remember({ music_off: what === 'off' });
+  if (what === 'away' || what === 'off') { if (await state('sounding')) await askReader({ sound: { [what === 'off' ? 'stop' : 'away']: true } }); return; }
+  const s = await Shell.load(), theme = s.theme, id = [theme.id, theme.base].find((one) => s.raw['music_' + one]);
+  if (!id || (await state('music_off'))) { if (await state('sounding')) await askReader({ sound: { stop: true } }); return; }
+  const at = s.raw['music_' + id].at, was = await state('silent', {});
+  await remember({ sounding: true });
+  if (!(await askReader({ sound: { id, at, volume: Number(theme.changes.volume ?? 30), from: was.id === id + at ? was.from : 0 } }))) { await remember({ sounding: null }); await closeReader(); }
+  else await remember({ silent: { id: id + at, from: was.id === id + at ? was.from : 0 } });
+}
+/** It went silent. The next time it goes on from there. */
+async function silent({ from }) {
+  await remember({ sounding: null, silent: { ...(await state('silent', {})), from } });
+  await closeReader();
+}
+/** These work with the site's own functions, so they run among the site's scripts. That needs them to be registered here, and only while
+ *  their setting is on, because over there they can't read your settings. Each has the settings it needs and its pages. */
+const AMONG = { reconnect: [['reconnect'], '/*'], read: [['read_now'], '/messenger/*'], quiet: [['quiet_socket', 'reconnect'], '/*'], map: [['map_fix'], '/map*'] };
 async function among() {
   const now = await Shell.load(), there = (await chrome.scripting.getRegisteredContentScripts({ ids: Object.keys(AMONG) })).map((script) => script.id);
-  for (const [id, [key, pages]] of Object.entries(AMONG)) {
-    if (now.on(key) && !there.includes(id)) await chrome.scripting.registerContentScripts([{ id, matches: [SITE + pages], js: [id + '.js'], runAt: 'document_start', world: 'MAIN' }]);
-    if (!now.on(key) && there.includes(id)) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+  for (const [id, [keys, pages]] of Object.entries(AMONG)) {
+    const wanted = keys.every((key) => now.on(key));
+    if (wanted && !there.includes(id)) await chrome.scripting.registerContentScripts([{ id, matches: [SITE + pages], js: [id + '.js'], runAt: 'document_start', world: 'MAIN' }]);
+    if (!wanted && there.includes(id)) await chrome.scripting.unregisterContentScripts({ ids: [id] });
   }
 }
 
@@ -636,8 +696,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
 });
 chrome.storage.onChanged.addListener(async (changes) => {
-  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'followed'].some((k) => k in changes)) await plan();
-  if (['reconnect', 'read_now', 'account_off'].some((k) => k in changes)) await among();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'followed', 'forum_sections'].some((k) => k in changes)) await plan();
+  if (['reconnect', 'read_now', 'quiet_socket', 'map_fix', 'account_off'].some((k) => k in changes)) await among();
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
   if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now
   if ('forum_daily' in changes) await planForum();
@@ -648,7 +708,10 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
-  if (message.picture) { picture(message.picture).then(answer, () => answer(null)); return true; }
+  if (message.file) { ownFile(message.file).then(answer, () => answer(null)); return true; }
+  if (message.forumPage) { onForum(message.forumPage).then(() => answer(true), () => answer(false)); return true; }
+  if (message.music) { music(message.music).then(() => answer(true), () => answer(false)); return true; }
+  if (message.silent) silent(message.silent);
   if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
   if (message.left) visited(`you left a page of the site (${Shell.pageOf(SITE + message.left)})`);
   if (message.version) askForVersion(true).then(answer);

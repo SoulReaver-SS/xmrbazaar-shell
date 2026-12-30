@@ -1,6 +1,10 @@
 // Chats that reconnect. The site closes the messenger and trollbox sockets when the page is hidden or
 // idle and never reopens them. This watches both, and quietly reconnects when you come back.
 //
+// Sometimes a connection is gone without anyone saying so, for example after the phone slept or changed from wifi to mobile
+// data. Then it still looks open, but nothing arrives. So this also asks the server for a sign of life, with the same ping
+// the site sends, and connects again when none comes.
+//
 // It works with the site's own functions, so in a browser it has to run among the page's own scripts.
 //
 // Expects prefs = {reconnect: boolean, on unless false}.
@@ -10,10 +14,10 @@
   window.__bazaarShellReconnect = true;
   var Native = window.WebSocket;
   /**
-   * What is known about one of the two connections: its socket, whether that was closed, when something was last sent, and
-   * whether and when it was last tried again.
+   * What is known about one of the two connections: its socket, whether that was closed, when something was last sent and
+   * last arrived, and whether and when it was last tried again.
    */
-  function track(path) { return { path: path, ws: null, dead: false, sent: 0, busy: false, tried: 0 }; }
+  function track(path) { return { path: path, ws: null, dead: false, sent: 0, heard: 0, busy: false, asking: false, tried: 0 }; }
   var chat = track('/ws/msg/'), troll = track('/ws/tb/');
 
   /** Stands in for the browser's WebSocket, to know the sockets the site opens. They work as before. */
@@ -23,9 +27,16 @@
       if (String(url).indexOf(link.path) === -1) return;
       link.ws = ws;
       link.dead = false;
+      link.heard = Date.now();
+      ws.addEventListener('message', function () { link.heard = Date.now(); });
       ws.addEventListener('close', function () { if (link.ws === ws) link.dead = true; });
       var send = ws.send;
-      ws.send = function (data) { link.sent = Date.now(); return send.call(ws, data); };
+      ws.send = function (data) {
+        var at = link.sent = Date.now();
+        // The server answers everything the site sends. After a long silence it gets asked once more, see alive.
+        setTimeout(function () { if (link.ws === ws && !link.dead && link.heard < at && !document.hidden) check(link); }, 10000);
+        return send.call(ws, data);
+      };
     });
     return ws;
   }
@@ -39,6 +50,42 @@
     setTimeout(function () {
       if (link.ws === ws && !link.dead && Date.now() - link.sent > 55000) ping();
     }, 60000);
+  }
+
+  /** The site's own ping, without its wait of 50 seconds. False when it can't be sent right now. */
+  async function ping(link) {
+    var id = Math.floor(100000 + Math.random() * 899998);
+    if (link === troll) {
+      if (typeof trollbox_globals === 'undefined') return false;
+      link.ws.send(JSON.stringify({ id: id, recipient: 'server', content: 'ping', user_guid: trollbox_globals.user_guid, session_token: trollbox_globals.session_token, date: Math.round(Date.now() / 1000) }));
+      return true;
+    }
+    var state = messenger();
+    if (!state || !state.prepared_private_key) return false; // the recovery code comes first
+    var packed = await pgp_prepare_server_message({ sender: state.user_guid, recipient: 'server', content: 'ping' }, { sender_prv: state.prepared_private_key });
+    if (!packed || link.ws.readyState !== 1) return false;
+    link.ws.send(JSON.stringify(packed));
+    return true;
+  }
+  /** Asks for a sign of life. Without one after 5 seconds the connection counts as closed, and opens again. */
+  async function check(link) {
+    var ws = link.ws;
+    if (!ws || link.dead || link.busy || link.asking || ws.readyState !== 1 || !navigator.onLine) return;
+    link.asking = true;
+    var at = Date.now(), sent = false;
+    try { sent = await ping(link); } catch (e) { /* the site changed */ }
+    if (sent) await new Promise(function (done) { setTimeout(done, 5000); });
+    link.asking = false;
+    if (!sent || link.ws !== ws || link.heard >= at || document.hidden || !navigator.onLine) return;
+    // Its close can take minutes to come through, and the site would report it then, long after the new one is open.
+    ws.onclose = ws.onerror = ws.onmessage = null;
+    try { ws.close(); } catch (e) { /* gone anyway */ }
+    link.dead = true;
+    revive();
+  }
+  /** Both of them, when nothing has arrived for so many seconds. */
+  function checkAll(quiet) {
+    [chat, troll].forEach(function (link) { if (link.ws && !link.dead && Date.now() - link.heard > quiet * 1000) check(link); });
   }
 
   /** Whether to connect again now. */
@@ -154,8 +201,8 @@
   }
 
   function revive() { reviveChat(); reviveTrollbox(); }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(revive, 300); });
-  window.addEventListener('online', function () { setTimeout(revive, 1000); });
-  document.addEventListener('pointerdown', revive, true); // closed for being idle: next tap revives
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { revive(); checkAll(10); }, 300); });
+  window.addEventListener('online', function () { setTimeout(function () { revive(); checkAll(0); }, 1000); });
+  document.addEventListener('pointerdown', function () { revive(); checkAll(60); }, true); // closed for being idle: next tap revives
   window.addEventListener('load', restoreDraft);
 })();

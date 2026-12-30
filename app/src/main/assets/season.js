@@ -4,18 +4,23 @@
 //
 // Snow and rain are here as well. Every theme can have them, also one that only changes colors, and the site's own.
 //
-// Expects theme, or null for the site's own colors, ART from the theme's own art file, and prefs = {season: 'christmas' |
-// 'halloween' | 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | 'lich', the name of a drawn scene (see drawn below) or
-// null, light: boolean, look: see Look.kt, false for off, paint: colors, picture: address of the background someone picked, or null}.
+// And your own picture behind any theme, and the cursor that goes with a theme, for a mouse.
+//
+// Expects app, theme, or null for the site's own colors, ART from the theme's own art file, and prefs = {season: 'christmas' |
+// 'halloween' | 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | 'lich' | 'zone', the name of a drawn scene (see drawn below)
+// or null, base: name of the theme, light: boolean, look: see Look.kt, false for off, paint: colors, picture: address of the background
+// someone picked, or null, cursor: the same for a cursor, trollboxPlace: where trollbox.js puts the trollbox}.
 (function () {
   'use strict';
   var look = prefs.look || {};
-  if (window.top !== window || !prefs.season && !look.snow && !look.storm || window.__bazaarShellSeason) return;
+  var yours = !!(look.picture && prefs.picture); // the Lich Witch and The Zone have an option of their own for it
+  if (window.top !== window || !prefs.season && !look.snow && !look.storm && !yours || window.__bazaarShellSeason) return;
   window.__bazaarShellSeason = true;
   var calm = /^\/(order|new-|edit-|login|signup|my-|settings|dashboard)/.test(location.pathname);
   var chat = /^\/messenger\b/.test(location.pathname), typing = false;
   // These themes move even when Android's own animations are off. Whoever picks snow gets snow.
   var light = !!prefs.light;
+  var colors = theme || prefs.paint || {}; // the site's own colors have no theme
   function random(a, b) { return a + Math.random() * (b - a); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
@@ -143,15 +148,17 @@
     // The camel looks to the left, so a positive angle puts a foot forward. A foot on the ground goes back evenly, then the leg swings forward
     // with a bent knee. Camels pace: both legs of one side go together, and the far side is half a step later. --step is one full step.
     '.bz-leg{--tilt:-6deg}.bz-front{--tilt:0deg}.bz-far:not(.bz-front){--tilt:5deg}' + // the hind legs don't stand straight in the drawing
-    '.bz-camel path{fill:#4cc414;fill-rule:evenodd}.bz-camel .k{fill:#0a1206}.bz-walk .bz-shade{display:none}' +
+    // The colors reach a little under the black lines, so that no gap shows between them.
+    '.bz-camel{overflow:visible}.bz-camel path{fill:#000;fill-rule:evenodd}.bz-camel [class^=k]{fill-rule:nonzero;stroke-width:3.5;stroke-linejoin:round}' +
+    [['k1', '#c5c900'], ['k2', '#6eb500'], ['k3', '#61c71b'], ['k4', '#9ec81e']].map(function (c) { return '.bz-camel .' + c[0] + '{fill:' + c[1] + ';stroke:' + c[1] + '}'; }).join('') +
     '.bz-walk .bz-leg{animation:bz-leg var(--step) linear infinite}.bz-walk .bz-shin{animation:bz-shin var(--step) ease-in-out infinite}' +
     '.bz-walk .bz-front,.bz-walk .bz-front .bz-shin{animation-delay:calc(var(--step)*-.9)}.bz-walk .bz-far,.bz-walk .bz-far .bz-shin{animation-delay:calc(var(--step)*-.5)}' +
     '.bz-walk .bz-far.bz-front,.bz-walk .bz-far.bz-front .bz-shin{animation-delay:calc(var(--step)*-.4)}' +
     '@keyframes bz-leg{0%,to{transform:rotate(calc(17deg + var(--tilt,0deg)))}60%{transform:rotate(calc(-17deg + var(--tilt,0deg)));animation-timing-function:ease-in-out}}' +
     '@keyframes bz-shin{0%,56%{transform:rotate(0)}78%{transform:rotate(-34deg)}to{transform:rotate(0)}}' +
-    '.bz-walk .bz-camel{overflow:visible;animation:bz-sway calc(var(--step)/2) ease-in-out infinite alternate}@keyframes bz-sway{from{transform:rotate(-.8deg)}to{transform:translateY(-3%) rotate(.8deg)}}' +
+    '.bz-walk .bz-camel{animation:bz-sway calc(var(--step)/2) ease-in-out infinite alternate}@keyframes bz-sway{from{transform:rotate(-.8deg)}to{transform:translateY(-3%) rotate(.8deg)}}' +
     '.bz-walk .bz-head{animation:bz-nod calc(var(--step)/2) ease-in-out infinite alternate}@keyframes bz-nod{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}' +
-    '.bz-rest .bz-head{animation:bz-look 11s ease-in-out infinite}@keyframes bz-look{0%,22%,to{transform:rotate(0)}30%,46%{transform:rotate(-7deg)}56%,80%{transform:rotate(5deg)}}' +
+    '.bz-rest .bz-head{animation:bz-look 11s ease-in-out infinite}@keyframes bz-look{0%,22%,to{transform:rotate(0)}30%,46%{transform:rotate(-5deg)}56%,80%{transform:rotate(4deg)}}' +
     '@keyframes bz-caravan{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}' +
     '.bz-type{font:13px/19px ui-monospace,monospace;white-space:pre;overflow:hidden}.bz-type::after{content:"\\2588";animation:bz-caret 1.100s infinite}' +
     '.bz-haunt{animation:bz-haunt 15s ease-in-out infinite}.bz-haunt svg,.bz-figure svg{display:block;width:100%;height:auto}' +
@@ -206,7 +213,7 @@
       if (s && s.position === 'fixed') floor = Math.min(floor, Math.round(r.top));
     });
   }
-  function trollbox() { // the box in the lower right corner, closed or open. Null when it fills the screen.
+  function trollbox() { // the box at the bottom, closed or open. Null when it fills the screen.
     var el = document.querySelector('.trollbox'), r = el && el.offsetParent !== undefined && el.getBoundingClientRect();
     return r && r.width && r.top > top + 60 ? r : null;
   }
@@ -348,6 +355,14 @@
   var COL = 3, STORE = '__bazaarShellSnow';
   var LEDGES = '.listings-product, .forum-topic, .forum-post, .view-listing-main-photo-container, .view-listing-sidebar, .view-profile-sidebar, .comment, .review, ' +
     '.search-page-search-form input[type=text], .home-search input[type=text], .homepage-categories-actions a, .button, .msg-box, .msg-search-username-input';
+  var firsts = new Map();
+  /** In the site's List view, whether this listing is the 'first' row or one of the 'rest'. Snow on every one of them looks striped. */
+  function inList(el) {
+    var list = el.matches('.listings-product') && el.closest('.listings-compressed');
+    if (!list) return '';
+    if (!firsts.has(list)) firsts.set(list, Array.prototype.filter.call(list.querySelectorAll('.listings-product'), function (one) { return one.getBoundingClientRect().height > 10; })[0]);
+    return firsts.get(list) === el ? 'first' : 'rest';
+  }
   /** Whether you can see where an element begins. Nothing lies in the air on one without a color, picture or line of its own. */
   var visible = new WeakMap();
   function shows(el) {
@@ -461,6 +476,7 @@
       var t = trollbox();
       box.on = !!t && piling;
       if (t) { box.x = t.left; box.y = t.top; widen(box, t.width); }
+      firsts = new Map();
       ground.on = piling && !typing; ground.x = 0; ground.y = floor; ground.deep = chat ? 24 : Math.max(44, Math.min(100, (floor - top) * 0.13)); widen(ground, w);
       near = [];
       if (!piling) return;
@@ -468,9 +484,11 @@
         var r = el.getBoundingClientRect();
         if (r.bottom < -h || r.top > h * 1.6 || r.width < 60 || r.height < 20 || near.length > 26) return;
         if (el.parentElement.closest('.header, .trollbox, .secondary-header') || !shows(el)) return;
-        var l = all.get(el);
+        var l = all.get(el), row = inList(el);
+        if (row === 'rest' && look.pile_list !== 'thin') return;
         if (!l) {
-          all.set(el, l = ledge(el, r.width < 130 ? 7 : 11, depthFor(el, r.width, r.height)));
+          var part = row && look.pile_list === 'thin' ? 0.25 : 1;
+          all.set(el, l = ledge(el, (r.width < 130 ? 7 : 11) * Math.max(part, 0.4), depthFor(el, r.width, r.height) * part));
           l.fresh = true;
         }
         if (l.x !== r.left || l.y !== r.top + scrollY) { l.x = r.left; l.y = r.top + scrollY; l.dirty = true; redraw = true; }
@@ -857,9 +875,11 @@
     function findEdges() {
       var before = edges, t = trollbox();
       edges = [];
+      firsts = new Map();
       Array.prototype.forEach.call(document.querySelectorAll(LEDGES), function (el) {
         var r = el.getBoundingClientRect();
         if (r.bottom < top || r.top > h || r.width < 60 || r.height < 20 || edges.length > 26 || el.parentElement.closest('.header, .trollbox, .secondary-header') || !shows(el)) return;
+        if (inList(el) === 'rest' && look.pile_list !== 'thin') return;
         var same = before.filter(function (e) { return e.el === el; })[0];
         edges.push({ el: el, x: r.left, y: r.top + scrollY, w: r.width, h: r.height, wave: same ? same.wave : random(0, 9) });
       });
@@ -1258,6 +1278,25 @@
       var logo = hangPicture(ART.logo, Math.min(innerWidth * 0.84, 460), 0, 0.44, 0.42 * dim).el;
       every(6, 13, function () { tear(logo); });
     }
+    if (look.terminal !== false) terminal(dim);
+    if (look.glitch !== false) every(12, 26, function () {
+      for (var i = 0; i < 6; i++) {
+        var bar = add('', 'left:0;right:0;z-index:96;top:' + random(top, floor).toFixed(0) + 'px;height:' + random(2, 13).toFixed(0) + 'px;background:' + pick(['rgba(223,45,47,.5)', 'rgba(255,255,255,.16)', 'rgba(0,190,200,.26)']));
+        bar.animate([{ transform: 'translateX(-14%)' }, { transform: 'translateX(9%)' }, { transform: 'translateX(-5%)' }], { duration: random(180, 340), easing: 'steps(3)' }).onfinish = bar.remove.bind(bar);
+      }
+      var name = document.querySelector('.header-logo-img');
+      if (name) tear(name);
+    });
+    if (look.hello !== false && location.pathname === '/') {
+      var hello = add('', 'z-index:96;left:10px;bottom:' + (innerHeight - floor + 12) + 'px;padding:7px 11px;background:' + theme.surface + ';color:' + theme.text + ';border:1px solid ' + theme.accent, 'bz-corner bz-type');
+      onTrollbox(hello, 10, true);
+      setTimeout(function () {
+        type(hello, '', 'hello, friend.', 120, function () { setTimeout(function () { hello.classList.add('bz-away'); setTimeout(function () { hello.remove(); }, 400); }, 5000); });
+      }, 900);
+    }
+  }
+  /** Types by itself behind the page. dim makes it fainter. */
+  function terminal(dim) {
     var talk = [['whoami', 'root'], ['uname -a', 'Linux fsociety 3.10.0 x86_64 GNU/Linux'], ['ps aux | grep evil', 'e-corp   1337  99.9  evil --world-wide'],
       ['ssh root@e-corp', 'Permission denied, please try again.', 'Permission denied, please try again.', 'Welcome to E Corp.'], ['ls', 'fsociety00.dat   readme.txt'], ['cat readme.txt', 'LEAVE ME HERE'],
       ['ping -c 1 friend', '64 bytes from friend: time=0.42 ms'], ['tor --verify-config', 'Configuration was valid'], ['monero-wallet-cli balance', 'none of your business'], ['./fsociety00.dat', 'loading ...', 'decrypting ...', 'control is an illusion'],
@@ -1275,39 +1314,25 @@
     }
     while (old.length < room * 0.7) run(true);
     run();
-    if (look.glitch !== false) every(12, 26, function () {
-      for (var i = 0; i < 6; i++) {
-        var bar = add('', 'left:0;right:0;z-index:96;top:' + random(top, floor).toFixed(0) + 'px;height:' + random(2, 13).toFixed(0) + 'px;background:' + pick(['rgba(223,45,47,.5)', 'rgba(255,255,255,.16)', 'rgba(0,190,200,.26)']));
-        bar.animate([{ transform: 'translateX(-14%)' }, { transform: 'translateX(9%)' }, { transform: 'translateX(-5%)' }], { duration: random(180, 340), easing: 'steps(3)' }).onfinish = bar.remove.bind(bar);
-      }
-      var name = document.querySelector('.header-logo-img');
-      if (name) tear(name);
-    });
-    if (look.hello !== false && location.pathname === '/') {
-      var hello = add('', 'z-index:96;left:10px;bottom:' + (innerHeight - floor + 12) + 'px;padding:7px 11px;background:' + theme.surface + ';color:' + theme.text + ';border:1px solid ' + theme.accent, 'bz-corner bz-type');
-      setTimeout(function () {
-        type(hello, '', 'hello, friend.', 120, function () { setTimeout(function () { hello.classList.add('bz-away'); setTimeout(function () { hello.remove(); }, 400); }, 5000); });
-      }, 900);
-    }
   }
 
   // ---- silk road --------------------------------------------------------------------------------------
   /** A big camel behind the page, dunes at the bottom, a camel in the corner, and a caravan that comes by. */
   function silkroad() {
-    if (look.symbol !== 'off') hangPicture('<div class="bz-rest">' + ART.camel + '</div>', Math.min(innerWidth * 0.72, 330, (floor - top) * 0.5), 128 / 84, 0.75,
+    if (look.symbol !== 'off') hangPicture('<div class="bz-rest">' + ART.camel + '</div>', Math.min(innerWidth * 0.78, 400, (floor - top) * 0.55), 844 / 656, 0.75,
       { light: 0.16, heavy: 0.5 }[look.symbol] || 0.3, true);
     if (look.dunes !== false) add('<svg viewBox="0 0 400 110" preserveAspectRatio="none" style="display:block;width:100%;height:150px"><path fill="#ece3cb" d="M0 62Q70 18 150 46T300 34T400 52V110H0Z"/>' +
       '<path fill="#e0d3b0" d="M0 88Q90 48 190 76T400 70V110H0Z"/></svg>', 'left:0;right:0;bottom:' + (innerHeight - floor) + 'px', 'bz-back');
-    if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:52px', 'bz-corner bz-figure bz-rest'), 40)]);
+    if (look.camel !== false) stand([onTrollbox(add(ART.camel, 'z-index:95;width:68px', 'bz-corner bz-figure bz-rest'), 30)]);
     var walking = false;
     function caravan() {
       if (walking) return;
       walking = true;
       var big = innerWidth > 900 ? 1.5 : 1; // and longer legs walk faster
       // Four camels and the gaps between them. The time follows from the length of a step, so that the feet don't slide over the ground.
-      var one = function (size, i) { return '<div class="bz-figure bz-walk" style="--step:' + (0.93 + i * 0.03) + 's;width:' + size * big + 'px;margin-right:' + (i < 3 ? 18 * big : 0) + 'px">' + ART.camel + '</div>'; };
-      var el = add('<div style="display:flex;align-items:flex-end">' + [34, 31, 34, 29].map(one).join('') + '</div>',
-        'z-index:94;left:0;bottom:' + (innerHeight - floor - 1) + 'px;animation:bz-caravan ' + Math.round((innerWidth + 182 * big) / (17 * big)) + 's linear both');
+      var one = function (size, i) { return '<div class="bz-figure bz-walk" style="--step:' + (0.93 + i * 0.03) + 's;width:' + size * big + 'px;margin-right:' + (i < 3 ? 18 * big : 0) + 'px">' + ART.walker + '</div>'; };
+      var el = add('<div style="display:flex;align-items:flex-end">' + [38, 34, 38, 32].map(one).join('') + '</div>',
+        'z-index:94;left:0;bottom:' + (innerHeight - floor - 1) + 'px;animation:bz-caravan ' + Math.round((innerWidth + 196 * big) / (17.700 * big)) + 's linear both');
       el.addEventListener('animationend', function (e) { if (e.target === el) { el.remove(); walking = false; } });
     }
     if (look.caravan !== false) { setTimeout(caravan, 1500); every(55, 90, caravan); }
@@ -1342,6 +1367,15 @@
   }
 
   // ---- lich witch -----------------------------------------------------------------------------------------
+  /** A file that comes along: for a browser app.file gets it, in the app it has an address on the site that never leaves the phone. */
+  function ours(name) { return app && app.file ? app.file(name) : Promise.resolve('/__bazaar-shell/' + name); }
+  /** Places around Chernobyl, see FEATURES.md for the photos, or your own picture instead of one. */
+  function zone() {
+    if (look.place === false) return;
+    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75;
+    (prefs.picture ? Promise.resolve(prefs.picture) : ours('zone/' + (look.wallpaper || 'truck') + '.webp')).then(function (address) { if (address) ownPicture(address, strong); });
+    overPicture(look.glass !== false);
+  }
   /** Ruins and fog, or your own picture with the text over it kept readable. */
   function lich() {
     if (look.backdrop !== false) {
@@ -1360,7 +1394,8 @@
     addEventListener('load', function () { measure(); fit(); }); // the header can still change while the page loads
     return el;
   }
-  function ownPicture(address, wanted) { // any picture can be in here, so what counts is whether text stays readable on it
+  /** @param tile repeats a small picture */
+  function ownPicture(address, wanted, tile) { // any picture can be in here, so what counts is whether text stays readable on it
     var img = new Image();
     img.onload = function () {
       var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
@@ -1369,7 +1404,7 @@
       var data = g.getImageData(0, 0, 24, 24).data;
       for (var i = 0; i < data.length; i += 4) spots.push([data[i], data[i + 1], data[i + 2]]);
       // Measured with the gray of dates and side notes, the weakest text there is.
-      var bg = rgb(theme.bg), text = bright(rgb((prefs.paint || {}).muted || theme.text)), least = reading() ? 4 : 2.7, strong = wanted;
+      var bg = rgb(colors.bg), text = bright(rgb((prefs.paint || {}).muted || colors.text)), least = reading() ? 4 : 2.7, strong = wanted;
       // All but the brightest spots. A few of those are fine.
       function contrast() {
         var all = spots.map(function (s) {
@@ -1379,7 +1414,7 @@
         return all[Math.floor(all.length / 14)];
       }
       while (strong > 0.1 && contrast() < least) strong -= 0.03;
-      var el = fill('background:url("' + address + '") 50% 35%/cover no-repeat;opacity:' + strong.toFixed(2));
+      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : '50% 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
       el.animate([{ opacity: 0 }, { opacity: strong }], 350);
     };
     img.src = address;
@@ -1395,7 +1430,7 @@
   }
   /** Darkens the parts of the page that lie right on the picture. @param glass lets the picture show through the cards a little */
   function overPicture(glass) {
-    var see = 'rgba(' + rgb(theme.surface).join() + ',.8)', dark = theme.bg, sheet = new CSSStyleSheet(), rules = [];
+    var see = 'rgba(' + rgb(colors.surface).join() + ',.8)', dark = colors.bg, sheet = new CSSStyleSheet(), rules = [];
     // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
     rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title){text-shadow:none}');
     // Not a style element, for the same reason as in openChat.
@@ -1553,7 +1588,7 @@
   /** Puts up the scene of the theme's art file. */
   function drawn() {
     var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
-    var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back'), front = ART.over && layer('left:0;top:0;z-index:94');
+    var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
     var state = {}, w, h, last = 0, box = null;
     if (strong) overPicture(look.glass !== false);
     if (look.mono) {
@@ -1566,8 +1601,7 @@
       measure();
       T.top = top; T.floor = floor; T.phone = w < 800; T.side = freeSide(w);
       state = {};
-      [still, moving, front].forEach(function (c) {
-        if (!c) return;
+      [still, moving].forEach(function (c) {
         c.width = w * ratio; c.height = h * ratio;
         c.style.width = w + 'px'; c.style.height = h + 'px';
         c.getContext('2d').scale(ratio, ratio);
@@ -1575,9 +1609,8 @@
       [still, moving].forEach(function (c) { c.style.opacity = strong * (reading() ? 0.6 : 1); });
       state.ratio = ratio;
       ART.still(still.getContext('2d'), w, h, state, T);
-      if (front) ART.over(front.getContext('2d'), w, h, state, T);
       if (box) { box.remove(); box = null; }
-      var lines = strong && T.side < 150 && ART.says && ART.says(T); // no room beside the page
+      var lines = strong && T.side < 150 && look.corner !== false && ART.says && ART.says(T); // no room beside the page
       if (lines) box = typingBox(lines, ART.ink, state);
       figures.length = 0;
       if (box) figures.push(box);
@@ -1621,6 +1654,7 @@
     c.style.cssText = 'display:block;width:' + wide * 8 + 'px;height:' + seen * line + 'px';
     el.textContent = '';
     el.appendChild(c);
+    onTrollbox(el, T.phone ? 6 : 14, true);
     g.scale(ratio, ratio);
     function draw(caret) {
       var first = Math.max(0, at - seen + 1);
@@ -1655,12 +1689,16 @@
       timer = setTimeout(function () { figures.forEach(function (f) { f.classList.remove('bz-away'); }); }, 1500);
     }, { passive: true, capture: chat }); // a chat scrolls inside its own box
   }
-  function onTrollbox(figure, right) { // stands on the closed trollbox, and makes room for an open one
+  /** Stands on the closed trollbox where that is in the way, and makes room for an open one. @param inset from the right, or from the left */
+  function onTrollbox(figure, inset, left) {
+    var wide = 60, low = parseFloat(figure.style.bottom);
     function move() {
-      var t = trollbox(), closed = t && t.top > innerHeight * 0.75;
-      figure.style.display = t && !closed || !t && document.querySelector('.trollbox-hide') === null && document.querySelector('.trollbox') ? 'none' : '';
-      figure.style.bottom = innerHeight - (closed ? t.top + 1 : floor + 2) + 'px';
-      figure.style.right = right + 'px';
+      wide = figure.offsetWidth || wide;
+      var t = trollbox(), x = left ? inset : innerWidth - inset - wide, there = t && t.left < x + wide && t.right > x, closed = there && t.top > innerHeight * 0.75;
+      figure.style.display = there && !closed || !t && document.querySelector('.trollbox-hide') === null && document.querySelector('.trollbox') ? 'none' : '';
+      figure.style.bottom = (closed ? innerHeight - t.top - 1 : left ? low : innerHeight - floor - 2) + 'px';
+      if (!left) figure.style.right = inset + 'px';
+      figure.onBox = !!closed;
     }
     move();
     var el = document.querySelector('.trollbox');
@@ -1670,7 +1708,6 @@
   }
   /** Lets the scene show through the chat, all of it behind the text. The bubbles and the field you type in stay solid. */
   function openChat() {
-    var colors = theme || prefs.paint; // the site's own colors have no theme
     function thin(color, part) { return 'rgba(' + [1, 3, 5].map(function (i) { return parseInt(color.substr(i, 2), 16); }).join() + ',' + part + ')'; }
     var root = document.documentElement;
     root.classList.add('bz-chat');
@@ -1691,6 +1728,16 @@
       '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}');
     document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
   }
+  /** The arrow becomes something from the theme. Its tip is where you click. Links keep the hand, and fields the text cursor. */
+  function pointer() {
+    var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : 2;
+    (own ? Promise.resolve(own) : ours('cursors/' + prefs.base + '.svg')).then(function (address) {
+      if (!address) return;
+      var sheet = new CSSStyleSheet();
+      sheet.replaceSync('html,body{cursor:url("' + address + '") ' + tip + ' ' + tip + ',auto}');
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+    });
+  }
   /** Snow and rain, for whichever theme. Returns what lies on the ground, for those who stand on it. */
   function weather() {
     if (look.storm) pour();
@@ -1698,13 +1745,24 @@
   }
   /** What runs once the page is there. Which scene it is comes with the theme, what shows of it from its options (see Look.kt). */
   function start() {
+    if (look.cursor) pointer();
     var style = document.createElement('style');
     style.textContent = CSS;
     if (chat) openChat();
     document.head.appendChild(style);
     measure();
-    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion, lich: lich, christmas: null, halloween: null }[prefs.season];
+    var scene = { matrix: rain, anonymous: anonymous, robot: robot, silkroad: silkroad, onion: onion, lich: lich, zone: zone, christmas: null, halloween: null }[prefs.season];
     if (scene === undefined) scene = prefs.season ? drawn : function () {};
+    if (yours && !calm) {
+      ownPicture(prefs.picture, { light: 0.34, heavy: 0.95 }[look.picture] || 0.68, look.picture_fit === 'tile');
+      overPicture(false);
+    }
+    // In the site's List view a scene shows at the sides, not in slices between the rows.
+    if ((prefs.season || yours) && !calm) {
+      var calmer = new CSSStyleSheet();
+      calmer.replaceSync('html body .listings-gallery-listings.listings-compressed{background-color:' + colors.bg + '!important;border-radius:8px}');
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(calmer);
+    }
     if (scene) { if (!calm) { scene(); weather(); } return; }
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {
@@ -1725,11 +1783,11 @@
     if (christmas) {
       hat();
       if (calm) return;
-      var figures = look.figures === false ? [] : [add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner bz-left'), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)];
+      var figures = look.figures === false ? [] : [onTrollbox(add(SNOWMAN, 'z-index:95;left:6px;bottom:' + (innerHeight - floor + 1) + 'px', 'bz-corner bz-left'), 6, true), onTrollbox(add(TREE, 'z-index:95', 'bz-corner'), 34)];
       stand(figures);
       var falling = weather();
       setInterval(function () { // they stand on the snow instead of drowning in it
-        if (!document.hidden) figures.forEach(function (el, i) { el.style.translate = '0 ' + (i && trollbox() ? 0 : -Math.max(0, falling.depth(i ? innerWidth - 66 : 32) - 22)).toFixed(0) + 'px'; });
+        if (!document.hidden) figures.forEach(function (el, i) { el.style.translate = '0 ' + (el.onBox ? 0 : -Math.max(0, falling.depth(i ? innerWidth - 66 : 32) - 22)).toFixed(0) + 'px'; });
       }, 2000);
       if (look.santa !== false) {
         addEventListener('click', tapped, true);
@@ -1756,7 +1814,7 @@
       add('', '--c:' + e[0] + ';' + e[1] + ';top:' + e[2] + '%;animation-duration:' + [5, 6.5, 3.8][i] + 's', 'bz-eyes bz-back');
     });
     var figures = [onTrollbox(add(PUMPKIN, 'z-index:95', 'bz-corner'), 44)];
-    if (look.graves !== false) figures.push(add(graves(innerWidth > 700 ? 3 : 1), 'z-index:95;left:0;bottom:' + (innerHeight - floor) + 'px', 'bz-corner bz-graves'));
+    if (look.graves !== false) figures.push(onTrollbox(add(graves(innerWidth > 700 ? 3 : 1), 'z-index:95;left:0;bottom:' + (innerHeight - floor) + 'px', 'bz-corner bz-graves'), 0, true));
     stand(figures);
     if (look.fog !== false) { add('', 'z-index:96;bottom:' + (innerHeight - floor - 34) + 'px', 'bz-fog'); add('', 'z-index:96;bottom:' + (innerHeight - floor - 58) + 'px', 'bz-fog bz-slow'); }
     add('<span style="font-size:24px;position:relative">\ud83d\udd77\ufe0f<i style="position:absolute;left:50%;bottom:78%;width:1px;height:100vh;background:rgba(220,220,220,.6)"></i></span>',

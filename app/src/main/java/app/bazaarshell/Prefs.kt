@@ -245,7 +245,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     val pace: Int get() = paceAt(System.currentTimeMillis())
 
     /** Whether there is anything to look for on the site's public pages. */
-    val watching: Boolean get() = searches.isNotEmpty() || followed.isNotEmpty()
+    val watching: Boolean get() = searches.isNotEmpty() || followed.isNotEmpty() || sections.isNotEmpty()
 
     /** Something is unread that you want to be reminded of. */
     val waits: Boolean get() = remindEvery > 0 && status.let { it != null && (it.messages || it.orders > 0) }
@@ -262,12 +262,43 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getLong("last_success", 0)
         set(value) = store.edit { putLong("last_success", value) }
 
-    var followForum by flag("follow_forum")
+    /** Up to version 0.1.98 one switch for everyone's forum posts. Now each person has their own, see followedFor. */
+    private var followForum by flag("follow_forum")
 
     /** What the forum looked like at the last look for posts of people you follow. Null starts fresh. */
     var forumSeen: ForumFeed.Seen?
         get() = store.getString("forum_seen", null)?.let(ForumFeed.Seen::load)
         set(value) = store.edit { putString("forum_seen", value?.save()) }
+
+    /** The forum's sections, by the names in their addresses, and what they are called. */
+    var forumNames: Map<String, String>
+        get() = JSONArray(store.getString("forum_names", null) ?: "[]").let { all -> List(all.length()) { all.getJSONArray(it) }.associate { it.getString(0) to it.getString(1) } }
+        set(value) = store.edit { putString("forum_names", JSONArray(value.map { JSONArray(listOf(it.key, it.value)) }).toString()) }
+
+    /** What turns the forum's icon red. */
+    var forumNew: List<ForumNew>
+        get() = store.getString("forum_new", null)?.let(ForumNew::load).orEmpty()
+        set(value) = store.edit { putString("forum_new", ForumNew.save(value)) }
+
+    /** The topics you opened last, so nothing alerts you about them as new threads. */
+    var forumOpened: List<Int>
+        get() = store.getString("forum_opened", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
+        private set(value) = store.edit { putString("forum_opened", value.takeLast(100).joinToString(",")) }
+
+    fun openedTopic(id: Int) {
+        if (id !in forumOpened) forumOpened = forumOpened + id
+        if (forumNew.any { it.topic == id }) forumNew = forumNew.filter { it.topic != id }
+    }
+
+    /** Topics with a higher number were started since you last looked, or since you follow a section. */
+    var forumFrom: Int
+        get() = store.getInt("forum_from", 0)
+        set(value) = store.edit { putInt("forum_from", maxOf(value, forumFrom)) }
+
+    /** You stopped the music of a theme with the button on the page. */
+    var musicOff: Boolean
+        get() = store.getBoolean("music_off", false)
+        set(value) = store.edit { putBoolean("music_off", value) }
 
     var lastForum: Long
         get() = store.getLong("last_forum", 0)
@@ -355,12 +386,59 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("followed", null).orEmpty().lines().filter { it.isNotBlank() }
         private set(value) = store.edit { putString("followed", value.joinToString("\n")) }
 
+    /** Everyone whose new listings, or forum posts, you get. Whoever you follow counts for both, except the ones on the list of that name. */
+    fun followedFor(what: Follow): List<String> = if (what == Follow.FORUM && !followForum) emptyList() else lines(what.not).let { not -> followed.filterNot { name -> not.any { it.equals(name, ignoreCase = true) } } }
+
+    fun followsFor(name: String): Set<Follow> = Follow.entries.filter { what -> followedFor(what).any { it.equals(name, ignoreCase = true) } }.toSet()
+
+    /** @param what none stops following them */
+    fun setFollows(name: String, what: Set<Follow>) {
+        setFollowed(name, what.isNotEmpty())
+        if (what.isEmpty()) return
+        val off = !followForum // the old switch turns into a choice for each person
+        val not = Follow.entries.associateWith { one ->
+            (if (one == Follow.FORUM && off) followed else lines(one.not)).filterNot { it.equals(name, ignoreCase = true) } + listOfNotNull(name.takeIf { one !in what })
+        }
+        store.edit {
+            remove("follow_forum")
+            not.forEach { (one, names) -> putString(one.not, names.joinToString("\n")) }
+        }
+    }
+
+    private fun lines(key: String) = store.getString(key, null).orEmpty().lines().filter { it.isNotBlank() }
+
+    /** What following someone tells you about. */
+    enum class Follow(val key: String, val title: String, val inText: String, val detail: String) {
+        LISTINGS("listings", "New listings", "listings", "When they offer something new."),
+        FORUM("forum", "Forum posts", "forum posts", "When they start a topic or write in one. Comments on listings are not included.");
+
+        /** The setting with the people you follow, but not for this. */
+        val not get() = "follow_not_$key"
+    }
+
+    /** The forum's sections whose new threads you get, as in its addresses. A * is all of them, and then a - takes one out. */
+    val sections: List<String> get() = lines("forum_sections")
+
+    fun followsSection(id: String) = sections.let { if ("*" in it) "-$id" !in it else id in it }
+
+    /** @param id of a section, or * for the whole forum */
+    fun setSection(id: String, on: Boolean) {
+        val now = sections
+        val next = when {
+            id == "*" -> if (on) listOf("*") else emptyList()
+            "*" in now -> if (on) now - "-$id" else now + "-$id"
+            else -> if (on) now - id + id else now - id
+        }
+        store.edit { putString("forum_sections", next.joinToString("\n")) }
+    }
+
     fun isFollowed(name: String) = followed.any { it.equals(name, ignoreCase = true) }
 
     /** Following someone brings back what they post, if you were hiding it. */
     fun setFollowed(name: String, follow: Boolean) {
         val others = followed.filterNot { it.equals(name, ignoreCase = true) }
         followed = if (follow) others + name else others
+        if (!follow) store.edit { Follow.entries.forEach { one -> putString(one.not, lines(one.not).filterNot { it.equals(name, ignoreCase = true) }.joinToString("\n")) } }
         if (follow && isHidden(name)) setHidden(name, Place.whenFollowed(placesHidden(name)))
     }
 
@@ -371,11 +449,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** Minutes between two looks at each of these. They are part of a check, so they never run more often than those. */
     var listingsEvery: Int
-        get() = store.getInt("listings_every", 30)
+        get() = store.getInt("listings_every", 1440)
         set(value) = store.edit { putInt("listings_every", value) }
 
     var forumEvery: Int
-        get() = store.getInt("forum_every", 30)
+        get() = store.getInt("forum_every", 1440)
         set(value) = store.edit { putInt("forum_every", value) }
 
     var pricesEvery: Int
@@ -476,6 +554,19 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var hideAd: Boolean
         get() = store.getBoolean("hide_ad", false)
         set(value) = store.edit { putBoolean("hide_ad", value) }
+
+    var hideNoPhoto by flag("hide_no_photo", usual = false)
+    var hideNewListing by flag("hide_new_listing", usual = false)
+
+    /** The strip with the number of users and orders. */
+    var hideStats by flag("hide_stats", usual = false)
+
+    /** The buttons like Browse 9228 listings, and the headings that can do the same. */
+    var hideBrowse by flag("hide_browse", usual = false)
+    var headingLinks by flag("heading_links")
+
+    /** The parts of the site that go as wide as the window, by the names in list.js. Phones in portrait have no use for it. */
+    val wide: List<String> get() = lines("wide")
 
     /** What a listing without a photo shows, one of NO_PHOTO. Not part of a theme on purpose. */
     var noPhoto: String
@@ -582,6 +673,27 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var keepDrafts by flag("keep_drafts")
     var keepPages by flag("keep_pages")
     var pullRefresh by flag("pull_refresh")
+    var mapFix by flag("map_fix")
+    var bbButtons by flag("bb_buttons")
+
+    /** The forum: its icon in the top bar, red dots for what is new, Follow buttons, alerts for new threads, and a link next to the map's. */
+    var forumIcon by flag("forum_icon")
+    var forumDots by flag("forum_dots")
+    var forumFollow by flag("forum_follow")
+    var threadAlerts by flag("thread_alerts")
+    var forumLink by flag("forum_link", usual = false)
+
+    /** One click reports a listing, after some seconds in which you can take it back. */
+    var reportCards by flag("report_cards", account = true, usual = false)
+    var reportPage by flag("report_page", account = true, usual = false)
+    val reportWait: Int get() = store.getInt("report_wait", 5).takeIf { it in listOf(3, 5, 10) } ?: 5
+
+    /** Leave out the site's messages about a closed WebSocket. */
+    var quietSocket by flag("quiet_socket", usual = false)
+
+    /** Where the trollbox opens, and how see-through it is, from 0 to 100. */
+    val trollboxPlace: String get() = store.getString("trollbox_place", null)?.takeIf { it in listOf("left", "middle") } ?: "right"
+    val trollboxClear: Int get() = store.getInt("trollbox_clear", 0).coerceIn(0, 100)
     var watchdog by flag("watchdog")
 
     /** The trollbox takes the whole screen as soon as it opens. */
@@ -603,9 +715,13 @@ class Prefs private constructor(private val store: SharedPreferences) {
     fun tells(kind: String) = store.getBoolean("tell_$kind", false)
     fun setTells(kind: String, on: Boolean) = store.edit { putBoolean("tell_$kind", on) }
 
-    /** A setting that is on until you turn it off. @param account it does something with your account, see accountOff */
-    private fun flag(key: String, account: Boolean = false) = object : ReadWriteProperty<Any?, Boolean> {
-        override fun getValue(thisRef: Any?, property: KProperty<*>) = !(account && accountOff) && store.getBoolean(key, true)
+    /**
+     * A switch.
+     * @param account it does something with your account, see accountOff
+     * @param usual how it is before you touch it. The ones that start on are listed in FLAGS as well.
+     */
+    private fun flag(key: String, account: Boolean = false, usual: Boolean = true) = object : ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = !(account && accountOff) && store.getBoolean(key, usual)
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) = store.edit { putBoolean(key, value) }
     }
 
@@ -673,6 +789,44 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("last_check", null) ?: "No check yet"
         set(value) = store.edit { putString("last_check", value) }
 
+    // ---- the settings page ---------------------------------------------------------------------
+
+    /** Everything list.js shows, by the same names. Your own files are addresses there. */
+    fun forPage() = JSONObject().also { out ->
+        store.all.filterKeys { it in YOURS || it in HERE }.forEach { (key, value) -> out.put(key, value) }
+        out.put("theme", themeId).put("check_every", checkEvery) // older versions wrote these down in another way
+        store.getString("forum_names", null)?.let { out.put("state_sections", JSONArray(it)) }
+        val app = app ?: return@also
+        OwnFiles.all(app).forEach { file ->
+            val at = file.lastModified()
+            out.put(file.name, JSONObject().put("at", at).also {
+                if (file.name.startsWith("music")) it.put("name", store.getString("${file.name}_name", "Your music")) else it.put("data", "own/${file.name}/$at")
+            })
+        }
+    }
+
+    /** What you changed there. Null puts a setting back to how it came. */
+    fun fromPage(values: JSONObject) {
+        val app = app
+        store.edit {
+            values.keys().forEach { key ->
+                val value = values.get(key)
+                when {
+                    key == "state_quiet" -> askWhoAgain()
+                    app != null && OwnFiles.KEY.matches(key) -> if (value is JSONObject) OwnFiles.save(app, key, value.getString("data")) else OwnFiles.remove(app, key)
+                    key !in YOURS && key !in HERE -> Unit
+                    value is Boolean -> putBoolean(key, value)
+                    value is Int -> putInt(key, value)
+                    value is String -> putString(key, value)
+                    else -> remove(key)
+                }
+            }
+        }
+    }
+
+    /** What the music for a theme is called. Null forgets it. */
+    fun setMusicName(theme: String, name: String?) = store.edit { putString("music_${theme}_name", name) }
+
     // ---- backup --------------------------------------------------------------------------------
 
     /** Everything you set up yourself. Never the login, the messenger's keys or what the checks remember. */
@@ -703,11 +857,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
             listOf(trial.themes, trial.theme, trial.notes, trial.replies, trial.schedule, trial.quiet, trial.speeds, trial.hidden, trial.followed, trial.searches,
                 trial.remindEvery, trial.autoReplyText, trial.hideGone, trial.hideOld, trial.hideFlagged, trial.hideBanner, trial.hideFeatured, trial.watchPrices,
                 trial.hideCategories, trial.hideSubtitles, trial.hideButtons, trial.hideAd, trial.noPhoto, trial.accountOff, TELLS.map(trial::tells),
+                Follow.entries.map(trial::followedFor), trial.sections, trial.wide, trial.trollboxPlace, trial.trollboxClear, trial.reportWait, OFF.map { scratch.getBoolean(it, false) },
                 trial.trollboxFull, trial.forumDaily, trial.forumNewest, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
             check(trial.messageDetail in THAT..WHAT)
-            check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed).all { it.matches(Regex("\\w{1,40}")) })
+            check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed + Follow.entries.flatMap { trial.lines(it.not) }).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
     }
@@ -721,7 +876,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         const val WHAT = 2
 
         /** For noPhoto. The first is how it comes, the last is the site's own gray picture. The names are the same in photos.js. */
-        val NO_PHOTO = listOf("dark", "light", "cameras", "cameras_dark", "site")
+        val NO_PHOTO = listOf("mini_dark", "mini_light", "dark", "light", "cameras", "cameras_dark", "black", "static", "site")
 
         /** For tells(). */
         val TELLS = listOf("reconnect", "read", "hidden", "votes", "drafts", "photos", "checks")
@@ -730,14 +885,20 @@ class Prefs private constructor(private val store: SharedPreferences) {
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
             "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
-            "post_links", "tall_box", "check_after",
+            "post_links", "tall_box", "check_after", "forum_icon", "forum_dots", "forum_follow", "thread_alerts", "heading_links", "bb_buttons", "map_fix",
         )
-        private val YOURS = FLAGS + setOf(
+
+        /** Newer ones that are off until turned on. */
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "quiet_socket")
+
+        /** The settings page can change these too, but they stay on this phone. */
+        private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")
+        private val YOURS = FLAGS + OFF + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "hide_categories",
             "hide_subtitles", "hide_buttons", "hide_ad", "no_photo", "account_off", "watch_prices", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
-            "message_detail", "icon_on_alerts", "forum_newest",
-        ) + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
+            "message_detail", "icon_on_alerts", "forum_newest", "forum_sections", "wide", "trollbox_place", "trollbox_clear", "report_wait", "settings_look",
+        ) + Follow.entries.map { it.not } + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
     }
 }

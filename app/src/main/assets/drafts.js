@@ -8,7 +8,7 @@
   if (window.top !== window || window.__bazaarShellDrafts || prefs.drafts === false) return;
   window.__bazaarShellDrafts = true;
   var KEY = '__bazaarShellDraft:', SENT = '__bazaarShellDraftSent', KEEP = 14 * 86400000;
-  if (!/^\/(forum\/|new-listing|edit-listing)/.test(location.pathname)) {
+  if (!/^\/(forum(\/|$)|new-listing|edit-listing)/.test(location.pathname)) {
     // Somewhere else right after sending means that it went through.
     var gone = sessionStorage.getItem(SENT);
     if (gone) { localStorage.removeItem(KEY + gone); sessionStorage.removeItem(SENT); }

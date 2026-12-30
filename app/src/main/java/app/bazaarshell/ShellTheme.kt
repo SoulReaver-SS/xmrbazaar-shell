@@ -3,6 +3,7 @@ package app.bazaarshell
 import android.content.Context
 import android.graphics.Color
 import androidx.core.graphics.ColorUtils
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Sections of the theme picker. ORIGINAL leaves the site's own colors alone. */
@@ -30,27 +31,42 @@ data class ShellTheme(
     val isDark: Boolean get() = ColorUtils.calculateLuminance(bg) < 0.4
 
     /** Which decorations season.js puts up, if any. */
-    val season: String? get() = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign").firstOrNull { base.startsWith(it) }
+    val season: String? get() = SEASONS.firstOrNull { base.startsWith(it) }
 
     /** Whether season.js has something to do. */
-    val busy: Boolean get() = season != null || listOf(Choice.SNOW, Choice.STORM).any { chosen(it) != "off" }
+    val busy: Boolean get() = season != null || listOf(Choice.SNOW, Choice.STORM, Choice.PICTURE).any { chosen(it) != "off" }
 
     /** Which options of Look.kt go with this theme, by the last word there. Snow and rain go with all of them, also with the site's own colors. */
     private val kinds: Set<String?> get() = buildSet {
         add("weather")
         if (recolor) add(null)
         season?.let(::add)
+        if (season != "lich" && season != "zone") add("yours") // those two have a place for your picture already
         SHARED.forEach { (kind, seasons) -> if (season in seasons) add(kind) }
     }
 
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
-    val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE } }
+    val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE || it == Choice.FONT } }
 
     /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
-    fun usual(choice: Choice) = if (choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich") "normal" else choice.usual
+    fun usual(choice: Choice) = when {
+        choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich" -> "normal"
+        choice == Choice.CORNER && chosen(Choice.WORDS) == "off" -> "off" // whoever turned the text off, before there was a switch for each
+        else -> choice.usual
+    }
 
     /** What you picked for an option, or how it is without that. */
     fun chosen(choice: Choice) = changes[choice.key] ?: usual(choice)
+
+    /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
+    private val slot get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
+
+    /** A copy shows the picture and plays the music of the theme it came from until it has its own. See themes.js for the same in the settings. */
+    val pictureKeys get() = listOf(slot, slot.replace(id, base)).map { "picture_$it" }
+    val musicKeys get() = listOf(id, base).map { "music_$it" }
+
+    /** How loud your own music plays, from 0 to 100. */
+    val volume get() = (changes["volume"]?.toIntOrNull() ?: 30).coerceIn(0, 100)
 
     val textSize: Int get() = chosen(Choice.SIZE).toIntOrNull() ?: 100
 
@@ -79,10 +95,13 @@ data class ShellTheme(
 
         const val CUSTOM = "custom"
 
+        /** Every scene season.js can draw. The id of a theme with one starts with its name. */
+        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign")
+
         /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
         private val SHARED = mapOf(
             "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
-            "scenic" to listOf("lich", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
+            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
             "typed" to listOf("cypherpunk", "manifesto"),
         )
 
@@ -152,6 +171,7 @@ data class ShellTheme(
             theme(Group.SCENE, "silkroad", "Silk Road", "#F1F3EF", "#FFFFFF", "#1D231B", "#2F8F0F"),
             theme(Group.SCENE, "onion", "Onion routing", "#120B18", "#1F1429", "#EFE6F5", "#9B5FC0"),
             theme(Group.SCENE, "lich", "Lich Witch", "#0A0E19", "#161C30", "#E6E6F5", "#7A68EE"),
+            theme(Group.SCENE, "zone", "The Zone", "#0B0D09", "#1B1F17", "#DDD8C6", "#E0A02C"),
             theme(Group.SCENE, "sovereign", "Sovereign Individual", "#101A2A", "#152235", "#EFE9DC", "#E8B45A"),
             theme(Group.SCENE, "manifesto", "Hacker Manifesto", "#0D0D0D", "#151715", "#CDEFCD", "#8CF08C"),
             theme(Group.SCENE, "cypherpunk", "Cypherpunk 1993", "#060606", "#111111", "#C4C4C4", "#F2F2F2"),
@@ -180,6 +200,25 @@ data class ShellTheme(
         fun color(hex: String): Int? = runCatching { Color.parseColor(hex) }.getOrNull()
 
         fun hex(color: Int): String = String.format("#%06X", color and 0xFFFFFF)
+
+        /** All of the above for the settings page, in the form themes.js there takes it. build.py makes the same for the extension. */
+        fun data(): JSONObject {
+            fun pairs(list: List<Pair<String, String>>) = JSONArray(list.map { JSONArray(listOf(it.first, it.second)) })
+            fun colors(shade: Shade) = JSONArray(listOf(true, false).map { dark -> JSONArray(shade.picks(dark).map(::hex)) })
+            return JSONObject()
+                .put("themes", JSONArray(PRESETS.map {
+                    JSONObject().put("group", it.group.name).put("id", it.id).put("name", it.name).put("bg", hex(it.bg)).put("surface", hex(it.surface)).put("text", hex(it.text)).put("accent", hex(it.accent))
+                }))
+                .put("groups", JSONObject().also { all -> Group.entries.forEach { all.put(it.name, it.title) } })
+                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("accents", JSONArray(ACCENTS.map(::hex)))
+                .put("first", DEFAULT.id).put("earlier", EARLIER.id)
+                .put("shades", JSONArray(Shade.entries.map { JSONObject().put("key", it.key).put("title", it.title).put("detail", it.detail) }))
+                .put("picks", JSONObject().put("text", colors(Shade.TEXT)).put("surface", colors(Shade.SURFACE)).put("bg", colors(Shade.BG)))
+                .put("choices", JSONArray(Choice.entries.map {
+                    JSONObject().put("key", it.key).put("title", it.title).put("detail", it.detail).put("season", it.season ?: JSONObject.NULL).put("usual", it.usual)
+                        .put("options", if (it.isSwitch) JSONObject.NULL else pairs(it.options))
+                }))
+        }
 
         /** One of the page scripts that come with the app. */
         fun asset(context: Context, name: String): String =

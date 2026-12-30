@@ -7,10 +7,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -132,7 +128,7 @@ abstract class Screen : AppCompatActivity() {
                 setTextColor(theme.text)
             })
             if (!detail.isNullOrEmpty()) addView(TextView(context).apply {
-                text = Untested.label(title)?.let { labeled(it, detail) } ?: detail
+                text = detail
                 textSize = 13f
                 setTextColor(ColorUtils.blendARGB(theme.text, theme.surface, 0.3f))
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -153,13 +149,6 @@ abstract class Screen : AppCompatActivity() {
             setOnClickListener { onClick() }
         }
         addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
-    }
-
-    /** For features that only automated tests have tried, see Untested. */
-    private fun labeled(label: String, detail: String) = SpannableStringBuilder(label).apply {
-        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        setSpan(ForegroundColorSpan(theme.text), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        append(". ").append(detail)
     }
 
     private fun image(@DrawableRes image: Int, tint: Int) = ImageView(this).apply {

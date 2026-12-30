@@ -55,23 +55,31 @@
   const marks = () => (s.on('show_notes') ? Object.fromEntries(Object.entries(s.notes).map(([name, n]) => [name, n.kind || 'plain'])) : {});
   /** What a page is made from. When it changes, the page loads again. */
   const made = (from) => ({
-    tells: from.tells, noPhoto: from.noPhoto,
-    paint: from.theme.paint(), season: from.theme.season, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
-    picture: from.theme.season === 'lich' ? from.raw.picture?.at || 0 : 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
+    tells: from.tells, noPhoto: from.noPhoto, bare: from.on('hide_no_photo'), newListing: from.on('hide_new_listing'), stats: from.on('hide_stats'), browse: from.on('hide_browse'), headings: from.on('heading_links'),
+    wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait },
+    forum: { icon: from.on('forum_icon'), link: from.on('forum_link'), dots: from.on('forum_dots'), follow: from.on('forum_follow') },
+    font: from.theme.changes.font || 'site', cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
+    among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
+    paint: from.theme.paint(), season: from.theme.season, base: from.theme.base, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
+    picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
     readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
   });
   const now = made(s), stamp = JSON.stringify(now);
-  const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), screenReader: false, picture: now.picture ? s.raw.picture.data : null };
+  /** What is new on the forum, for forum.js. */
+  const forumState = () => ({ sections: s.sections, news: s.raw.state_forum_new || [], opened: s.raw.state_forum_opened || [],
+    newest: Math.max(s.raw.state_forum_from || 0, ...Object.keys(s.raw.state_forum?.topics || {}).map(Number)) });
+  const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), screenReader: false, picture: now.picture ? s.pictureOf(theme).data : null,
+    forum: { ...now.forum, ...forumState() }, cursor: now.cursor ? s.fileOf('cursor', theme).data : null, music: now.hasMusic ? { on: !s.raw.state_music_off } : null };
 
-  const ui = Shell.dialogs(prefs.paint), ears = [], pictures = {};
+  const ui = Shell.dialogs(prefs.paint), ears = [], files = {};
   let shown = '', about = '';
   const app = {
     postMessage: (text) => heard(text),
     addEventListener: (type, run) => ears.push(run),
-    /** One of the drawings for listings without a photo. A page can't open files of the extension, so the background part hands them over. */
-    picture: (name) => (pictures[name] ||= chrome.runtime.sendMessage({ picture: name }).catch(() => null)),
+    /** A drawing, font or cursor that comes with the extension. A page can't open its files, so the background part hands them over. */
+    file: (name) => (files[name] ||= chrome.runtime.sendMessage({ file: name }).catch(() => null)),
   };
   const send = (state) => ears.forEach((run) => run({ data: JSON.stringify(state) }));
 
@@ -93,6 +101,11 @@
     if (what === 'cleared') return cleared(rest);
     if (what === 'unread') return tellCount({ messages: rest === '1', dot: true, quiet: rest === '2' });
     if (what === 'copy') return copyPostLink(rest);
+    if (what === 'section') return followSection(rest);
+    if (what === 'topic') return forumPage({ opened: Number(rest) });
+    if (what === 'forumclear') return forumPage({ clear: true, highest: Number(rest) });
+    if (what === 'threads') return forumPage({ threads: JSON.parse(rest) });
+    if (what === 'music') return ask({ music: rest === '1' ? 'on' : 'off' });
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
     if (!Shell.isName(rest)) return;
     if (what === 'who') { shown = rest; tell(); }
@@ -113,6 +126,7 @@
       { title: 'Settings', detail: 'Alerts, people, listings, backup', run: () => ask({ open: '' }) },
       { title: 'Themes', detail: theme.name, run: () => ask({ open: 'themes' }) },
       { title: 'Forum', detail: 'The forum of the site', run: () => { location.href = '/forum/'; } },
+      ...(now.newListing && document.querySelector('.header-nav-link-new-listing-desktop') ? [{ title: 'New listing', detail: 'Offer something, or say what you look for', run: () => { location.href = '/new-listing/'; } }] : []),
       { title: 'Search the forum', detail: 'Every topic and post, on this computer', run: () => ask({ forum: 'open' }) },
       ...(person ? [{ title: 'Follow, hide or note', detail: person, run: () => askAbout(person) }] : []),
       ...(document.querySelector('.trollbox') ? [{ title: 'Trollbox', detail: 'Over the whole window. Esc makes it small again.', run: () => window.__bazaarShellTrollbox(true) || ui.toast('The trollbox is not connected right now') }] : []),
@@ -123,9 +137,10 @@
   }
   /** What a right click on a username offers. */
   function askAbout(name) {
-    const followed = s.isFollowed(name);
+    const follows = s.followsFor(name), followed = follows.length > 0;
     ui.menu(name, [
-      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : `Alerts you when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.`, run: () => follow(name, !followed) },
+      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : 'Alerts you when they post a new listing or write on the forum.', run: () => follow(name, !followed) },
+      ...(followed ? [{ title: 'Change what you follow', detail: Shell.followsText(follows) + '.', run: () => ui.follow(name, follows, async (what) => { await Shell.setFollows(name, what); ui.toast(what.length ? `Following ${name}: ${Shell.followsText(what).toLowerCase()}` : `You no longer follow ${name}`); }) }] : []),
       { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
       ...(!s.isHidden(name) ? [{ title: 'Hide', detail: 'Everywhere, or only in places you pick. They are not told, and they can still see and message you.', run: () => askToHide(name) }] : [
         { title: 'Change what is hidden', detail: Shell.hidingSummary(s.placesHidden(name)) + '.', run: () => askToHide(name) },
@@ -142,10 +157,17 @@
   }
   /** Says what it does now, since that depends on other settings. */
   async function follow(name, on) {
-    await Shell.setFollowed(name, on);
+    await Shell.setFollows(name, on ? Shell.FOLLOWS.map((f) => f.id) : []);
     const rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
-      : `Following ${name}. You get an alert when they post a new listing${s.on('follow_forum') ? ' or write on the forum' : ''}.${rest}`);
+      : `Following ${name}. You get an alert when they post a new listing or write on the forum.${rest}`);
+  }
+  const forumPage = (what) => chrome.runtime.sendMessage({ forumPage: what }).catch(() => {});
+  /** @param what the section, 1 or 0, and the highest topic number on the page, like questions,1,353 */
+  async function followSection(what) {
+    const [section, on, highest] = what.split(','), name = section === '*' ? 'the whole forum' : (s.raw.state_sections || []).find(([id]) => id === section)?.[1] || section.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    if (!(await ask({ forumPage: { section, on: on === '1', highest: Number(highest) } }))) return;
+    ui.toast(on === '0' ? `You no longer follow ${name}` : `Following ${name}. New threads get a red dot${s.on('thread_alerts') && s.alertsOn ? ' and an alert' : ''}.`);
   }
   /** No places means that they show again. */
   async function hide(name, places) {
@@ -217,6 +239,7 @@
     try { s = await Shell.load(); } catch { return; } // the extension was updated or removed
     if (JSON.stringify(made(s)) === stamp) {
       window.__bazaarShellHide?.(s.hiddenByPlace);
+      window.__bazaarShellForum?.(forumState());
       send({ marks: marks() });
       tell();
       showBar();
@@ -239,11 +262,23 @@
       else if (typeof dot === 'boolean') { if (s.on('read_now')) window.__bazaarShellDot?.(dot); } else if (before && wasUnread) window.__bazaarShellDot?.(true); // someone else wrote as well
     }
     if (changes.state_line && !document.hidden) window.__bazaarShellTell?.('checks', 'Checked at ' + changes.state_line.newValue);
+    if (changes.state_music_off) window.__bazaarShellMusic?.(!changes.state_music_off.newValue);
+    if (['state_forum', 'state_forum_new', 'state_forum_opened', 'state_forum_from'].some((key) => changes[key])) Shell.load().then((fresh) => { s = fresh; window.__bazaarShellForum?.(forumState()); }, () => {});
     if (Object.keys(changes).every((key) => key.startsWith('state_'))) return;
     clearTimeout(soon);
     soon = setTimeout(keepUp, 150);
   });
   listen.call(document, 'visibilitychange', () => { if (!document.hidden) keepUp(); });
+  // Your music plays while a page of the site is in front, see music() in background.js.
+  if (now.hasMusic) {
+    const front = () => { if (chrome.runtime?.id) chrome.runtime.sendMessage({ music: document.hidden ? 'away' : 'front' }).catch(() => {}); };
+    listen.call(document, 'visibilitychange', front);
+    listen.call(window, 'pagehide', () => { if (chrome.runtime?.id) chrome.runtime.sendMessage({ music: 'away' }).catch(() => {}); });
+    // A browser doesn't let a page start a sound before you have done something in it. The first press does it then.
+    listen.call(document, 'pointerdown', front, { once: true, capture: true });
+    if (Shell.firefox) setInterval(() => { if (!document.hidden) front(); }, 20000); // or its background part falls asleep
+    front();
+  }
   listen.call(window, 'pageshow', (e) => { if (e.persisted) keepUp(); });
   listen.call(document, 'keydown', (e) => {
     if (e.key === 'Escape' && html.classList.contains('bazaar-shell-trollbox-full')) window.__bazaarShellTrollbox(false);
