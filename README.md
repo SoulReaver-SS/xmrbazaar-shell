@@ -60,13 +60,7 @@ Sellers, their listings and the sponsor are blurred in these pictures.
 The site tells you about messages and orders, and those come only sometimes. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
 
 <p align="center">
-<img src="docs/alerts.png" width="44%" align="top" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order">
-<img src="docs/alert-order.png" width="44%" align="top" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment">
-</p>
-
-<p align="center">
-<img src="docs/alerts-say.png" width="44%" align="top" alt="The choice of what message alerts say: who wrote and what, only who wrote, or only that something is new">
-<img src="docs/schedule.png" width="44%" align="top" alt="Alert speeds by the hour in the app settings">
+<img src="docs/alerts-all.webp" width="90%" alt="Four pictures: alerts with a message from Bob and two from Alice, an alert about a new order with its price, status and order note, the choice of what message alerts say, and different alert speeds by the hour">
 </p>
 
 - **[Messages](FEATURES.md#alerts-that-say-who-and-what):** One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.
