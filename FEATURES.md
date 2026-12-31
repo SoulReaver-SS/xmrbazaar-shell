@@ -19,7 +19,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 ### Notifications that arrive
 
-Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them.
+Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them. **Send a test alert** in the settings shows whether they reach you, without waiting for a real one.
 
 - **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
 - **Asked for by:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
@@ -314,7 +314,7 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 
 ### Private notes
 
-"Paid late", "good buyer". Always visible on their profile, with the date, and above your chat. Mark it good, careful, avoid or AI account, and a small icon next to their name on listings, in the forum and the trollbox reminds you.
+"Paid late", "good buyer". Always visible on their profile, with the date, and above your chat. Mark it good, careful, avoid or AI account, and a small icon next to their name on listings, in the forum and the trollbox reminds you. **Your notes** in the settings lists all of them, to change one or to delete all at once.
 
 - **Why:** You forget who was who. LocalMonero had this.
 - **How it works:** The note stays on the phone. The site's own code could notice that a name has an icon, but not what you wrote. Good, careful, avoid and AI account (a robot) have their own shapes, so they work without telling colors apart. AI account is your own label: the app does not detect or guess who is one. If you leave the text empty, the label is the note. The list of your notes in the settings has a button that deletes all of them. It asks first, and offers to save a backup.
@@ -711,7 +711,7 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### The settings
 
-They are behind the parrot with a gear in the site's header, which also has the trollbox, the forum search and a few more. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
+They are behind the parrot with a gear in the site's header, which also has the trollbox, the forum search, a way to share the page's link and a few more. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
 
 - **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there.
 - **Two looks:** In the one it starts with, every setting explains itself with a full text. The other has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. You switch it under Dev.
