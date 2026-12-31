@@ -45,12 +45,12 @@ You decide what the homepage shows. Each part has its own switch, and all of the
 
 <p align="center">
 <img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
-<img src="docs/switches.png" width="32%" align="top" alt="Listings and pages in the app settings, with a switch for each part of the homepage">
+<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
 - **As it is:** With the numbers at the top, the banner and paid listings first.
-- **[Switches](FEATURES.md#hide-parts-of-the-homepage):** For the numbers, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
+- **[Pick what to hide](FEATURES.md#hide-parts-of-the-homepage):** Tap a part on the small homepage. This is the look with pictures, which you turn on under Dev. The usual look has a switch for each part: the numbers, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
 - **Customized:** Most parts are hidden here, so the newest listings start right below the search. It also has a Forum link in the top row, a flag for [reporting a listing](FEATURES.md#report-a-listing-with-one-click), and the Christmas theme with snow.
 
 Sellers, their listings and the sponsor are blurred in these pictures.
@@ -103,7 +103,7 @@ The site has no search for its forum. The app reads the public forum once and se
 <p align="center">
 <img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
 <img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
-<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
+<img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
 - **Menu:** Behind the parrot at the top right, with the [fullscreen trollbox](FEATURES.md#fullscreen-trollbox) and [Clear notifications](FEATURES.md#clear-notifications). <sup>[forum](https://xmrbazaar.com/forum/topic/424/)</sup>
