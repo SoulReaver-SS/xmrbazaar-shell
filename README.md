@@ -14,69 +14,58 @@ It goes further than an ad blocker in one way: for things like message alerts, i
 
 The site closes the WebSocket connection of its messenger and trollbox when the page is in the background, and never opens it again. Until you refresh the page, no message is sent or arrives. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/lost.png" width="270" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page"></td>
-<td width="33%" valign="top"><img src="docs/back.png" width="270" alt="The same chat with the app: no error, a message that came in the meantime, and the draft still in the box"></td>
-<td valign="top"><b><a href="FEATURES.md#reconnect">With the app</a></b><br>It does what the website is supposed to do: reconnect the closed WebSocket. You stay in the same chat, messages from the meantime are there, and so is what you were typing.<br><br>In a group chat it refreshes the page for you.</td>
-</tr>
-<tr>
-<td valign="top"><b>On the site</b><br>You get this error and have to refresh the page yourself.</td>
-<td valign="top"><b>With the app</b><br>The same chat a moment later.</td>
-<td></td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/lost.png" width="36%" align="top" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page">
+<img src="docs/back.png" width="36%" align="top" alt="The same chat with the app: no error, a message that came in the meantime, and the draft still in the box">
+</p>
+
+Left, the site: you get this error and have to refresh the page yourself. Right, [with the app](FEATURES.md#reconnect): it does what the website is supposed to do and reconnects the closed WebSocket. You stay in the same chat, messages from the meantime are there, and so is what you were typing. In a group chat it refreshes the page for you.
 
 ## Hiding people
 
 Hide someone, and their trollbox messages, chats, listings, posts and comments no longer show in the app. They are not told, and nothing changes for others. <sup>[forum](https://xmrbazaar.com/forum/topic/78/)</sup>
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/hide.png" width="270" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages"></td>
-<td width="33%" valign="top"><img src="docs/hidden.png" width="270" alt="The list of hidden people, grouped by what is hidden of them"></td>
-<td width="33%" valign="top"><img src="docs/profile.png" width="270" alt="Follow, Hide and a private note on a profile"></td>
-</tr>
-<tr>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hide</a></b><br>Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.</td>
-<td valign="top"><b><a href="FEATURES.md#hide-people">Hidden people</a></b><br>Everyone you hide, grouped by what is hidden of them. Press a name to change it, or show one or all of them again.</td>
-<td valign="top"><b><a href="FEATURES.md#buttons-on-profiles">Profiles</a></b><br>Follow, Hide and a <a href="FEATURES.md#private-notes">private note</a> that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. <a href="FEATURES.md#follow-people">Following</a> someone gets you alerts about their new listings and forum posts.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/hide.png" width="32%" align="top" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages">
+<img src="docs/hidden.png" width="32%" align="top" alt="The list of hidden people, grouped by what is hidden of them">
+<img src="docs/profile.png" width="32%" align="top" alt="Follow, Hide and a private note on a profile">
+</p>
+
+- **[Hide](FEATURES.md#hide-people):** Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.
+- **[Hidden people](FEATURES.md#hide-people):** Everyone you hide, grouped by what is hidden of them. Press a name to change it, or show one or all of them again.
+- **[Profiles](FEATURES.md#buttons-on-profiles):** Follow, Hide and a [private note](FEATURES.md#private-notes) that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. [Following](FEATURES.md#follow-people) someone gets you alerts about their new listings and forum posts.
 
 ## Dead listings and the homepage
 
 The site keeps showing listings of sellers who have not been online for months. The app can hide them, and parts of the homepage. All of this is off at first. <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/switches.png" width="270" alt="Listings and pages in the app settings, with a switch for each part of the homepage"></td>
-<td width="33%" valign="top"><img src="docs/before.png" width="270" alt="The homepage with its banner and the featured section"></td>
-<td width="33%" valign="top"><img src="docs/after.png" width="270" alt="The same homepage with both hidden, so the newest listings come first"></td>
-</tr>
-<tr>
-<td valign="top"><b>Switches</b><br>For <a href="FEATURES.md#hide-sellers-gone-for-30-days">sellers gone for 30 days</a>, <a href="FEATURES.md#hide-listings-older-than-30-days">listings older than 30 days</a>, <a href="FEATURES.md#hide-listings-without-a-photo">listings without a photo</a>, and <a href="FEATURES.md#hide-parts-of-the-homepage">parts of the homepage</a>, one by one: the numbers at the top, the banner, the category icons, the row of buttons, the ad line, the featured section and more.</td>
-<td valign="top"><b>The homepage as it is</b><br>With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.</td>
-<td valign="top"><b>With two parts hidden</b><br>The newest listings come first. Boosted ones still show there and in the search.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/switches.png" width="32%" align="top" alt="Listings and pages in the app settings, with a switch for each part of the homepage">
+<img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
+<img src="docs/after.png" width="32%" align="top" alt="The same homepage with both hidden, so the newest listings come first">
+</p>
+
+- **Switches:** For [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days), [listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days), [listings without a photo](FEATURES.md#hide-listings-without-a-photo), and [parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), one by one: the numbers at the top, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
+- **The homepage as it is:** With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.
+- **With two parts hidden:** The newest listings come first. Boosted ones still show there and in the search.
 
 ## Alerts
 
 The site tells you about messages and orders, and those come only sometimes. The app looks for itself and shows a notification on your phone. <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463)</sup>
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/alerts.png" width="270" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order"></td>
-<td width="33%" valign="top"><img src="docs/alert-order.png" width="270" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment"><br><br><img src="docs/alerts-say.png" width="270" alt="The choice of what message alerts say: who wrote and what, only who wrote, or only that something is new"></td>
-<td width="33%" valign="top"><img src="docs/schedule.png" width="270" alt="Alert speeds by the hour in the app settings"></td>
-</tr>
-<tr>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Messages</a></b><br>One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.</td>
-<td valign="top"><b><a href="FEATURES.md#alerts-that-say-who-and-what">Orders</a></b><br>With the buyer, item, price, status, payment and order note. You can make alerts say less.</td>
-<td valign="top"><b><a href="FEATURES.md#alert-speed-by-the-hour">Hours</a></b><br>How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. <a href="FEATURES.md#instant-messages">Instant messages</a> have only had automated tests so far.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/alerts.png" width="44%" align="top" alt="Phone alerts: a message from Bob, two from Alice with their text and buttons, a review and a paid order">
+<img src="docs/alert-order.png" width="44%" align="top" alt="An alert about a new order with the buyer, item, price, status, location, order note and payment">
+</p>
+
+<p align="center">
+<img src="docs/alerts-say.png" width="44%" align="top" alt="The choice of what message alerts say: who wrote and what, only who wrote, or only that something is new">
+<img src="docs/schedule.png" width="44%" align="top" alt="Alert speeds by the hour in the app settings">
+</p>
+
+- **[Messages](FEATURES.md#alerts-that-say-who-and-what):** One alert per person, with their name and the message, decrypted on your phone. Reviews and forum replies come with their text.
+- **[Orders](FEATURES.md#alerts-that-say-who-and-what):** With the buyer, item, price, status, payment and order note. You can make alerts say less.
+- **[Hours](FEATURES.md#alert-speed-by-the-hour):** How often it checks, from every 5 to every 60 minutes, or off. It can differ by the hour. [Instant messages](FEATURES.md#instant-messages) have only had automated tests so far.
 
 Alerts have buttons to [mark something as read or be reminded in an hour](FEATURES.md#buttons-on-alerts). If the phone stops the checks, the app [says so](FEATURES.md#tell-me-when-alerts-stop).
 
@@ -93,33 +82,27 @@ If an alert does not come, [the log](FEATURES.md#the-log) shows what happened.
 
 The site has no search for its forum. The app reads the public forum once and searches that copy. It also tells you about new threads and makes writing easier. <sup>[forum](https://xmrbazaar.com/forum/topic/330/)</sup>
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/search.png" width="270" alt="Forum search with the best match first and the found words marked"></td>
-<td width="33%" valign="top"><img src="docs/forum.png" width="270" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic"></td>
-<td width="33%" valign="top"><img src="docs/bbcode.png" width="270" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below"></td>
-</tr>
-<tr>
-<td valign="top"><b><a href="FEATURES.md#forum-search">Forum search</a></b><br>Every topic and post, best match or newest first. It forgives typos, works offline, and what you type stays on your phone.</td>
-<td valign="top"><b><a href="FEATURES.md#forum-icon-and-red-dots">What is new</a></b><br>Follow the whole forum or some of its sections. The icon at the top turns red, and a red dot shows which topic it is. <a href="FEATURES.md#new-forum-threads">Alerts</a> if you like.</td>
-<td valign="top"><b><a href="FEATURES.md#buttons-for-bbcode">Buttons for BBCode</a></b><br>With a preview. XmrBazaar only shows BBCode in posts by people who donated.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/search.png" width="32%" align="top" alt="Forum search with the best match first and the found words marked">
+<img src="docs/forum.png" width="32%" align="top" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic">
+<img src="docs/bbcode.png" width="32%" align="top" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below">
+</p>
+
+- **[Forum search](FEATURES.md#forum-search):** Every topic and post, best match or newest first. It forgives typos, works offline, and what you type stays on your phone.
+- **[What is new](FEATURES.md#forum-icon-and-red-dots):** Follow the whole forum or some of its sections. The icon at the top turns red, and a red dot shows which topic it is. [Alerts](FEATURES.md#new-forum-threads) if you like.
+- **[Buttons for BBCode](FEATURES.md#buttons-for-bbcode):** With a preview. XmrBazaar only shows BBCode in posts by people who donated.
 
 ## The menu and the settings
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/menu.png" width="270" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more"></td>
-<td width="33%" valign="top"><img src="docs/settings.png" width="270" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top"></td>
-<td width="33%" valign="top"><img src="docs/settings-pictures.png" width="270" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide"></td>
-</tr>
-<tr>
-<td valign="top"><b>Menu</b><br>Behind the parrot at the top right, with the <a href="FEATURES.md#fullscreen-trollbox">fullscreen trollbox</a> and <a href="FEATURES.md#clear-notifications">Clear notifications</a>. <sup><a href="https://xmrbazaar.com/forum/topic/424/">forum</a></sup></td>
-<td valign="top"><b><a href="FEATURES.md#the-settings">Settings</a></b><br>Nearly everything the app adds can be turned off, with a line on what it does. Type a word on top to find a setting.</td>
-<td valign="top"><b>Another look</b><br>With pictures and short lines, or as an old computer. You pick it under Dev.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
+<img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
+<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
+</p>
+
+- **Menu:** Behind the parrot at the top right, with the [fullscreen trollbox](FEATURES.md#fullscreen-trollbox) and [Clear notifications](FEATURES.md#clear-notifications). <sup>[forum](https://xmrbazaar.com/forum/topic/424/)</sup>
+- **[Settings](FEATURES.md#the-settings):** Nearly everything the app adds can be turned off, with a line on what it does. Type a word on top to find a setting.
+- **Another look:** With pictures and short lines, or as an old computer. You pick it under Dev.
 
 ## Colors and themes
 
@@ -175,13 +158,13 @@ The cameras are by AilliA, and their dark versions were made from them. The othe
 
 If you would rather not have an unofficial app do anything with your account, you can still use the rest of it. "Keep every feature that touches my account off" is a switch in the settings, under Dev, in the app and in the browser extension.
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/account-switch.png" width="270" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on"></td>
-<td width="33%" valign="top"><img src="docs/account-off.png" width="270" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is"></td>
-<td valign="top"><b>What goes off</b><br>Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.<br><br><b>What stays</b><br>Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/account-switch.png" width="36%" align="top" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on">
+<img src="docs/account-off.png" width="36%" align="top" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is">
+</p>
+
+- **What goes off:** Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.
+- **What stays:** Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.
 
 The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#keep-every-feature-that-touches-my-account-off)
 
@@ -376,17 +359,15 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 **Only tested automatically**
 
-| How | What |
-|---|---|
-| Emulated Android phones with the live site, not logged in | Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, the trollbox on the left and see-through, the forum icon and its Follow buttons, a font, your own background and music, the page you see without internet, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app |
-| Emulated Android phones with a pretend site and real pushes through Google | Native notifications, the check after you close the site, the log |
-| Emulated Android phones with a pretend site that runs the real messenger code | Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that keeps everything off that touches your account, the lock screen, the themes behind a chat |
-| Emulated Android phones, from an old build to a newer one | Word of a new version, and the app updating itself, and hidden people staying hidden the same way |
-| Brave with a pretend site that runs the real messenger code | The extension's alerts that say who and what, its unread count, messages from people you hide, a click on its icon, and what it does when a native notification arrives |
-| Firefox with the live site, not logged in | The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles |
-| Firefox with the same pretend site and copies of pages | The whole extension for Firefox, installing the signed file, and Firefox updating it by itself |
-| Copies of the site's pages in a test browser | The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome |
-| Only the rules behind them, in unit tests | Watching for new listings, price drops, the warning when alerts stop |
+- **Emulated Android phones with the live site, not logged in:** Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, the trollbox on the left and see-through, the forum icon and its Follow buttons, a font, your own background and music, the page you see without internet, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app
+- **Emulated Android phones with a pretend site and real pushes through Google:** Native notifications, the check after you close the site, the log
+- **Emulated Android phones with a pretend site that runs the real messenger code:** Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that keeps everything off that touches your account, the lock screen, the themes behind a chat
+- **Emulated Android phones, from an old build to a newer one:** Word of a new version, and the app updating itself, and hidden people staying hidden the same way
+- **Brave with a pretend site that runs the real messenger code:** The extension's alerts that say who and what, its unread count, messages from people you hide, a click on its icon, and what it does when a native notification arrives
+- **Firefox with the live site, not logged in:** The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles
+- **Firefox with the same pretend site and copies of pages:** The whole extension for Firefox, installing the signed file, and Firefox updating it by itself
+- **Copies of the site's pages in a test browser:** The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome
+- **Only the rules behind them, in unit tests:** Watching for new listings, price drops, the warning when alerts stop
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
 
@@ -396,12 +377,10 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 This is more of a skin over the website than an app of its own. It was put together because improvements on XmrBazaar itself come slowly, and it does many things in a roundabout way, from the outside. The site has all its data in one database. This app only sees finished pages, so it has to go the long way around:
 
-| | How it works here | If the site did it |
-|---|---|---|
-| **Forum search** | Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed. | One question to the database. Nothing to download, always up to date. |
-| **Alerts** | Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote. | Sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) make use of it, which is still an experiment. |
-| **Old listings** | Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them. | It knows every date, so it could simply leave them out. |
-| **Sellers who are gone** | Opens each seller's profile to see when they were last online. | The same: one more filter. |
+- **Forum search:** Downloads every post to your phone first, about 5 minutes and 8 MB, then searches that copy. An old post that someone edits later goes unnoticed.<br>*If the site did it:* one question to the database. Nothing to download, always up to date.
+- **Alerts:** Looks at a page every few minutes to see if something is new, which costs battery and data. For a message it even has to open the messenger in the background to find out who wrote.<br>*If the site did it:* sends the alert the moment it happens. It has a push server for that, and [Native notifications](FEATURES.md#native-notifications) make use of it, which is still an experiment.
+- **Old listings:** Listings in a search carry no date, so it reads several pages of the newest ones and hides what is not among them.<br>*If the site did it:* it knows every date, so it could simply leave them out.
+- **Sellers who are gone:** Opens each seller's profile to see when they were last online.<br>*If the site did it:* the same: one more filter.
 
 Two more things follow from that:
 
@@ -414,12 +393,10 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 Quite a lot, and that is not ideal. Less of it would be easier to check, and some people keep JavaScript off for good reasons.
 
-| | JavaScript of ours | Of the site |
-|---|---|---|
-| Every page | about 140 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not | two small files, for the trollbox and its push notifications |
-| Messenger | the same, and 8 KB that read who wrote | all of it: it encrypts and decrypts your chats on your device |
-| Alerts, forum search | none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else | |
-| Settings | about 140 KB, one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet | |
+- **Every page:** about 140 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not. The site's own: two small files, for the trollbox and its push notifications.
+- **Messenger:** the same, and 8 KB that read who wrote. The site's own: all of it, because it encrypts and decrypts your chats on your device.
+- **Alerts, forum search:** none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else.
+- **Settings:** about 140 KB, one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet.
 
 None of it is minified or loaded from somewhere else, and there are no libraries in it.
 
