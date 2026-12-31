@@ -582,13 +582,59 @@ Bold, underline, link and picture above the forum's writing box, and a preview o
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 18 scenes, which are colors with something going on behind the page: Anonymous with the mask and the emblem, Mr. Robot with a terminal that types behind the page, Silk Road with a big camel behind the page and a caravan that walks along the bottom, Onion routing with a message that loses a layer at every relay, Matrix with its code rain, Lich Witch with rain and violet magic, three for Christmas with falling snow and a wallpaper of snowy hills, a few trees and lights, Halloween with bats and ghosts, and eight more [described below](#the-newest-scenes). Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 18 scenes, which are colors with something going on behind the page. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
+
+The scenes:
+
+- **Matrix:** its code rain falls behind the page.
+- **Anonymous:** the mask behind the page and the emblem in the corner.
+- **Mr. Robot:** a terminal that types behind the page.
+- **Silk Road:** a big camel behind the page, and a caravan that walks along the bottom.
+- **Onion routing:** a message that loses a layer at every relay.
+- **Lich Witch:** a dark tower and bare trees, with rain, lightning and violet magic.
+- **The Zone:** the exclusion zone around Chernobyl, with three photos to pick from: a ferris wheel, an abandoned truck, which it starts with, and a big radar.
+- **Sovereign Individual:** someone on a rock above the fog, with a parliament and a temple sinking into it, and a net of equal points in the sky.
+- **Hacker Manifesto:** green binary that spells the manifesto of 1986, while its text types itself at the side of the page, or in a small box at the bottom where there is no room for that.
+- **Cypherpunk 1993:** a gray DOS screen on which someone makes a key with PGP.
+- **Dandelion:** seeds that drift away, after Dandelion++, the way Monero passes on a transaction so that nobody sees where it came from.
+- **Night bazaar:** market stalls under lanterns that rise into the sky.
+- **Ring signatures:** rings of points, in which any one could be the signer.
+- **LocalMonero:** a city map with pins, in the colors of the site that closed in 2024.
+- **Christmas night, Christmas tree and Snowy morning:** falling snow, and a wallpaper of snowy hills, a few trees and lights. The first two are dark, the last one is light.
+- **Halloween:** the moon, bats, webs and ghosts.
+
+Each has its own options, like how strong the picture is and whether it moves. Every terminal in a theme, in a corner or behind the page, has a switch.
+
+<p align="center">
+<img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
+<img src="docs/anonymous.png" width="24%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
+<img src="docs/robot.png" width="24%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
+<img src="docs/silkroad.png" width="24%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
+</p>
+<p align="center">
+<img src="docs/onion.png" width="24%" alt="Homepage in Onion routing, with the Tor onion behind the page">
+<img src="docs/lich.png" width="24%" alt="Homepage in Lich Witch, with a dark tower, bare trees, rain and lightning behind the page">
+<img src="docs/sovereign.png" width="24%" alt="Homepage in Sovereign Individual, with someone on a rock above the fog">
+<img src="docs/manifesto.png" width="24%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
+</p>
+<p align="center">
+<img src="docs/cypherpunk.png" width="24%" alt="Homepage in Cypherpunk 1993, with a gray DOS screen behind the page">
+<img src="docs/dandelion.png" width="24%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
+<img src="docs/bazaar.png" width="24%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
+<img src="docs/rings.png" width="24%" alt="Homepage in Ring signatures, with rings of glowing points">
+</p>
+<p align="center">
+<img src="docs/localmonero.png" width="24%" alt="Homepage in LocalMonero, with a city map and pins behind the page">
+<img src="docs/christmas.png" width="24%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
+<img src="docs/halloween.png" width="24%" alt="Homepage in Halloween, with the moon, webs, ghosts and a gravestone">
+<img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
+</p>
 
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Asked for by:** SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. In your messages everything moves behind the text: the scene shows through the chat, while the bubbles, the names in the list and the field you type in stay solid. Orders and forms stay plain. The wallpaper is faint unless you make it stronger. Santa loses a present now and then: tap it, and it pops open with a little confetti and an XMR coin. A link or button under a falling present still gets the tap. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
-- **Tested:** All 68 that recolor the site were measured for readable text on three or four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. Shaking the phone is not tested.
-- **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [season.js](app/src/main/assets/season.js)
+- **Tested:** All 68 that recolor the site were measured for readable text on three or four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. The Zone, Sovereign Individual, Hacker Manifesto, Cypherpunk 1993, Dandelion, Night bazaar, Ring signatures and LocalMonero only had automated tests: on an emulated Android 15 phone with the live site, and in Brave on a wide and a narrow window. Shaking the phone is not tested.
+- **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [season.js](app/src/main/assets/season.js) and a file with the artwork of most scenes, like [art-sovereign.js](app/src/main/assets/art-sovereign.js)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
   - Mr. Robot: the [logo of the show](https://commons.wikimedia.org/wiki/File:Mr._Robot_Logo.svg), too simple for copyright, but a trademark of USA Network.
@@ -602,50 +648,6 @@ Bold, underline, link and picture above the forum's writing box, and a preview o
   - The Zone: three photos of the real place by Jorge Franganillo, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/): the [ferris wheel in Pripyat](https://commons.wikimedia.org/wiki/File:Pripyat_amusement_park_(26823649999).jpg), an [abandoned truck](https://commons.wikimedia.org/wiki/File:Chernobyl-2_(38870926601).jpg) and the [Duga radar](https://commons.wikimedia.org/wiki/File:Chernobyl_Duga_radar_(38155644344).jpg). They are cropped, darkened and recolored for this app.
   - Dandelion, Night bazaar and Ring signatures: drawn for this app. So are all the [cursors](#cursors).
   - Lich Witch: drawn for this app and inspired by [Path of Exile 2](https://pathofexile2.com/) by Grinding Gear Games. No art of the game is in the app, because that is theirs to give away.
-
-<p align="center">
-<img src="docs/christmas.png" width="24%" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
-<img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
-<img src="docs/halloween.png" width="24%" alt="Homepage in Halloween, with the moon, webs, ghosts and a gravestone">
-<img src="docs/theme-settings.png" width="24%" alt="The settings of the Matrix theme, with a live preview at the top">
-</p>
-<p align="center">
-<img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
-<img src="docs/robot.png" width="19%" alt="Homepage in Mr. Robot, with a terminal typing behind the page">
-<img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
-<img src="docs/onion.png" width="19%" alt="Homepage in Onion routing, with the Tor onion behind the page">
-<img src="docs/lich.png" width="19%" alt="Homepage in Lich Witch, with a dark tower, bare trees, rain and lightning behind the page">
-</p>
-
-#### The newest scenes
-
-*Automated tests only*
-
-- **Sovereign Individual:** someone on a rock above the fog, with a parliament and a temple sinking into it, and a net of equal points in the sky.
-- **Hacker Manifesto:** green binary that spells the manifesto of 1986, while its text types itself at the side of the page, or in a small box at the bottom where there is no room for that.
-- **Cypherpunk 1993:** a gray DOS screen on which someone makes a key with PGP.
-- **The Zone:** the exclusion zone around Chernobyl, with three photos to pick from: a ferris wheel, an abandoned truck, which it starts with, and a big radar.
-- **Dandelion:** seeds that drift away, after Dandelion++, the way Monero passes on a transaction so that nobody sees where it came from.
-- **Night bazaar:** market stalls under lanterns that rise into the sky.
-- **Ring signatures:** rings of points, in which any one could be the signer.
-- **LocalMonero:** a city map with pins, in the colors of the site that closed in 2024.
-
-Each has its own options, like how strong the picture is and whether it moves. Every terminal in a theme, in a corner or behind the page, has a switch.
-
-<p align="center">
-<img src="docs/sovereign.png" width="24%" alt="Homepage in Sovereign Individual, with someone on a rock above the fog">
-<img src="docs/manifesto.png" width="24%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
-<img src="docs/cypherpunk.png" width="24%" alt="Homepage in Cypherpunk 1993, with a gray DOS screen behind the page">
-<img src="docs/dandelion.png" width="24%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
-</p>
-<p align="center">
-<img src="docs/bazaar.png" width="24%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
-<img src="docs/rings.png" width="24%" alt="Homepage in Ring signatures, with rings of glowing points">
-<img src="docs/localmonero.png" width="24%" alt="Homepage in LocalMonero, with a city map and pins behind the page">
-</p>
-
-- **Tested:** On an emulated Android 15 phone with the live site, and in Brave on a wide and a narrow window. The text on them was measured on three kinds of pages.
-- **Code:** [season.js](app/src/main/assets/season.js) and a file with the artwork of each, like [art-sovereign.js](app/src/main/assets/art-sovereign.js)
 
 ### Your own picture, fonts and music
 
