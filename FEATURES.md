@@ -21,6 +21,10 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them. **Send a test alert** in the settings shows whether they reach you, without waiting for a real one.
 
+<p align="center">
+<img src="docs/alert-messages.webp" width="62%" align="top" alt="Alerts with a message from Bob, two messages from Alice, a review and an order, with the buttons Mark as read and Remind me in an hour">
+</p>
+
 - **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
 - **Asked for by:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
 - **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
@@ -67,6 +71,12 @@ For finding out why an alert came late or not at all. Off until you turn it on u
 
 The alert itself has the story: who wrote you and what, who ordered which item for how much, the stars and text of a review, the forum post someone answered with.
 
+<p align="center">
+<img src="docs/alert-order.webp" width="32%" align="top" alt="An alert about a new order with its price, status, location, order note and payment">
+<img src="docs/locked-shows.webp" width="32%" align="top" alt="A locked phone with two messages from Alice and a new order, with their text">
+<img src="docs/locked-hides.webp" width="32%" align="top" alt="The same locked phone, where the alerts only say New message and Order update">
+</p>
+
 - **Why:** "You have unread messages" says nothing about whether it can wait.
 - **Messages:** One alert for each person, with all their unread texts, up to five. The site's pages only say that something is unread, so the app opens the site's own messenger for a few seconds without showing it, asks who has unread messages and decrypts the texts on the phone. It never opens a chat and never sends the "read" command, so everything stays unread for you and for the other person. The first time it checks whether the site counted the messages as read anyway. If so, it stops asking for the text and says only who wrote. While messages stay unread it asks again at most every 15 minutes, for someone else who wrote in the meantime.
 - **Orders:** The other person, item, price, status, location, payment and order note, read from the order's page. The first time the app looks whether opening that page made the site count the notification as read. If so, it reads your lists of sales and purchases instead, which have a little less.
@@ -81,6 +91,10 @@ The alert itself has the story: who wrote you and what, who ordered which item f
 ### Alert speed by the hour
 
 Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each row has its hours, its days and its speed. Until you set it up, the speed is the same all day.
+
+<p align="center">
+<img src="docs/alert-hours.webp" width="62%" align="top" alt="Alert speeds by the hour: every 5 minutes on weekdays from 08:00 to 17:00, every 15 minutes in the evening, off at night">
+</p>
 
 - **Why:** Active sellers need fast alerts during the day, and nobody needs them at 4 in the morning.
 - **How it works:** An alarm switches to the next speed when its hours begin, and checks right away for what came in before. Hours that no row covers count as off, and the settings list them. The permanent notification is only there during fast hours.
@@ -163,6 +177,10 @@ Alerts for new listings that contain your words.
 
 Alerts when someone you follow posts a new listing or writes on the forum. You pick for each person: their listings, their forum posts, or both. Follow is on their profile, or hold their name anywhere.
 
+<p align="center">
+<img src="docs/follow.webp" width="62%" align="top" alt="The choice of what to hear about from someone you follow: everything, new listings or forum posts">
+</p>
+
 - **Why:** Relevant listings and posts find you, and you decide whose.
 - **Asked for by:** sepia and TernLatch in [Social Media Style Feed System](https://xmrbazaar.com/forum/topic/385/).
 - **How it works:** Listings come from the same feed as above. For the forum, the app reads the front page, which says how many posts each section has, and only opens topics that grew. One alert per person and topic, however much they write. Comments on listings are not included, because the site has no page that lists what someone wrote on other people's listings. The list stays on the phone, and nobody is told that you follow them. It looks once a day at first, or as often as you pick, down to every 15 minutes.
@@ -208,6 +226,11 @@ Unread messages, orders and the rest, without opening the app.
 ### Reconnect
 
 Chats and the trollbox come back by themselves when you return to the app. The open chat and what you were typing stay.
+
+<p align="center">
+<img src="docs/lost.png" width="44%" align="top" alt="A chat on the site after the connection was lost, with the error Websocket connection closed and a line that asks to copy the draft and refresh the page">
+<img src="docs/back.png" width="44%" align="top" alt="The same chat with the app: no error, a message that came in the meantime, and the draft still in the box">
+</p>
 
 - **Why:** The site closes the connection when the page is hidden, on purpose, but never opens it again. Until a reload, messages do not send or arrive.
 - **Asked for by:** SoulReaver in [post 248](https://xmrbazaar.com/forum/topic/12/post/248/#post_248); SoulReaver in [post 1972](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972); SoulReaver in [post 2251](https://xmrbazaar.com/forum/topic/12/post/2251/#post_2251); SoulReaver in [post 2874](https://xmrbazaar.com/forum/topic/12/post/2874/#post_2874).
@@ -273,6 +296,10 @@ Buttons, chats and messages in the messenger have names, chats open from a keybo
 
 Write common answers once, tap one to put it in the message box. You still press send.
 
+<p align="center">
+<img src="docs/replies.webp" width="62%" align="top" alt="A list of saved replies, like Yes, still available. Ships within 2 days">
+</p>
+
 - **Why:** Sellers type the same answers all day.
 - **How it works:** Inserts the text at the cursor and never sends anything.
 - **Tested:** On a copy of the messenger, and confirmed by hand with a real account.
@@ -295,6 +322,11 @@ The messenger's backup button saves the file to your phone.
 
 Pressing Hide asks where, with a box for each place: the trollbox, forum topics and posts, comments and reviews, their listings, and private messages. All are ticked at first, and "Everything" ticks or clears them together. Someone who only spams the trollbox can be hidden just there. Their profile stays readable, with a bar on top that says what you hide of them. The button there opens the same boxes, so you can show some of it again or all of it. App settings, People, Hidden people has everyone you hide, grouped by what is hidden of them. Press a name to change it, or show everyone again with the button on top, which asks first.
 
+<p align="center">
+<img src="docs/hide.png" width="44%" align="top" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages">
+<img src="docs/hidden.png" width="44%" align="top" alt="The list of hidden people, grouped by what is hidden of them">
+</p>
+
 - **Why:** Trolls and spammers, above all in the trollbox.
 - **Asked for by:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/).
 - **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. On their own profile only the rule for the trollbox applies. With private messages ticked, their chat is gone from the messenger and they cause no alert and get no auto reply. It is called hide and not block because that is all it does: they can still see and message you.
@@ -307,6 +339,10 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 
 Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name.
 
+<p align="center">
+<img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide and a private note on a profile">
+</p>
+
 - **Why:** So they are where you look at someone.
 - **How it works:** The box sits in a closed part of the page that the site's own code cannot look into.
 - **Tested:** Follow, Hide and the note work on profiles, and show beside the seller of a listing, on an emulated Android 15 phone. The ⋯ in chats was only tested on a copy of the messenger.
@@ -315,6 +351,10 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 ### Private notes
 
 "Paid late", "good buyer". Always visible on their profile, with the date, and above your chat. Mark it good, careful, avoid or AI account, and a small icon next to their name on listings, in the forum and the trollbox reminds you. **Your notes** in the settings lists all of them, to change one or to delete all at once.
+
+<p align="center">
+<img src="docs/note.webp" width="62%" align="top" alt="Writing a private note that says Paid late, with the labels Good, Careful, Avoid and AI account">
+</p>
 
 - **Why:** You forget who was who. LocalMonero had this.
 - **How it works:** The note stays on the phone. The site's own code could notice that a name has an icon, but not what you wrote. Good, careful, avoid and AI account (a robot) have their own shapes, so they work without telling colors apart. AI account is your own label: the app does not detect or guess who is one. If you leave the text empty, the label is the note. The list of your notes in the settings has a button that deletes all of them. It asks first, and offers to save a backup.
@@ -370,6 +410,10 @@ One switch that takes every listing without a photo off the homepage, searches a
 
 Two speech bubbles at the top of every page, right of the bell, open the forum. They get a red dot when there is something new for you in it.
 
+<p align="center">
+<img src="docs/forum.png" width="46%" align="top" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic">
+</p>
+
 - **What is new for you:** New threads in the sections you follow, and new forum posts by people you follow. Mentions and topics you subscribed to on the site stay behind the bell, where XmrBazaar puts them.
 - **On the forum:** The topics it is about have a red dot, like chats with something unread. What is not on the front page stands in a short list on top. Opening a topic takes its dot away, and **Clear** takes all of them away.
 - **A link in the row under the search box:** Next to Map, off at first.
@@ -380,6 +424,10 @@ Two speech bubbles at the top of every page, right of the bell, open the forum. 
 ### Forum search
 
 Search every topic and post, best match or newest first. It forgives typos, and the words you looked for are marked in the results. It downloads only when you ask, and the daily update is off until you turn it on.
+
+<p align="center">
+<img src="docs/search.png" width="46%" align="top" alt="Forum search with the best match first and the found words marked">
+</p>
 
 - **Why:** The forum has no search.
 - **Asked for by:** coffee in [forum search feature](https://xmrbazaar.com/forum/topic/330/).
@@ -450,6 +498,12 @@ Select just the address or the tracking number.
 
 Ten switches, in the order of the page, all off until you turn them on:
 
+<p align="center">
+<img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
+<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
+<img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
+</p>
+
 - **New Listing button at the top:** on a PC. The parrot menu then has an entry for it, so you can still post one.
 - **Strip with users and orders:** the colored line with the numbers of the site.
 - **Banner:** the picture on top with the sponsor.
@@ -473,6 +527,10 @@ With everything above "What's new" hidden, that heading moves up, so no empty sp
 *Automated tests only*
 
 Many listings have no photo, and the site shows the same gray picture for each. The app puts a drawing there, one for each kind of listing. AilliA's placeholder images inspired this, and the cameras are hers.
+
+<p align="center">
+<img src="docs/no-photo-minimalist-dark.webp" width="90%" align="top" alt="The same ten listings in dark mode, with the drawings in gray lines on black">
+</p>
 
 - **What you can choose:** Under Listings and pages: minimalist line drawings, a colorful set, only AilliA's images, plain black, the static of an old TV, or the site's gray picture. The first three come in dark and light. Each choice has a small preview. It starts with the minimalist set in dark. This is a setting of its own and does not change with your theme.
 - **How it works:** The label on the card says what kind of listing it is. The minimalist set has one drawing for each kind. Of the colorful one and the cameras, the app picks one at random every time a page loads. It remembers nothing about it.
@@ -526,6 +584,10 @@ At the top of a page, drag down and let go.
 
 Only in the app. In place of Android's gray error page you get a readable one in the colors of your theme, with a button to try again and one for the menu.
 
+<p align="center">
+<img src="docs/offline.webp" width="62%" align="top" alt="A page that says No internet, with the buttons Try again and App menu">
+</p>
+
 - **Without internet:** The page loads by itself once you are back online.
 - **After posting on the forum:** Going back to a page that was the answer to a form could end in "Webpage not available". The app now loads the topic again in the normal way.
 - **Tested:** On an emulated Android 15 phone in airplane mode and back.
@@ -571,6 +633,10 @@ The box for forum posts and listings is nearly half the window high from the sta
 *Automated tests only*
 
 Bold, underline, link and picture above the forum's writing box, and a preview of your post.
+
+<p align="center">
+<img src="docs/bbcode.png" width="46%" align="top" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below">
+</p>
 
 - **How to use them:** Mark some text and press a button, or press Ctrl+B, Ctrl+U or Ctrl+K on a keyboard. A link pasted over marked text turns it into a link. The "?" next to the buttons explains the same.
 - **Good to know:** XmrBazaar only shows BBCode in posts by people who donated. The "?" says so.
@@ -655,6 +721,10 @@ Each has its own options, like how strong the picture is and whether it moves. E
 
 Any theme or color scheme takes a picture of yours as its background, another font, and a music file. Hold a theme, or press its gear in the extension.
 
+<p align="center">
+<img src="docs/own-picture.webp" width="62%" align="top" alt="The theme settings to choose your own picture and your own music">
+</p>
+
 - **Picture:** As one large picture or as a pattern, and you set how strong it shows. The app looks how bright it is and darkens it until the text on it is easy to read, more so in posts, listings and chats. A smaller copy without the photo's own details stays on your device.
 - **Fonts:** Plain, book, typewriter, code, handwriting, comic, pixels, or as on the site. Addresses, keys and codes keep the site's font, so that no letter can be taken for another. They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, JetBrains Mono, Patrick Hand, Comic Neue and Pixelify Sans, all under the [SIL Open Font License](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once. It plays while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
@@ -678,6 +748,11 @@ A short code with the colors, font and options of a theme you changed. Paste it 
 *Automated tests only*
 
 Both can fall in every color scheme and theme, the site's own light and dark mode included. Off at first, except for the snow in the Christmas themes and the rain in Lich Witch, and you can turn those off too. Hold a theme, or press its gear, and look for Snow and Rain.
+
+<p align="center">
+<img src="docs/christmas.png" width="44%" align="top" alt="Homepage in Christmas night, with Santa, a tree and a cabin behind the page, and falling snow that piles up">
+<img src="docs/rain.webp" width="44%" align="top" alt="The choice of rain: off, drizzle, rain, downpour, storm or thunderstorm">
+</p>
 
 - **Snow:** The same as in the Christmas themes, in five strengths from Mild to Tornado. It settles on cards and buttons, piles up, and you can push it around.
 - **In the List view of the site:** Snow settles on the first row only, or in a thin layer on each if you prefer. The scene of a theme shows at the sides, so the rows do not cut it into slices.
@@ -706,6 +781,10 @@ Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own lo
 
 One file with your themes, hidden people, people you follow, notes, saved replies and alert settings, and a way to bring it back.
 
+<p align="center">
+<img src="docs/backup.webp" width="62%" align="top" alt="The settings to save a backup and restore it">
+</p>
+
 - **Why:** Uninstalling the app deletes all of it.
 - **How it works:** A readable text file that you save where you like. Your login and the messenger's recovery code are not in it. Your notes are, so keep it private. After a restore the auto reply stays off until you turn it on.
 - **Tested:** On an emulated Android 15 phone, a saved file brought the chosen theme back after the app's settings were deleted. The other settings are in the same file, but were not checked one by one.
@@ -714,6 +793,12 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 ### The settings
 
 They are behind the parrot with a gear in the site's header, which also has the trollbox, the forum search, a way to share the page's link and a few more. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
+
+<p align="center">
+<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
+<img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
+<img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
+</p>
 
 - **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there.
 - **Two looks:** In the one it starts with, every setting explains itself with a full text. The other has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. You switch it under Dev.
@@ -731,6 +816,11 @@ A page at the bottom of the settings for looking under the hood. [The log](#the-
 
 One switch for anyone who would rather not have an unofficial app do anything with their account. Off at first.
 
+<p align="center">
+<img src="docs/account-switch.png" width="44%" align="top" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on">
+<img src="docs/account-off.png" width="44%" align="top" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is">
+</p>
+
 - **What it turns off:** Alerts about messages, orders and replies, instant messages, auto reply, native notifications, wishlist prices, reconnecting chats, reporting messages as read, voting in place, Clear all at the bell, and the unread count. These settings are dimmed, with a line that says where the switch is.
 - **What stays:** Themes, hiding people, private notes, old listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages, without your login.
 - **Turning it back on:** Everything is the way you had it.
@@ -744,6 +834,10 @@ One switch for anyone who would rather not have an unofficial app do anything wi
 
 Much of what the app does goes unnoticed when it works. These switches put a short line at the bottom left of the page when something happens. Seven of them, each off at first: chats that got reconnected, messages reported as read, what is hidden on a page, votes and subscriptions, drafts that came back, listings without a photo, and checks.
 
+<p align="center">
+<img src="docs/says.webp" width="62%" align="top" alt="The homepage with a small text at the bottom: 17 listings without a photo got a picture">
+</p>
+
 - **What they say:** How many and what, like "Hidden on this page: 3 things by people you hide". Never a name or a text.
 - **Tested:** In Brave, in Firefox and on an emulated Android 15 phone: off at first, and the lines about hidden things and drawings. Not each of the others.
 - **Code:** [tell.js](app/src/main/assets/tell.js)
@@ -753,6 +847,11 @@ Much of what the app does goes unnoticed when it works. These switches put a sho
 ### Browser extension
 
 Most of the app, in Brave or Chrome on a computer: all color schemes and themes, hiding, following, private notes, saved replies, drafts, reconnecting chats, forum search, and alerts by the hour as desktop notifications that say who wrote and what.
+
+<p align="center">
+<img src="docs/brave-search.png" width="48%" align="top" alt="The forum search in the browser, with two posts that contain the words notifications and email">
+<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
+</p>
 
 - **Why:** The site has the same gaps on a computer.
 - **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
@@ -774,6 +873,10 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 
 The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick which parts use the whole width: the homepage, search and categories, profiles, offers or the forum. None does at first.
 
+<p align="center">
+<img src="docs/brave-wide.webp" width="90%" align="top" alt="The homepage on a screen 2560 pixels wide, with eight listings in a row in place of five">
+</p>
+
 - **Tested:** In Brave and Firefox on copies of the site's pages, 2300 pixels wide.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -782,6 +885,10 @@ The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick
 *Automated tests only*
 
 Each scene has a cursor that belongs to it, like a candy cane at Christmas or a USB stick in Mr. Robot. You can turn it off for a theme, or use a picture of yours. Only in the extension, since a phone has none.
+
+<p align="center">
+<img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 18 scenes, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
+</p>
 
 - **Where the browser keeps its own:** Over links and in boxes to write in, so you still see what can be pressed.
 - **Tested:** In Brave and Firefox: that the page gets them, your own one, and none when switched off.
