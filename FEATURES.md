@@ -465,7 +465,7 @@ With everything above "What's new" hidden, that heading moves up, so no empty sp
 
 - **Why:** Personal taste.
 - **How it works:** A style rule for each.
-- **Tested:** The banner, the buttons, the ad line and the featured section work on an emulated Android 15 phone with the live site, all of them in Brave and most in Firefox on a copy of the homepage. [Before and after](README.md#dead-listings-and-the-homepage).
+- **Tested:** The banner, the buttons, the ad line and the featured section work on an emulated Android 15 phone with the live site, all of them in Brave and most in Firefox on a copy of the homepage. [Before and after](README.md#customizing-the-homepage).
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Drawings for listings without a photo

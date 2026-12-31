@@ -2,7 +2,7 @@
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
-<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and dead listings, alerts, a forum search and other colors on top. Alpha.</p>
+<p align="center">An unofficial wrapper around <a href="https://xmrbazaar.com">XmrBazaar</a> for Android, and an extension for Brave, Chrome and Firefox.<br>It shows the same site, with chats that reconnect, ways to hide people and inactive listings, alerts, a forum search and other colors on top. Alpha.</p>
 
 <p align="center"><a href="https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest">Download</a> &nbsp;•&nbsp; <a href="#install">Install</a> &nbsp;•&nbsp; <a href="#in-your-browser-on-a-pc">For your browser</a> &nbsp;•&nbsp; <a href="FEATURES.md">Every feature explained</a> &nbsp;•&nbsp; <a href="#what-was-tested-and-how">What was tested</a> &nbsp;•&nbsp; <a href="#please-read-before-you-use-it">Please read first</a></p>
 
@@ -35,19 +35,25 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 - **[Hidden people](FEATURES.md#hide-people):** Everyone you hide, grouped by what is hidden of them. Press a name to change it, or show one or all of them again.
 - **[Profiles](FEATURES.md#buttons-on-profiles):** Follow, Hide and a [private note](FEATURES.md#private-notes) that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. [Following](FEATURES.md#follow-people) someone gets you alerts about their new listings and forum posts.
 
-## Dead listings and the homepage
+## Inactive listings
 
-The site keeps showing listings of sellers who have not been online for months. The app can hide them, and parts of the homepage. All of this is off at first. <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
+The site keeps showing listings of sellers who have not been online for months. The app can hide [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days), [listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days) and [listings without a photo](FEATURES.md#hide-listings-without-a-photo). All of this is off at first. <sup>[forum](https://xmrbazaar.com/forum/topic/409/)</sup>
+
+## Customizing the homepage
+
+You decide what the homepage shows. Each part has its own switch, and all of them stay visible until you hide them.
 
 <p align="center">
-<img src="docs/switches.png" width="32%" align="top" alt="Listings and pages in the app settings, with a switch for each part of the homepage">
 <img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
-<img src="docs/after.png" width="32%" align="top" alt="The same homepage with both hidden, so the newest listings come first">
+<img src="docs/switches.png" width="32%" align="top" alt="Listings and pages in the app settings, with a switch for each part of the homepage">
+<img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
-- **Switches:** For [sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days), [listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days), [listings without a photo](FEATURES.md#hide-listings-without-a-photo), and [parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), one by one: the numbers at the top, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
-- **The homepage as it is:** With the banner and paid listings first. Sellers and the sponsor are blurred for this picture.
-- **With two parts hidden:** The newest listings come first. Boosted ones still show there and in the search.
+- **As it is:** With the numbers at the top, the banner and paid listings first.
+- **[Switches](FEATURES.md#hide-parts-of-the-homepage):** For the numbers, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
+- **Customized:** Most parts are hidden here, so the newest listings start right below the search. It also has a Forum link in the top row, a flag for [reporting a listing](FEATURES.md#report-a-listing-with-one-click), and the Christmas theme with snow.
+
+Sellers, their listings and the sponsor are blurred in these pictures.
 
 ## Alerts
 
@@ -164,7 +170,7 @@ If you would rather not have an unofficial app do anything with your account, yo
 </p>
 
 - **What goes off:** Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.
-- **What stays:** Themes, hiding people, private notes, dead listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.
+- **What stays:** Themes, hiding people, private notes, inactive listings, drafts, the forum search, and alerts for people and listings you follow. Those only read public pages.
 
 The site itself works as always, so you can still log in and trade. Turn the switch off again and everything is the way you had it. It is off at first and had only automated tests so far. [What exactly it covers](FEATURES.md#keep-every-feature-that-touches-my-account-off)
 
