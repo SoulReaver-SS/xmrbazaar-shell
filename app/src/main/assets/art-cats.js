@@ -279,7 +279,7 @@ var ART = {
   },
   /** Draws a pad that is on the screen. Nothing of it may lie behind a word or a card. */
   show(pad, t, s, T) {
-    const g = pad.g, y = pad.y - window.scrollY;
+    const g = pad.g, y = pad.y - (pad.stays ? 0 : window.scrollY);
     if (T.look.move !== false && (y > T.h || y + pad.h < 0)) return; // without movement it is drawn only once
     g.setTransform(pad.ratio, 0, 0, pad.ratio, 0, 0); g.clearRect(0, 0, pad.w, pad.h);
     g.save(); pad.draw(g, t, s, T); g.restore();
@@ -347,9 +347,19 @@ var ART = {
           const a = Math.sin(t * (1.1 + i * 0.23) + i * 2), m = wide / 2;
           this.tail(g, [[m, -8], [m + a * 2, long * 0.4], [m + a * long * 0.26, long * 0.82], [m + a * long * 0.26 + (a > 0 ? 1 : -1) * long * 0.16 * Math.abs(a) + 2, long - 3]], (q) => (phone ? 3 : 6) * (1 - 0.25 * q), coat, s, T, T.seeded(140 + i * 3 + T.pick(Math.floor(t * 7), 3)));
         });
-        if (stays) { pad.el.style.position = 'fixed'; pad.el.style.left = x - wide / 2 + 'px'; pad.el.style.top = T.top - 1 + 'px'; }
+        if (stays) { pad.stays = true; pad.el.style.position = 'fixed'; pad.el.style.left = x - wide / 2 + 'px'; pad.el.style.top = T.top - 1 + 'px'; if (look.move !== false) pad.el.style.transition = 'transform .15s, visibility .15s'; }
       });
+      this.lift();
     }
+  },
+  /** A bar that stays takes its tails along while you scroll. Where a word or picture comes to one, the tail goes up behind the bar. */
+  lift() {
+    const s = this.now, Y = window.scrollY;
+    s.pads.forEach((p) => {
+      if (!p.stays) return;
+      const top = p.y + Y, up = s.all.some((a) => !a.solid && a.x < p.x + p.w + 2 && a.r > p.x - 2 && a.y < top + p.h + 10 && a.b > top);
+      p.el.style.transform = up ? 'translateY(-' + (p.h + 2) + 'px)' : ''; p.el.style.visibility = up ? 'hidden' : '';
+    });
   },
   /** A coat for one of them, unless you picked one for all. */
   coat: (name, i, T) => ({ orange: 'ginger', black: 'black', gray: 'gray', cream: 'cream', tuxedo: 'tuxedo' }[T.look.coats] || name),
@@ -542,6 +552,7 @@ var ART = {
     if (!this.watch && window.ResizeObserver) { // more came onto the page, or something opened in it
       let soon, before = '';
       const again = () => { clearTimeout(soon); soon = setTimeout(() => { const now = this.now, all = this.taken(T), key = all.length + ' ' + all.reduce((n, a) => n + a.x + a.y * 3 + a.r + a.b, 0).toFixed(0); if (key === before) return; before = key; this.settle(now, T); this.page(this.last || 8, now, T); }, 300); };
+      addEventListener('scroll', () => this.lift(), { passive: true });
       this.watch = new ResizeObserver(again);
       this.watch.observe(document.querySelector('.main') || document.body);
       if (document.fonts) document.fonts.ready.then(again);
