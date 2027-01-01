@@ -4,11 +4,11 @@
 //
 // Expects app, the channel to the app, and prefs = {forum: {icon, link, dots, follow: booleans, sections: what you follow, as
 // in the site's addresses (* is all, and then -name takes one out), news: [{topic, title, section, who, page, post, thread}],
-// newest: the highest topic number known by now, 0 marks nothing, opened: topics you have opened}, hidden: names by place}.
+// newest: the highest topic number known by now, 0 marks nothing, opened: topics you have opened}, isHidden: from browse.js}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellForum) return;
-  var now = prefs.forum || {}, hidden = ((prefs.hidden || {}).forum || []).map(function (n) { return n.toLowerCase(); });
+  var now = prefs.forum || {};
   var ICON = '<svg class="header-nav-link-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
     '<path d="M15.500 2H3.500A1.500 1.500 0 0 0 2 3.500v13l3.500-3.200h10A1.500 1.500 0 0 0 17 11.800V3.500A1.500 1.500 0 0 0 15.500 2z"/><path d="M20.500 8A1.500 1.500 0 0 1 22 9.500V22l-3.500-3.200H10a1.500 1.500 0 0 1-1.400-1"/></svg>';
   var path = location.pathname, onForum = /^\/forum(\/|$)/.test(path);
@@ -32,7 +32,7 @@
   function follows(id) { var list = now.sections || []; return list.indexOf('*') !== -1 ? list.indexOf('-' + id) === -1 : list.indexOf(id) !== -1; }
   function followsAll() { return (now.sections || []).join() === '*'; }
   function news() {
-    return !now.dots ? [] : (now.news || []).filter(function (n) { return hidden.indexOf(String(n.who).toLowerCase()) === -1; });
+    return !now.dots ? [] : (now.news || []).filter(function (n) { return !prefs.isHidden('forum', String(n.who)); });
   }
   function numberOf(link) { return +((link && link.pathname.match(/^\/forum\/topic\/(\d+)/)) || [0, 0])[1]; }
   /** Where the new part of a topic starts. */
@@ -81,7 +81,7 @@
     listed().forEach(function (t) {
       var by = t.link.closest('.forum-topic').querySelector('.forum-topic-publisher a[href*="/user/"]');
       var who = by ? (by.pathname.match(/^\/user\/([A-Za-z0-9_]+)/) || ['', ''])[1] : '';
-      if (t.id <= now.newest || !t.section || !follows(t.section) || known.indexOf(t.id) !== -1 || hidden.indexOf(who.toLowerCase()) !== -1) return;
+      if (t.id <= now.newest || !t.section || !follows(t.section) || known.indexOf(t.id) !== -1 || prefs.isHidden('forum', who)) return;
       found[t.id] = { topic: t.id, title: t.title, section: t.section, who: '', page: 1, post: 0, thread: true };
     });
     var list = Object.keys(found).map(function (id) { return found[id]; });

@@ -374,7 +374,7 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 
 - **Why:** Trolls and spammers, above all in the trollbox.
 - **Asked for by:** CharliePrime in [Fuction Needed to Hide/Block Users](https://xmrbazaar.com/forum/topic/78/).
-- **How it works:** One style rule per person and place, so new trollbox messages are hidden too, before they show. On their own profile only the rule for the trollbox applies. With private messages ticked, their chat is gone from the messenger and they cause no alert and get no auto reply. It is called hide and not block because that is all it does: they can still see and message you.
+- **How it works:** What belongs to them gets a mark as it arrives and is hidden before it shows, also new trollbox messages. The names you hide are never written into the page, so the site's code can't read the list. It could only tell who is missing from the page you look at. On their own profile only the trollbox is hidden. With private messages ticked, their chat is gone from the messenger and they cause no alert and get no auto reply. It is called hide and not block because that is all it does: they can still see and message you.
 - **Following and hiding:** You can follow someone and hide the rest of them, for example the trollbox. Following someone whose posts and listings are both hidden brings those back, and hiding both ends the following.
 - **What stays visible:** Orders, with everything in them, whoever they are with.
 - **Tested:** On emulated Android 15 and 16 phones with the live site, not logged in: picking places on a profile, in the menu on a name and under Hidden people, the trollbox, the forum and the search page. Version 0.1.65 with hidden people in it was updated to this one, and they stayed hidden the same way. In Brave and Firefox on copies of the site's pages, private messages with the real messenger code and a pretend server.
@@ -1139,7 +1139,7 @@ The app is a browser window for the real site. Before a page's own code runs, th
 
 - **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button. Only with [native notifications](#native-notifications) on does something come through Google. The preview of a forum post loads [the pictures in it](#buttons-for-bbcode) from wherever they are.
 - **What stays on the phone:** hidden people, people you follow, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
-- **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out who you hide, because they are missing from the page, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
+- **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out that you hide someone who is missing from the page you look at, but not read the list, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
 - **It is gentle with the site.** One request at a time with pauses, answers are remembered, and features that need more than a few requests are off until you turn them on.
 
 ## What has been tested
