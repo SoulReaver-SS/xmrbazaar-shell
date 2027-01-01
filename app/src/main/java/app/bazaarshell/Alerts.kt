@@ -204,7 +204,13 @@ object Alerts {
             val account = if (full) checkAccount(context, prefs, by) else if (prefs.accountOff) null else "waiting for notifications from the site"
             val listings = checkListings(context, prefs)
             // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
-            val drops = if (full || !prefs.pushWorks || prefs.backupEvery == Schedule.OFF) checkWishlist(context, prefs) else 0
+            // Without one, or when its page fails, everything else still gets its look.
+            val drops = try {
+                if (full || !prefs.pushWorks || prefs.backupEvery == Schedule.OFF) checkWishlist(context, prefs) else 0
+            } catch (e: IOException) {
+                prefs.wrong("when looking at your wishlist", e)
+                0
+            }
             val posts = checkForum(context, prefs)
             // It is not a page of the site, so when it doesn't answer, what the others found still counts.
             val said = try {

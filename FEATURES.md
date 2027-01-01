@@ -184,7 +184,7 @@ Alerts when your words come up in a new listing, on the forum or in the trollbox
   - **Forum:** The same look as for [people you follow](#follow-people), so only topics that grew are opened. Once a day at first.
   - **Trollbox:** A check connects to it, asks for what was said since the last time, and hangs up again, every hour at first. It asks for 30 messages, and for more only after a long break, so nothing in between is missed. Deleted messages can't be found. With a page of the site open and the box closed you hear of a new message at once, and with the box open in front of you there is no alert, because you see it.
 - **Cost:** A look at the trollbox is estimated at about 11 KB, so 0.3 MB a day if it looks every hour.
-- **Tested:** Listings with unit tests. All three in Chromium with a pretend site and trollbox: only whole words, with and without the @, not your own, nobody you hide, nothing twice, the long break, the box open and closed, and the bell before and after. What the app does by itself has unit tests: the words, and the connection to the trollbox against a pretend server.
+- **Tested:** Listings with unit tests. All three in Chromium with a pretend site and trollbox: only whole words, with and without the @, not your own, nobody you hide, nothing twice, the long break, the box open and closed, and the bell before and after. What the app does by itself has unit tests: the words, and the connection to the trollbox against a pretend server. On an emulated Android 15 phone it also read the real trollbox as a guest, 20 to 30 messages in about half a second to a second. No alert from the real one has been seen yet.
 - **Code:** [words.js](app/src/main/assets/words.js), [WordList.kt](app/src/main/java/app/bazaarshell/WordList.kt), [TrollboxFeed.kt](app/src/main/java/app/bazaarshell/TrollboxFeed.kt), [Trollbox.kt](app/src/main/java/app/bazaarshell/Trollbox.kt), [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [background.js](extension/background.js), [WordListTest.kt](app/src/test/java/app/bazaarshell/WordListTest.kt), [TrollboxFeedTest.kt](app/src/test/java/app/bazaarshell/TrollboxFeedTest.kt)
 
 ### Follow people
@@ -320,7 +320,7 @@ Keeps what was said in the trollbox on your device, so you can search it and sav
 - **As a file:** A text file with a line for each message: when, who and what.
 - **Deleting it:** One button deletes everything that is saved. Going back to only the numbers deletes the messages too.
 - **Where it stays:** In the app in a database of its own, and in the browser in the extension's own storage, where the site can't read it. It is not in a backup.
-- **Speed:** With 100,000 made up messages in Chromium on a server, looking up the 90 messages of a page took 3 milliseconds, one new message under 1, saving 90 took 4, and a search took 0.1 to 0.7 seconds.
+- **Speed:** With 100,000 made up messages in Chromium on a server, looking up the 90 messages of a page took 3 milliseconds, one new message under 1, saving 90 took 4, and a search took 0.1 to 0.7 seconds. In the app, on an emulated Android 15 phone, the newest 200 showed after about 0.02 seconds, and a search took 0.1 to 0.8 seconds. Saving 30 took 28 milliseconds.
 - **Tested:** In Chromium on made up pages: saving each message once, the search, the file, and deleting.
 - **Code:** [ChatStore.kt](app/src/main/java/app/bazaarshell/ChatStore.kt), [chat.js](extension/chat.js), [repeats.js](app/src/main/assets/repeats.js)
 
@@ -424,7 +424,7 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 </details>
 
 - **What a badge means:** The site's admins checked someone before they gave it out. That is no guarantee, and no mark behind a name does not mean that someone is real.
-- **Tested:** In Chromium on made up pages: fakes of each kind, real names, learning and forgetting a badge, the trollbox, a profile, and that the site's code can't read which name on your lists it was. Compared with the 535 names in a part of the forum, one was marked by mistake, Monerodon, for monerokon.
+- **Tested:** In Chromium on made up pages: fakes of each kind, real names, learning and forgetting a badge, the trollbox, a profile, and that the site's code can't read which name on your lists it was. Compared with the 535 names in a part of the forum, one was marked by mistake, Monerodon, for monerokon. On an emulated Android 15 phone with the live site, no name on the forum page and in two topics was marked by mistake.
 - **Code:** [names.js](app/src/main/assets/names.js)
 
 ### Warnings in chats
@@ -447,7 +447,7 @@ A button on profiles that reads the newest 200 reviews and counts them: the most
 - **Why:** Many reviews in one day from new accounts are easier to see as a number.
 - **No verdict:** Only numbers. An honest seller can get several reviews in one day, and new people leave real ones. "Just joined" means the month of the review or the one before, because the site only shows the month.
 - **How it works:** Only when you press it. It turns the pages of the reviews with the site's own form, one after the other, at most ten.
-- **Tested:** In Chromium on a made up profile with two pages of reviews. The real form was only looked at.
+- **Tested:** In Chromium on a made up profile with two pages of reviews. The real form was only looked at. On an emulated Android 15 phone it counted the 18 reviews of a real profile.
 - **Code:** [safety.js](app/src/main/assets/safety.js)
 
 ### Report a scam
@@ -524,7 +524,7 @@ A small green sprout behind the name of a seller who joined this month or last m
 
 - **Why:** New is not bad, but it is good to know before you send money first.
 - **How it works:** The site only says the month someone joined, so the sprout can't be exact to the day. The app reads the public profile, as a guest and at most four at a time, when a listing comes near the screen, and remembers the month for good. It shares that look with the switch for sellers who are gone. Top Sellers and mediators are skipped.
-- **Tested:** In Chromium on made up pages: this month, last month and older, one look for each seller, and none for Top Sellers.
+- **Tested:** In Chromium on made up pages: this month, last month and older, one look for each seller, and none for Top Sellers. On an emulated Android 15 phone with the live site, 23 sellers were looked up once each, and those from this month and the last got the mark.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Only Top Sellers
@@ -535,7 +535,7 @@ Hides every listing whose seller doesn't have the site's Top Seller badge. Off a
 
 - **How it works:** The app looks at the badge on the card. A line above the list says how many are hidden, and one press shows them. Your own listings stay, and so do the pages of sellers and your wishlist.
 - **Good to know:** The admins check someone before they give out the badge, but it is no guarantee.
-- **Tested:** In Chromium on a made up page.
+- **Tested:** In Chromium on a made up page. On an emulated Android 15 phone it hid the others on the live homepage.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Forum icon and red dots
@@ -886,7 +886,7 @@ Any theme or color scheme takes a picture of yours as its background, another fo
 - **Where the fonts are from:** They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, Special Elite, Patrick Hand, Comic Neue, JetBrains Mono, VT323, Share Tech Mono, IBM Plex Mono, Space Mono, Tektur, Chakra Petch, Pixelify Sans, Sixtyfour, Silkscreen and Doto. Special Elite is under the Apache License 2.0 and the others under the SIL Open Font License, [see here](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once, up to 60 MB. It plays over and over while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
-- **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. On an emulated Android 15 phone: a font, music that starts, goes on to the next page and pauses in the background, and a picture from an older version that is still there after the update.
+- **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. On an emulated Android 15 phone: a font, music that starts, goes on to the next page and pauses in the background, and a picture from an older version that is still there after the update. In Chromium on made up pages, as wide as a phone and as a PC: nothing wraps, sticks out, is cut off or moves in any of the 17 fonts. The same check on the real site has not run yet.
 - **Code:** [OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt), [Music.kt](app/src/main/java/app/bazaarshell/Music.kt), [font.js](app/src/main/assets/font.js), [player.js](app/src/main/assets/player.js), [sound.js](extension/sound.js)
 
 ### Share a theme
@@ -1092,7 +1092,7 @@ The app is a browser window for the real site. Before a page's own code runs, th
 
 Each feature above has its own line about this, and the [overview](README.md#what-was-tested-and-how) sums it up: what was tried by hand, what only by automated tests, and what not at all. The tests are [in this repository](tests).
 
-An up to date Android System WebView matters. With one from 2020, on an emulated Android 11 phone, the app opens and its settings work, but themes and everything else on the pages do not. The app says so then.
+An up to date Android System WebView matters. With one from 2020, on an emulated Android 11 phone, the app opens, but the settings, the themes and everything else on the pages do not. The app says so then.
 
 Everything here depends on the site's page layout. When the site changes, things can break until the app is updated.
 

@@ -441,7 +441,8 @@ if part('added'): # new after 0.1.98: the forum's icon, the trollbox elsewhere, 
         for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); tap('^Listings$',3); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
 if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, and how fast it is with 100,000 messages. Names and texts never get written down.
     DB='/data/data/app.bazaarshell/databases'
-    SAVED=S('theme','amber')+EVERY+B('keep_log','true')+B('chat_plain','true')+B('hide_repeats','true')+S('searches','the')+S('words_not_listings','the')+S('words_trollbox','the')+I('chat_every',15)
+    COMMON='\n'.join('the is to a and i you it for in of'.split()) # so that some message in the last few surely has one
+    SAVED=S('theme','amber')+EVERY+B('keep_log','true')+B('chat_plain','true')+B('hide_repeats','true')+S('searches',COMMON)+S('words_not_listings',COMMON)+S('words_trollbox',COMMON)+I('chat_every',15)
     def logged(p): return [l[24:160] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
     def told(): return [(a[1] is not None,a[3]) for a in alerts() if a[3]=='words' and a[0]]
     @step('a check reads the real trollbox, with its own connection')

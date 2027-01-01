@@ -171,7 +171,11 @@ def show(what=''):
     for t in alerts():
         if t[3]!='running' and t[0]: say('  ALERT',what,json.dumps(t,ensure_ascii=False))
 def check(wait=25):
-    settings('alerts'); t0=time.time(); tap('^Check now$',7,1)
+    asked=lambda: sh("grep -c 'asked for by you' /data/data/app.bazaarshell/files/log.txt").strip()
+    settings('alerts'); t0=time.time(); before=asked(); tap('^Check now$',7,1)
+    if before.isdigit() and int(before): # with a log that is on, it shows whether the tap landed
+        time.sleep(2)
+        if asked()==before: say('  the button was not hit, once more'); shot('missed'); tap('^Check now$',7,1)
     for _ in range(wait):
         x=texts('^(nothing|.*(?:AM|PM|\\d):? .*(?:new|logged|reach|nothing))')
         if x and time.time()-t0>4: break
