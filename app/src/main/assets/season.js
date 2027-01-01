@@ -1604,6 +1604,7 @@
     },
     /** Presses a stamp through a printer's screen, so that its grays turn into dots, with uneven ink, and gives back the print. gap: from dot to dot, hard: from 0 to 1 */
     press: function (s, gap, hard, chance) {
+      gap *= { fine: 0.68, coarse: 1.7 }[look.dots] || 1;
       var g = s.getContext('2d'), w = s.width, h = s.height, all = g.getImageData(0, 0, w, h), d = all.data, wave = [], from = Math.floor(chance() * 4096);
       for (var i = 0; i < Math.max(w, h); i++) wave.push(Math.sin(i * Math.PI * Math.SQRT2 / gap)); // rows that run at an angle
       for (var y = 0, at = 0; y < h; y++) for (var x = 0; x < w; x++, at += 4) {
@@ -1620,6 +1621,7 @@
     },
     /** The edge through these corners as it gets torn by hand. rough: how far it strays, in pixels */
     torn: function (points, rough, chance, open) {
+      rough *= { cut: 0, ragged: 2.3 }[look.edges] === undefined ? 1 : { cut: 0, ragged: 2.3 }[look.edges];
       for (var i = 0; i < 6 && rough > 0.3; i++, rough *= 0.55) {
         var next = [];
         points.forEach(function (p, k) {
@@ -1650,16 +1652,36 @@
       T.shape(c, points); c.fillStyle = color; c.fill();
       if (rim) { c.strokeStyle = rim; c.lineWidth = 1.1; c.stroke(); }
     },
+    /** The same print with red and blue a little out of line, or as it is without that option. */
+    slipped: function (art) {
+      if (!look.shift) return art;
+      return T.stamp(art.width, art.height, 1, function (g) {
+        [['#D8262E', -1], ['#1E7FC2', 1]].forEach(function (one) {
+          var ghost = T.stamp(art.width, art.height, 1, function (c) {
+            c.drawImage(art, -art.width / 2, -art.height / 2);
+            c.globalCompositeOperation = 'source-in';
+            c.fillStyle = one[0]; c.fillRect(-art.width, -art.height, art.width * 2, art.height * 2);
+          });
+          g.globalAlpha = 0.85; g.drawImage(ghost, -art.width / 2 + one[1] * 2.4, -art.height / 2 - one[1] * 0.8);
+        });
+        g.globalAlpha = 1; g.drawImage(art, -art.width / 2, -art.height / 2);
+      });
+    },
     /** Which of some drawings of the same thing is up: another one at each step, never the same twice in a row. */
     pick: function (step, many, own) { return (step + (own || 0) + Math.floor(step / many) % (many - 1 || 1)) % many; },
     /** Specks and hairs that are on the film for a single picture. */
     dust: function (c, w, h, step, color) {
-      var chance = T.seeded(step * 31 + 7), many = 3 + chance() * w * h / 150000;
+      if (look.specks === false) return;
+      var old = look.specks === 'old', chance = T.seeded(step * 31 + 7), many = (3 + chance() * w * h / 150000) * (old ? 5 : 1);
       c.fillStyle = c.strokeStyle = color;
       for (var i = 0; i < many; i++) T.dot(c, chance() * w, chance() * h, 0.4 + chance() * 1.3);
-      if (chance() > 0.2) return;
-      var x = chance() * w, y = chance() * h;
       c.lineWidth = 0.9;
+      if (old) for (var k = 0; k < 2; k++) { // scratches that run down the film for a while
+        var from = T.seeded(Math.floor(step / 9) * 2 + k)() * w + chance() * 3;
+        c.globalAlpha = 0.5; c.beginPath(); c.moveTo(from, 0); c.lineTo(from + chance() * 4 - 2, h); c.stroke(); c.globalAlpha = 1;
+      }
+      if (chance() > (old ? 0.8 : 0.2)) return;
+      var x = chance() * w, y = chance() * h;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + chance() * 24 - 12, y + chance() * 20, x + chance() * 40 - 20, y + 14 + chance() * 30); c.stroke();
     },
     /** Where someone tapped last, or where the mouse is. */
@@ -1689,7 +1711,8 @@
     var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
     var state = {}, w, h, last = 0, box = null;
     if (strong) overPicture(look.glass !== false);
-    if (look.dusk) iris();
+    if (look.dusk || look.opening) iris();
+    still.style.filter = moving.style.filter = { sepia: prefs.light ? 'sepia(.42) brightness(.96)' : 'sepia(.62)', blue: 'sepia(1) hue-rotate(175deg) saturate(1.9)' }[look.tone] || '';
     if (ART.dress && ART.dress(T)) {
       var dress = new CSSStyleSheet();
       dress.replaceSync(ART.dress(T));
@@ -1754,11 +1777,11 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
     }
   }
-  /** The first page after dusk or dawn opens from the middle, like the iris of an old film. Behind the page, so nothing you read gets covered. */
+  /** The first page after dusk or dawn, or every one, opens from the middle, like the iris of an old film. Behind the page, so nothing you read gets covered. */
   function iris() {
     var KEY = '__bazaarShellTurn', before;
-    try { before = localStorage.getItem(KEY); localStorage.setItem(KEY, prefs.season); } catch (e) { return; } // storage blocked
-    if (!before || before === prefs.season || look.move === false) return;
+    try { before = localStorage.getItem(KEY); localStorage.setItem(KEY, prefs.season); } catch (e) { } // storage blocked
+    if (!look.opening && (!before || before === prefs.season) || look.move === false) return;
     var cover = layer('left:0;top:0', 'bz-back'), g = cover.getContext('2d'), w = cover.width = innerWidth, h = cover.height = innerHeight, at = 0;
     cover.style.width = w + 'px'; cover.style.height = h + 'px';
     (function open() { // a hole torn in paper of the new theme's own color, so that what stands on it can be read all the while

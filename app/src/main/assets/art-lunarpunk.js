@@ -17,9 +17,13 @@ var ART = {
 
   still(c, w, h, s, T) {
     s.ratio = Math.min(s.ratio, 1.5); // print dots are coarse anyway, and a phone has less to draw
-    const chance = T.seeded(2022), phone = T.phone, wide = T.side >= 150, now = T.look.phase === 'full' ? { lit: 1, grows: true } : this.moon(Date.now()), dots = T.look.dots !== false;
+    const chance = T.seeded(2022), phone = T.phone, wide = T.side >= 150, now = { full: { lit: 1, grows: true }, crescent: { lit: 0.16, grows: true } }[T.look.phase] || this.moon(Date.now()), dots = T.look.dots !== false;
+    const look = T.look, big = { small: 0.7, large: 1.4 }[look.moon_size] || 1, left = wide && look.moon_side === 'left', flip = (x) => (left ? 1 - x : x);
+    this.pace = { calm: 4, wild: 11 }[look.tempo] || 7;
+    s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
+    s.light = { white: ['232,236,240', '#FFFFFF', '#D5DADD'], ember: ['240,122,40', '#FFE9CF', '#E58A45'], green: ['96,214,120', '#E6FFE9', '#79C98A'] }[look.glow_color] || ['146,196,226', '#F4FAFD', '#8FB6CE'];
     const low = s.low = T.floor, z = s.z = phone ? 0.72 : Math.min(1.3, Math.max(0.85, h / 900));
-    const mx = wide ? w - T.side * 0.66 : phone ? w * 0.86 : w - 96, my = wide ? T.top + h * 0.17 : phone ? h * 0.232 : T.top + 150, r = wide ? 62 * z : phone ? 27 : 40;
+    const mx = wide ? flip(1 - T.side * 0.66 / w) * w : phone ? w * (big > 1 ? 0.91 : 0.87) : w - 96, my = wide ? T.top + h * 0.17 : phone ? h * (big > 1 ? 0.2 : 0.218) : T.top + 150 - (big - 1) * 20, r = (wide ? 62 * z : phone ? 24 : 40) * big;
     s.moon = [mx, my, r];
     s.grain = (art, gap, hard, own) => (dots ? T.press(art, gap * s.ratio, hard, own) : art);
     const strip = s.grain(T.stamp(256, h, s.ratio, (g) => { // the sky, printed once and laid side by side
@@ -33,7 +37,7 @@ var ART = {
     c.fillRect(0, 0, w * s.ratio, h * s.ratio);
     c.restore();
     c.fillStyle = '#F2F5F6';
-    for (let i = 0; i < w * h / 13000; i++) { const x = chance() * w, y = chance() * h * 0.7, a = 0.5 + chance() * 1.1; c.globalAlpha = 0.3 + chance() * 0.7; T.shape(c, [[x - a, y], [x, y - a * (1 + chance())], [x + a * 0.8, y + 0.3], [x + 0.2, y + a]]); c.fill(); }
+    for (let i = 0, many = look.stars === false ? 0 : w * h / (look.stars === 'many' ? 3600 : 13000); i < many; i++) { const x = chance() * w, y = chance() * h * 0.7, a = 0.5 + chance() * 1.1; c.globalAlpha = 0.3 + chance() * 0.7; T.shape(c, [[x - a, y], [x, y - a * (1 + chance())], [x + a * 0.8, y + 0.3], [x + 0.2, y + a]]); c.fill(); }
     c.globalAlpha = 1;
 
     const halo = s.grain(T.stamp(r * 8, r * 8, s.ratio, (g) => {
@@ -67,28 +71,30 @@ var ART = {
       T.ink(c, [0, 1, 2, 3].map((k) => [x + k * long / 3, this.ground(x + k * long / 3, w, low, z) + 4 + down + k * 0.8]), 1.3, chance);
     }
     const trunks = phone ? [[-0.012, 30], [0.998, 24]] : wide ? [[0.008, 78], [0.062, 34], [1, 54]] : [[0, 40], [1.002, 30]];
-    trunks.forEach(([x, thick]) => this.trunk(c, x * w, low + 30, thick * z, h * 1.1, x * w < mx ? 1 : -1, s, chance, T));
+    if (look.trunks) trunks.forEach(([x, thick]) => this.trunk(c, x * w, low + 30, thick * z, h * 1.1, x * w < mx ? 1 : -1, s, chance, T));
     s.gaps = phone ? [[0.13, 0.7], [0.87, 0.74]] : wide ? [[0.038, 0.66], [0.965, 0.6], [0.093, 0.73]] : [[0.035, 0.6], [0.965, 0.66]]; // dark places, where someone could stand
 
     s.disc = [0, 1, 2].map((k) => this.disc(r, now, k, s, T));
-    s.clouds = (phone ? [[0.8, 0, 190], [0.42, 0.172, 200], [0.62, 0.592, 230]] : wide ? [[0.95, 0, 300], [0.5, 0.195, 420], [0.78, 0.36, 380], [0.42, 0.415, 400], [0.03, 0.34, 260]] : [[0.95, 0, 260], [0.55, 0.275, 340], [0.72, 0.6, 340], [0.34, 0.565, 320]]).map(([x, y, long], i) => ({ x: x * w, y: i ? y * h : my + r * 0.5, long: long * (phone ? 1 : z), i, art: this.cloud(long * (phone ? 1 : z), i, s, T) }));
+    s.clouds = (phone ? [[0.8, 0, 190], [0.42, 0.172, 200], [0.62, 0.592, 230]] : wide ? [[0.95, 0, 300], [0.5, 0.195, 420], [0.78, 0.36, 380], [0.42, 0.415, 400], [0.03, 0.34, 260]] : [[0.95, 0, 260], [0.55, 0.275, 340], [0.72, 0.6, 340], [0.34, 0.565, 320]]).concat(look.clouds === 'many' ? (phone ? [[0.2, 0.592, 190]] : wide ? [[0.66, 0.26, 300], [0.62, 0.79, 420], [0.86, 0.55, 300], [0.2, 0.8, 300]] : [[0.3, 0.27, 260], [0.9, 0.5, 260]]) : []).slice(0, look.clouds === false ? 0 : look.clouds === 'few' ? 2 : 99).map(([x, y, long], i) => ({ x: flip(x) * w, y: i ? y * h : my + r * 0.5, long: long * (phone ? 1 : z), i, art: this.cloud(long * (phone ? 1 : z), i, s, T) }));
 
     // The thicket. Few plants at a thin crescent, all of them at full moon. Each is one of ten cut-outs, turned and sized for its place.
-    const full = phone ? 12 : Math.round(w / 48), many = Math.round(full * (0.34 + 0.66 * now.lit)), other = T.seeded(9), size = s.size = (phone ? 118 : 178) * z;
+    const full = phone ? 12 : Math.round(w / 48), thick = { few: 0.28, many: 1 }[look.plants] || 0.34 + 0.66 * now.lit, many = look.plants === false ? 0 : Math.round(full * thick), other = T.seeded(9), size = s.size = (phone ? 118 : 178) * z;
     s.cuts = Array.from({ length: phone ? 7 : 10 }, (_, i) => [0, 1, 2].map((k) => this.plant(size, i, k, s, T)));
     s.plants = Array.from({ length: full }, (_, i) => {
       const near = other() ** 1.5 * (wide ? 0.13 : 0.24), x = (phone || i % 6 === 0 ? other() : other() < 0.5 ? near : 1 - near) * w;
-      return { x, i, cut: i % s.cuts.length, big: (0.5 + other() * 0.62) * (0.66 + 0.34 * now.lit), flip: other() < 0.5 ? -1 : 1, rank: other(), turn: other() * T.TAU, every: 26 + other() * 30, lean: (other() - 0.5) * 0.24 };
+      return { x, i, cut: i % s.cuts.length, big: (0.5 + other() * 0.62) * (0.66 + 0.34 * thick), flip: other() < 0.5 ? -1 : 1, rank: other(), turn: other() * T.TAU, every: look.sprout === 'often' ? 5 + other() * 8 : 26 + other() * 30, lean: (other() - 0.5) * 0.24 };
     }).sort((a, b) => a.rank - b.rank).slice(0, many).sort((a, b) => b.big - a.big).map((p) => ({ ...p, y: this.ground(p.x, w, low, z) + 6 + (1 - p.big) * 16 * z }));
     s.glow = [0, 1, 2].map((k) => T.stamp(56, 56, s.ratio, (g) => { // a light that flew on while the picture was taken
       const own = T.seeded(70 + k);
-      T.halo(g, 0, 0, 27, '146,196,226', 0.7);
-      g.fillStyle = '#F4FAFD';
+      T.halo(g, 0, 0, 27, s.light[0], 0.7);
+      g.fillStyle = s.light[1];
       T.shape(g, T.torn([[-4.5, -1.2], [0, -2.5], [4.5, -1.6], [5, 0.8], [0, 2.3], [-4, 1.7]], 1.3, own));
       g.fill();
     }));
-    const lights = T.look.glows === false ? 0 : Math.round((phone ? 12 : 30) * (0.35 + 0.65 * now.lit));
+    const lights = look.glows === false ? 0 : Math.round((phone ? 12 : 30) * ({ few: 0.25, many: 2 }[look.glows] || 0.35 + 0.65 * now.lit));
     s.lights = Array.from({ length: lights }, (_, i) => ({ i, x: other(), y: other(), fast: 0.5 + other(), turn: other() * T.TAU, size: 0.55 + other() * 0.6 }));
+    s.disc = s.disc.map(T.slipped);
+    s.cuts = s.cuts.map((three) => three.map(T.slipped));
   },
   /** How high the hill is. */
   ground(x, w, low, z) { return low - (30 + Math.sin(x / (w * 0.19) + 0.8) * 15 + Math.sin(x / 47) * 2.4 + Math.abs(x / w - 0.5) * 46) * z; },
@@ -194,7 +200,7 @@ var ART = {
         const arms = Array.from({ length: n }, (_, j) => { const a = up + (j / (n - 1) - 0.5) * 2.5 + (same() - 0.5) * 0.2, long = tall * (0.26 + same() * 0.14); return [head[0] + Math.cos(a) * long, head[1] + Math.sin(a) * long * 0.95, a, long]; });
         arms.forEach(([x, y, a, long]) => stem(g, [head, [head[0] + Math.cos(a + 0.3 * Math.sign(Math.cos(a))) * long * 0.5, head[1] + Math.sin(a) * long * 0.62], [x, y]], tall * 0.02, 128));
         stem(g, [[0, 4], [head[0] * 0.2, -tall * 0.3], head], tall * 0.042, 150);
-        arms.forEach(([x, y], j) => { const r = tall * (0.03 + (j % 3) * 0.008); T.cut(g, T.torn(Array.from({ length: 9 }, (_, m) => [x + Math.cos(m / 9 * T.TAU) * r, y + Math.sin(m / 9 * T.TAU) * r * 1.15]), r * 0.3, chance), j % 2 ? '#8FB6CE' : tone(214), '#F2F8FB', -1.4, 1.6, 'rgba(0,0,0,.85)'); g.fillStyle = 'rgba(8,12,15,.8)'; T.dot(g, x - r * 0.3, y + r * 0.3, r * 0.3); });
+        arms.forEach(([x, y], j) => { const r = tall * (0.03 + (j % 3) * 0.008); T.cut(g, T.torn(Array.from({ length: 9 }, (_, m) => [x + Math.cos(m / 9 * T.TAU) * r, y + Math.sin(m / 9 * T.TAU) * r * 1.15]), r * 0.3, chance), j % 2 ? s.light[2] : tone(214), '#F2F8FB', -1.4, 1.6, 'rgba(0,0,0,.85)'); g.fillStyle = 'rgba(8,12,15,.8)'; T.dot(g, x - r * 0.3, y + r * 0.3, r * 0.3); });
       } else if (kind === 1) { // a fern
         const bend = (same() - 0.5) * 0.9, at = (q) => [Math.sin(bend * q) * tall * 0.9 * q, -Math.cos(bend * q) * tall * 0.96 * q];
         for (let j = 15; j > 1; j--) { const q = j / 16, [x, y] = at(q), long = tall * 0.3 * Math.sin(Math.PI * (1 - q * 0.9)) ** 0.7; [-1, 1].forEach((way) => leaf(g, x, y, up + bend * q * 2 + way * (1.12 - q * 0.4), long, long * 0.13, way * -0.3, way > 0 ? 176 : 92)); }
@@ -215,7 +221,7 @@ var ART = {
         leaf(g, 0, 2, up + 0.75, tall * 0.38, tall * 0.04, 0.4, 150, 6);
         stem(g, [[0, 4], [x * 0.1 - tall * 0.03, -tall * 0.35], [x, y + r]], tall * 0.034, 160);
         T.cut(g, T.torn(Array.from({ length: 16 }, (_, j) => { const a = j / 16 * T.TAU + up; return [x + Math.cos(a) * r * (0.9 - 0.25 * Math.sin(-a)), y + Math.sin(a) * r * 1.5]; }), r * 0.1, chance), tone(138), '#E8F1F6', -1.6, 1.8, 'rgba(0,0,0,.85)');
-        for (let j = -2; j <= 2; j++) { g.fillStyle = Math.abs(j) < 2 ? '#CFE6F4' : '#8FB6CE'; const l = r * (1 - Math.abs(j) * 0.24); T.shape(g, T.torn([[x + j * r * 0.3 - r * 0.09, y + l * 0.8], [x + j * r * 0.27, y - l * 0.9], [x + j * r * 0.3 + r * 0.09, y + l * 0.75]], 1.4, chance)); g.fill(); }
+        for (let j = -2; j <= 2; j++) { g.fillStyle = Math.abs(j) < 2 ? s.light[1] : s.light[2]; const l = r * (1 - Math.abs(j) * 0.24); T.shape(g, T.torn([[x + j * r * 0.3 - r * 0.09, y + l * 0.8], [x + j * r * 0.27, y - l * 0.9], [x + j * r * 0.3 + r * 0.09, y + l * 0.75]], 1.4, chance)); g.fill(); }
       }
     }, true);
     return s.grain(art, 3.2, 0.3, chance);
@@ -231,8 +237,8 @@ var ART = {
     });
 
     // Rarely someone is there. They never look at you.
-    const turn = Math.floor(t / 41), at = t % 41 - 24, open = at < 0 || at > 5 ? 0 : at < 0.3 || at > 4.7 || at > 2.6 && at < 2.9 ? 0.4 : 1;
-    if (open) {
+    const often = T.look.watchers === 'often', turn = Math.floor(t / (often ? 11 : 41)), at = often ? t % 11 - 3 : t % 41 - 24, open = at < 0 || at > 5 ? 0 : at < 0.3 || at > 4.7 || at > 2.6 && at < 2.9 ? 0.4 : 1;
+    if (open && T.look.watchers) {
       const [x, y] = s.gaps[turn % s.gaps.length], e = 3.6 * s.z, own = T.seeded(T.pick(step, 3));
       c.fillStyle = '#F4F8FA';
       [-1, 1].forEach((way) => { const a = x * w + way * e * 1.9, b = y * h; T.shape(c, T.torn([[a - e, b + way * 0.5], [a, b - e * 0.7 * open], [a + e, b - way * 0.5], [a, b + e * 0.55 * open]], 0.8, own)); c.fill(); });
@@ -240,11 +246,11 @@ var ART = {
 
     const SPROUT = [0.12, 0.45, 0.82, 1.14, 0.94, 1.03], SINK = [0.92, 0.66, 0.34, 0.1];
     s.plants.forEach((p) => { // stiff pieces of paper: a pose stands for three pictures. Now and then one goes down and another shoots up.
-      const hold = Math.floor((step + p.i) / 3), left = (t + p.turn * 9) % p.every, since = Math.floor(left * this.pace), until = Math.ceil((p.every - left) * this.pace), grown = since < SPROUT.length ? SPROUT[since] : until <= SINK.length ? SINK[SINK.length - until] : 1;
+      const hold = Math.floor((step + p.i) / 3), left = (t + p.turn * 9) % p.every, since = Math.floor(left * this.pace), until = Math.ceil((p.every - left) * this.pace), grown = T.look.sprout === false ? 1 : since < SPROUT.length ? SPROUT[since] : until <= SINK.length ? SINK[SINK.length - until] : 1;
       const wide = s.size * 1.3, high = s.size * 2.32;
       c.save();
       c.translate(p.x, p.y);
-      c.rotate(p.lean + Math.sin(hold * 0.42 + p.turn) * 0.045 + Math.sin(hold * 0.13 + p.x / 300) * 0.03);
+      c.rotate(p.lean + (Math.sin(hold * 0.42 + p.turn) * 0.045 + Math.sin(hold * 0.13 + p.x / 300) * 0.03) * s.wild);
       c.scale(p.big * p.flip * (0.7 + 0.3 * grown), p.big * grown);
       c.drawImage(s.cuts[p.cut][T.pick(hold, 3, p.i)], -wide / 2, -high / 2, wide, high);
       c.restore();

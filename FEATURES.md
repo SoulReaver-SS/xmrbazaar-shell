@@ -683,6 +683,13 @@ Each has its own options, like how strong the picture is and whether it moves. E
 
 Solarpunk and Lunarpunk move like a film made of cut-outs, with another drawing of each thing seven times a second. They can also take turns: **Go dark at dusk**, off at first, shows Solarpunk by day and Lunarpunk from 19:00 to 7:00, by your own clock. Both times can be changed. The change comes with the next page you open, never while you read or write, and that first page opens through a torn hole. What you changed in each of the two stays with it.
 
+Both have a long list of options of their own. Solarpunk: the side, size and color of the sun, how wild its flames are, the beams of light, how many eyes, and whether they follow you, how many blocks and how long their shadows are. Lunarpunk: tonight's moon, a full one or a crescent, its side and size, the stars, how many plants and how often new ones shoot up, the tree trunks, the small lights and their color, and how often someone stands in the dark. Both: the clouds, the pace, a hole that tears open on every page, the print dots, the edges of the paper, specks and scratches, colors out of line, and the tone, from black and white to yellowed or blueprint.
+
+<p align="center">
+<img src="docs/solarpunk.webp" width="49%" alt="Moving picture of Solarpunk: torn clouds, a burning paper sun and eyes that look around, on both sides of a homepage with made up listings">
+<img src="docs/lunarpunk.webp" width="49%" alt="Moving picture of Lunarpunk: a forest of printed plants that sway and shoot up under the moon, behind a homepage with made up listings">
+</p>
+
 <p align="center">
 <img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
 <img src="docs/anonymous.png" width="24%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">

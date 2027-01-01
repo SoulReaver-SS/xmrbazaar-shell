@@ -107,6 +107,11 @@ The site has no search for its forum. The app reads the public forum once and se
 ## Colors and themes
 
 <p align="center">
+<img src="docs/solarpunk.webp" width="49%" alt="Moving picture of Solarpunk: torn clouds, a burning paper sun and eyes that look around, on both sides of a homepage with made up listings">
+<img src="docs/lunarpunk.webp" width="49%" alt="Moving picture of Lunarpunk: a forest of printed plants that sway and shoot up under the moon, behind a homepage with made up listings">
+</p>
+
+<p align="center">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
 <img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
 <img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">

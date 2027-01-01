@@ -8,8 +8,12 @@ var ART = {
 
   still(c, w, h, s, T) {
     s.ratio = Math.min(s.ratio, 1.5); // print dots are coarse anyway, and a phone has less to draw
+    const look = T.look, big = { small: 0.7, large: 1.38 }[look.sun_size] || 1;
+    this.pace = { calm: 4, wild: 11 }[look.tempo] || 7;
+    s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
     const chance = T.seeded(740), phone = T.phone, wide = s.wide = T.side >= 150, z = s.z = phone ? 0.66 : Math.min(1.25, Math.max(0.8, h / 900)), low = s.low = h * (phone ? 0.8 : 0.76), dots = T.look.dots !== false;
-    s.sun = wide ? [w - T.side * 0.52, T.top + h * 0.15, 43 * z] : [w * (phone ? 0.86 : 1) - (phone ? 0 : 92), phone ? h * 0.215 : T.top + 148, phone ? 18 : 27];
+    const left = wide && look.sun_side === 'left', flip = (x) => (left ? 1 - x : x);
+    s.sun = wide ? [flip(1 - T.side * 0.52 / w) * w, T.top + h * 0.15, 43 * z * big] : phone ? [w * (big > 1 ? 0.93 : 0.86), h * (big > 1 ? 0.188 : 0.215), 18 * Math.min(big, 1.22)] : [w - 92 + (big - 1) * 40, T.top + 148 - (big - 1) * 30, 27 * big];
     const sky = (stops, hard) => { // a strip of it, printed once and laid side by side
       const strip = T.stamp(256, h, s.ratio, (g) => {
         g.translate(-128, -h / 2);
@@ -53,7 +57,7 @@ var ART = {
       }, true), 4 * s.ratio, dots ? 0.8 : 0, chance);
       c.save();
       c.beginPath();
-      c.rect(w - T.side + 34, 0, T.side, h);
+      c.rect(left ? 0 : w - T.side + 34, 0, T.side - 34, h);
       c.clip();
       c.globalCompositeOperation = 'lighten';
       c.drawImage(blaze, x - r * 5.5, y - r * 5.5, r * 11, r * 11);
@@ -64,22 +68,28 @@ var ART = {
 
     const at = (x, y, size) => ({ x: x * w, y: y * h, size });
     const places = wide ? [at(0.036, 0.28, 150), at(0.075, 0.395, 100), at(0.03, 0.62, 170), at(0.955, 0.43, 170), at(0.985, 0.325, 90), at(0.94, 0.66, 120), at(0.44, 0.215, 120), at(0.78, 0.27, 140), at(0.6, 0.47, 130), at(0.8, 0.62, 110)] : phone ? [at(0.5, 0.205, 74), at(0.5, 0.605, 84), at(0.95, 0.69, 84)] : [at(0.38, 0.3, 130), at(0.66, 0.27, 110), at(0.96, 0.53, 150), at(0.33, 0.62, 120), at(0.72, 0.66, 130)];
-    s.clouds = places.map((p, i) => ({ ...p, size: p.size * (phone ? 1 : z), i, art: this.cloud(p.size * (phone ? 1 : z), 300 + i * 11, p.x < s.sun[0] ? 1 : -1, wide && Math.abs(p.x / w - 0.5) > 0.4, s, T) }));
-    s.eyes = T.look.eyes === false ? [] : (wide ? [[0.044, 0.5, 52], [0.958, 0.56, 46]] : phone ? [[0.73, 0.588, 21], [0.915, 0.592, 21]] : [[0.035, 0.53, 34], [0.52, 0.62, 34], [0.955, 0.66, 34]])
-      .map(([x, y, r], i) => ({ x: x * w, y: y * h, r: r * (phone ? 1 : z), i, look: [0, 0] })).map((e) => ({ ...e, art: this.eye(e.r, 90 + e.i, s, T) }));
-    s.cubes = T.look.cubes === false ? [] : (wide ? [[0.03, 0.865, 84], [0.083, 0.79, 44], [0.968, 0.84, 78]] : phone ? [[0.16, 0.885, 46], [0.5, 0.85, 27], [0.87, 0.9, 40]] : [[0.05, 0.88, 74], [0.13, 0.81, 42], [0.9, 0.82, 46]])
-      .map(([x, y, size], i) => this.cube(x * w, y * h, size * (phone ? 1 : z), i, s, T));
+    const often = { few: 0.4, many: 1 }, more = wide ? [at(0.965, 0.19, 90), at(0.045, 0.16, 120), at(0.9, 0.49, 90), at(0.86, 0.73, 110), at(0.47, 0.485, 90)] : phone ? [at(0.3, 0.178, 54), at(0.17, 0.6, 60)] : [at(0.5, 0.215, 90), at(0.82, 0.3, 80), at(0.52, 0.52, 80)];
+    /** As many of them as were picked: none, a part, all, or some on top. */
+    const some = (pick, usual, extra, few = 1) => (pick === false ? [] : pick === 'few' ? usual.slice(0, few) : pick === 'many' ? usual.concat(extra) : usual);
+    s.clouds = some(look.clouds, places, more, wide ? 4 : 2).map((p) => (Math.abs(p.x / w - 0.5) > 0.38 ? { ...p, x: flip(p.x / w) * w } : p)).map((p, i) => ({ ...p, size: p.size * (phone ? 1 : z), i, art: this.cloud(p.size * (phone ? 1 : z), 300 + i * 11, p.x < s.sun[0] ? 1 : -1, wide && Math.abs(p.x / w - 0.5) > 0.4, s, T) }));
+    s.eyes = some(look.eyes, ...(wide ? [[[0.044, 0.5, 52], [0.958, 0.56, 46]], [[0.052, 0.13, 36], [0.95, 0.745, 40], [0.87, 0.43, 34], [0.04, 0.72, 34], [0.7, 0.21, 30]]] : phone ? [[[0.73, 0.588, 21], [0.915, 0.592, 21]], [[0.1, 0.592, 17], [0.3, 0.592, 19]]] : [[[0.035, 0.53, 34], [0.52, 0.62, 34], [0.955, 0.66, 34]], [[0.24, 0.62, 26], [0.8, 0.56, 26], [0.45, 0.24, 26]]]))
+      .map(([x, y, r], i) => ({ x: flip(x) * w, y: y * h, r: r * (phone ? 1 : z), i, look: [0, 0] })).map((e) => ({ ...e, art: this.eye(e.r, 90 + e.i, s, T) }));
+    s.cubes = some(look.cubes, ...(wide ? [[[0.03, 0.865, 84], [0.083, 0.79, 44], [0.968, 0.84, 78]], [[0.07, 0.95, 56], [0.9, 0.8, 40], [0.925, 0.93, 62], [0.2, 0.815, 34], [0.62, 0.81, 36]]] : phone ? [[[0.16, 0.885, 46], [0.5, 0.85, 27], [0.87, 0.9, 40]], [[0.7, 0.845, 22], [0.33, 0.9, 30]]] : [[[0.05, 0.88, 74], [0.13, 0.81, 42], [0.9, 0.82, 46]], [[0.96, 0.92, 70], [0.5, 0.8, 34], [0.72, 0.83, 40]]]))
+      .map(([x, y, size], i) => this.cube(flip(x) * w, y * h, size * (phone ? 1 : z), i, s, T));
     const r = s.sun[2];
-    s.flames = Array.from({ length: 6 }, (_, i) => T.stamp(r * 6, r * 6, s.ratio, (g) => this.flames(g, r, i, T)));
+    s.flames = Array.from({ length: 6 }, (_, i) => T.slipped(T.stamp(r * 7, r * 7, s.ratio, (g) => this.flames(g, r, i, T))));
+    s.clouds.forEach((p) => { p.art = p.art.map(T.slipped); });
+    s.eyes.forEach((e) => e.art.up.forEach((lids) => { lids.art = lids.art.map(T.slipped); }));
+    s.cubes.forEach((b) => { b.glass = b.glass.map(T.slipped); b.black = b.black.map(T.slipped); });
   },
 
   /** Flames that curl like tongues around the disc, cut out of white paper, with a black sheet behind. */
   flames(c, r, k, T) {
-    const same = T.seeded(50), chance = T.seeded(51 + k * 7), n = 21, pieces = [];
+    const same = T.seeded(50), chance = T.seeded(51 + k * 7), n = 21, pieces = [], wild = { calm: 0.55, wild: 1.5 }[T.look.flames] || 1, paper = { red: '#8E2A2B', orange: '#E9691F', gold: '#E0A41C' }[T.look.sun_color] || '#FFFFFF';
     for (let i = 0; i < n; i++) {
-      const a = (i + (same() - 0.5) * 0.5) / n * T.TAU, long = r * (0.5 + same() * 1.05) * (0.78 + chance() * 0.44), half = r * (0.13 + same() * 0.07), turn = (same() < 0.72 ? 1 : -1) * (0.16 + same() * 0.16), lick = chance() * T.TAU, one = [], other = [];
+      const a = (i + (same() - 0.5) * 0.5) / n * T.TAU, long = r * (0.5 + same() * 1.05) * (1 + (chance() * 0.44 - 0.22) * wild) * (wild > 1 ? 1.28 : wild < 1 ? 0.72 : 1), half = r * (0.13 + same() * 0.07), turn = (same() < 0.72 ? 1 : -1) * (0.16 + same() * 0.16), lick = chance() * T.TAU, one = [], other = [];
       for (let j = 0; j <= 9; j++) { // along the flame, which bends more the further out it gets
-        const q = j / 9, far = r * 0.86 + (long + r * 0.14) * q, b = a + turn * q * q + Math.sin(q * 5.2 + lick) * 0.085 * q, wide = half * (1 - q) ** 0.8 * (1 + 0.35 * Math.sin(q * 7 + lick)) + 0.25;
+        const q = j / 9, far = r * 0.86 + (long + r * 0.14) * q, b = a + turn * q * q + Math.sin(q * 5.2 + lick) * 0.085 * wild * q, wide = half * (1 - q) ** 0.8 * (1 + 0.35 * Math.sin(q * 7 + lick)) + 0.25;
         one.push([Math.cos(b) * far - Math.sin(b) * wide, Math.sin(b) * far + Math.cos(b) * wide]);
         other.unshift([Math.cos(b) * far + Math.sin(b) * wide, Math.sin(b) * far - Math.cos(b) * wide]);
       }
@@ -94,7 +104,7 @@ var ART = {
     c.translate(r * 0.05, r * 0.08);
     [...pieces, disc].forEach((p) => { T.shape(c, p); c.fill(); c.stroke(); });
     c.restore();
-    c.fillStyle = '#FFFFFF';
+    c.fillStyle = paper;
     [...pieces, disc, ...loose].forEach((p) => { T.shape(c, p); c.fill(); });
     c.fillStyle = 'rgba(60,60,60,.55)';
     for (let i = 0; i < 3; i++) { const from = chance() * T.TAU, far = r * (0.9 - i * 0.045); T.ink(c, Array.from({ length: 12 }, (_, j) => [Math.cos(from + j * 0.13) * far, Math.sin(from + j * 0.13) * far]), 0.9, chance); }
@@ -221,39 +231,39 @@ var ART = {
       if (glass) { const g = a.getContext('2d'); g.fillStyle = '#fff'; T.ink(g, along([-m * 0.78, -m * 0.72], [-m * 0.78, m * 0.1]), size * 0.05, chance); }
       return a;
     });
-    const now = new Date(), away = Math.abs(now.getHours() + now.getMinutes() / 60 - 13), long = size * Math.min(4.2, 0.5 + away * 0.45), way = x > s.sun[0] ? 1 : -1;
+    const now = new Date(), away = { short: 0.6, long: 6.5 }[T.look.shade] || Math.abs(now.getHours() + now.getMinutes() / 60 - 13), long = size * Math.min(4.2, 0.5 + away * 0.45), way = x > s.sun[0] ? 1 : -1;
     return { x, y, i, size, box, glass: all(true), black: all(false), shadow: T.torn([[-m - d, 0], [m, d * 0.5], [m + way * long, d * 0.5 + long * 0.13], [-m - d + way * long, long * 0.13]], 1.6, T.seeded(i)) };
   },
 
   move(c, w, h, t, s, T) {
     const step = Math.floor(t * this.pace), [x, y, r] = s.sun;
     // Beams that turn with the sun, a little at each step.
-    const beams = new Path2D();
-    const uneven = T.seeded(T.pick(step, 4)), far = Math.hypot(w, h);
+    const beams = new Path2D(), turning = T.look.beams === 'turn';
+    const uneven = T.seeded(turning ? T.pick(step, 4) : 0), far = Math.hypot(w, h);
     for (let i = 0; i < 16; i++) {
-      const a = i / 16 * T.TAU + step * 0.0035 + (uneven() - 0.5) * 0.02, wide = 0.05 + (i * 5 % 7) * 0.011;
+      const a = i / 16 * T.TAU + (turning ? step * 0.0035 * s.wild : 0) + (uneven() - 0.5) * 0.02, wide = 0.05 + (i * 5 % 7) * 0.011;
       beams.moveTo(x, y);
       beams.lineTo(x + Math.cos(a - wide) * far, y + Math.sin(a - wide) * far);
       beams.lineTo(x + Math.cos(a + wide) * far, y + Math.sin(a + wide) * far);
     }
-    const shine = (from, to, color) => { c.save(); c.beginPath(); c.rect(from, 0, to - from, s.low - 6); c.clip(); c.fillStyle = color; c.fill(beams); c.restore(); }, rim = s.wide ? T.side - 26 : 0;
+    const shine = (from, to, color) => { if (!T.look.beams) return; c.save(); c.beginPath(); c.rect(from, 0, to - from, s.low - 6); c.clip(); c.fillStyle = color; c.fill(beams); c.restore(); }, rim = s.wide ? T.side - 26 : 0;
     shine(rim, w - rim, 'rgba(255,255,255,.4)');
     if (rim) { shine(0, rim - 4, 'rgba(255,255,255,.17)'); shine(w - rim + 4, w, 'rgba(255,255,255,.17)'); }
     const put = (art, px, py, pw, ph, turn) => { c.save(); c.translate(px, py); c.rotate(turn || 0); c.drawImage(art, -pw / 2, -ph / 2, pw, ph); c.restore(); };
     s.clouds.forEach((p) => { // each holds its pose for a moment, then it slides and tilts
       const hold = Math.floor((step + p.i * 2) / 3), wide = p.size;
-      put(p.art[T.pick(Math.floor((step + p.i) / 2), 3)], p.x + Math.sin(hold * 0.05 + p.i * 2) * wide * 0.16, p.y + Math.sin(hold * 0.11 + p.i) * 3, wide * 1.16, wide, Math.sin(hold * 0.37 + p.i * 3) * 0.022);
+      put(p.art[T.pick(Math.floor((step + p.i) / 2), 3)], p.x + Math.sin(hold * 0.05 + p.i * 2) * wide * 0.16, p.y + Math.sin(hold * 0.11 + p.i) * 3 * s.wild, wide * 1.16, wide, Math.sin(hold * 0.37 + p.i * 3) * 0.022 * s.wild);
     });
-    put(s.flames[T.pick(step, 6)], x, y, r * 6, r * 6);
+    put(s.flames[T.pick(step, 6)], x, y, r * 7, r * 7);
 
     // Each eye opens in its turn, for some seconds, and looks at you.
     s.eyes.forEach((e) => {
       const many = s.eyes.length * 8, at = (t + e.i * 8 + 1) % many, up = at < 0.3 ? 1 : at < 9 ? (at > 4 && at < 4.3 ? 0 : 2) : at < 9.3 ? 1 : 0, lids = e.art.up[up], hold = Math.floor((step + e.i) / 2);
-      const ex = e.x + Math.sin(hold * 0.03 + e.i * 2) * 7, ey = e.y + Math.sin(hold * 0.06 + e.i) * 4, to = T.finger || [w / 2, h / 2], far = Math.hypot(to[0] - ex, to[1] - ey) || 1, near = Math.min(1, far / 120);
+      const ex = e.x + Math.sin(hold * 0.03 + e.i * 2) * 7, ey = e.y + Math.sin(hold * 0.06 + e.i) * 4, to = T.look.gaze && T.finger || (T.look.gaze ? [w / 2, h / 2] : [ex + 200 * Math.sin(Math.floor(t / 2.2) * 2.4 + e.i), ey + 60 * Math.cos(Math.floor(t / 2.2) * 1.7)]), far = Math.hypot(to[0] - ex, to[1] - ey) || 1, near = Math.min(1, far / 120);
       e.look = e.look.map((v, k) => v + ((to[k] - [ex, ey][k]) / far * near - v) * 0.5); // in two or three jumps
       c.save();
       c.translate(ex, ey);
-      c.rotate(Math.sin(hold * 0.21 + e.i) * 0.02);
+      c.rotate(Math.sin(hold * 0.21 + e.i) * 0.02 * s.wild);
       if (up) {
         c.save();
         T.shape(c, lids.hole);
@@ -277,7 +287,7 @@ var ART = {
       c.fillStyle = `rgba(10,10,10,${0.3 + 0.35 * black})`;
       c.fill();
       c.translate(0, -up - b.size * 0.4);
-      c.rotate(Math.sin(hold * 0.13 + b.i * 2) * 0.05);
+      c.rotate(Math.sin(hold * 0.13 + b.i * 2) * 0.05 * s.wild);
       const k = T.pick(hold, 3, b.i);
       if (black < 1) c.drawImage(b.glass[k], -half, -half, b.box, b.box);
       if (black > 0) {
