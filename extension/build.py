@@ -147,7 +147,7 @@ def pack(out, to, folder):
             info = zipfile.ZipInfo(folder + name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            packed.writestr(info, files[name] if name.endswith(('.png', '.webp', '.woff2', '.jpg')) else files[name].replace(b'\r\n', b'\n'))
+            packed.writestr(info, files[name] if name.endswith(('.png', '.webp', '.avif', '.woff2', '.jpg')) else files[name].replace(b'\r\n', b'\n'))
 
 
 # browser is 'brave' (also for Chrome) or 'firefox'. Files are packed in a fixed order with a fixed date, so everyone gets the same file.

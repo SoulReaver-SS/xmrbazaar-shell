@@ -367,7 +367,7 @@ Shell.list = function (s, ui, host) {
   const artwork = () => [
     { title: 'Themes' }, ...['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel is the logo of the Silk Road marketplace, which closed in 2013.',
       'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.', 'Lich Witch: drawn for this project, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.',
-      'The Zone: three photos by Jorge Franganillo, CC BY 2.0, made darker: Pripyat amusement park, Chernobyl-2 and Chernobyl Duga radar.',
+      'The Zone: three pieces of official S.T.A.L.K.E.R. 2 art by GSC Game World. They belong to GSC Game World and are not under the license of this project.',
       'Hacker Manifesto: the text is by The Mentor, 1986.', 'Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk\'s Manifesto by Eric Hughes.',
       'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
     { title: 'Listings without a photo' }, { note: 'The cameras are by AilliA, who also had the idea. The other drawings were made for this project in the same spirit.' },

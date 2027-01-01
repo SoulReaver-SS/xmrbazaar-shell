@@ -59,7 +59,7 @@ object OwnFiles {
     fun remove(context: Context, key: String) = file(context, key)?.delete()
 
     /** What came with the app: drawings for listings without a photo (see photos.js), fonts, cursors and wallpapers of the themes. */
-    private val OURS = Regex("(photos|fonts|cursors|zone)/[A-Za-z0-9_-]{1,60}\\.(svg|webp|woff2|png|jpg)")
+    private val OURS = Regex("(photos|fonts|cursors|zone)/[A-Za-z0-9_-]{1,60}\\.(svg|webp|avif|woff2|png|jpg)")
 
     private fun type(name: String) = when (name.substringAfterLast('.')) {
         "svg" -> "image/svg+xml"; "woff2" -> "font/woff2"; "jpg" -> "image/jpeg"; else -> "image/" + name.substringAfterLast('.')

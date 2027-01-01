@@ -665,7 +665,7 @@ The scenes:
 - **Silk Road:** a big camel behind the page, and a caravan that walks along the bottom.
 - **Onion routing:** a message that loses a layer at every relay.
 - **Lich Witch:** a dark tower and bare trees, with rain, lightning and violet magic.
-- **The Zone:** the exclusion zone around Chernobyl, with three photos to pick from: a ferris wheel, an abandoned truck, which it starts with, and a big radar.
+- **The Zone:** the exclusion zone around Chernobyl as in S.T.A.L.K.E.R. 2, with three pictures to pick from: a ferris wheel, someone on an abandoned truck, which it starts with, and the forest at the big radar.
 - **Sovereign Individual:** someone on a rock above the fog, with a parliament and a temple sinking into it, and a net of equal points in the sky.
 - **Hacker Manifesto:** green binary that spells the manifesto of 1986, while its text types itself at the side of the page, or in a small box at the bottom where there is no room for that.
 - **Cypherpunk 1993:** a gray DOS screen on which someone makes a key with PGP.
@@ -718,7 +718,7 @@ Each has its own options, like how strong the picture is and whether it moves. E
   - Hacker Manifesto: the text is "The Conscience of a Hacker" by The Mentor, 1986. We found no license for it, so it stands here with their name.
   - Cypherpunk 1993: what is typed there follows the manual of PGP 2.2 from March 1993 and "A Cypherpunk's Manifesto" by Eric Hughes from the same month. A few lines come from a later version of PGP or are our guess.
   - Sovereign Individual: drawn for this app, after the painting "Wanderer above the Sea of Fog" by Caspar David Friedrich from 1818. Nothing is taken from the book of that name.
-  - The Zone: three photos of the real place by Jorge Franganillo, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/): the [ferris wheel in Pripyat](https://commons.wikimedia.org/wiki/File:Pripyat_amusement_park_(26823649999).jpg), an [abandoned truck](https://commons.wikimedia.org/wiki/File:Chernobyl-2_(38870926601).jpg) and the [Duga radar](https://commons.wikimedia.org/wiki/File:Chernobyl_Duga_radar_(38155644344).jpg). They are cropped, darkened and recolored for this app.
+  - The Zone: three pieces of official art of [S.T.A.L.K.E.R. 2](https://www.stalker2.com/) by GSC Game World, in full size and otherwise unchanged. They belong to GSC Game World and are not under the license of this repository. Nobody there is involved.
   - Dandelion, Night bazaar and Ring signatures: drawn for this app. So are all the [cursors](#cursors).
   - Lich Witch: drawn for this app and inspired by [Path of Exile 2](https://pathofexile2.com/) by Grinding Gear Games. No art of the game is in the app, because that is theirs to give away.
 

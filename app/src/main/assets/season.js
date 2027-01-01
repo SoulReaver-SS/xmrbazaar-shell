@@ -1369,11 +1369,13 @@
   // ---- lich witch -----------------------------------------------------------------------------------------
   /** A file that comes along: for a browser app.file gets it, in the app it has an address on the site that never leaves the phone. */
   function ours(name) { return app && app.file ? app.file(name) : Promise.resolve('/__bazaar-shell/' + name); }
-  /** Places around Chernobyl, see FEATURES.md for the photos, or your own picture instead of one. */
+  /** Places in the Zone, see FEATURES.md for whose pictures they are, or your own picture instead of one. */
   function zone() {
     if (look.place === false) return;
-    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75;
-    (prefs.picture ? Promise.resolve(prefs.picture) : ours('zone/' + (look.wallpaper || 'truck') + '.webp')).then(function (address) { if (address) ownPicture(address, strong); });
+    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75, name = look.wallpaper || 'truck';
+    // A phone only shows a narrow strip of a wide picture, so this is where the wheel, the truck or the one in the forest is.
+    if (prefs.picture) ownPicture(prefs.picture, strong);
+    else ours('zone/' + name + '.avif').then(function (address) { if (address) ownPicture(address, strong, false, { wheel: '72%', truck: '41%', radar: '66%' }[name]); });
     overPicture(look.glass !== false);
   }
   /** Ruins and fog, or your own picture with the text over it kept readable. */
@@ -1394,8 +1396,8 @@
     addEventListener('load', function () { measure(); fit(); }); // the header can still change while the page loads
     return el;
   }
-  /** @param tile repeats a small picture */
-  function ownPicture(address, wanted, tile) { // any picture can be in here, so what counts is whether text stays readable on it
+  /** @param tile repeats a small picture. across: which part shows when it is wider than the window */
+  function ownPicture(address, wanted, tile, across) { // any picture can be in here, so what counts is whether text stays readable on it
     var img = new Image();
     img.onload = function () {
       var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
@@ -1414,7 +1416,7 @@
         return all[Math.floor(all.length / 14)];
       }
       while (strong > 0.1 && contrast() < least) strong -= 0.03;
-      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : '50% 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
+      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : (across || '50%') + ' 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
       el.animate([{ opacity: 0 }, { opacity: strong }], 350);
     };
     img.src = address;

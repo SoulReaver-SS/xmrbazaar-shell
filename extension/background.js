@@ -585,7 +585,7 @@ async function openPage(file, page) {
 }
 /** A drawing for listings without a photo, as an address that a page can show. */
 async function ownFile(name) {
-  const type = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2' }[(/^(photos|fonts|cursors|zone)\/[A-Za-z0-9_-]{1,60}\.(\w+)$/.exec(name) || [])[2]];
+  const type = { svg: 'image/svg+xml', webp: 'image/webp', avif: 'image/avif', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2' }[(/^(photos|fonts|cursors|zone)\/[A-Za-z0-9_-]{1,60}\.(\w+)$/.exec(name) || [])[2]];
   if (!type) return null;
   const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL(name))).arrayBuffer());
   return `data:${type};base64,` + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));

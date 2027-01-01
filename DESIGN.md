@@ -450,7 +450,7 @@ There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonym
 - **Your own background** works with every theme and stays on the device. The app answers `/__bazaar-shell/picture_…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
 - **Codes to share a theme** hold its name, what it is based on, colors and options, as text. `themes.js` checks every value against the options there are and leaves out the rest, so a code can't bring in an address, a style or a script.
 
-Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared.
+Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared. Three things in the app have no such license and are there anyway, FEATURES.md says so for each: the camel of Silk Road, the text of the Hacker Manifesto, and the game art of The Zone.
 
 ## 11. People: hide, follow, notes
 
