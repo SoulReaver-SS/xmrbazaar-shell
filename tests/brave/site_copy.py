@@ -66,6 +66,8 @@ class R(http.server.BaseHTTPRequestHandler):
                 m=json.loads(b); c=m.get('content',''); me['got'].append(c); r=[]
                 if S.get('silent'): continue # a connection that is gone, and nobody said so
                 if c=='fetch_convos_list': r=[{'partner':g,'username':u,'avatar':'x','public_key':'k','last_updated':d,'unread':0,'badges':'[]'} for g,u,d in (('alpha1','Alpha',2),('beta1','Beta',5))]
+                elif c.startswith('fetch_messages') and self.path=='/ws/tb/':
+                    n,at=map(int,c.split(' ')[1:3]); r=S.get('trollbox',[])[::-1][at:at+n][::-1]; me['who']=[m.get('user_guid'),m.get('session_token'),self.headers.get('Cookie'),self.headers.get('Origin')] # newest last, like a test writes them
                 elif c.startswith('fetch_messages'): r=M[c.split(' ')[1]]
                 push({'id':m['id'],'status':'success','message':{'content':r}})
         except Exception: pass

@@ -89,6 +89,9 @@ Rules the code follows, and that changes should keep:
 | `Alerts.kt` | `background.js` | one check, what alerts |
 | `SiteHeader.kt`, `ListingFeed.kt`, `Wishlist.kt`, `ForumPages.kt`, `Order` in `News.kt` | `parser.js` | reading the site's pages |
 | `ForumFeed.kt` | `forumPosts()` in `background.js` | new posts of people you follow |
+| `WordList.kt` | `words.js` (the pages use it too) | words you watch for or hide, and what makes two messages the same |
+| `Trollbox.kt`, `TrollboxFeed.kt` | `trollbox()`, `tellTrollbox()` and `onSaid()` in `background.js` | reading the trollbox during a check, and what a page says about it |
+| `ChatStore.kt` | `chat.js` | the saved trollbox chat |
 | `News.kt` | `news.js` | the words of an alert |
 | `Schedule.kt`, `QuietHours.kt` | `schedule.js` | when to check, when to be silent |
 | `Prefs.kt`, `Place.kt`, `Backup.kt` | `prefs.js` | settings, hiding, the backup file |
@@ -172,13 +175,16 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 | `pull:1`, `pull:0` | whether pulling down may refresh here |
 | `full:1`, `full:0` | the trollbox fills the screen, so Back makes it small first |
 | `cleared:done`, `cleared:none`, `cleared:open` | how clearing the notifications went |
+| `said:{look: [[ID, PRINT]]}` | messages that just showed in the trollbox, with their fingerprints. The answer is `{said: {asked, repeats}}` |
+| `said:{have: [ID]}`, `said:{save: [[ID, TIME, NAME, TEXT]]}` | for the saved chat: which messages are there, answered with `{said: {need}}`, and the messages themselves |
+| `said:{hits: [[ID, NAME, TEXT, PRINT]], front, newest}` | messages with a word you watch for. `front` means that you had the box open |
 | `save:{name, data}` | a file the site offered as a download, in base64, for example the messenger backup |
 
 ### From the app to the page
 
 Two ways:
 
-- **`tab.line.postMessage(json)`**, the answer side of the same line. It carries `{marks}`, the kinds of notes by name, and `{name, followed, hidden, hiding, notes, note, kind, changed}` for the box on a profile. The text of a note only ever travels this way.
+- **`tab.line.postMessage(json)`**, the answer side of the same line. It carries `{said}`, the answers about the trollbox, `{marks}`, the kinds of notes by name, and `{name, followed, hidden, hiding, notes, note, kind, changed}` for the box on a profile. The text of a note only ever travels this way.
 - **`evaluateJavascript`** on functions the page scripts put on `window`: `__bazaarShellHide(lists)`, `__bazaarShellReply(text)`, `__bazaarShellClear()`, `__bazaarShellTrollbox(on)`, `__bazaarShellDot(on)`, `__bazaarShellTyped()`, `__bazaarShellForum(state)`, `__bazaarShellTell(kind, text)`.
 
 In the app those functions are visible to the site's code, on normal pages as well as in the unseen messenger of section 9. That is accepted: they do nothing the site could not do itself, and none of them gives anything back that is private.
@@ -205,7 +211,9 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | [player.js](app/src/main/assets/player.js) | the button for your own music | the sound is not in the page, so it goes on from page to page: `Music.kt`, or `sound.js` in the unseen page |
 | [read.js](app/src/main/assets/read.js) | tells the site which messages you have read | only on messenger pages. Uses the site's own functions and variables, like `reconnect.js` |
 | [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
-| [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, and an X that a finger can hit | |
+| [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, an X that a finger can hit, and opening it for an alert | the address of such an alert ends in `#trollbox` |
+| [repeats.js](app/src/main/assets/repeats.js) | repeats and words in the trollbox, and what goes to the saved chat and to the alerts | only looks at the page, never at the socket. See section 11 |
+| [words.js](app/src/main/assets/words.js) | the rules for lists of words, and the fingerprint of a message | comes first, because `browse.js` and `repeats.js` use it. The extension's background part uses the same file |
 | [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
 | [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form | photos wait in IndexedDB on the site's address |
 | [photos.js](app/src/main/assets/photos.js) | drawings for listings without a photo | goes by the label on the card, and draws lots every time a page loads. In the app the pictures have an address on the site that `shouldInterceptRequest` answers, so no request leaves the phone. In the extension the background part hands them over, because a page can't open the extension's files |
@@ -325,7 +333,7 @@ In the app it runs in a WebView of its own, under an address that never leaves t
 4. **For something new, find out more** if full details are on: the order's page, the review on your public profile, the forum post. At most 8 alerts per check, the first 4 with details.
 5. **Unread messages:** the header only says *that* there are some. Who wrote is asked of the unseen messenger (section 9), at the first sign and then every 15 minutes while something stays unread. It also tells whether anyone counts at all, see "Unread, but only from people you hide" below.
 6. **Reminders**, if you turned them on and something is still unread.
-7. **What is due:** the RSS feed with the newest 100 listings for saved searches and people you follow, your wishlist for lower prices, the forum for new posts.
+7. **What is due:** the RSS feed with the newest 100 listings for saved searches and people you follow, your wishlist for lower prices, the forum for new posts, the trollbox for words you watch for.
 8. **Write down** the result for the settings page and the widget, and look for a new version once a day.
 
 **Does looking mark things as read?** Nobody can see that from the outside, so the app finds out. The first time it opens an order or reads a message for an alert, it looks again whether the site now counts it as read (`orderMarksRead`, `textMarksRead`). If so, it never does it again: orders then come from the lists of sales and purchases, and messages only say who wrote.
@@ -467,11 +475,31 @@ Drawings that are not ours say where they are from and under which license, in t
 
 **In alerts** the lists are asked again, for each kind.
 
-**Following per person** works the same way: `followed` has the names, and `follow_not_listings` and `follow_not_forum` are the exceptions. A new place would be followed without converting anything. The trollbox is not one of them, because it has no page to read: a check would have to open it and wait.
+**Following per person** works the same way: `followed` has the names, and `follow_not_listings` and `follow_not_forum` are the exceptions. A new place would be followed without converting anything. The trollbox is not one of them, but you can [watch for words](#words) there.
 
 **Following and hiding** can go together: you can follow someone's listings and hide them in the trollbox. If everything they post was hidden, following brings that back, and hiding both their forum posts and listings ends following (`Prefs.setFollowed`, `Prefs.setHidden`).
 
 The site is not told about any of this. Its code on the page could work out who you hide, though, because they are missing and the rules have their names in them.
+
+### Words
+
+**The list** is `searches`, one line for each row, as it was when it was only about listings. `words_not_listings`, `words_forum` and `words_trollbox` say which lines are also, or not, about what. So old settings and backups keep their meaning. In listings a word counts anywhere in the text, on the forum and in the trollbox only as a whole word.
+
+**The trollbox in a check** ([TrollboxFeed.kt](app/src/main/java/app/bazaarshell/TrollboxFeed.kt), `trollbox()` in `background.js`). The site has no page with it, only its socket at `/ws/tb/`. A check connects, asks `fetch_messages 30 0` as `guest`, like a page does when nobody is logged in, and hangs up. When the newest message it knows is not among those, it asks on with 90 each, five times at most. The first look only learns the newest number. Android has no WebSocket client and we add no library for this, so the app has the small part of one that it needs. It checks the site's certificate, sends the same user agent as every other request, and no cookie. In the extension the browser decides about cookies. It sent none in our test, where the login cookie was `SameSite=Lax` like most are. The question itself says guest either way.
+
+**With a page open** `repeats.js` sees messages as they come. It compares them itself and only reports hits. Both ways end in the same function, which remembers the last 60 messages it told you about (`chat_told`), so nothing alerts twice.
+
+**The bell knows better.** A forum post that the site's own notifications list gives no alert for a word. And when the word was first, its number is kept in `forum_told`, so the bell's alert about it stays away.
+
+### Repeats and the saved chat
+
+**A fingerprint** is a 53 bit number made from the lower case name and the bare letters and digits of the text (`print` in `words.js`, `WordList.print`). Both sides must give the same number, and `WordListTest.kt` checks that with numbers from the other side. Texts with fewer than 12 letters have none. Two different texts with the same number are possible in theory. With 100,000 texts the chance that it happens anywhere is about 1 in 1.8 million.
+
+**Two tables**, in `trollbox.db` and in the IndexedDB `trollbox` of the extension: `prints` with the number as its key, the message that showed first and when that was, and `said` with the messages, only if you turned that on. Nothing else would be as cheap to ask: a lookup by key takes the same few steps in a large table as in a small one.
+
+**What keeps it light:** messages that arrive together are asked about together. While the box is closed nothing is asked, unless you save the chat or watch for words. After a page loads, only the numbers of its messages go out first, and then the few that are missing. Everything new is written in one go. What is over doesn't count from that moment on, but is only taken out once a day.
+
+**The page waits for the answer.** New messages stay invisible until it is there, 0.8 seconds at most, or a repeat would flash up. If no answer comes they show.
 
 ### Notes
 
@@ -550,14 +578,15 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Group | Keys |
 |---|---|
 | Look | `theme`, `theme_changes`, `theme_copies`, `no_photo` |
-| When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every`, `native_push`, `backup_every`, `check_after`, `keep_log` |
+| When | `check_every`, `instant`, `by_schedule`, `schedule`, `quiet_from`, `quiet_to`, `remind_every`, `listings_every`, `forum_every`, `prices_every`, `chat_every`, `native_push`, `backup_every`, `check_after`, `keep_log` |
 | Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `thread_alerts`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
 | People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `follow_not_listings`, `follow_not_forum`, `notes` |
-| Watching | `searches`, `forum_sections` |
-| Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
+| Watching | `searches`, `words_not_listings`, `words_forum`, `words_trollbox`, `forum_sections` |
+| Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
+| Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
 | Dev | `account_off`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
-| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
+| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
 
@@ -578,7 +607,7 @@ Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off
 
 They are there because page scripts can use nothing else directly, and because it is all either public or typed into the site anyway. **Notes, people you follow, searches and replies must never go there.**
 
-**Files of the app:** `forum.db` with the forum copy, and the folder `own` with your pictures, cursors and music, like `picture_lich` or `music_matrix`. In the extension the music is in its own IndexedDB, and pictures and cursors are in `chrome.storage.local` under the same names. Pictures lose their place and date when they are saved.
+**Files of the app:** `forum.db` with the forum copy, `trollbox.db` with the [saved chat](#repeats-and-the-saved-chat), and the folder `own` with your pictures, cursors and music, like `picture_lich` or `music_matrix`. In the extension the music is in its own IndexedDB, and pictures and cursors are in `chrome.storage.local` under the same names. Pictures lose their place and date when they are saved.
 
 ## 16. For auditors: what to check
 
@@ -588,7 +617,7 @@ The app opens your account, so here is the short way to check the claims.
 
 **Where does the login cookie go?** Only `Alerts.fetch()`, `Alerts.post()` and `MainActivity.download()` add it to a request, all only for `xmrbazaar.com`. `fetch()` follows redirects by hand and refuses any other host, `post()` follows none.
 
-**Where do the messenger keys go?** Nowhere. Search for `prepared_private_key`: it is handed to the site's own encryption functions inside the page. `indexedDB` is only opened by us for `bazaar-shell` and `forum`.
+**Where do the messenger keys go?** Nowhere. Search for `prepared_private_key`: it is handed to the site's own encryption functions inside the page. `indexedDB` is only opened by us for `bazaar-shell`, `forum`, `trollbox` and `music`.
 
 **What does the app send in your name?**
 
@@ -640,6 +669,7 @@ None of this is promised by the site. When something here breaks after a change 
 | `.trollbox-…`, `.comment`, `.msg-convo`, links to `/user/NAME/` | hiding, notes |
 | `.forum-post-rating`, `.forum-post-id`, `.view-listing-upvotes`, forms with an `action` field | votes, subscriptions, links on post numbers |
 | functions and variables of the messenger: `messenger_globals`, `message_store`, `websocket_connect`, `websocket_send_message`, `action_…`, `pgp_…`, `trollbox_…` | reconnecting, who wrote, auto reply, the red dot |
+| `#trollbox_messages`, `.trollbox-message` with `data-msg-id`, `.trollbox-mine` | repeats, words and the saved chat |
 | sockets at `/ws/msg/` and `/ws/tb/`, commands `fetch_convos_list`, `fetch_messages`, `mark_as_read` | the same |
 | the cookie `dark_mode` | light or dark |
 | `pwa_globals` on `/about/`, `POST /api/push`, the key in `/service-worker.js` | native notifications. If the site gets a new key, `SITE_KEY` has to change in `NativePush.kt` and `push.js` |
@@ -658,6 +688,7 @@ It is a small site, and it is not ours.
 - No check more often than every 5 minutes. Watching things starts at 15, wishlists at 60, and following is set to once a day at first.
 - Forum pages one at a time with a pause of 350 ms. The full copy is loaded once, and only if you ask for it.
 - Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days.
+- The trollbox is asked for 30 messages every hour at first, in one short connection.
 - Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
 - With native notifications the account is looked at once an hour instead of every few minutes, and once after each visit.
 - After an error it waits longer each time instead of trying again at once.
@@ -792,7 +823,8 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 - **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`untested` in `settings/list.js`, FEATURES.md, README.md).
 - **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
-- **Comments on listings and trollbox messages by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments, and the trollbox can only be read by opening it.
+- **Comments on listings by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments.
+- **The app's own connection to the trollbox** has been tried with a pretend server in unit tests, and not yet with the real one.
 - **The camel** of Silk Road is that marketplace's logo. Nobody knows who holds the rights to it.
 - **Android 11 and older:** updating asks each time, and the app can't change the icon Android has for it.
 - **From 2027 on** Google wants developers of apps outside its store to register. The README says what that means for installing this one. The app is not registered.

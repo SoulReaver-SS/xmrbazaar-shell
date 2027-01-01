@@ -93,6 +93,11 @@ input.switch:checked { background: var(--fill); border-color: var(--fill) }
 input.switch:checked::after { background: var(--onFill); transform: translateX(19px) }
 .slider { display: flex; align-items: center; gap: 12px; width: 100% }
 .row .slider { width: 260px }
+.slider output { flex: none; min-width: 68px; text-align: right }
+.said .row { align-items: baseline }
+.said .words small { overflow-wrap: anywhere }
+.said .when { flex: none; opacity: .75; white-space: nowrap }
+.add input[type=search] { width: 100% }
 input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; background: none; accent-color: var(--fill); touch-action: pan-y }
 input[type=number] { width: 66px; padding: 6px 8px; background: var(--bg) }
 .times { display: flex; align-items: center; gap: 8px }

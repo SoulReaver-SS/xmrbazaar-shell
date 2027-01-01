@@ -79,12 +79,26 @@
       const b = boxes('', 'Tick the parts of the site that should go as wide as the window.', Shell.WIDE.map(([id, title]) => ({ id, title })), s.wide, null, 'Save');
       dialog('Full width', b.body, [['Cancel'], ['Save', () => Shell.save({ wide: b.get().join('\n') }), true]]);
     },
-    searches() {
-      const text = el('textarea', { rows: 4, value: s.searches.join('\n'), placeholder: 'thinkpad\ngift card -amazon', spellcheck: false, 'aria-label': 'Words' });
-      dialog('Words you watch for', [el('p', {}, 'One search per line. All its words must appear, and a word with - in front must not.'), text],
-        [['Cancel'], ['Save', () => Shell.save({ searches: text.value.split('\n').map((l) => l.trim()).filter(Boolean).join('\n') }), true]]);
+    /** A list of words, one per line, for one setting. */
+    lines(title, key, about, example) {
+      const text = el('textarea', { rows: 5, value: s.lines(key).join('\n'), placeholder: example, spellcheck: false, 'aria-label': 'Words' });
+      dialog(title, [el('p', {}, about), text], [['Cancel'], ['Save', () => Shell.save({ [key]: text.value.split('\n').map((l) => l.trim().slice(0, 500)).filter(Boolean).join('\n') || null }), true]]);
       text.focus();
     },
+    /** One line of the words you watch for, and where. */
+    watchWords(old, where) {
+      const text = field({ value: old, placeholder: 'thinkpad', maxLength: 500, 'aria-label': 'Words' }), b = boxes('', 'Where to look for them', Shell.WHERE, where);
+      const box = dialog(old ? 'Words you watch for' : 'Add words', [text, b.body], [...(old ? [['Delete', () => Shell.setWords(old, '', [])]] : []), ['Cancel'], ['Save', async () => {
+        const line = text.value.trim().replace(/\s+/g, ' ');
+        if (!line.split(' ').some((word) => word[0] !== '-' && word)) { toast('Type at least one word without a - in front'); return false; }
+        await Shell.setWords(old, line, b.get());
+        await host.allow();
+      }, true]]);
+      b.watch(box.querySelector('.buttons').lastChild);
+      text.focus();
+    },
+    /** The same box stays while the page is drawn again, with what you typed. */
+    chat: () => (ui.chatBox ||= chatSearch()),
     /** One row of the schedule. */
     slot(slot, speeds, keep, remove) {
       let now = { ...slot };
@@ -116,12 +130,38 @@
     trollbox: (place, clear) => draws.trollbox(place.now, clear.now, place.set, (moved) => slider(clear, moved)),
   };
 
+  /** Looks through the saved trollbox chat while you type. */
+  function chatSearch() {
+    const input = field({ type: 'search', placeholder: 'Word or name', 'aria-label': 'Search the saved chat' }), list = el('div.card.said', {}), line = el('p.note', { role: 'status' });
+    let asked = 0, soon = 0;
+    const look = async () => {
+      const mine = ++asked, [found, count] = await Promise.all([host.chat('search', input.value), host.chat('count')]);
+      if (mine !== asked) return;
+      line.textContent = `${count[0].toLocaleString('en')} ${count[0] === 1 ? 'message is' : 'messages are'} saved here. ` + (!found.length ? (count[0] ? 'None of them has that.' : 'New ones get saved while a page with the trollbox is open.') : found.length >= 200 ? 'These are the newest 200 that fit.' : '');
+      list.hidden = !found.length;
+      list.replaceChildren(...found.map((m) => el('div.row', {}, el('div.words', {}, el('b', {}, m.name), el('small', {}, m.text)), el('small.when', {}, new Date(m.at * 1000).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })))));
+    };
+    input.addEventListener('input', () => { clearTimeout(soon); soon = setTimeout(look, 150); });
+    look();
+    return el('div', {}, el('div.add', {}, input), line, list);
+  }
+
   // ---- one setting --------------------------------------------------------------------------------------
   const label = (i) => (i.experimental ? 'Experimental' : i.untested ? 'Automated tests only' : '');
   const slug = (i) => (i.key || i.title).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const spread = new Set(); // whose explanation is open
+  /** A slider with a few places, each with a name. */
+  function steps(i) {
+    const last = i.steps.length - 1, name = el('output', {}, i.steps[i.now]), line = el('input', { type: 'range', min: 0, max: last, step: 1, value: i.now, 'aria-label': i.title, 'aria-valuetext': i.steps[i.now] });
+    const show = () => { name.textContent = i.steps[line.value]; line.setAttribute('aria-valuetext', i.steps[line.value]); line.style.setProperty('--at', (line.value / last) * 100 + '%'); };
+    line.addEventListener('input', show);
+    line.addEventListener('change', () => i.set(Number(line.value)));
+    show();
+    return el('div.slider', {}, line, name);
+  }
   /** A number between two ends: a slider and a box to type it in. */
   function slider(i, moved = i.moved || (() => {})) {
+    if (i.steps) return steps(i);
     const fit = (v) => Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
     const line = el('input', { type: 'range', min: 0, max: 100, value: i.now, 'aria-label': i.title }), number = el('input', { type: 'number', min: 0, max: 100, value: i.now, 'aria-label': i.title + ', number', inputMode: 'numeric' });
     const show = (v) => { line.style.setProperty('--at', v + '%'); moved(v); };

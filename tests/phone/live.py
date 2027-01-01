@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons, added."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons, added, chat."""
 from phone import *
 
 if part('people'):
@@ -57,7 +57,7 @@ if part('tabs'):
         view('/',12); sh('input tap 1020 183'); time.sleep(2); say(texts()); tap('^Trollbox$',wait=5); shot('trollbox_full'); say(page('document.documentElement.className'))
         sh('input keyevent 4'); time.sleep(2); shot('trollbox_small'); say('still here:',page('location.pathname'),page('document.documentElement.className'))
     @step('instant back off')
-    def _(): settings('listings'); tap('^Instant back$',10); sh('input keyevent 4'); time.sleep(1); trip('loaded')
+    def _(): settings('browsing'); tap('^Instant back$',10); sh('input keyevent 4'); time.sleep(1); trip('loaded')
 if part('forum'):
     works=lambda: re.findall(r'isForeground=\w+[^\n]*|SystemForegroundService',sh('dumpsys activity services app.bazaarshell'))[:3]
     @step('download')
@@ -184,9 +184,9 @@ if part('pages'):
         put(S('theme','amber')+S('followed','Somebody\nSoulReaver')+S('searches','thinkpad')+B('watch_prices','true')+S('hidden','Somebody')); view('/',9); tap('^App settings$',0,2); shot('menu'); tap('App settings',0,2); shot('first'); say(texts('.'))
     @step('every page by tapping')
     def _():
-        for t in ('Alerts','Follow and watch','Themes','App icon','People','Listings and pages','Chats and orders','Backup','Dev','About'):
+        for t in ('Alerts','People','Listings','Trollbox','Forum','Chats and orders','Homepage and browsing','Themes','App icon','Backup','Dev','About'):
             go('SettingsActivity'); time.sleep(1.2); ok=tap('^'+t+'$',3,1.5); shot(t.split()[0]); say(t,ok,'title and back:',find('^'+t+'$'),find('^Back$'),texts('.')[:7])
-            sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^Follow and watch$')))
+            sh('input swipe 500 1900 500 400 400'); time.sleep(.8); shot(t.split()[0]+'_end'); tap('^Back$',0,1.2); say('  back on the first page:',bool(find('^People$')))
     @step('odd rows')
     def _():
         put(S('theme','amber')); settings('themes'); say('halloween',find('^Halloween$')); shot('themes_all'); fresh(); schemes()
@@ -207,7 +207,7 @@ if part('pages'):
             say(t,tap('^'+t+'(, selected)?$',0,1),texts('.')[:12]); shot('tab_'+t.split()[0])
     @step('big text')
     def _():
-        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); schemes(); shot('big_schemes'); settings('follow'); shot('big_watch'); sh('settings put system font_scale 1.0')
+        sh('settings put system font_scale 1.5'); go('SettingsActivity'); time.sleep(3); shot('big_first'); schemes(); shot('big_schemes'); settings('people'); shot('big_watch'); sh('settings put system font_scale 1.0')
     @step('light and dark themes')
     def _():
         for t in ('silkroad','christmas','dracula'): put(S('theme',t)); go('SettingsActivity'); time.sleep(2); shot('look_'+t)
@@ -244,7 +244,7 @@ if part('dev'):
     def _(): settings('listings'); tap('^Pictures for listings without a photo$',10,2); shot('photo_choices'); say(texts()); tap('^Our set, light$',0,3); say(pref('no_photo')); shot('photo_samples')
     @step('two more parts of the homepage')
     def _():
-        put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('listings'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
+        put(S('theme','amber')); view('/',12); say('shown',page(PARTS)); settings('browsing'); tap('^Buy & Sell, Map and Forum buttons$',12,1); tap('^Ad line under the buttons$',3,1); shot('homepage'); say(texts('homepage|^Banner|^Shop with|^Buy|^Ad line|^Featured|^Lines')); view('/',12); say('hidden',page(PARTS)); shot('home')
     @step('the small texts')
     def _():
         put(S('theme','amber')); view('/',10); say('off at first',page("!!document.getElementById('bazaar-shell-tell')")); settings('dev'); tap('^Listings that got a drawing$',6,1); shot('dev'); say(texts()); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/')
@@ -280,8 +280,8 @@ if part('follow'):
         p=prefs(); s=seen(); sh('cmd statusbar collapse'); put(base+S('followed',who[0][1])+S('forum_seen',json.dumps(s))); view('/login/',8); before=len(notes()); look(); say('alerts before',before,'after',len(notes()))
     @step('frequency and switch')
     def _():
-        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('follow'); shot('often'); say(texts()); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 12 hours$',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
-        tap('^Somebody$',4,1.5); shot('places'); say(ticks()); tap('^Forum posts$',0,.6); tap('^Save$',0,1.5); say('places',pref('follow_not_forum'),pref('follow_forum'))
+        put(base+S('followed','Somebody')+S('searches','thinkpad')); settings('alerts'); shot('often'); say(texts()); tap('^New listings$',4,1.5); shot('choices'); say(texts('Every')); tap('^Every 12 hours$',0,1.5); say('saved',pref('listings_every')); say(texts('^Every'))
+        settings('people'); tap('^Somebody$',4,1.5); shot('places'); say(ticks()); tap('^Forum posts$',0,.6); tap('^Save$',0,1.5); say('places',pref('follow_not_forum'),pref('follow_forum'))
         go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/user/SoulReaver/'); time.sleep(11); shot('profile')
 if part('picture'):
     BACK="[...document.querySelectorAll('div.bz-back')].map(e=>[e.style.backgroundImage.slice(0,60),e.style.opacity,e.offsetWidth,e.offsetHeight].join(' '))"
@@ -360,7 +360,7 @@ if part('menus'): # every kind of window, in dark, light and black themes
     def _():
         for t in ('site-dark','solarized-light'):
             put(S('theme',t)+EVERY+S('hidden','Bob')+S('followed','Alice\nDave')+S('replies',json.dumps(['Yes, still available. Ships within 2 days.','Sorry, sold.']))); fresh(); settings('alerts'); tap('^How often to check$',0,2); shot('how_fast'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Different speeds by the hour$',0,2); shot('when'); sh('input keyevent 4'); time.sleep(1); shot('alerts')
-            fresh(); settings('follow'); shot('watch'); tap('^Alice$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); tap('^Words you watch for$',0,2); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
+            fresh(); settings('people'); shot('watch'); tap('^Alice$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); settings('words'); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
             fresh(); settings('hidden'); tap('^Bob$',0,2); shot('hidden'); say(texts()); sh('input keyevent 4')
             fresh(); settings('messages'); shot('chats'); tap('^Edit saved replies$',0,2); shot('replies'); say(texts()); sh('input keyevent 4')
             fresh(); settings('theme-'+t); tap('^Accent$',3,2); shot('color'); say(texts())
@@ -438,5 +438,32 @@ if part('added'): # new after 0.1.98: the forum's icon, the trollbox elsewhere, 
         put(S('theme','matrix')); sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable'); time.sleep(6); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/forum/'); time.sleep(12); shot('offline'); say(texts()); sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(35); shot('online'); say('loaded by itself:',page('location.pathname'),page("document.querySelectorAll('.forum-topic').length"))
     @step('the settings in every look')
     def _():
-        for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); tap('^Listings and pages$',3); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
+        for look in ('text','pictures','office','setup','desktop','handheld'): put(S('theme','amber')+S('settings_look',look)+S('hidden','Ann\nBen')); settings(''); shot(look); say(look,texts()[:5]); tap('^Listings$',3); shot(look+'_listings'); sh('input keyevent 4'); time.sleep(1); say('  back leads to',inside('location.hash'))
+if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, and how fast it is with 100,000 messages. Names and texts never get written down.
+    DB='/data/data/app.bazaarshell/databases'
+    SAVED=S('theme','amber')+EVERY+B('keep_log','true')+B('chat_plain','true')+B('hide_repeats','true')+S('searches','the')+S('words_not_listings','the')+S('words_trollbox','the')+I('chat_every',15)
+    def logged(p): return [l[24:160] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
+    def told(): return [(a[1] is not None,a[3]) for a in alerts() if a[3]=='words' and a[0]]
+    @step('a check reads the real trollbox, with its own connection')
+    def _():
+        put(SAVED); check(); say(logged('trollbox')); say('newest known',bool(pref('chat_newest')[1]),'alerts',len(told()))
+        top=int(pref('chat_newest')[1]); flip('chat_newest',top-25); flip('last_chat',0); check(); say(logged('trollbox')); say('alerts for a common word, 5 at most:',len(told())); shade(); shot('alert'); sh('cmd statusbar collapse')
+        settings('chat'); say('saved',inside("bazaarSettings.chat('count','')"))
+    @step('a tap on an alert opens the box')
+    def _():
+        shade(); tap(' in the trollbox$|Words you watch for',0,10); say(page("[location.pathname,location.hash,document.querySelector('.trollbox')?.className]")); shot('from_alert')
+    @step('on a page')
+    def _():
+        view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); say(page("({all:document.querySelectorAll('.trollbox-message').length,hidden:document.querySelectorAll('.bazaar-shell-said').length,line:document.querySelector('#bazaar-shell-hidden')?.textContent,waiting:document.querySelectorAll('.bazaar-shell-waits').length})")); shot('repeats'); say(logged('on a page')); settings('chat'); say('saved and fingerprints',inside("bazaarSettings.chat('count','')"))
+    @step('with 100,000 messages')
+    def _():
+        import sqlite3,random; random.seed(7); now=int(time.time()); W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(); N=100000
+        if os.path.exists('t.db'): os.remove('t.db')
+        d=sqlite3.connect('t.db'); d.executescript("CREATE TABLE android_metadata(locale TEXT);INSERT INTO android_metadata VALUES('en_US');CREATE TABLE prints(print INTEGER PRIMARY KEY, id INTEGER NOT NULL, at INTEGER NOT NULL);CREATE INDEX prints_at ON prints(at);CREATE TABLE said(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL);CREATE INDEX said_at ON said(at);PRAGMA user_version=1;")
+        d.executemany('INSERT INTO said VALUES(?,?,?,?)',((i,now-(N-i)*7,f'user{i%900}',' '.join(random.choice(W) for _ in range(6+i%12))+f' {i}') for i in range(N))); d.executemany('INSERT INTO prints VALUES(?,?,?)',((random.randrange(2**53),i,now-(N-i)*7) for i in range(N))); d.commit(); d.close()
+        put(SAVED+L('last_sweep',int(time.time()*1000))); adb('push','t.db','/data/local/tmp/t.db'); sh(f'mkdir -p {DB}; rm -f {DB}/trollbox.db*; cp /data/local/tmp/t.db {DB}/trollbox.db; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {DB}; restorecon -R {DB}'); say('file',sh(f'ls -la {DB}'))
+        settings('chat',4); TIME="((w,m)=>{const t=performance.now(),r=JSON.parse(bazaarSettings.chat(w,m));return [Math.round(performance.now()-t),r.length]})"; say('count',inside("bazaarSettings.chat('count','')"))
+        for w in ('','coffee','user77 honey','zebra','k\u00f6ln'): say('  search',repr(w),'ms and hits',[inside(f"{TIME}('search',{json.dumps(w)})") for _ in range(3)])
+        shot('search'); view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); view('/forum/',12); say(logged('on a page')[-4:])
+        flip('last_sweep',1); flip('last_chat',0); check(); say(logged('took out')); settings('chat'); say('left',inside("bazaarSettings.chat('count','')"))
 done()

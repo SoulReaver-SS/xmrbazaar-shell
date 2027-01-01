@@ -3,7 +3,7 @@
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
 // Expects app, the channel to the app, and prefs = {hidden: names by place, onlyHidden: whether what is unread is all from
-// people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
+// people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, listingWords: lines of words, whose listings go, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
 // on unless false}.
 (function () {
   'use strict';
@@ -529,6 +529,17 @@
     });
   }
 
+  // Listings with words you don't want to read, in the title. Your own stay here as well.
+  var rules = globalThis.__bazaarShellWords;
+  function hideWords() {
+    var own = me();
+    cards().forEach(function (card) {
+      var title = card.querySelector('.listings-product-title'), a = card.querySelector('.listings-product-user a[href*="/user/"]');
+      if (!title || own && a && a.pathname.toLowerCase().indexOf('/user/' + own + '/') === 0) return;
+      if (prefs.listingWords.some(function (line) { return rules.fits(title.textContent, line); })) hide(card);
+    });
+  }
+
   // Sellers who have not been online for 30 days. Cards show a badge for today and this week, so only
   // the rest need a look at their profile, a few at a time, before their listing comes on the screen.
   var SEEN = '__bazaarShellGone', LOOKUPS = 4;
@@ -589,10 +600,10 @@
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;
-    if (prefs.bare) {
-      hideBare();
-      new MutationObserver(hideBare).observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
-    }
+    [prefs.bare && hideBare, (prefs.listingWords || []).length > 0 && hideWords].filter(Boolean).forEach(function (run) {
+      run();
+      new MutationObserver(run).observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
+    });
     if (prefs.old) hideOldListings().catch(function (e) { console.warn('Listing ages: ' + e.message); });
     if (prefs.gone) hideGone();
   });

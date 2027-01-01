@@ -76,8 +76,20 @@
     return true;
   };
 
+  /** An alert about a message leads here. The box only shows once it is connected, so this waits for that, ten seconds at most. */
+  function fromAlert() {
+    if (location.hash !== '#trollbox') return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    var tries = 50;
+    (function wait() {
+      if (box && getComputedStyle(box).display !== 'none') { if (!open()) box.querySelector('.trollbox-header').click(); } else if (tries--) setTimeout(wait, 200);
+    })();
+  }
+  window.addEventListener('hashchange', fromAlert);
+
   document.addEventListener('DOMContentLoaded', function () {
     box = document.querySelector('.trollbox');
+    fromAlert();
     var close = box && box.querySelector('.trollbox-close');
     if (!close) return;
     button = document.createElement('span');

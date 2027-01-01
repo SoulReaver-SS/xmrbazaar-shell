@@ -1,6 +1,9 @@
 """What came with the release after 0.1.108, on made up pages (made_up.py). Nothing here reaches the real site.
 
   python additions.py small    Follow asks what to follow, the trollbox stays see-through, one line under the header, colors of the icons, the black flag
+  python additions.py trollbox repeats and words that don't show, the saved chat, its search and file, what happens over time
+  python additions.py words    words you watch for in listings, on the forum and in the trollbox, and listings hidden by words
+  python additions.py speed    the saved chat with 100,000 made up messages
 """
 import asyncio,sys,json,browser,site_copy,made_up as M
 S=site_copy.S; SITE='https://xmrbazaar.com'
@@ -65,5 +68,81 @@ async def main():
         for theme in ('site-dark','amber','site-light'): await save({'theme':theme}); await p.go(SITE,1.2); r[theme]=await flag(); await p.shot(f'add_flag_{theme}.png',clip={'x':0,'y':200,'width':520,'height':330,'scale':2})
         ok('the flag is black in every theme, with an edge on dark cards',r=={'site-dark':['rgb(0, 0, 0)',True],'amber':['rgb(0, 0, 0)',True],'site-light':['rgb(0, 0, 0)',False]},r)
         await save({'theme':'amber','report_black':False}); await p.go(SITE,1.2); r=await flag(); ok('off: without the edge',not r[1],r)
+    TIMED="globalThis.timed=async(work)=>{const t=performance.now();await work();return Math.round((performance.now()-t)*10)/10};0"
+    if what=='trollbox':
+        say=lambda *all: p.js("document.querySelector('#trollbox_messages').insertAdjacentHTML('beforeend',%s)"%json.dumps(''.join(M.said(*a) for a in all)))
+        seen=lambda: p.js("[...document.querySelectorAll('.trollbox-message')].filter(e=>getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility==='visible').map(e=>+e.dataset.msgId)")
+        line=lambda: p.js("document.querySelector('#bazaar-shell-hidden')?.textContent||''"); count=lambda: w.js('Shell.chat.count()')
+        ADS=[(1,'Ann','Selling gift cards, 10% off! Write me'),(2,'Bob','gm'),(3,'Bob','Is anyone from Lisbon here?'),(4,'Ann','SELLING  gift cards 10% off, write me \U0001f525'),(5,'Cy','Selling gift cards, 10% off! Write me'),(6,'Bob','gm'),(7,'Ann','casino bonus for everyone'),(8,'Me','Selling gift cards, 10% off! Write me',True),(9,'Me','Selling gift cards, 10% off! Write me',True)]
+        S['pages']['/']=M.home(*CARDS,troll=M.TROLL); await p.go(SITE,1); await say(*ADS); await asyncio.sleep(.5)
+        ok('off at first: all show, nothing is saved',[await seen(),await line(),await count()]==[[1,2,3,4,5,6,7,8,9],'',[0,0]],[await seen(),await line(),await count()])
+        await save({'hide_repeats':True}); await p.go(SITE,1); await say(*ADS[:5]); await asyncio.sleep(.5); r=await seen(); ok('a repeat with other capitals, spaces and emoji is hidden, someone else with the same text is not',r==[1,2,3,5],r)
+        await say(*ADS[5:]); await asyncio.sleep(.5); r=await seen(); ok('short ones and your own stay',r==[1,2,3,5,6,7,8,9],r); r=await line(); ok('the line says so',r=='1 hidden. Show',r); await p.shot('add_repeats.png')
+        await p.js("document.querySelector('#bazaar-shell-hidden').click()"); r=[len(await seen()),await line()]; ok('one press shows them',r==[9,'Hide 1 again'],r); await p.js("document.querySelector('#bazaar-shell-hidden').click()"); ok('and hides them again',len(await seen())==8)
+        r=await count(); ok('only fingerprints are saved, no text',r[0]==0 and r[1]==4,r)
+        await p.go(SITE,1); await say(*ADS); await asyncio.sleep(.5); r=await seen(); ok('after a reload the first copy still shows',r==[1,2,3,5,6,7,8,9],r)
+        await p.go(SITE,1); await say(*ADS[3:]); await asyncio.sleep(.5); r=await seen(); ok('a later copy stays hidden when the first is gone from the box',4 not in r,r)
+        await w.js("new Promise((d,f)=>{const r=indexedDB.open('trollbox',1);r.onsuccess=()=>{const t=r.result.transaction('prints','readwrite'),s=t.objectStore('prints');s.getAll().onsuccess=e=>e.target.result.forEach(o=>s.put({...o,at:o.at-6*86400}));t.oncomplete=()=>{r.result.close();d(1)}}})")
+        await p.go(SITE,1); await say((20,)+ADS[0][1:]); await asyncio.sleep(.5); ok('after six days still a repeat',await seen()==[],await seen()); await save({'chat_keep':3}); await p.go(SITE,1); await say((20,)+ADS[0][1:]); await asyncio.sleep(.5); ok('with 3 days it counts as new',await seen()==[20],await seen())
+        await save({'chat_keep':None}); await w.js('Shell.chat.sweep(3)'); r=await count(); ok('what is over goes once a day, the rest stays',r==[0,1],r)
+        # closed, it asks for nothing
+        await w.js("globalThis.asked=[];{const o=Shell.chat.repeats;Shell.chat.repeats=(...a)=>{asked.push(a[0].length);return o(...a)}};0"); await p.go(SITE,1); await p.js("document.querySelector('.trollbox').className='trollbox trollbox-hide'"); await say(*ADS); await asyncio.sleep(.4); r=await w.js('asked'); ok('closed: nothing is asked',r==[],r)
+        await p.js("document.querySelector('.trollbox').className='trollbox trollbox-show'"); await asyncio.sleep(.5); r=await w.js('asked'); ok('opened: once for all of them',len(r)==1,r)
+        # words, and people you hide
+        await save({'trollbox_words':'casino\ngift cards -lisbon','hidden':'Cy'}); await p.go(SITE,1); await say(*ADS); await say((10,'Dee','Casinos are closed today, they say'),(11,'Dee','no gift cards from Lisbon please')); await asyncio.sleep(.5); r=await seen(); ok('by words, only whole ones, and a - keeps it',r==[2,3,6,8,9,10,11],r); r=await line(); ok('counted, without the one of someone you hide',r.startswith('3 '),r)
+        # the messages themselves
+        await save({'hide_repeats':None,'trollbox_words':None,'hidden':None,'chat_plain':True}); await p.go(SITE,1); await say(*ADS,(12,'Eve','Köln ruft an','', )); await asyncio.sleep(.6); r=await count(); ok('saved: every message once',r[0]==10,r); await p.go(SITE,1); await say(*ADS); await say((13,'Eve','one more')); await asyncio.sleep(.6); r=await count(); ok('only the new one is added',r[0]==11,r)
+        r=await w.js("Shell.chat.search('gift ANN',[]).then(l=>l.map(m=>m.id))"); ok('search: text and name, the newest first',r==[4,1],r); r=await w.js("Promise.all([Shell.chat.search('KÖLN',[]),Shell.chat.search('gift',['ann','me']),Shell.chat.search('',[]),Shell.chat.search('gift -write',[])]).then(a=>a.map(l=>l.map(m=>m.id)))"); ok('other letters, hidden people, nothing typed, a -',r==[[12],[5],[13,12,9,8,7,6,5,4,3,2,1],[]],r)
+        r=await w.js("Shell.chat.export()"); ok('as a file',len(r.splitlines())==11 and r.splitlines()[0].endswith(' 12:00 Ann: Selling gift cards, 10% off! Write me'),r[:200])
+        t=await b.tab('chrome-extension://%s/settings.html#chat'%b.ext if hasattr(b,'ext') else await w.js("chrome.runtime.getURL('settings.html#chat')"),1); r=await t.js("document.querySelectorAll('.said .row').length"); ok('the search in the settings',r==11,r)
+        await t.js("(()=>{const i=document.querySelector('.add input');i.value='lisbon';i.dispatchEvent(new Event('input'))})()"); await asyncio.sleep(.6); r=await t.js("[...document.querySelectorAll('.said .row b')].map(e=>e.textContent)"); ok('finds while you type',r==['Bob'],r); await t.shot('add_chat.png')
+        await t.js("location.hash='trollbox'"); await asyncio.sleep(.4); await t.shot('add_trollbox_page.png',full=True) if 'full' in t.shot.__code__.co_varnames else await t.shot('add_trollbox_page.png')
+        await w.js("Shell.chat.clear(true)"); r=await count(); ok('deleted',r==[0,0],r)
+        # the link in an alert
+        await p.js("document.querySelector('.trollbox').className='trollbox trollbox-hide';document.querySelector('.trollbox-header').onclick=()=>{document.querySelector('.trollbox').className='trollbox trollbox-show'};location.hash='trollbox'"); await asyncio.sleep(.5); r=await p.js("[document.querySelector('.trollbox').className,location.hash]"); ok('the link of an alert opens the box',r==['trollbox trollbox-show',''],r)
+    if what=='words':
+        now=1767268800; m=lambda i,n,t: {'id':i,'sender':n.lower(),'username':n,'content':t,'date':now+i}
+        await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
+        async def shown(): r=await w.js('shown'); await w.js('shown.length=0;0'); return r
+        again=lambda: w.js("remember({chat:null,feed:null,posts:null}).then(()=>check())")
+        S['account']={'items':[]}; await p.go(SITE+'/login-now/',.3)
+        await w.js("(async()=>{await Shell.setWords('','thinkpad',['listings']);await Shell.setWords('','nick_me',['forum','trollbox']);await Shell.setWords('','@nick_me',['trollbox'])})()"); r=await load("s.searches.map(l=>[l,s.whereOf(l)])"); ok('a list with places',r==[['thinkpad',['listings']],['nick_me',['forum','trollbox']],['@nick_me',['trollbox']]],r)
+        await save({'searches':'thinkpad\nnick_me','check_every':15}); S['trollbox']=[m(i,'Ann','hello %d nick_me'%i) for i in range(1,200)]; await again(); r=await shown(); ok('the first look only learns',[x for x in r if 'trollbox' in x[0]]==[],r); ok('as a guest',S['ws'][-1]['who'][:2]==['guest','guest'],S['ws'][-1]['who']); print('     sent along: ',S['ws'][-1]['who'][2:]); ok('with one question, and then it hangs up',S['ws'][-1]['got']==['fetch_messages 30 0'],S['ws'][-1]['got'])
+        S['trollbox']+=[m(200,'Bob','ask @Nick_Me, or not'),m(201,'Bob','nick_mentions are other words'),m(202,'Me','I am nick_me'),m(203,'Zed','nick_me again')]; await save({'hidden':'Zed'}); await again(); r=await shown(); ok('a mention, with or without the @, only the whole word, not your own, not from people you hide',[x[:3] for x in r if 'trollbox' in x[0]]==[['trollbox:200','Bob in the trollbox','ask @Nick_Me, or not']],r)
+        await again(); r=await shown(); ok('once',r==[],r)
+        S['trollbox']+=[m(i,'Ann','chatter') for i in range(204,500)]+[m(500,'Bob','hey nick_me')]; S['trollbox'].insert(204,m(203.5,'x','x')) if False else None; await again(); r=await shown(); ok('after a long break it reads back until the last one it knows',[x[0] for x in r]==['trollbox:500'] and S['ws'][-1]['got'][1:]==['fetch_messages 90 30','fetch_messages 90 120','fetch_messages 90 210'],[r,S['ws'][-1]['got']])
+        # while a page is open
+        S['pages']['/']=M.home(*CARDS,troll=M.TROLL.replace('trollbox-show','trollbox-hide')); await p.go(SITE,1); say=lambda *a: p.js("document.querySelector('#trollbox_messages').insertAdjacentHTML('beforeend',%s)"%json.dumps(M.said(*a)))
+        await say(500,'Bob','hey nick_me'); await say(501,'Bob','nick_me, still there?'); await asyncio.sleep(.5); r=await shown(); ok('a page with the box closed tells at once',[x[0] for x in r]==['trollbox:501'],r)
+        await p.js("document.querySelector('.trollbox').className='trollbox trollbox-show'"); await say(502,'Bob','nick_me?'); await asyncio.sleep(.5); r=await shown(); ok('open in front of you: no alert',r==[],r)
+        S['trollbox']+=[m(501,'Bob','nick_me, still there?'),m(502,'Bob','nick_me?')]; await again(); r=await shown(); ok('and the next check says nothing about either',r==[],r)
+        await save({'hide_repeats':True}); S['trollbox']+=[m(503,'Ann','nick_me buy my cards now'),m(504,'Ann','NICK_ME buy my cards now!!')]; await again(); r=await shown(); ok('a repeat alerts once',[x[0] for x in r]==['trollbox:503'],r)
+        S['trollbox']=S['trollbox'][:-1]+[m(505,'Ann','gift cards for nick_me')]; await save({'trollbox_words':'gift cards'}); await again(); r=await shown(); ok('words you hide never alert',r==[],r)
+        await save({'chat_plain':True}); S['trollbox']+=[m(506,'Ann','quiet talk')]; await again(); r=await w.js("Shell.chat.search('quiet',[]).then(l=>l.map(x=>[x.id,x.at]))"); ok('checks save the chat too, if you want that',r==[[506,now+506]],r)
+        # the forum
+        F=lambda posts: ''.join(f'<div id="post_{i}" class="forum-post"><div class="forum-post-username"><a href="#">{n}</a></div><div class="forum-post-message-content">{t}</div></div>' for i,n,t in posts)
+        posts=[(1,'Ann','first')]
+        def forum():
+            S['pages']['/forum/']=f'<div class="forum-category"><div class="forum-category-title"><a href="https://xmrbazaar.com/forum/help/">Help</a></div><div class="forum-category-stat"><a>{len(posts)}</a></div></div>'
+            S['pages']['/forum/help/']=f'<div class="forum-topic"><div class="forum-topic-title"><a href="https://xmrbazaar.com/forum/topic/7/">A topic</a></div><div class="forum-topic-stat"><span class="forum-topic-stat-label">Posts:</span><a>{len(posts)}</a></div></div>'; S['pages']['/forum/topic/7/page/1/']=F(posts)
+        forum(); await w.js('Shell.save({state_forum:null})'); await again(); await shown()
+        posts+=[(2,'Bob','long '*120+'<span class="forum-mention">nick_me</span> look at this'),(3,'Me','nick_me is me'),(4,'Bob','nothing'),(5,'Ann','hi nick_me')]; forum(); S['account']={'items':[('Ann mentioned you in A topic',SITE+'/forum/topic/7/post/5/')]}; await again(); r=await shown()
+        ok('the forum: whole words, the part around it, not your own',[x[0] for x in r if x[0].startswith('post:')]==['post:2'] and '@nick_me look' in next(x[2] for x in r if x[0]=='post:2'),r); ok('what the bell reports comes once',len([x for x in r if 'nn' in x[1]+x[2] and '5' in x[0]])==1,r)
+        S['account']={'items':[('Ann mentioned you in A topic',SITE+'/forum/topic/7/post/5/'),('Bob mentioned you in A topic',SITE+'/forum/topic/7/post/2/')]}; await again(); r=await shown(); ok('and not again when the bell comes later',r==[],r)
+        # hidden listings
+        await save({'listing_words':'rad\nphone -case'}); S['pages']['/search/']=M.search(*CARDS,M.card('DDDD','Phone','Dan'),M.card('EEEE','Phone case','Dan'),M.card('FFFF','My radio','Me')); await p.go(SITE+'/search/',1); r=await p.js("[...document.querySelectorAll('.listings-product')].filter(e=>e.offsetHeight).map(e=>e.querySelector('.listings-product-title').textContent)"); ok('listings with words you hide, not your own',r==['Laptop','Honey','Phone case','My radio'],r); await p.shot('add_listing_words.png')
+        t=await b.tab(await w.js("chrome.runtime.getURL('settings.html#words')"),1); await t.shot('add_words.png'); r=await t.js("[...document.querySelectorAll('.row .words')].map(e=>e.innerText.replace(/\\n/g,' | '))"); ok('the list in the settings',any('nick_me' in x and 'Forum, trollbox' in x for x in r),r)
+    if what=='speed':
+        await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
+          const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));
+          for(let i=0;i<n;i+=5000){await Shell.chat.save(all.slice(i,i+5000));await Shell.chat.repeats(all.slice(i,i+5000).map(m=>[m.id,rules.print(m.name,m.text)]),0)}globalThis.all=all;return Shell.chat.count()};0""")
+        print('     saved and fingerprinted:',await w.js('fill(100000)')); r={}
+        r['90 messages, all known (a page that loads)']=await w.js("timed(()=>Shell.chat.repeats(all.slice(-90).map(m=>[m.id,rules.print(m.name,m.text)]),7))")
+        r['90 messages, all new']=await w.js("timed(()=>Shell.chat.repeats(all.slice(-90).map(m=>[m.id+1e6,rules.print(m.name,'new '+m.text)]),7))")
+        r['1 new message']=await w.js("timed(()=>Shell.chat.repeats([[3e6,rules.print('someone','a text nobody wrote before')]],7))")
+        r['90 fingerprints worked out']=await w.js("timed(()=>{all.slice(-90).forEach(m=>rules.print(m.name,m.text))})")
+        r['save 90']=await w.js("timed(()=>Shell.chat.save(all.slice(-90).map(m=>({...m,id:m.id+5e6}))))"); r['search, a common word']=await w.js("timed(()=>Shell.chat.search('coffee',[]))"); r['search, a word nobody wrote']=await w.js("timed(()=>Shell.chat.search('zebra',[]))")
+        r['daily cleanup, 14,000 too old']=await w.js("timed(()=>Shell.chat.sweep(7))"); left=await w.js('Shell.chat.count()'); r['as a file']=await w.js("timed(()=>Shell.chat.export())")
+        print('     left after the cleanup:',left); [print(f'     {v:8} ms  {k}') for k,v in r.items()]; ok('a page never waits long',r['90 messages, all known (a page that loads)']<100 and r['1 new message']<100,r)
     print(*b.errs,sep='\n'); ok('no errors',not b.errs); print('additions',what,'failed' if ok.bad else 'ok'); await b.stop()
 browser.run(main)

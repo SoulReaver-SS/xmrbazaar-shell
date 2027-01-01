@@ -83,7 +83,10 @@
     },
     /** @param length the most characters of each post */
     posts(html, length = 300) {
-      return all(page(html), '.forum-post[id^=post_]').filter((p) => p.querySelector('.forum-post-message-content'))
+      const doc = page(html);
+      // The @ of a name that the site recognized is only drawn by its stylesheet.
+      all(doc, '.forum-mention').forEach((name) => { if (!name.textContent.trim().startsWith('@')) name.prepend('@'); });
+      return all(doc, '.forum-post[id^=post_]').filter((p) => p.querySelector('.forum-post-message-content'))
         .map((p) => ({ id: +p.id.slice(5) || 0, author: text(p.querySelector('.forum-post-username a')), text: written(p.querySelector('.forum-post-message-content')).slice(0, length) }));
     },
 

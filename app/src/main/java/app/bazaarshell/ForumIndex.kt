@@ -182,6 +182,25 @@ class ForumIndex private constructor(context: Context) : SQLiteOpenHelper(contex
         forum = null // counted again by the next search
     }
 
+    /** Everything in it as text, topic by topic. A deleted post moves the later ones up a page, so one can be in here twice. */
+    fun export(to: java.io.Writer) {
+        val line = "=".repeat(72)
+        val topics = readableDatabase.rawQuery("SELECT id, title FROM topics ORDER BY id", null).use { buildList { while (it.moveToNext()) add(it.getInt(0) to it.getString(1)) } }
+        val posts = mutableMapOf<Int, MutableList<Pair<String, Long>>>() // what to read, so not all of the text is in memory at once
+        readableDatabase.rawQuery("SELECT CAST(topic AS INTEGER), post, rowid FROM posts WHERE page != ? ORDER BY CAST(page AS INTEGER), rowid", arrayOf(TITLE)).use {
+            while (it.moveToNext()) posts.getOrPut(it.getInt(0)) { mutableListOf() } += it.getString(1) to it.getLong(2)
+        }
+        for ((id, title) in topics) {
+            to.write("$line\n$title\n${Alerts.SITE}/forum/topic/$id/\n$line\n\n")
+            posts[id].orEmpty().distinctBy { it.first }.chunked(200).forEach { some ->
+                val texts = readableDatabase.rawQuery("SELECT rowid, author, body FROM posts WHERE rowid IN (${some.joinToString(",") { "${it.second}" }})", null).use {
+                    buildMap { while (it.moveToNext()) put(it.getLong(0), it.getString(1) to it.getString(2)) }
+                }
+                some.forEach { (post, row) -> texts[row]?.let { (author, body) -> to.write("#${post.removePrefix("post_")} $author:\n$body\n\n") } }
+            }
+        }
+    }
+
     /** As text, see onCreate. */
     private fun add(db: SQLiteDatabase, topic: Int, page: Int, post: ForumPages.Post) {
         db.insert("posts", null, ContentValues().apply {

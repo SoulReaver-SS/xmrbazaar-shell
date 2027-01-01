@@ -217,6 +217,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.forumNew = ForumNew.fromPage(data.removePrefix("threads:"), System.currentTimeMillis()) + prefs.forumNew
                 forumChanged()
             }
+            "said" -> lifecycleScope.launch { Trollbox.heard(applicationContext, data.removePrefix("said:"))?.let { send(tab, JSONObject().put("said", it)) } }
             "music" -> {
                 prefs.musicOff = data.endsWith("0")
                 music.play(prefs, resumed)
@@ -424,6 +425,9 @@ class MainActivity : AppCompatActivity() {
             .put("people", prefs.showPeople)
             .put("gone", prefs.hideGone)
             .put("old", prefs.hideOld)
+            .put("listingWords", JSONArray(prefs.listingWords))
+            .put("chat", JSONObject().put("repeats", prefs.hideRepeats).put("words", JSONArray(prefs.trollboxWords)).put("save", prefs.keepChat)
+                .put("watch", JSONArray(if (prefs.alertsOn) prefs.searchesFor(Prefs.Where.TROLLBOX) else emptyList<String>())))
             .put("bare", prefs.hideNoPhoto)
             .put("flagged", prefs.hideFlagged)
             .put("newListing", prefs.hideNewListing)
@@ -467,7 +471,7 @@ class MainActivity : AppCompatActivity() {
             .put("font", theme.chosen(Choice.FONT))
             .put("music", JSONObject().put("on", !prefs.musicOff).takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } })
         val files = listOfNotNull(
-            "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "drafts.js", "listing.js",
+            "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
             "photos.js", "access.js", "player.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
         )

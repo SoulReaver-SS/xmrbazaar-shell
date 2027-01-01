@@ -31,7 +31,10 @@ object ForumPages {
 
     /** One page of a topic. */
     fun posts(html: String): List<Post> = Jsoup.parse(html).select(".forum-post[id^=post_]").mapNotNull { post ->
-        val text = post.selectFirst(".forum-post-message-content")?.text()?.trim() ?: return@mapNotNull null
+        val content = post.selectFirst(".forum-post-message-content") ?: return@mapNotNull null
+        // The @ of a name that the site recognized is only drawn by its stylesheet.
+        content.select(".forum-mention").forEach { if (!it.text().startsWith("@")) it.prependText("@") }
+        val text = content.text().trim()
         Post(post.id(), post.selectFirst(".forum-post-username a")?.text()?.trim().orEmpty(), text)
     }
 

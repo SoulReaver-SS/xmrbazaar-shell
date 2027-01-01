@@ -285,6 +285,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("forum_opened", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
         private set(value) = store.edit { putString("forum_opened", value.takeLast(100).joinToString(",")) }
 
+    /** The posts that a word you watch for alerted about, so the bell doesn't alert about the same ones later. */
+    var forumTold: List<Int>
+        get() = store.getString("forum_told", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
+        set(value) = store.edit { putString("forum_told", value.takeLast(60).joinToString(",")) }
+
     fun openedTopic(id: Int) {
         if (id !in forumOpened) forumOpened = forumOpened + id
         if (forumNew.any { it.topic == id }) forumNew = forumNew.filter { it.topic != id }
@@ -381,6 +386,16 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("searches", null).orEmpty().lines().filter { it.isNotBlank() }
         set(value) = store.edit { putString("searches", value.joinToString("\n")) }
 
+    /** The ones that count there. A search from before there were places is about listings only. */
+    fun searchesFor(where: Where): List<String> = when (where) {
+        Where.LISTINGS -> lines("words_not_listings").let { not -> searches.filterNot { it in not } }
+        Where.FORUM -> lines("words_forum").let { its -> searches.filter { it in its } }
+        Where.TROLLBOX -> lines("words_trollbox").let { its -> searches.filter { it in its } }
+    }
+
+    /** Where words can be watched for. */
+    enum class Where { LISTINGS, FORUM, TROLLBOX }
+
     /** Sellers whose new listings alert, in the order they were added. */
     var followed: List<String>
         get() = store.getString("followed", null).orEmpty().lines().filter { it.isNotBlank() }
@@ -460,9 +475,47 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getInt("prices_every", 360)
         set(value) = store.edit { putInt("prices_every", value) }
 
+    var chatEvery: Int
+        get() = store.getInt("chat_every", 60)
+        set(value) = store.edit { putInt("chat_every", value) }
+
     var lastFeed: Long
         get() = store.getLong("last_feed", 0)
         set(value) = store.edit { putLong("last_feed", value) }
+
+    // ---- the trollbox --------------------------------------------------------------------------
+
+    /** The same person posting the same text again, see ChatStore. */
+    var hideRepeats by flag("hide_repeats", usual = false)
+
+    /** Messages with these words don't show, in the trollbox and in lists of listings. */
+    val trollboxWords: List<String> get() = lines("trollbox_words")
+    val listingWords: List<String> get() = lines("listing_words")
+
+    /** Save what people write, and not only the fingerprints that find repeats. */
+    var keepChat by flag("chat_plain", usual = false)
+
+    /** Days that a text counts as a repeat, and that saved messages stay. 0 is forever. */
+    val chatDays: Int get() = store.getInt("chat_keep", 7)
+
+    /** For the checks: when they last read the trollbox, and the newest message they know. Null before the first time. */
+    var lastChat: Long
+        get() = store.getLong("last_chat", 0)
+        set(value) = store.edit { putLong("last_chat", value) }
+
+    var chatNewest: Long?
+        get() = if (store.contains("chat_newest")) store.getLong("chat_newest", 0) else null
+        set(value) = store.edit { if (value == null) remove("chat_newest") else putLong("chat_newest", value) }
+
+    /** The messages you were told about or saw on the page, with their fingerprints, so nothing alerts twice. */
+    var chatTold: List<Pair<Long, Long>>
+        get() = store.getString("chat_told", null).orEmpty().lines().filter { it.isNotBlank() }.map { it.split(' ').let { (id, print) -> id.toLong() to print.toLong() } }
+        set(value) = store.edit { putString("chat_told", value.takeLast(60).joinToString("\n") { "${it.first} ${it.second}" }) }
+
+    /** When the saved chat was last cleaned up. */
+    var lastSweep: Long
+        get() = store.getLong("last_sweep", 0)
+        set(value) = store.edit { putLong("last_sweep", value) }
 
     // ---- browsing ------------------------------------------------------------------------------
 
@@ -861,8 +914,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
                 Follow.entries.map(trial::followedFor), trial.sections, trial.wide, trial.trollboxPlace, trial.trollboxClear, trial.reportWait, OFF.map { scratch.getBoolean(it, false) },
                 trial.trollboxFull, trial.forumDaily, trial.forumNewest, FLAGS.map { scratch.getBoolean(it, true) })
             check(trial.speeds.all { it in Schedule.SPEEDS } && trial.remindEvery >= 0)
-            check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery).all { it in 15..1440 })
+            check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery, trial.chatEvery).all { it in 15..1440 })
             check(trial.messageDetail in THAT..WHAT)
+            check(trial.chatDays in CHAT_DAYS && (Where.entries.flatMap(trial::searchesFor) + trial.trollboxWords + trial.listingWords).none { it.length > 500 })
             check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed + Follow.entries.flatMap { trial.lines(it.not) }).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
@@ -879,6 +933,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
         /** For noPhoto. The first is how it comes, the last is the site's own gray picture. The names are the same in photos.js. */
         val NO_PHOTO = listOf("mini_dark", "mini_light", "dark", "light", "cameras", "cameras_dark", "black", "static", "site")
 
+        /** For chatDays. */
+        val CHAT_DAYS = listOf(3, 7, 14, 30, 90, 0)
+
         /** For tells(). */
         val TELLS = listOf("reconnect", "read", "hidden", "votes", "drafts", "photos", "checks")
 
@@ -891,7 +948,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")
@@ -901,6 +958,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             "hide_subtitles", "hide_buttons", "hide_ad", "no_photo", "account_off", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
             "message_detail", "icon_on_alerts", "forum_newest", "forum_sections", "wide", "trollbox_place", "trollbox_clear", "report_wait", "settings_look", "help_clear",
+            "words_not_listings", "words_forum", "words_trollbox", "trollbox_words", "listing_words", "chat_keep", "chat_every",
         ) + Follow.entries.map { it.not } + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
     }
 }

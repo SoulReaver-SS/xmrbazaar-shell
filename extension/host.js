@@ -35,6 +35,23 @@
     check: async () => { page.toast('Looking...'); page.toast((await send({ check: true })) || 'Done'); },
     test: async () => { const said = await send({ test: true }); if (said !== true) page.toast('It did not work: ' + said); },
     forum: () => send({ forum: 'open' }),
+    /** The saved trollbox chat, see chat.js. */
+    async chat(what, more) {
+      if (what === 'search') return Shell.chat.search(more, page.settings().hiddenIn('trollbox'));
+      if (what === 'count') return Shell.chat.count();
+      if (what === 'clear') return Shell.chat.clear(more === 'all');
+      const text = await Shell.chat.export();
+      if (text) download(text, `xmrbazaar-trollbox-${day()}.txt`, 'text/plain'); else page.toast('Nothing is saved yet');
+    },
+    /** What the forum search copied, as text. */
+    async saveForum() {
+      const [topics, pages] = await Promise.all([Shell.forum.topics(), Shell.forum.pages()]), posts = new Map();
+      pages.sort((a, b) => a.number - b.number).forEach((one) => posts.set(one.topic, [...(posts.get(one.topic) || []), ...one.posts]));
+      if (!posts.size) return page.toast('There is no copy yet. Open the forum search once.');
+      const seen = new Set(), line = '='.repeat(72);
+      download(topics.sort((a, b) => a.id - b.id).map((t) => `${line}\n${t.title}\nhttps://xmrbazaar.com/forum/topic/${t.id}/\n${line}\n\n` +
+        (posts.get(t.id) || []).filter((p) => !seen.has(p.id) && seen.add(p.id)).map((p) => `#${String(p.id).replace('post_', '')} ${p.author}:\n${p.text}\n\n`).join('')).join(''), `xmrbazaar-forum-${day()}.txt`, 'text/plain');
+    },
     open: (address) => chrome.tabs.create({ url: address }),
     copy: (text) => navigator.clipboard.writeText(text),
     backup: () => download(JSON.stringify(Shell.backup(page.settings()), null, 2), `xmrbazaar-shell-backup-${day()}.json`, 'application/json'),

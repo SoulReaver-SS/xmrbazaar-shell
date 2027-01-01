@@ -18,7 +18,9 @@
     allow: () => act('allow'),
     /** The app draws the bars at the top and bottom of the phone. */
     colors(s) { const look = getComputedStyle(document.documentElement), color = (name) => look.getPropertyValue('--' + name).trim(); act('colors', JSON.stringify({ top: s.look === 'office' ? '#000080' : color(s.look === 'handheld' ? 'fill' : 'surface'), page: s.look === 'desktop' ? '#FFFFFF' : color('bg') })); },
-    native: (on) => act('native', on), push: (what) => act('push', what), check: () => act('check'), test: () => act('test'), forum: () => act('forum'), open: (address) => act('open', address), copy: (text) => act('copy', text),
+    native: (on) => act('native', on), push: (what) => act('push', what), check: () => act('check'), test: () => act('test'), forum: () => act('forum'),
+    /** The saved trollbox chat, see ChatStore.kt. */
+    chat: async (what, more = '') => (what === 'export' ? act('save_chat') : JSON.parse(app.chat(what, String(more)))), saveForum: () => act('save_forum'), open: (address) => act('open', address), copy: (text) => act('copy', text),
     backup: () => act('backup'), restore: () => act('restore'), accountOff: (on) => save({ account_off: on || null }), keepLog: (on) => save({ keep_log: on || null }), log: (what) => act('log', what), update: () => act('update'),
     removeMusic: (id) => act('remove_music', id),
     start(from) { page = from; },

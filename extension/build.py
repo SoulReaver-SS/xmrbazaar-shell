@@ -23,7 +23,7 @@ BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmr
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
 # In the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
-PAGE = ['theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
+PAGE = ['words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
 
 # Where the app's wording speaks of a phone.
 WORDS = {
@@ -107,7 +107,7 @@ def firefox(manifest):
     del manifest['key'], manifest['minimum_chrome_version']
     manifest['permissions'].remove('offscreen')
     manifest['content_scripts'] = [c for c in manifest['content_scripts'] if c['js'] != ['signup.js']]  # Firefox has no push for extensions
-    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'background.js']}
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'background.js']}
     manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
     manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {
@@ -170,6 +170,7 @@ def build(version, browser):
             '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
             f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),
         'site.js': page_code(),
+        'words.js': read(ASSETS / 'words.js'),
         **{name: f'(function (prefs) {{\n{read(ASSETS / name)}\n}})({{}});\n' for name in ('reconnect.js', 'read.js', 'quiet.js', 'map.js')},  # among the site's own scripts
         'listen.js': messenger_code(manifest),
     }

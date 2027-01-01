@@ -4,10 +4,10 @@ What XmrBazaar Shell++, an unofficial alpha, adds to xmrbazaar.com, why, and how
 
 An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbazaar.com/forum/topic/317/) by xxxb and in [funding a WebView wrapper app](https://xmrbazaar.com/forum/topic/398/) by babyboi098.
 
-- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [The log](#the-log), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Watch for new listings](#watch-for-new-listings), [Follow people](#follow-people), [New forum threads](#new-forum-threads), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
-- **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Trollbox where you want it](#trollbox-where-you-want-it), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
+- **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [The log](#the-log), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Words you watch for](#words-you-watch-for), [Follow people](#follow-people), [New forum threads](#new-forum-threads), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
+- **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Trollbox where you want it](#trollbox-where-you-want-it), [Hide repeats and words in the trollbox](#hide-repeats-and-words-in-the-trollbox), [The saved trollbox chat](#the-saved-trollbox-chat), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
-- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
+- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Hide listings by words](#hide-listings-by-words), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
 - **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box), [Buttons for BBCode](#buttons-for-bbcode)
 - **On a PC:** [Browser extension](#browser-extension), [Full width](#full-width), [Cursors](#cursors), [In Firefox](#in-firefox)
 - **Looks:** [Themes](#themes), [Your own picture, fonts and music](#your-own-picture-fonts-and-music), [Share a theme](#share-a-theme), [Snow and rain](#snow-and-rain), [App icons](#app-icons), [Backup](#backup), [The settings](#the-settings)
@@ -163,19 +163,26 @@ Answers new messages for you while you are away. Off until you turn it on.
 - **Tested:** With the site's real messenger code and a pretend server. It has never sent a real message. The timing rules have unit tests, and turning it on works on emulated Android 14 and 15 phones.
 - **Code:** [listen.js](app/src/main/assets/listen.js), [InstantListener.kt](app/src/main/java/app/bazaarshell/InstantListener.kt), [AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt), [AutoReplyTest.kt](app/src/test/java/app/bazaarshell/AutoReplyTest.kt)
 
-### Watch for new listings
+### Words you watch for
 
 *Automated tests only*
 
-Alerts for new listings that contain your words.
+Alerts when your words come up in a new listing, on the forum or in the trollbox. Put your own nick there to hear when people mention you.
 
-- **What you can type:** One search per line, under Alerts, **Words you watch for**. All words of a line have to be in the listing, and a word with - in front must not, like `gift card -amazon`.
+- **What you can type:** One or more words for each row, under Alerts, **Words you watch for**. All words of a row have to appear, and a word with - in front must not, like `gift card -amazon`.
+- **Where:** Each row has a box for new listings, for the forum and for the trollbox. Rows from before there were boxes are about listings only. In listings a word also counts as part of a longer one. On the forum and in the trollbox only whole words count, so "ann" is not found in "channel".
+- **Your nick:** `nick` finds it with and without an @ in front, and `@nick` only with the @.
+- **What gives no alert:** Your own posts and messages, and those of people you hide there. A post that the site's bell reports already comes only once. In the trollbox, a repeat or a message with words you hide gives none either, if you hide those.
 - **Needs alerts:** They are part of the normal checks, so nothing comes while alerts are off. The same goes for people, forum threads and prices.
 - **Why:** The site's saved search emails became unreliable.
 - **Asked for by:** SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463).
-- **How it works:** Reads the site's public RSS feed once a day at first, or as often as you pick, down to every 15 minutes, and compares it on the phone. The feed goes back about three days. No login involved.
-- **Tested:** Unit tests only.
-- **Code:** [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
+- **How it works:** Everything is read as a guest and compared on your device, so your words never leave it.
+  - **Listings:** The site's public RSS feed, once a day at first, or as often as you pick, down to every 15 minutes. The feed goes back about three days.
+  - **Forum:** The same look as for [people you follow](#follow-people), so only topics that grew are opened. Once a day at first.
+  - **Trollbox:** A check connects to it, asks for what was said since the last time, and hangs up again, every hour at first. It asks for 30 messages, and for more only after a long break, so nothing in between is missed. Deleted messages can't be found. With a page of the site open and the box closed you hear of a new message at once, and with the box open in front of you there is no alert, because you see it.
+- **Cost:** A look at the trollbox is estimated at about 11 KB, so 0.3 MB a day if it looks every hour.
+- **Tested:** Listings with unit tests. All three in Chromium with a pretend site and trollbox: only whole words, with and without the @, not your own, nobody you hide, nothing twice, the long break, the box open and closed, and the bell before and after. What the app does by itself has unit tests: the words, and the connection to the trollbox against a pretend server.
+- **Code:** [words.js](app/src/main/assets/words.js), [WordList.kt](app/src/main/java/app/bazaarshell/WordList.kt), [TrollboxFeed.kt](app/src/main/java/app/bazaarshell/TrollboxFeed.kt), [Trollbox.kt](app/src/main/java/app/bazaarshell/Trollbox.kt), [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [background.js](extension/background.js), [WordListTest.kt](app/src/test/java/app/bazaarshell/WordListTest.kt), [TrollboxFeedTest.kt](app/src/test/java/app/bazaarshell/TrollboxFeedTest.kt)
 
 ### Follow people
 
@@ -284,6 +291,35 @@ On the left, in the middle or on the right, with a slider from 0 to 100 for how 
 - **How it works:** Style rules. Figures of a theme that stand in the same corner move out of its way.
 - **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through. That it stays see-through while you press it and write in it, and that it sits at the same height on the homepage, a list and a listing without covering anything in the bar, in Chromium on made up pages.
 - **Code:** [trollbox.js](app/src/main/assets/trollbox.js)
+
+### Hide repeats and words in the trollbox
+
+*Automated tests only*
+
+Two ways to keep spam out of the trollbox, under Trollbox in the settings. Both are off until you turn them on. Nothing is deleted: a line above the messages says how many are hidden, and one press shows them.
+
+- **Repeated messages:** When the same person posts the same text again, only the first one shows. Capital letters, spaces, punctuation and emoji make no difference. Texts with fewer than 12 letters, like gm or thanks, never count, and neither do your own.
+- **How long a text counts:** One week at first, from the first time it showed to you. After that it shows once more. You can pick 3 days, 1 or 2 weeks, 1 or 3 months, or forever.
+- **Messages with words you pick:** Your own list, with the same rules as [Words you watch for](#words-you-watch-for), and only whole words.
+- **Why:** The same ads, over and over.
+- **How it works:** It does not guess what an ad is. For each text that showed, a number is kept on your device, worked out from the name and the bare letters. Nobody can read the text out of it. New messages are looked up together, and while the box is closed nothing is looked up at all. The copy that showed first is remembered, so it is still there after the page loads again.
+- **Tested:** In Chromium on a made up page: other capitals, spaces and emoji, short texts, your own, someone else with the same text, a reload, the first copy gone from the box, before and after the time is over, words with and without -, and the closed box.
+- **Code:** [repeats.js](app/src/main/assets/repeats.js), [words.js](app/src/main/assets/words.js), [ChatStore.kt](app/src/main/java/app/bazaarshell/ChatStore.kt), [chat.js](extension/chat.js)
+
+### The saved trollbox chat
+
+*Automated tests only*
+
+Keeps what was said in the trollbox on your device, so you can search it and save it as a file. Off until you pick "The messages themselves" under Trollbox, Saved chat. At first only the numbers that find repeats are saved, and only if you hide those.
+
+- **What is saved:** Who wrote what and when, for as long as you pick, one week at first. Messages are saved while a page with the trollbox is open, also with the box closed. If you [watch for a word](#words-you-watch-for) there, the checks save what was said in between as well.
+- **Search:** By word or name, the newest first, at most 200 at a time. People you hide in the trollbox don't show in it.
+- **As a file:** A text file with a line for each message: when, who and what.
+- **Deleting it:** One button deletes everything that is saved. Going back to only the numbers deletes the messages too.
+- **Where it stays:** In the app in a database of its own, and in the browser in the extension's own storage, where the site can't read it. It is not in a backup.
+- **Speed:** With 100,000 made up messages in Chromium on a server, looking up the 90 messages of a page took 3 milliseconds, one new message under 1, saving 90 took 4, and a search took 0.1 to 0.7 seconds.
+- **Tested:** In Chromium on made up pages: saving each message once, the search, the file, and deleting.
+- **Code:** [ChatStore.kt](app/src/main/java/app/bazaarshell/ChatStore.kt), [chat.js](extension/chat.js), [repeats.js](app/src/main/assets/repeats.js)
 
 ### Names for screen readers
 
@@ -410,6 +446,17 @@ One switch that takes every listing without a photo off the homepage, searches a
 - **Tested:** In Brave and Firefox on copies of the homepage.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
+### Hide listings by words
+
+*Automated tests only*
+
+Your own list of words, and listings that have them in their title don't show on the homepage, in lists and in searches. Empty at first. It is under Listings in the settings.
+
+- **What you can type:** One line for each. All words of a line must be in the title, and a word with - in front must not, like `phone case -leather`. A word also counts as part of a longer one.
+- **How it works:** The app reads the titles on the page and hides the cards. A line above the list says how many, and one press shows them. Your own listings stay, and so do the pages of sellers and your wishlist.
+- **Tested:** In Chromium on a made up page.
+- **Code:** [browse.js](app/src/main/assets/browse.js), [words.js](app/src/main/assets/words.js)
+
 ### Forum icon and red dots
 
 *Automated tests only*
@@ -441,8 +488,9 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 - **What it finds first:** Every word has to be in the same post or title, and the start of a word is enough. Posts are ranked with BM25, the formula that most search engines build on: rare words count more than common ones, and a short post about your words beats a long one that mentions them. Words in the title count extra, and so do words that stand close together.
 - **What you can type:** "words in quotes" for exactly these, -word to leave a word out, and by:name for one person's posts. If nobody wrote a word, it takes the closest one that exists and says so.
 - **In the app itself:** A short text under the empty search says the same.
+- **As a file:** Under Forum in the settings, "Save the forum as a file" writes the whole copy into a text file, topic by topic.
 - **Why no AI:** A search by meaning needs a language model of hundreds of megabytes on your phone, or a server that sees what you search for. For a forum of this size, words do the job.
-- **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. On emulated Android 11 and 15 phones with part of the real forum, both orders, typos, quotes, -word and by:name found the right posts, and a copy made by an older version was taken over without a new download. In the browser, with 1,403 real posts, every answer took less than 0.2 seconds. The app and the extension have to give the same results for a shared list of examples.
+- **Tested:** On an emulated Android 15 phone the download went on after leaving the screen and after Android had stopped the app, and going back from a post returned to the results. On emulated Android 11 and 15 phones with part of the real forum, both orders, typos, quotes, -word and by:name found the right posts, and a copy made by an older version was taken over without a new download. In the browser, with 1,403 real posts, every answer took less than 0.2 seconds. The app and the extension have to give the same results for a shared list of examples. Saving it as a file has not been tried on a phone yet.
 - **Code:** [ForumSearchActivity.kt](app/src/main/java/app/bazaarshell/ForumSearchActivity.kt), [ForumWorker.kt](app/src/main/java/app/bazaarshell/ForumWorker.kt), [ForumIndex.kt](app/src/main/java/app/bazaarshell/ForumIndex.kt), [ForumQuery.kt](app/src/main/java/app/bazaarshell/ForumQuery.kt), [search.js](extension/search.js), [the examples](tests/search.json), [ForumPages.kt](app/src/main/java/app/bazaarshell/ForumPages.kt), [ForumPagesTest.kt](app/src/test/java/app/bazaarshell/ForumPagesTest.kt)
 
 ### Linked @mentions

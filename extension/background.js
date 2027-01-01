@@ -2,7 +2,7 @@
 // The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js. With native
 // notifications on, push.js starts a check whenever the site sends something, and the clock is the backup.
 'use strict';
-globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'push.js'); // in Firefox the manifest names them
+globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'push.js'); // in Firefox the manifest names them
 const SITE = 'https://xmrbazaar.com';
 const CHECK = 'check', AFTER = 'after', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
 const AFTER_MINUTES = 6; // the site says five, see afterVisit
@@ -134,7 +134,9 @@ async function look(by) {
     await count(newListings(s, now, speed), 'new listings you watch for');
     // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
     if (full || (!s.accountOff && (!works || !backup))) await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
-    await count(forumPosts(s, now, speed, header), 'new forum posts by people you follow');
+    await count(forumPosts(s, now, speed, header), 'new forum posts you watch for');
+    await count(trollboxWords(s, now, speed, header?.username), 'messages in the trollbox you watch for');
+    await sweep(s).catch(() => {});
     result = said.join(', ') || (s.watching ? 'nothing new' : 'nothing to look for');
   } catch (e) {
     result = `could not reach the site (${e.message})`;
@@ -162,9 +164,9 @@ async function account(s, header, by, asked) {
     return 'logged out';
   }
   chrome.notifications.clear('login');
-  const now = Date.now(), seen = await state('seen'), wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
+  const now = Date.now(), seen = await state('seen'), told = await state('forum_told', []), wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
   // The first check only learns what is already there, so old items don't all alert at once.
-  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && mentions(i, s.hiddenIn('forum')))) : [];
+  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && (mentions(i, s.hiddenIn('forum')) || told.includes(Shell.news.post(i.link))))) : [];
   /** @param full with everything the site has on it, which takes a page or two */
   const tell = async (i, full) => {
     const { title, text } = await story(i, header.username, full && s.on('full_alerts')).catch(() => story(i, header.username, false));
@@ -319,22 +321,20 @@ async function paintCount() {
   await chrome.action.setTitle({ title: 'XmrBazaar Shell++' + (number ? ': ' + [many(messages, 'message'), many(items, 'notification')].filter(Boolean).join(', ') : '') });
 }
 
+// The rules for words you watch for, see words.js.
+const rules = globalThis.__bazaarShellWords;
 /** Every word has to appear in the title or description. A word starting with - must not. */
-function matches(listing, search) {
-  const words = search.toLowerCase().split(/\s+/).filter((w) => w.replace(/^-+/, '')), text = `${listing.title} ${listing.text}`.toLowerCase();
-  const wanted = words.filter((w) => !w.startsWith('-'));
-  return wanted.length > 0 && wanted.every((w) => text.includes(w)) && !words.some((w) => w.startsWith('-') && text.includes(w.slice(1)));
-}
+const matches = (listing, search) => rules.fits(`${listing.title} ${listing.text}`, search);
 
 /** New listings that fit a saved search, or are from someone you follow. One look at the site's public feed covers both. */
 async function newListings(s, now, speed) {
-  const followed = s.followedFor('listings').map((n) => n.toLowerCase()), follows = (l) => followed.includes(l.seller.toLowerCase());
-  if (!s.searches.length && !followed.length) { await remember({ listings: null, feed: null }); return 0; } // starts fresh next time
+  const followed = s.followedFor('listings').map((n) => n.toLowerCase()), follows = (l) => followed.includes(l.seller.toLowerCase()), searches = s.searchesFor('listings');
+  if (!searches.length && !followed.length) { await remember({ listings: null, feed: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('feed', 0), s.number('listings_every'), speed)) return 0;
   const listings = await read('listings', await load('/rss', false));
   if (!listings.length) return 0;
   const seen = await state('listings');
-  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (follows(l) || s.searches.some((q) => matches(l, q))))
+  const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (follows(l) || searches.some((q) => matches(l, q))))
     .sort((a, b) => follows(b) - follows(a)) : [];
   for (const l of found.slice(0, 5)) {
     if (follows(l)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
@@ -370,11 +370,11 @@ async function lowerPrices(s, now, speed, username) {
 
 /** The front page of the forum says how many posts each section has, so one page is enough when nothing happened. Otherwise only the topics that grew are opened. */
 async function forumPosts(s, now, speed, header) {
-  const people = s.followedFor('forum').map((n) => n.toLowerCase()), all = people.length > 0, follows = (name) => people.includes(name.toLowerCase());
+  const people = s.followedFor('forum').map((n) => n.toLowerCase()), words = s.searchesFor('forum'), all = people.length + words.length > 0, follows = (name) => people.includes(name.toLowerCase());
   if (!all && !s.sections.length) { await remember({ forum: null, posts: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('posts', 0), s.number('forum_every'), speed)) return 0;
   await remember({ posts: now }); // first, so a page that fails is not loaded again at every check
-  const forum = async (what, path) => { await pause(350); return read(what, await load('/forum/' + path, false)); };
+  const forum = async (what, path, about) => { await pause(350); return read(what, await load('/forum/' + path, false), about); };
   const front = await load('/forum/', false), current = await read('sections', front);
   if (!Object.keys(current).length) return 0;
   const names = await read('names', front);
@@ -398,7 +398,7 @@ async function forumPosts(s, now, speed, header) {
       let last = known?.[1] || 0;
       const from = all ? Math.floor(Math.min(before, topic.posts - 1) / PER_PAGE) + 1 : 1, to = all ? Math.max(1, Math.ceil(topic.posts / PER_PAGE)) : 1;
       for (let number = from; number <= to; number++) {
-        (await forum('posts', `topic/${topic.id}/page/${number}/`)).forEach((post, i) => {
+        (await forum('posts', `topic/${topic.id}/page/${number}/`, 20000)).forEach((post, i) => {
           if (!post.id) return;
           const place = (number - 1) * PER_PAGE + i + 1;
           // Post numbers only go up. Places shift when someone deletes a post, so they are second best.
@@ -429,13 +429,101 @@ async function forumPosts(s, now, speed, header) {
   const alerts = s.on('thread_alerts') ? threads : threads.filter((f) => follows(f.post.author));
   for (const f of alerts.slice(0, 8)) {
     const where = names[f.section] || 'the forum', friend = follows(f.post.author);
-    await show(s, 'post:' + f.post.id, friend ? `${f.post.author} started a topic in ${where}` : `New in ${where}: ${f.topic.title}`, `${friend ? f.topic.title : f.post.author}: ${f.post.text}`, link(f));
+    await show(s, 'post:' + f.post.id, friend ? `${f.post.author} started a topic in ${where}` : `New in ${where}: ${f.topic.title}`, `${friend ? f.topic.title : f.post.author}: ${f.post.text.slice(0, 300)}`, link(f));
   }
   for (const group of [...groups.values()].slice(0, 8)) {
     const { topic, post, first } = group[0];
-    await show(s, 'post:' + post.id, `${post.author} ${first ? 'started a topic' : 'posted on the forum'}`, group.length === 1 ? `${topic.title}: ${post.text}` : `${group.length} new posts in ${topic.title}`, link(group[0]));
+    await show(s, 'post:' + post.id, `${post.author} ${first ? 'started a topic' : 'posted on the forum'}`, group.length === 1 ? `${topic.title}: ${post.text.slice(0, 300)}` : `${group.length} new posts in ${topic.title}`, link(group[0]));
   }
-  return alerts.length + [...groups.values()].flat().length;
+  // What you were just told about for another reason needs no second alert, and your own posts need none at all.
+  const already = [...alerts, ...[...groups.values()].flat()], other = fresh.filter((f) => !already.includes(f) && f.post.author !== header?.username && words.some((w) => rules.fits((f.first ? f.topic.title + ' ' : '') + f.post.text, w, true)));
+  for (const f of other.slice(0, 8)) await show(s, 'post:' + f.post.id, `${f.post.author} in ${f.topic.title}`, around(f.post.text, words, 300), link(f));
+  if (other.length) await remember({ forum_told: [...(await state('forum_told', [])), ...other.slice(0, 8).map((f) => f.post.id)].slice(-60) });
+  return already.length + other.length;
+}
+/** The part of a long text with the first of these words in it. */
+function around(text, lines, most) {
+  if (text.length <= most) return text;
+  const all = text.toLowerCase(), places = lines.filter((l) => rules.fits(text, l, true)).flatMap((l) => l.toLowerCase().split(/\s+/)).filter((w) => w && w[0] !== '-').map((w) => all.indexOf(w)).filter((i) => i >= 0);
+  const first = places.length ? Math.min(...places) : 0, from = first < most / 2 ? 0 : text.lastIndexOf(' ', first - most / 4) + 1;
+  return (from ? '... ' : '') + text.slice(from, from + most) + (from + most < text.length ? ' ...' : '');
+}
+
+// ---- the trollbox ------------------------------------------------------------------------------------------
+// A word you watch for can also be said there. So a check asks for the newest messages, the way the site's own page does as a guest:
+// it says nothing about you. And repeats.js on a page hands on what it sees, so with the site open you hear of it at once.
+// state_chat_newest: number of the newest message the checks know. state_chat_told: [[number, print]] you were told about or saw on the page.
+const TROLLBOX = SITE + '/#trollbox'; // trollbox.js opens the box there
+/** The messages since the one you know, the oldest first. After a long break that can take a few more questions. @param known null asks once, to learn where things are */
+async function trollbox(known) {
+  const socket = new WebSocket(SITE.replace('https', 'wss') + '/ws/tb/'), asked = new Map(), found = new Map();
+  try {
+    await new Promise((done, fail) => { socket.onopen = done; socket.onerror = socket.onclose = () => fail(new Error('no connection')); setTimeout(() => fail(new Error('no answer')), 20000); });
+    socket.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } asked.get(m.id)?.(m.message?.content ?? m.content); };
+    const ask = (content) => new Promise((done, fail) => {
+      const id = 100000 + Math.floor(Math.random() * 899998);
+      asked.set(id, done);
+      socket.onclose = () => fail(new Error('hung up'));
+      setTimeout(() => fail(new Error('no answer')), 20000);
+      socket.send(JSON.stringify({ id, recipient: 'server', content, user_guid: 'guest', session_token: 'guest', date: Math.round(Date.now() / 1000) }));
+    });
+    for (let page = 0, from = 0; page < 6; page++) {
+      const count = page ? 90 : 30, some = await ask(`fetch_messages ${count} ${from}`);
+      if (!Array.isArray(some)) throw new Error('another answer than expected');
+      some.filter((m) => m && m.id > 0 && m.username).forEach((m) => found.set(Number(m.id), { id: Number(m.id), at: Number(m.date) || 0, name: String(m.username), text: String(m.content) }));
+      from += count;
+      if (known === null || some.length < count || some.some((m) => m.id <= known)) break;
+    }
+  } finally { socket.onclose = null; socket.close(); }
+  return [...found.values()].filter((m) => known === null || m.id > known).sort((a, b) => a.id - b.id);
+}
+async function trollboxWords(s, now, speed, me) {
+  const words = s.searchesFor('trollbox');
+  if (!words.length) { await remember({ chat_newest: null, chat: null }); return 0; } // starts fresh next time
+  if (!Shell.schedule.isDue(now, await state('chat', 0), s.number('chat_every'), speed)) return 0;
+  await remember({ chat: now }); // first, so a trollbox that fails is not asked again at every check
+  const known = await state('chat_newest'), fresh = await trollbox(known);
+  await Shell.log(`trollbox as a guest: ${fresh.length} new messages`);
+  if (s.on('chat_plain')) await Shell.chat.save(fresh);
+  const any = (m, lines) => lines.some((l) => rules.fits(m.text, l, true)), hits = known === null ? [] : fresh.filter((m) => m.name !== me && any(m, words) && !any(m, s.lines('trollbox_words')));
+  const told = await inTurn(() => tellTrollbox(s, hits.map((m) => [m.id, m.name, m.text, rules.print(m.name, m.text)]), false, fresh.at(-1)?.id));
+  if (fresh.length) await remember({ chat_newest: Math.max(fresh.at(-1).id, await state('chat_newest', 0)) });
+  return told;
+}
+/** @param hits [[number, name, text, print]] @param seen you had the box open in front of you, so there is nothing to tell
+ *  @param newest the newest message anyone knows of now, for when this is the first look */
+async function tellTrollbox(s, hits, seen, newest) {
+  const known = await state('chat_newest');
+  if (known === null) { if (newest) await remember({ chat_newest: newest }); return 0; }
+  const told = await state('chat_told', []), repeats = s.on('hide_repeats');
+  let count = 0;
+  for (const [id, name, text, print] of [...hits].sort((a, b) => a[0] - b[0])) {
+    if (id <= known || told.some((t) => t[0] === id) || s.isHiddenIn(name, 'trollbox')) continue;
+    const again = repeats && print && (told.some((t) => t[1] === print) || (await Shell.chat.isRepeat(id, print, s.chatDays)));
+    told.push([id, print]);
+    if (seen || again || count >= 5) continue;
+    await show(s, 'trollbox:' + id, `${name} in the trollbox`, text, TROLLBOX);
+    count++;
+  }
+  await remember({ chat_told: told.slice(-60) });
+  return count;
+}
+let turn = Promise.resolve();
+/** One after the other, or a page and a check could both alert about the same message. */
+const inTurn = (work) => (turn = turn.then(work, work));
+/** Something from repeats.js. Answers with what the page wants to know, if anything. */
+async function onSaid({ look, have, save, hits, front, newest }) {
+  const s = await Shell.load();
+  if (Array.isArray(hits) && s.alertsOn) await tellTrollbox(s, hits.slice(0, 200).filter((h) => Number.isInteger(h[0]) && Shell.isName(h[1])).map(([id, name, text, print]) => [id, name, String(text).slice(0, 500), print]), front === true, newest);
+  if (Array.isArray(save) && s.on('chat_plain')) await Shell.chat.save(save.slice(0, 1000).filter((m) => Number.isInteger(m[0]) && Shell.isName(m[2])).map(([id, at, name, text]) => ({ id, at: Number(at) || 0, name, text: String(text).slice(0, 1000) })));
+  if (Array.isArray(look)) return { asked: look.map(([id]) => id), repeats: await Shell.chat.repeats(look, s.chatDays) };
+  return Array.isArray(have) && s.on('chat_plain') ? { need: await Shell.chat.missing(have) } : null;
+}
+/** Once a day, what is over goes. */
+async function sweep(s) {
+  if ((!s.on('hide_repeats') && !s.on('chat_plain')) || Date.now() - (await state('sweep', 0)) < 86400000) return;
+  await remember({ sweep: Date.now() });
+  await Shell.chat.sweep(s.chatDays);
 }
 /** Adds to what turns the forum's icon red: {topic, title, section, who, page, post, thread, at}. One for each topic, the newest first. */
 async function forumNews(more) {
@@ -503,7 +591,7 @@ async function show(s, id, title, message, link, later = true) {
   const quiet = id !== 'test' && Shell.schedule.isQuiet(s.quiet, Date.now());
   // Firefox has no alerts without a sound, and none with buttons. In quiet hours they wait until those are over.
   if (Shell.firefox && quiet) return chrome.alarms.create(LATER + id, { when: Shell.schedule.quietEnds(s.quiet, Date.now()) });
-  await Shell.log(`alert (${/^(messages|chat|listing|price|post|push|version|login|test)\b/.exec(id)?.[0] || Shell.pageOf(id.split('|')[0])})${(await Shell.alertsAllowed()) === false ? ', NOT visible: the browser does not allow them' : ''}${quiet ? ', without a sound because of quiet hours' : ''}`);
+  await Shell.log(`alert (${/^(messages|chat|listing|price|post|trollbox|push|version|login|test)\b/.exec(id)?.[0] || Shell.pageOf(id.split('|')[0])})${(await Shell.alertsAllowed()) === false ? ', NOT visible: the browser does not allow them' : ''}${quiet ? ', without a sound because of quiet hours' : ''}`);
   await chrome.notifications.create(id, {
     type: 'basic', iconUrl: 'icons/128.png', title, message,
     ...(Shell.firefox ? {} : { silent: quiet, ...(later ? { buttons: [{ title: 'Remind me in an hour' }] } : {}) }),
@@ -696,7 +784,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
 });
 chrome.storage.onChanged.addListener(async (changes) => {
-  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'followed', 'forum_sections'].some((k) => k in changes)) await plan();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections'].some((k) => k in changes)) await plan();
   if (['reconnect', 'read_now', 'quiet_socket', 'map_fix', 'account_off'].some((k) => k in changes)) await among();
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
   if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now
@@ -710,6 +798,7 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
   if (message.file) { ownFile(message.file).then(answer, () => answer(null)); return true; }
   if (message.forumPage) { onForum(message.forumPage).then(() => answer(true), () => answer(false)); return true; }
+  if (message.said) { inTurn(() => onSaid(message.said)).then(answer, () => answer(null)); return true; }
   if (message.music) { music(message.music).then(() => answer(true), () => answer(false)); return true; }
   if (message.silent) silent(message.silent);
   if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));

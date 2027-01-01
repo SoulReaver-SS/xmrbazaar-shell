@@ -12,8 +12,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   /** The small texts that show what the extension is doing. */
   const TELLS = ['tell_reconnect', 'tell_read', 'tell_hidden', 'tell_votes', 'tell_drafts', 'tell_photos', 'tell_checks'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_no_photo', 'hide_flagged', 'hide_new_listing', 'hide_stats', 'hide_banner', 'hide_categories', 'hide_buttons', 'hide_ad', 'hide_featured',
-    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', ...TELLS];
-  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5, help_clear: 60 };
+    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', 'hide_repeats', 'chat_plain', ...TELLS];
+  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5, help_clear: 60, chat_keep: 7, chat_every: 60 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */
   const PLACES = [
@@ -30,10 +30,18 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     { id: 'listings', not: 'follow_not_listings', title: 'New listings', inText: 'listings', does: 'post a new listing', detail: 'When they offer something new.' },
     { id: 'forum', not: 'follow_not_forum', title: 'Forum posts', inText: 'forum posts', does: 'write on the forum', detail: 'When they start a topic or write in one. Comments on listings are not included.' },
   ];
+  /** Where words can be watched for. Words from before there were places are about listings only. */
+  const WHERE = [
+    { id: 'listings', title: 'New listings', detail: 'In the title or the description, also as part of a longer word.' },
+    { id: 'forum', title: 'Forum', detail: 'In new topics and posts. Only whole words.' },
+    { id: 'trollbox', title: 'Trollbox', detail: 'In new messages. Only whole words.' },
+  ];
+  /** Days that a text in the trollbox counts as a repeat, and that saved messages stay. 0 is forever. */
+  const CHAT_DAYS = [3, 7, 14, 30, 90, 0];
   /** The parts of the site that can go as wide as the window. */
   const WIDE = [['home', 'Homepage'], ['search', 'Search and categories'], ['user', 'Profiles'], ['listing', 'Offers'], ['forum', 'Forum']];
   const LOOKS = ['pictures', 'text', 'office', 'setup', 'desktop', 'handheld'], SIDES = ['left', 'middle', 'right'];
-  const TEXTS = ['forum_sections', 'wide', 'trollbox_place', 'settings_look', ...FOLLOWS.map((f) => f.not), 'theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
+  const TEXTS = ['forum_sections', 'wide', 'trollbox_place', 'settings_look', ...FOLLOWS.map((f) => f.not), 'theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'trollbox_words', 'listing_words', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
   /** Pictures for listings that have none. The first is how it comes, the last is the site's own gray picture. */
   const NO_PHOTO = ['mini_dark', 'mini_light', 'dark', 'light', 'cameras', 'cameras_dark', 'black', 'static', 'site'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
@@ -71,6 +79,13 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get hidden() { return this.lines('hidden'); }
     get followed() { return this.lines('followed'); }
     get searches() { return this.lines('searches'); }
+    /** The places a line counts in. */
+    whereOf(line) { return [...(this.lines('words_not_listings').includes(line) ? [] : ['listings']), ...['forum', 'trollbox'].filter((id) => this.lines('words_' + id).includes(line))]; }
+    searchesFor(where) { return this.searches.filter((line) => this.whereOf(line).includes(where)); }
+    /** Days, 0 is forever. */
+    get chatDays() { return CHAT_DAYS.includes(this.raw.chat_keep) ? this.raw.chat_keep : 7; }
+    /** What repeats.js takes. */
+    get chat() { return { repeats: this.on('hide_repeats'), words: this.lines('trollbox_words'), save: this.on('chat_plain'), watch: this.alertsOn ? this.searchesFor('trollbox') : [] }; }
     isHidden(name) { return this.hidden.some((n) => same(n, name)); }
     hiddenIn(place) { const still = this.lines(shown(place)); return this.hidden.filter((n) => !still.some((o) => same(o, n))); }
     isHiddenIn(name, place) { return this.hiddenIn(place).some((n) => same(n, name)); }
@@ -116,8 +131,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get quiet() { return Number.isInteger(this.raw.quiet_from) ? { from: this.raw.quiet_from, to: this.number('quiet_to') } : null; }
   }
 
-  Object.assign(Shell, { KINDS, FOLLOWS, WIDE, LOOKS, NO_PHOTO });
+  Object.assign(Shell, { KINDS, FOLLOWS, WIDE, LOOKS, NO_PHOTO, WHERE, CHAT_DAYS });
   Shell.ACCOUNT = ACCOUNT;
+  Shell.chatTime = (days) => ({ 3: '3 days', 7: '1 week', 14: '2 weeks', 30: '1 month', 90: '3 months', 0: 'Forever' })[days];
   /** The kind of a note behind a name, like " (careful)". Nothing for a plain one. */
   Shell.kindText = ({ kind }) => (!KINDS[kind] || kind === 'plain' ? '' : ` (${kind === 'ai' ? KINDS.ai : KINDS[kind].toLowerCase()})`);
   Shell.isName = (text) => NAME.test(text);
@@ -164,6 +180,14 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     await Shell.save({ follow_forum: null, ...Object.fromEntries(FOLLOWS.map((f) => [f.not,
       [...(f.id === 'forum' && off ? s.followed : s.lines(f.not)).filter((n) => !same(n, name)), ...(what.includes(f.id) ? [] : [name])].join('\n')])) });
   };
+  /** @param old the line as it was, empty for a new one @param line what it is now, empty deletes it @param where the places it counts in */
+  Shell.setWords = async (old, line, where) => {
+    const s = await Shell.load(), all = s.searches.filter((l) => l === old || l !== line), at = all.indexOf(old);
+    if (line) all.splice(at < 0 ? all.length : at, at < 0 ? 0 : 1, line); else if (at >= 0) all.splice(at, 1);
+    const list = (key, on) => [...s.lines(key).filter((l) => l !== old && l !== line), ...(on && line ? [line] : [])].join('\n') || null;
+    await Shell.save({ searches: all.join('\n') || null, words_not_listings: list('words_not_listings', !where.includes('listings')), words_forum: list('words_forum', where.includes('forum')), words_trollbox: list('words_trollbox', where.includes('trollbox')) });
+  };
+  Shell.whereText = (where) => WHERE.filter((w) => where.includes(w.id)).map((w, i) => (i ? w.title.toLowerCase() : w.title)).join(', ');
   Shell.followsText = (what) => (what.length ? FOLLOWS.filter((f) => what.includes(f.id)).map((f) => f.inText).join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Nothing');
   /** @param id of a section, or * for the whole forum */
   Shell.setSection = async (id, on) => {
@@ -261,7 +285,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
         Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
         [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && ['trollbox_clear', 'help_clear'].every((k) => (from[k] ?? 0) >= 0 && (from[k] ?? 0) <= 100) && [3, 5, 10].includes(from.report_wait ?? 5) &&
         /^(\*|-?[a-z0-9-]{1,60})?(\n(\*|-?[a-z0-9-]{1,60}))*$/.test(from.forum_sections ?? '') && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
-        ['listings_every', 'forum_every', 'prices_every', 'backup_every'].every((k) => !(k in from) || (k === 'backup_every' && from[k] === 0) || (from[k] >= 15 && from[k] <= 1440)) &&
+        CHAT_DAYS.includes(from.chat_keep ?? 7) && ['words_not_listings', 'words_forum', 'words_trollbox', 'trollbox_words', 'listing_words'].every((k) => String(from[k] || '').split('\n').every((l) => l.length <= 500)) &&
+        ['listings_every', 'forum_every', 'prices_every', 'chat_every', 'backup_every'].every((k) => !(k in from) || (k === 'backup_every' && from[k] === 0) || (from[k] >= 15 && from[k] <= 1440)) &&
         ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...FOLLOWS.map((f) => f.not), ...EVERYWHERE.map(shown)].every(names) &&
         all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&
         all('schedule', [], (s) => minute(s.from) && minute(s.to) && s.days in Shell.schedule.DAYS && Number.isInteger(s.speed) && s.speed >= -1 && s.speed <= 60) &&

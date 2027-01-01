@@ -177,6 +177,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Reconnects](FEATURES.md#reconnect) when the chat loses its connection, and keeps what you typed <sup>[forum](https://xmrbazaar.com/forum/topic/12/post/1972/#post_1972)</sup>
 - [The red dot](FEATURES.md#the-red-dot) goes away once you have read everything, and does not show for people whose messages you hide, automated tests only
 - [Fullscreen trollbox](FEATURES.md#fullscreen-trollbox), or [on the left, in the middle, and see-through](FEATURES.md#trollbox-where-you-want-it), automated tests only
+- [Hides repeats and words](FEATURES.md#hide-repeats-and-words-in-the-trollbox) in the trollbox, and can [save the chat](FEATURES.md#the-saved-trollbox-chat) to search it, automated tests only
 - [Saved replies](FEATURES.md#saved-replies)
 - [Auto reply](FEATURES.md#auto-reply), automated tests only
 - [Names for screen readers](FEATURES.md#names-for-screen-readers) on buttons and chats, automated tests only
@@ -191,7 +192,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 **Browsing and selling**
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
-- [Hide listings without a photo](FEATURES.md#hide-listings-without-a-photo), automated tests only
+- [Hide listings without a photo](FEATURES.md#hide-listings-without-a-photo), or [with words you pick](FEATURES.md#hide-listings-by-words), automated tests only
 - [Forum search](FEATURES.md#forum-search), best match or newest first
 - [Forum icon and red dots](FEATURES.md#forum-icon-and-red-dots) for new threads and posts you follow, automated tests only
 - [Buttons for BBCode](FEATURES.md#buttons-for-bbcode) with a preview, automated tests only
@@ -218,7 +219,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Instant messages](FEATURES.md#instant-messages), automated tests only
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, automated tests only
 - [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), automated tests only
-- [New listings](FEATURES.md#watch-for-new-listings) that contain your words, automated tests only
+- [Your words](FEATURES.md#words-you-watch-for) in new listings, on the forum and in the trollbox, also your own nick, automated tests only
 - [New listings and forum posts of people you follow](FEATURES.md#follow-people), or only one of the two
 - [New forum threads](FEATURES.md#new-forum-threads), in the whole forum or some of its sections, automated tests only
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, automated tests only
@@ -356,7 +357,7 @@ Nearly everything here went through automated tests, most of it many times: on e
 - **Firefox with the live site, not logged in:** The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles
 - **Firefox with the same pretend site and copies of pages:** The whole extension for Firefox, installing the signed file, and Firefox updating it by itself
 - **Copies of the site's pages in a test browser:** The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome
-- **Only the rules behind them, in unit tests:** Watching for new listings, price drops, the warning when alerts stop
+- **Only the rules behind them, in unit tests:** Words you watch for in new listings in the app, price drops, the warning when alerts stop
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
 

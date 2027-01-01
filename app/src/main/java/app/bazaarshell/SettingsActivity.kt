@@ -78,6 +78,22 @@ class SettingsActivity : AppCompatActivity() {
         if (uri != null) toast(if (runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Logbook.export(this).toByteArray()) } }.isSuccess) "Log saved" else "NOT saved. Please try again.")
     }
 
+    /** What to write into the file you pick a place for: the saved trollbox chat, or the copy of the forum. */
+    private var textOf = ""
+    private val saveText = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val what = textOf
+        lifecycleScope.launch {
+            val saved = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    check(what.isNotEmpty()) // Android closed this screen while you picked
+                    contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { if (what == "forum") ForumIndex.of(applicationContext).export(it) else ChatStore.of(applicationContext).export(it) }
+                }.isSuccess
+            }
+            toast(if (saved) "Saved" else "NOT saved. Please try again.")
+        }
+    }
+
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         backup = Backup.read(this, uri) ?: return@registerForActivityResult toast("This is not a backup from this app")
@@ -209,7 +225,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun file(name: String): WebResourceResponse? = when {
         ".." in name -> null
         name == "data.js" -> text("text/javascript", "var Shell = globalThis.Shell || (globalThis.Shell = {});\nShell.app = true;\nShell.data = ${ShellTheme.data()};\n")
-        name == "log.js" || name == "music.js" -> text("text/javascript", "") // the app has these in Kotlin
+        name in listOf("log.js", "music.js", "chat.js", "store.js") -> text("text/javascript", "") // the app has these in Kotlin
+        name == "words.js" -> asset(name)
         name == "host.js" -> asset("settings/host-app.js")
         name.startsWith("icon/") -> AppIcon.entries.firstOrNull { it.name == name.removePrefix("icon/") }?.let { WebResourceResponse("image/png", null, png(it).inputStream()) }
         name.startsWith("own/") -> OwnFiles.file(this, name.split('/')[1])?.let { WebResourceResponse(if (it.name.startsWith("cursor")) "image/png" else "image/jpeg", null, it.inputStream()) }
@@ -245,6 +262,16 @@ class SettingsActivity : AppCompatActivity() {
             val before = prefs.accountOff
             prefs.fromPage(values)
             runOnUiThread { saved(values.keys().asSequence().toSet(), before) }
+        }
+        /** The saved trollbox chat. Reading it here doesn't hold up the screen. */
+        @JavascriptInterface fun chat(what: String, more: String): String {
+            val store = ChatStore.of(applicationContext)
+            return when (what) {
+                "search" -> org.json.JSONArray(store.search(more, prefs.hiddenIn(Place.TROLLBOX)).map { JSONObject().put("id", it.id).put("at", it.at).put("name", it.name).put("text", it.text) }).toString()
+                "count" -> store.count().let { (said, prints) -> "[$said,$prints]" }
+                "clear" -> "null".also { store.clear(all = more == "all") }
+                else -> "null"
+            }
         }
         @JavascriptInterface fun act(what: String, more: String) = runOnUiThread { this@SettingsActivity.act(what, more) }
     }
@@ -325,6 +352,13 @@ class SettingsActivity : AppCompatActivity() {
             "restore" -> openBackup.launch(arrayOf("*/*"))
             "restored" -> restore()
             "log" -> log(more)
+            "save_chat", "save_forum" -> {
+                textOf = what.removePrefix("save_")
+                val some = if (textOf == "forum") !ForumIndex.of(this).isEmpty() else ChatStore.of(this).count().first > 0
+                val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                if (some) saveText.launch("xmrbazaar-${if (textOf == "forum") "forum" else "trollbox"}-$day.txt")
+                else toast(if (textOf == "forum") "There is no copy yet. Open the forum search once." else "Nothing is saved yet")
+            }
             "music" -> {
                 musicFor = more
                 openMusic.launch(arrayOf("audio/*"))
@@ -458,7 +492,7 @@ class SettingsActivity : AppCompatActivity() {
         private const val HOME = "https://appassets.androidplatform.net/"
 
         /** Settings that decide when the next check is. */
-        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "followed", "forum_sections", "thread_alerts", "watch_prices", "watchdog")
+        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "words_not_listings", "words_forum", "words_trollbox", "chat_every", "followed", "forum_sections", "thread_alerts", "watch_prices", "watchdog")
 
         /** @param page one of the pages in list.js, or null for the first one */
         fun open(context: Context, page: String? = null) = context.startActivity(Intent(context, SettingsActivity::class.java).putExtra(PAGE, page))

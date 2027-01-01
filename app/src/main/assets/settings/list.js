@@ -153,13 +153,13 @@ Shell.list = function (s, ui, host) {
   // ---- what alerts can watch for besides your account -------------------------------------------------
   const RHYTHMS = [15, 30, 60, 180, 360, 720, 1440];
   function watching() {
-    const listings = s.searches.length || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length;
+    const words = (where) => s.searchesFor(where).length > 0, listings = words('listings') || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length || words('forum');
     const known = raw.state_sections || Shell.SECTIONS, followed = known.filter(([id]) => s.followsSection(id)), all = s.sections.includes('*') && followed.length === known.length;
     const sections = [['*', 'Whole forum', all], ...known.map(([id, name]) => [id, name, s.followsSection(id)])];
     const each = ([id, name, on]) => toggle(name, '', '', on, (v) => Shell.setSection(id, v), { unlisted: id !== '*' });
     return [
       { title: 'Things you watch', items: [
-        open('Words you watch for', s.searches.join(', ') || 'Alerts for new listings with them', 'You get an alert when a new listing has them, like thinkpad. One search per line. All its words must appear, and a word with - in front must not.', 'Change', () => ui.searches(), { untested: true, words: 'search listings keyword' }),
+        open('Words you watch for', s.searches.join(', ') || 'In listings, the forum or the trollbox', 'You get an alert when a new listing, a forum post or a message in the trollbox has them, like thinkpad. Put your own nick there to hear when people mention you.', 'Change', page('words'), { untested: true, words: 'search listings keyword mention nick name trollbox forum' }),
         flag('watch_prices', 'Price drops on my wishlist', 'When something gets cheaper', 'Alerts you when something on your XmrBazaar wishlist gets cheaper.', { untested: true, words: 'cheaper sale' }),
       ] },
       { title: 'New forum threads', items: [
@@ -168,13 +168,23 @@ Shell.list = function (s, ui, host) {
         items: sections.map(each), pic: () => ui.chips(sections, Shell.setSection) },
         flag('thread_alerts', 'Alerts for new threads too', 'Off only shows the red dots', 'An alert with the section, the title, who wrote it and the first lines. Off, a new thread only makes the forum icon red.', { untested: true, faded: !s.sections.length }),
       ] },
-      (listings || forum || s.on('watch_prices')) && { title: 'How often to look', items: [
+      (listings || forum || words('trollbox') || s.on('watch_prices')) && { title: 'How often to look', items: [
         listings && every('listings_every', 'New listings', speedName(s.number('listings_every')), 'By people you follow, or with words you watch for. The site\'s list goes back about three days, so once a day misses nothing.', RHYTHMS),
-        forum && every('forum_every', 'Forum', speedName(s.number('forum_every')), 'Posts by people you follow, and new threads. Whenever you open the forum yourself, it looks right away.', RHYTHMS),
+        forum && every('forum_every', 'Forum', speedName(s.number('forum_every')), 'Posts by people you follow or with words you watch for, and new threads. Whenever you open the forum yourself, it looks right away.', RHYTHMS),
+        words('trollbox') && every('chat_every', 'Trollbox', speedName(s.number('chat_every')), 'For words you watch for. It reads what was said since the last look, so nothing is missed in between. With a page of the site open you hear of it at once.', RHYTHMS),
         s.on('watch_prices') && every('prices_every', 'Wishlist prices', speedName(s.number('prices_every')), '', RHYTHMS.slice(2)),
       ], note: 'This is part of the normal checks, so it is never more often than your alert speed.' },
     ];
   }
+
+  /** A page of its own, a row for each line. */
+  const wordList = () => [
+    { note: 'Put your own nick here to hear when people mention you. With @ in front, only messages that have the @ count.' },
+    { items: [...s.searches.map((line) => open(line, Shell.whereText(s.whereOf(line)), '', 'Change', () => ui.watchWords(line, s.whereOf(line)), { unlisted: true })),
+      open('Add words', s.searches.length ? '' : 'For example: thinkpad, or gift card -amazon', '', 'Add', () => ui.watchWords('', ['listings']), { unlisted: true })],
+    note: 'All words of a line must appear, and a word with - in front must not. You hear nothing about your own messages and posts, or from people you hide. When the bell of the site reports a post already, there is no second alert.' },
+    !s.alertsOn && s.searches.length > 0 && { note: 'Alerts are off, so you hear nothing about these. Turn them on under Alerts.', warn: true },
+  ];
 
   // ---- people --------------------------------------------------------------------------------------
   const notes = Object.values(s.notes).sort((a, b) => a.name.localeCompare(b.name));
@@ -230,6 +240,8 @@ Shell.list = function (s, ui, host) {
     { title: 'Hide listings', items: [
       flag('hide_gone', 'Dead listings', 'Sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll' + (APP ? ', which uses a little data.' : '.'), { words: 'stale ghost offline seller' }),
       flag('hide_old', 'Old listings', 'Posted over 30 days ago', 'In lists and search, by the date they were posted. Reads those dates once' + (APP ? ', under 1 MB.' : '.') + ' Boosted listings stay.', { words: 'stale age date' }),
+      open('Listings with words you pick', s.lines('listing_words').join(', ') || 'None yet', 'In lists and search: listings with words in their title that you don\'t want to read. A line above the list shows them again. Your own listings stay.', 'Change',
+        () => ui.lines('Hide listings by words', 'listing_words', 'One per line. All words of a line must be in the title, and a word with - in front must not.', 'gift card\nphone case -leather'), { words: 'filter keyword block' }),
       flag('hide_no_photo', 'Listings without a photo', 'Jobs and services too', 'If they can\'t be bothered to add a photo, why should you be bothered to look? This hides jobs, services and wanted ads without one too. Your own listings stay.', { words: 'no image picture' }),
     ] },
     { title: 'Report', items: [
@@ -245,15 +257,31 @@ Shell.list = function (s, ui, host) {
 
   // ---- trollbox ----------------------------------------------------------------------------------------
   function trollbox() {
-    const place = pick('Position', { left: 'Left', middle: 'Middle', right: 'Right' }[s.trollboxPlace], 'Which side of the page it sits on. The site has it on the right.', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']], s.trollboxPlace, (v) => save({ trollbox_place: v }), { words: 'trollbox move' });
+    const plain = s.on('chat_plain'), place = pick('Position', { left: 'Left', middle: 'Middle', right: 'Right' }[s.trollboxPlace], 'Which side of the page it sits on. The site has it on the right.', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']], s.trollboxPlace, (v) => save({ trollbox_place: v }), { words: 'trollbox move' });
     const clear = item('slider', 'Transparency', s.trollboxClear + ' %', '0 is solid, like on the site. 100 has no background at all. It stays that way while you press the box or write in it, and the text stays readable. Over the whole {page} it is solid.', { now: s.trollboxClear, set: (v) => save({ trollbox_clear: v }), words: 'trollbox see through opacity' });
     return [
       { items: [
         { ...item('set', 'Trollbox', 'Where it sits and how see-through it is', 'The text stays readable, and the box stays as see-through while you press it or write in it.', { words: 'chat position left middle transparent' }), items: [place, clear], pic: () => ui.trollbox(place, clear) },
         flag('trollbox_full', 'Open the trollbox fullscreen', APP ? 'Back makes it small again' : 'Esc makes it small again', `As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the {page}. ${APP ? 'Back' : 'Esc'} makes it small again.`),
       ] },
+      { title: 'Hide messages', items: [
+        flag('hide_repeats', 'Repeated messages', 'The same person, the same text', 'When someone posts the same text again, only the first one shows. Capital letters, spaces, punctuation and emoji make no difference. Very short messages like gm or thanks never count, and neither do your own.', { words: 'spam duplicate ads' }),
+        open('Messages with words you pick', s.lines('trollbox_words').join(', ') || 'None yet', 'Messages with words you don\'t want to read.', 'Change',
+          () => ui.lines('Hide messages by words', 'trollbox_words', 'One per line. All words of a line must appear as whole words, and a word with - in front must not.', 'casino\ngift card -amazon'), { words: 'filter keyword block mute' }),
+      ], note: 'A line above the messages says how many are hidden, and one press shows them.' },
+      { title: 'Saved chat', items: [
+        pick('What is saved', plain ? 'The messages themselves' : 'Only fingerprints', plain ? 'Who wrote what and when, as plain text, so you can search it and save it as a file.' : 'A fingerprint is a number that stands for who wrote what. It finds repeats, and nobody can read the text out of it. To search the chat or save it as a file, the messages themselves are needed.',
+          [[false, 'Only fingerprints'], [true, 'The messages themselves']], plain, (on) => (on ? save({ chat_plain: true }) : ui.ask('Delete the saved messages?', ['From now on only fingerprints are saved. The messages that are saved already get deleted, and this cannot be undone.'], 'Delete them', async () => { await save({ chat_plain: null }); await host.chat('clear'); })), { key: 'chat_plain', words: 'store history privacy text' }),
+        item('slider', 'Keep it for', Shell.chatTime(s.chatDays), 'So long a text counts as a repeat, from the first time it showed to you. After that it shows once more. Saved messages are deleted after the same time.',
+          { now: Shell.CHAT_DAYS.indexOf(s.chatDays), steps: Shell.CHAT_DAYS.map(Shell.chatTime), set: (v) => save({ chat_keep: Shell.CHAT_DAYS[v] }), words: 'retention days week month forever history' }),
+        plain && open('Search the saved chat', 'By word or name', 'Finds words and names in the messages that are saved here.', 'Open', page('chat'), { words: 'find history' }),
+        plain && open('Save the chat as a file', 'Everything that is saved', 'A text file with a line for each message: when, who and what.', 'Save', () => host.chat('export'), { words: 'export download' }),
+        open('Delete what is saved', 'Messages and fingerprints', 'Every text counts as new again.', 'Delete', () => ui.ask('Delete what is saved of the trollbox?', ['The saved messages and fingerprints. This cannot be undone. In the trollbox itself nothing changes.'], 'Delete', async () => { await host.chat('clear', 'all'); ui.toast('Deleted'); }), { words: 'clear cache reset' }),
+      ], note: `All of it stays on this ${WORDS.device}. ${plain ? 'Saved is what the trollbox showed on pages you opened' + (s.searchesFor('trollbox').length ? ', and what the checks for your words found in between.' : '. To fill the gaps in between, watch for a word in the trollbox under Alerts.') : ''}` },
     ];
   }
+
+  const chatSearch = () => [{ node: () => ui.chat() }];
 
   // ---- forum -------------------------------------------------------------------------------------------
   const forum = () => [
@@ -267,6 +295,7 @@ Shell.list = function (s, ui, host) {
       open('Search the forum', 'Every topic and post', APP ? 'Finds words in every topic and post. It downloads the forum once, about 8 MB, and asks before it starts.' : 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', 'Open', () => host.forum()),
       flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the parrot menu.'),
       flag('forum_daily', 'Update the forum search daily', APP ? 'On wifi' : 'While the browser runs', `Gets new posts once a day ${APP ? 'on wifi' : 'while the browser runs'}, so the search is ready when you open it. Off gets them when you open the search.`),
+      open('Save the forum as a file', 'The copy that the search made', 'A text file with every topic and post that the forum search copied to this {device}. Open the search once before, so there is something to save.', 'Save', () => host.saveForum(), { words: 'export download archive' }),
     ] },
     { title: 'Reading', items: [
       flag('quiet_votes', 'Vote and subscribe in place', 'The page does not load again', 'The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.', { untested: true, words: 'upvote refresh reload' }),
@@ -409,8 +438,8 @@ Shell.list = function (s, ui, host) {
     pages: [
       { id: 'alerts', block: 1, title: 'Alerts', groups: alerts, state: !s.alertsOn ? 'Off' : pushWorks ? 'Native notifications' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay) },
       { id: 'people', block: 1, title: 'People', groups: people, state: [s.followed.length && s.followed.length + ' followed', s.hidden.length && s.hidden.length + ' hidden', count(notes.length, 'note', 'notes')].filter(Boolean).join(', ') || 'Follow or hide people, private notes' },
-      { id: 'listings', block: 2, title: 'Listings', groups: listings, state: [s.on('hide_gone') && 'dead', s.on('hide_old') && 'old', s.on('hide_no_photo') && 'without a photo'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => a.toUpperCase() + b + ' ones are hidden') || 'Drawings, hide old ones, report' },
-      { id: 'trollbox', block: 2, title: 'Trollbox', groups: trollbox, state: 'Where it sits, how see-through' },
+      { id: 'listings', block: 2, title: 'Listings', groups: listings, state: [s.on('hide_gone') && 'dead', s.on('hide_old') && 'old', s.on('hide_no_photo') && 'without a photo', s.lines('listing_words').length > 0 && 'with your words'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => 'Hidden: ' + a + b) || 'Drawings, hide old ones, report' },
+      { id: 'trollbox', block: 2, title: 'Trollbox', groups: trollbox, state: [s.on('hide_repeats') && 'repeats', s.lines('trollbox_words').length > 0 && 'your words'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => 'Hidden: ' + a + b) || 'Where it sits, hide repeats, search' },
       { id: 'forum', block: 2, title: 'Forum', groups: forum, state: 'Icon, search, writing' },
       { id: 'messages', block: 2, title: 'Chats and orders', groups: messages, state: raw.auto_reply ? 'Auto reply is on' : 'Saved replies, reconnect' },
       { id: 'browsing', block: 2, title: 'Homepage and browsing', groups: browsing, state: 'Parts of the homepage, ' + (APP ? 'instant back' : 'full width') },
@@ -419,6 +448,7 @@ Shell.list = function (s, ui, host) {
       { id: 'backup', block: 4, title: 'Backup', groups: backup, state: 'Save or restore everything you set up' },
       { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
       { id: 'about', block: 4, title: 'About', groups: about, state: raw.state_version ? `Version ${raw.state_version} is out` : 'Version ' + host.version },
+      { id: 'words', in: 'alerts', title: 'Words you watch for', groups: wordList }, { id: 'chat', in: 'trollbox', title: 'Search the saved chat', groups: chatSearch },
       { id: 'hidden', in: 'people', title: 'Hidden people', groups: hidden }, { id: 'notes', in: 'people', title: 'Your notes', groups: noteList },
       { id: 'replies', in: 'messages', title: 'Saved replies', groups: replyList }, { id: 'artwork', in: 'about', title: 'Artwork and fonts', groups: artwork },
     ],

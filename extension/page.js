@@ -61,7 +61,7 @@
     font: from.theme.changes.font || 'site', cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
     among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
     paint: from.theme.paint(), season: from.theme.season, base: from.theme.base, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
-    picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
+    picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), listingWords: from.lines('listing_words'), chat: from.chat, old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
     readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
@@ -105,6 +105,7 @@
     if (what === 'topic') return forumPage({ opened: Number(rest) });
     if (what === 'forumclear') return forumPage({ clear: true, highest: Number(rest) });
     if (what === 'threads') return forumPage({ threads: JSON.parse(rest) });
+    if (what === 'said') return chrome.runtime.sendMessage({ said: JSON.parse(rest) }).then((said) => { if (said) send({ said }); }, () => {});
     if (what === 'music') return ask({ music: rest === '1' ? 'on' : 'off' });
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
     if (!Shell.isName(rest)) return;

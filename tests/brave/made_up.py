@@ -21,7 +21,7 @@ def card(id,title,seller,*badges,photo=True,kind='Sell',more=''):
 def cards(*all): return '<div class="listings-gallery-listings">'+''.join(all)+'</div>'
 TROLL='''<div class="trollbox trollbox-show"><div class="trollbox-header">Trollbox <span class="trollbox-close" style="float:right">X</span></div><div id="trollbox"><div class="trollbox-messages-mod"></div><div class="trollbox-messages" id="trollbox_messages"></div>
 <div class="trollbox-send-content"><textarea id="trollbox_content"></textarea></div></div></div>'''
-def said(id,name,text,at=1700000000): return f'<div class="trollbox-message" id="trollbox_message_{id}"><span class="trollbox-message-date">12:00</span> <span class="trollbox-message-username">{user(name)}</span>: <span class="trollbox-message-content">{text}</span></div>'
+def said(id,name,text,mine=False,date='Jan 1, 12:00'): return f'<div class="trollbox-message trollbox-{"mine" if mine else "partner"}" id="msg_{id}" data-msg-id="{id}"><div class="trollbox-message-username text-username">{user(name)}</div><div class="trollbox-message-content">{text}</div><div class="trollbox-message-date">{date}</div></div>'
 def page(main,body='',me='Me',troll='',light=False): return f'<!doctype html><html class="{"light" if light else "dark"}-mode"><head><style>{CSS}</style></head><body class="{body}">{header(me)}<div class="main">{main}</div>{troll}</body></html>'
 def home(*all,stats=True,banner=True,**more):
     return page(('<div class="homepage-stats">12 users</div>' if stats else '')+('<div class="home-banner"></div>' if banner else '')+'<div class="search-page-searchbar"></div><div class="homepage"><div class="homepage-listings-group"><h2 class="listings-gallery-title">What\'s new</h2>'+cards(*all)+

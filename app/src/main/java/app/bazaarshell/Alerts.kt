@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit
  */
 object Alerts {
     const val SITE = "https://xmrbazaar.com"
+    private const val TROLLBOX = "$SITE/#trollbox" // trollbox.js opens the box there
     private const val PAGE = "$SITE/about/" // small page, only its header matters
     private const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_ORDERS = "orders"
@@ -51,6 +52,7 @@ object Alerts {
     private const val CHANNEL_LISTINGS = "listings"
     private const val CHANNEL_FOLLOWED = "followed"
     private const val CHANNEL_THREADS = "threads"
+    private const val CHANNEL_WORDS = "words"
     private const val CHANNEL_OTHER = "other"
     const val CHANNEL_SERVICE = "service"
     const val CHANNEL_DOWNLOAD = "download"
@@ -87,6 +89,7 @@ object Alerts {
             Triple(CHANNEL_LISTINGS, "New listings and prices", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_FOLLOWED, "Forum posts by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_THREADS, "New forum threads", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_WORDS, "Words you watch for on the forum and in the trollbox", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
         manager.createNotificationChannel(serviceChannel())
@@ -167,11 +170,19 @@ object Alerts {
             // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
             val drops = if (full || !prefs.pushWorks || prefs.backupEvery == Schedule.OFF) checkWishlist(context, prefs) else 0
             val posts = checkForum(context, prefs)
+            // It is not a page of the site, so when it doesn't answer, what the others found still counts.
+            val said = try {
+                Trollbox.check(context, prefs)
+            } catch (e: IOException) {
+                prefs.log("trollbox: no answer (${e.message ?: e.javaClass.simpleName})")
+                0
+            }
             listOfNotNull(
                 account,
                 "$listings new listings you watch for".takeIf { listings > 0 },
                 "$drops cheaper on your wishlist".takeIf { drops > 0 },
-                "$posts new forum posts by people you follow".takeIf { posts > 0 },
+                "$posts new forum posts you watch for".takeIf { posts > 0 },
+                "$said messages in the trollbox you watch for".takeIf { said > 0 },
             ).joinToString().ifEmpty { if (prefs.watching) "nothing new" else "nothing to look for" }
         } catch (e: IOException) {
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
@@ -184,6 +195,7 @@ object Alerts {
         if (by != By.PUSH) NativePush.renew(context)
         if (prefs.pace != pace) applyMode(context) // native notifications began or stopped to work, or something waits for you now
         Updates.look(context)
+        Trollbox.sweep(context, prefs)
         line
     }
 
@@ -279,8 +291,9 @@ object Alerts {
         val seen = prefs.seen
         val current = header.notifications.associateBy { it.key }
         // The first check only learns what is already there, so old items don't all fire at once.
+        val told = prefs.forumTold
         val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values
-            .filterNot { it.isForum && it.mentions(prefs.hiddenIn(Place.FORUM)) }
+            .filterNot { it.isForum && (it.mentions(prefs.hiddenIn(Place.FORUM)) || News.post(it.link)?.toIntOrNull() in told) }
         fresh.take(8).forEachIndexed { i, item -> showItem(context, prefs, item, header.username, full = i < 4) }
         prefs.seen = current.keys
 
@@ -550,7 +563,7 @@ object Alerts {
     /** Looks for new listings that match the saved searches. Returns how many it alerted about. */
     private suspend fun checkListings(context: Context, prefs: Prefs): Int {
         val now = System.currentTimeMillis()
-        val searches = prefs.searches
+        val searches = prefs.searchesFor(Prefs.Where.LISTINGS)
         if (searches.isEmpty() && prefs.followedFor(Prefs.Follow.LISTINGS).isEmpty()) {
             prefs.seenListings = null // start fresh next time, instead of alerting about everything since
             prefs.lastFeed = 0
@@ -593,10 +606,15 @@ object Alerts {
         return drops.size
     }
 
-    /** Looks for forum posts of people you follow, and for new threads in the sections you follow. Returns how many there are. */
+    /** A message in the trollbox with a word you watch for. A tap opens the box. */
+    fun fromTrollbox(context: Context, said: ChatStore.Said) =
+        show(context, CHANNEL_WORDS, "trollbox:${said.id}".hashCode(), "${said.name} in the trollbox", said.text, TROLLBOX)
+
+    /** Looks for forum posts of people you follow or with words you watch for, and for new threads in the sections you follow. Returns how many there are. */
     private suspend fun checkForum(context: Context, prefs: Prefs): Int {
         val people = prefs.followedFor(Prefs.Follow.FORUM)
-        if (people.isEmpty() && prefs.sections.isEmpty()) {
+        val words = prefs.searchesFor(Prefs.Where.FORUM)
+        if (people.isEmpty() && words.isEmpty() && prefs.sections.isEmpty()) {
             prefs.forumSeen = null // start fresh next time, instead of alerting about everything since
             prefs.lastForum = 0
             return 0
@@ -605,7 +623,7 @@ object Alerts {
         if (!Schedule.isDue(now, prefs.lastForum, prefs.forumEvery, prefs.pace)) return 0
         prefs.lastForum = now // first, so a page that fails is not fetched again at every check
         val (seen, posts, names) = withContext(Dispatchers.IO) {
-            ForumFeed.look(prefs.forumSeen, people.isNotEmpty(), prefs::followsSection) { path ->
+            ForumFeed.look(prefs.forumSeen, people.isNotEmpty() || words.isNotEmpty(), prefs::followsSection) { path ->
                 delay(350)
                 fetch(prefs, "$SITE/forum/$path", signedIn = false)
             }
@@ -640,7 +658,17 @@ object Alerts {
                 if (group.size == 1) "${one.topic.title}: ${one.post.text.take(300)}" else "${group.size} new posts in ${one.topic.title}", link(one),
             )
         }
-        return alerts.size + groups.sumOf { it.size }
+        // What you were just told about for another reason needs no second alert, and your own posts need none at all.
+        val other = fresh.filter { one -> alerts.none { it.post.id == one.post.id } && groups.none { group -> group.any { it.post.id == one.post.id } } && one.post.author != prefs.username }
+            .filter { one -> words.any { WordList.fits(if (one.first) "${one.topic.title} ${one.post.text}" else one.post.text, it, whole = true) } }
+        other.take(8).forEach {
+            show(
+                context, CHANNEL_WORDS, "forum:${it.post.id}".hashCode(), "${it.post.author} in ${it.topic.title}",
+                WordList.around(it.post.text, words, 300), link(it),
+            )
+        }
+        if (other.isNotEmpty()) prefs.forumTold += other.take(8).mapNotNull { it.post.id.removePrefix("post_").toIntOrNull() }
+        return alerts.size + groups.sumOf { it.size } + other.size
     }
 
     /** Quiet hours only take the sound away. */
@@ -733,6 +761,7 @@ object Alerts {
         CHANNEL_MESSAGES -> "$SITE/messenger/"
         CHANNEL_LISTINGS -> "$SITE/whats-new/"
         CHANNEL_FOLLOWED, CHANNEL_THREADS -> "$SITE/forum/"
+        CHANNEL_WORDS -> TROLLBOX
         else -> "$SITE/notifications/"
     }
 
