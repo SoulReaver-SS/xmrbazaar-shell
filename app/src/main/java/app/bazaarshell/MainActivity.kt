@@ -490,10 +490,13 @@ class MainActivity : AppCompatActivity() {
     /** Where each of our files begins in the script that goes into a page. */
     private var starts = emptyList<Pair<String, Int>>()
 
+    /** Our files for a page in one text, and which ones those are. Reading them takes much longer than the rest, and they only change with your settings. */
+    private var code = emptyList<String>() to ""
+
     /**
      * One closure around all of the app's code. The channel to the app and everything it knows, like who
      * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
-     * @param live with what is new on the forum, too. Without it this only changes with your settings, which is when a page loads again.
+     * @param live the script itself, with what is new on the forum. Without it only what it is made from, to compare: that changes with your settings, which is when a page loads again.
      */
     private fun pageScripts(live: Boolean = false, theme: ShellTheme = prefs.theme): String {
         if (prefs.jsFree) return ""
@@ -589,10 +592,14 @@ class MainActivity : AppCompatActivity() {
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() },
             "season.js".takeIf { theme.busy },
         )
-        val code = files.map { ShellTheme.asset(this, it) }
-        starts = files.zip(code.runningFold(2) { line, text -> line + text.count { it == '\n' } + 1 })
-        return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + code.joinToString("\n") +
-            "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});\n//# sourceURL=bazaar-shell.js"
+        val rest = "$values, ${theme.values() ?: "null"}"
+        if (!live) return "$files, $rest"
+        if (files != code.first) {
+            val texts = files.map { ShellTheme.asset(this, it) }
+            starts = files.zip(texts.runningFold(2) { line, text -> line + text.count { it == '\n' } + 1 })
+            code = files to texts.joinToString("\n")
+        }
+        return "(function (app, prefs, theme) { delete window.bazaarShell;\n${code.second}\n})(window.bazaarShell, $rest);\n//# sourceURL=bazaar-shell.js"
     }
 
     /** What forum.js needs to know about what is new. */

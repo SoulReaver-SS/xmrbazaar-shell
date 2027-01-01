@@ -24,6 +24,7 @@ You can run all of it in your own copy: fork the repository and open **Actions**
 
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
 - [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
+- [names.mjs](names.mjs) gives [names.js](../app/src/main/assets/names.js) 3,000 made up names and checks who gets the warning about look-alikes. By hand: `node tests/names.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
 
 ## In a browser
@@ -119,7 +120,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Hide people](../FEATURES.md#hide-people) | `hiding.py`, `who.py` | `alerts who`. Real site: `live hide` |  |
 | [Buttons on profiles](../FEATURES.md#buttons-on-profiles) | `page.py`, `everyday.py follow` | real site: `live people` |  |
 | [Private notes](../FEATURES.md#private-notes) | `notes.py` | real site: `live people` |  |
-| [Look-alike names](../FEATURES.md#look-alike-names) | `additions.py sellers` | `features pages`. Real site: `live safe` |  |
+| [Look-alike names](../FEATURES.md#look-alike-names) | `additions.py sellers`, `../names.mjs` | `features pages`. Real site: `live safe` |  |
 | [Warnings in chats](../FEATURES.md#warnings-in-chats) | `additions.py deals` | `features pages` |  |
 | [Count the reviews](../FEATURES.md#count-the-reviews) | `additions.py sellers`, `switches.py` | real site: `live safe` |  |
 | [Report a scam](../FEATURES.md#report-a-scam) | `additions.py deals` | `features pages` |  |

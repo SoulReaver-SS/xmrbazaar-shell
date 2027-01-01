@@ -34,7 +34,8 @@
       app.postMessage('menu');
     });
     var row = document.querySelector('.header .header-nav-links');
-    if (row && row.offsetParent !== null) {
+    // Asking for offsetParent would have the whole page laid out here, and once more after everything else we change on it.
+    if (row && (row.checkVisibility ? row.checkVisibility() : row.offsetParent !== null)) {
       var item = document.createElement('li');
       item.className = 'header-nav-link';
       item.style.cssText = 'margin:0 2px 0 -3px';

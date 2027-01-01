@@ -41,7 +41,7 @@
     var all = Object.create(null);
     SELLERS.concat(Object.keys(known.learned).filter(NAME.test, NAME)).forEach(function (n) { if (!known.gone[n.toLowerCase()]) all[n.toLowerCase()] = { name: n, badge: true }; });
     STAFF.concat(prefs.friends || [], Object.keys(known.met).filter(NAME.test, NAME)).forEach(function (n) { var low = n.toLowerCase(); if (all[low]) all[low].badge = false; else all[low] = { name: n }; }); // these never drop off
-    Object.keys(all).forEach(function (low) { var one = all[low]; one.bare = low.replace(/_/g, ''); one.bones = bones(low); });
+    Object.keys(all).forEach(function (low) { var one = all[low]; one.bare = low.replace(/_/g, ''); one.bones = bones(low); one.letters = letters(one.bare); });
     answers = Object.create(null);
     return (list = all);
   }
@@ -52,6 +52,12 @@
     return low.replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/_/g, '').replace(/[0134578]/g, function (c) { return { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }[c]; })
       .replace(/[lj]/g, 'i').replace(/(.)\1+/g, '$1');
   }
+  /** Which letters and digits are in a name, a bit for each. One change to a name can take one out and bring one in, so this tells most names apart without comparing them letter by letter. */
+  function letters(bare) {
+    for (var i = 0, set = 0; i < bare.length; i++) set |= 1 << (bare.charCodeAt(i) & 31);
+    return set;
+  }
+  function bits(n) { for (var count = 0; n; count++) n &= n - 1; return count; }
   /** How many letters have to change, be added or taken out, or swapped with the next one. */
   function apart(a, b) {
     var d = [], i, j;
@@ -67,12 +73,13 @@
   var BEHIND = /(official|real|support|admin|mod|mediator|escrow|help|xmr)+$/, BEFORE = /^(the|real|official|its|im)+/;
   /** The name on the list that this one looks like, or null. Very short names only count when they look the same. */
   function like(name) {
-    var all = trusted(), low = name.toLowerCase(), bare = low.replace(/_/g, ''), mine = bones(low);
+    var all = trusted(), low = name.toLowerCase(), bare = low.replace(/_/g, ''), mine = bones(low), has = letters(bare);
+    var front = bare.replace(/\d+$/, '').replace(BEHIND, ''), back = bare.replace(BEFORE, '');
     for (var key in all) {
       var one = all[key], size = one.bare.length, most = size > 11 ? 2 : size > 5 ? 1 : 0;
       if (size > 3 && one.bones === mine) return one.name;
-      if (size > 4 && (bare.replace(/\d+$/, '').replace(BEHIND, '') === one.bare || bare.replace(BEFORE, '') === one.bare)) return one.name;
-      if (most && Math.abs(bare.length - size) <= most && apart(bare, one.bare) <= most) return one.name;
+      if (size > 4 && (front === one.bare || back === one.bare)) return one.name;
+      if (most && Math.abs(bare.length - size) <= most && bits(has ^ one.letters) <= 2 * most && apart(bare, one.bare) <= most) return one.name;
     }
     return null;
   }
@@ -85,7 +92,7 @@
   function learn(root) {
     var changed = 0, today = Math.floor(Date.now() / 86400000);
     root.querySelectorAll(NAMES).forEach(function (el) {
-      var name = nameIn(el), low = name && name.toLowerCase(), badge = name && el.querySelector(BADGES);
+      var name = nameIn(el), low = name && name.toLowerCase(), badge = name && el.querySelector(BADGES), before = changed;
       if (!name) return;
       if (badge) {
         if (known.gone[low]) { delete known.gone[low]; changed++; }
@@ -93,7 +100,7 @@
       } else if (el.matches(SHOWS) && !known.gone[low] && (trusted()[low] || {}).badge && el.closest('.listings-product, .forum-post, .view-listing-sidebar, .view-profile')) {
         known.gone[low] = 1; delete known.learned[trusted()[low].name]; changed++;
       }
-      if (changed) list = null;
+      if (changed !== before) list = null;
     });
     // Your own lists of orders. The site knows them anyway, and these names stay on this device too.
     if (/^\/my-(sales|purchases)\//.test(location.pathname)) root.querySelectorAll('[class*="-publisher-username"]').forEach(function (el) {

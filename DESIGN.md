@@ -141,7 +141,7 @@ Three things matter here:
 - **`prefs`** and **`theme`** are written into the text. Nothing asks for settings later, so pages don't wait for anything.
 - **Order.** `map.js` has to be there before the script of the map page. `theme.js` goes next so that no page shows up in the wrong colors. `reconnect.js` must replace `WebSocket` before the site opens one. `tell.js` comes early, because the others hand it their lines (`__bazaarShellTell`). `season.js` goes last, because it draws on top of the others.
 
-When a setting changes, the new text differs from the one that is installed (`Tab.installed`), and `onResume` loads the page again. Who you hide or wrote about is the exception: `refreshPeople()` updates the open page without loading it.
+Our files are read once and kept as one text (`code`), because reading and joining them took far longer than everything else about opening a page. When a setting changes, what the text is made from, the list of files and all settings, differs from what is installed (`Tab.installed`), and `onResume` loads the page again. Who you hide or wrote about is the exception: `refreshPeople()` updates the open page without loading it.
 
 ### In the extension
 
@@ -568,6 +568,8 @@ The site is not told about any of this. Its code on the page could work out who 
 
 `bones()` turns a name into what the eye sees, `apart()` counts the letters that differ, and `like()` decides. Both the list and its limits were tried against 535 names from the forum, and one real name was marked. Before you loosen a limit, try that again.
 
+A page can show hundreds of names, and each is compared with every name on the list. Counting letters is the slow part, so `letters()` first rules out names that have too many different ones. That changes no answer: [tests/names.mjs](tests/names.mjs) compares it with the same rules written the long way.
+
 **Why a list at all.** Someone who installs the app today has seen no badge yet, and that is when a copied name works best. The list covers that time. After it, the app learns by itself: each page that shows a badge adds the name, each page that shows a name of the list without one takes it off. That happens on one device, for one person. Nothing is asked of the site for it, and nothing is sent, so what one app learns never reaches another. Only a new release does that. A download of the list would be quicker, but it would be one more request that says who uses the app.
 
 **How the 126 names were found** on January 1, 2027. Everything was read as a guest, and only the image of the badge counted.
@@ -830,6 +832,11 @@ Please keep it that way. If the site ever says no, respect it.
 - **The icon part for alerts** has to be marked by Android version. Marked by screen size it is ignored. Android takes one silent change every 30 seconds, and alerts must be gone for about four seconds or they keep the old icon.
 - **A button row in a dialog** lines up by text and pushes buttons with a margin out of view. `Sheet.kt` turns that off.
 - **A grid with an odd number of theme cards** once hid the last one.
+
+**Speed**
+
+- **Reading `offsetParent`, a size or a position while a page is being set up** makes the browser lay out all of it at once, and again after the next change. Use `checkVisibility()` to see whether something shows, and read places together, as `addFlags()` in `report.js` does.
+- **Watching a page for changes costs next to nothing, looking through all of it each time does.** One shared watcher for all features was measured and would save nothing.
 
 **The site**
 
