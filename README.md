@@ -382,8 +382,8 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 Quite a lot, and that is not ideal. Less of it would be easier to check, and some people keep JavaScript off for good reasons.
 
-- **Every page:** about 140 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not. The site's own: two small files, for the trollbox and its push notifications.
-- **Messenger:** the same, and 8 KB that read who wrote. The site's own: all of it, because it encrypts and decrypts your chats on your device.
+- **Every page:** about 170 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not. The site's own: two small files, for the trollbox and its push notifications.
+- **Messenger:** the same, and 9 KB that read who wrote. The site's own: all of it, because it encrypts and decrypts your chats on your device.
 - **Alerts, forum search:** none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else.
 - **Settings:** about 140 KB, one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet.
 
@@ -399,7 +399,7 @@ This is a possible improvement and not a promise. [The design document](DESIGN.m
 
 **Unofficial.** This app and the extension are not made by, affiliated with or endorsed by XmrBazaar. XmrBazaar's name and logo belong to XmrBazaar.
 
-**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. If you would rather not have it do anything with your account, [one switch](FEATURES.md#keep-every-feature-that-touches-my-account-off) turns all of that off and leaves you the themes, hiding and the rest. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
+**Private.** There is no server and no tracking. The app and the extension themselves talk to xmrbazaar.com, and once a day they ask GitHub [whether a newer version is out](FEATURES.md#check-for-updates). GitHub sees your internet address then, but nothing about you or your account. You can turn that off under About in the settings, and then they talk to nobody else, unless you press Check for updates. One more exception is the preview of a forum post: it loads the pictures you put into the post from wherever they are, like the post itself would. If you would rather not have it do anything with your account, [one switch](FEATURES.md#keep-every-feature-that-touches-my-account-off) turns all of that off and leaves you the themes, hiding and the rest. If you turn on native notifications, your phone or browser also gets an address at Google's push service for them, and Google sees when XmrBazaar sends something there. The site's own encrypted messenger runs inside it unchanged.
 
 > [!WARNING]
 > **This is an alpha.** Nearly everything here went through automated tests, most of it many times, and the basics were also tried by hand on a real phone and in Firefox. What nobody has confirmed with a real account, order or listing [says "automated tests only"](#all-features). Things can still break, above all when the site changes. Keep the site's own alerts on for what matters. [What was tested, and how](#what-was-tested-and-how).

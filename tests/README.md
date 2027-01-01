@@ -41,6 +41,7 @@ The easiest way is GitHub: fork the repository, open **Actions**, **phone tests*
   With it run `native push` and `native log`: native notifications with real pushes, and the log. They go through Google to the emulated phone, with a key made for that one run ([webpush.py](webpush.py))
 - **update:** an old version that installs a newer one
 - **live:** the app as it is on the real site, as a guest and at the pace of a person. `live added` is the newest part: the forum icon, the trollbox on the left, drawings and a font, your own music, a page without internet, and the settings in all looks
+- **everything:** the three above at once
 - **Or only these:** single tests by name, like `"live search 35 app", "chats read 35 test"`. The number is the Android version
 - **pictures:** no test, but the phone pictures on the GitHub page, taken from the latest release
 

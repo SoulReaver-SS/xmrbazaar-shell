@@ -161,7 +161,8 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 | `who:NAME` | the box on a profile is ready and asks what it may show |
 | `person:NAME` | a name was held |
 | `follow:NAME`, `hide:NAME`, `edit:NAME`, `note:NAME` | buttons in that box. `hide` always asks where, also for someone who is hidden already |
-| `unread:1`, `unread:0` | whether the messenger's list still has an unread chat, for the red dot and the alerts. It also says when all that is unread is from people whose messages you hide |
+| `unread:1`, `unread:0`, `unread:2` | whether the messenger's list still has an unread chat, for the red dot and the alerts. 2 means that all that is unread is from people whose messages you hide |
+| `dot` | this page shows the red dot. The app takes it away if only people you hide wrote |
 | `copy:TOPIC/POST` | a post number was held. The app makes the link from the two numbers itself, so a page can't choose what gets copied |
 | `section:NAME,1,NUMBER`, `section:NAME,0,NUMBER` | a Follow button on the forum was pressed. NAME is a section as in its address, or `*` for the whole forum. Topics up to NUMBER count as known |
 | `topic:NUMBER` | a forum topic is open, so its red dot can go |
@@ -178,7 +179,7 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 Two ways:
 
 - **`tab.line.postMessage(json)`**, the answer side of the same line. It carries `{marks}`, the kinds of notes by name, and `{name, followed, hidden, hiding, notes, note, kind, changed}` for the box on a profile. The text of a note only ever travels this way.
-- **`evaluateJavascript`** on functions the page scripts put on `window`: `__bazaarShellHide(lists)`, `__bazaarShellReply(text)`, `__bazaarShellClear()`, `__bazaarShellTrollbox(on)`, `__bazaarShellDot(on)`, `__bazaarShellTyped()`.
+- **`evaluateJavascript`** on functions the page scripts put on `window`: `__bazaarShellHide(lists)`, `__bazaarShellReply(text)`, `__bazaarShellClear()`, `__bazaarShellTrollbox(on)`, `__bazaarShellDot(on)`, `__bazaarShellTyped()`, `__bazaarShellForum(state)`, `__bazaarShellTell(kind, text)`.
 
 In the app those functions are visible to the site's code, on normal pages as well as in the unseen messenger of section 9. That is accepted: they do nothing the site could not do itself, and none of them gives anything back that is private.
 
@@ -236,10 +237,11 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | `people.js` | 11 KB | **Yes,** as long as notes have to stay out of the site's reach. In the app, the buttons could be Android's own, above the page |
 | `drafts.js`, `listing.js`, `write.js` | 27 KB | **Yes.** They keep what you type or help to write it |
 | `forum.js` | 13 KB | **Yes.** It adds buttons, and dots at some topics |
-| `report.js` | 11 KB | **Yes,** and only there if you turn it on |
+| `report.js` | 11 KB | **Yes.** It does nothing unless you turn it on |
 | `font.js` | 3 KB | **No.** The same way as the colors |
 | `photos.js` | 5 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
-| `tell.js` | 3 KB | **Yes,** and only there if you turn it on |
+| `tell.js` | 3 KB | **Yes.** It says nothing unless you turn it on |
+| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The parrot button, the button for your music, and the map when it stays blank |
 | `season.js` and `art-*.js` | 127 KB and up to 58 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
 | `reconnect.js`, `quiet.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 36 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
 | the settings page | about 140 KB | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
@@ -285,7 +287,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 In the app it runs in a WebView of its own, under an address that never leaves the phone and with a policy that lets it load nothing else. Only there is `window.bazaarSettings`, the way to the Kotlin side (`Bridge`). The site never gets into this WebView, and the settings page never into the site's.
 
-**Your own files** ([OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt)): pictures, cursors and music, one per theme or wallpaper, in the app's own folder. In the extension they are in its IndexedDB. No backup and no shared theme has them.
+**Your own files** ([OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt)): pictures, cursors and music, one per theme or wallpaper, in the app's own folder. In the extension music is in its IndexedDB, and pictures and cursors are in `chrome.storage.local`. No backup and no shared theme has them.
 
 **When a page does not load** Android draws a page of its own. `MainActivity` writes ours into it. Going back to a page that was the answer to a form fails with `ERR_CACHE_MISS`, since the WebView does not send forms twice. Then the same address is loaded in the normal way.
 
@@ -340,7 +342,7 @@ In the app it runs in a WebView of its own, under an address that never leaves t
 
 Nothing is sent to the site for this, so the other person's message stays unread there.
 
-**Without your account** (`account_off`, "Keep every feature that touches my account off"). One switch on the settings page Dev. It does not change the other settings, it only makes them read as off: `Prefs.flag(key, account = true)` and a few getters in the app, `ACCOUNT` in `prefs.js` in the extension. So everything comes back the way it was. A check then loads no page with your login and only looks at the public ones for what you follow and watch. Turning it on also signs off from native notifications (`leaveAccount`). **A new feature that uses the login has to ask for this switch too.**
+**Without your account** (`account_off`, "Keep every feature that touches my account off"). One switch on the settings page Dev. It does not change the other settings, it only makes them read as off: `Prefs.flag(key, account = true)` and a few getters in the app, `ACCOUNT` in `prefs.js` in the extension. So everything comes back the way it was. A check then loads no page with your login and only looks at the public ones for what you follow and watch. Turning it on also throws away the address for native notifications (`leaveAccount`). The site is not told, but without the address nothing arrives. **A new feature that uses the login has to ask for this switch too.**
 
 ### Native notifications
 
@@ -381,8 +383,8 @@ It is made to be shown to strangers. So a line says what kind of thing happened,
 
 ### Showing it
 
-- **Channels**, so Android's own settings can silence one kind: messages, orders, forum, listings and prices, posts by people you follow, everything else, the fast checking status, the forum download. Channels are made again before each alert, because after an update an alert can come before the app was ever opened.
-- **Numbers.** Fixed ones: 1 messages without a sender, 2 logged out, 3 test, 4 new version, 100 permanent notification, 101 forum download. The others are made from the link or the name, so news about the same thing replaces the old alert.
+- **Channels**, so Android's own settings can silence one kind: messages, orders, forum, listings and prices, posts by people you follow, new forum threads, everything else, the fast checking status, the forum download. Channels are made again before each alert, because after an update an alert can come before the app was ever opened.
+- **Numbers.** Fixed ones: 1 messages without a sender, 2 logged out, 3 test, 4 new version, 5 alerts that stopped, 100 permanent notification, 101 forum download. The others are made from the link or the name, so news about the same thing replaces the old alert.
 - **Stacks.** Android puts several alerts of one app into a stack. A tap on a stack made by Android opens the start page, so the app makes its own (`stack:` and the channel). They open the messenger, the notifications, What's new or the forum.
 - **Buttons** ([AlertButtons.kt](app/src/main/java/app/bazaarshell/AlertButtons.kt)): Mark as read, and Remind me in an hour. The reminder only comes if it is still unread by then.
 
@@ -557,7 +559,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Dev | `account_off`, `settings_look`, `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
 | What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
-Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push`, `backup_every` and `keep_log` are not in it, because each device has to sign up by itself.
+Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
 
 **A backup** ([Backup.kt](app/src/main/java/app/bazaarshell/Backup.kt)) is a readable JSON file: `{app, format: 1, settings, icon}`. Never in it: your login, the messenger's keys, or what the checks remember. Reading one tries every value first and changes nothing if one is wrong.
 
@@ -569,18 +571,20 @@ Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off
 | `__bazaarShellAges`, `__bazaarShellGone` | which listings are old, which sellers were not online |
 | `__bazaarShellDraft:PATH`, `__bazaarShellDraftSent` | drafts |
 | `__bazaarShellDraft`, `__bazaarShellReload` | what you were typing when a dropped chat loads the page again, only for that tab |
-| `__bazaarShellSnow` | snow on the ground, only for that tab |
+| `__bazaarShellSnow`, `__bazaarShellRain` | snow on the ground, for half an hour, and how wet the page is, for 20 minutes |
+| `bazaarShellListingSent` | that a listing was just sent, only for that tab |
+| `__bazaarShellMode` | extension: that the page was loaded again to switch between light and dark, only for that tab |
 | IndexedDB `bazaar-shell` | photos of a listing you are writing |
 
 They are there because page scripts can use nothing else directly, and because it is all either public or typed into the site anyway. **Notes, people you follow, searches and replies must never go there.**
 
-**Files of the app:** `forum.db` with the forum copy, and the folder `own` with your pictures, cursors and music, like `picture_lich` or `music_matrix`. In the extension these are in its own IndexedDB. Pictures lose their place and date when they are saved.
+**Files of the app:** `forum.db` with the forum copy, and the folder `own` with your pictures, cursors and music, like `picture_lich` or `music_matrix`. In the extension the music is in its own IndexedDB, and pictures and cursors are in `chrome.storage.local` under the same names. Pictures lose their place and date when they are saved.
 
 ## 16. For auditors: what to check
 
 The app opens your account, so here is the short way to check the claims.
 
-**Which addresses are contacted?** Search for `http` in `app/src/main` and `extension`. Two hosts: `xmrbazaar.com`, and `github.com` (in the extension also `api.github.com` and `raw.githubusercontent.com`) for new versions. The rest are links in comments, names of XML formats, and the address at `fcm.googleapis.com` that is given to the site for native notifications. We send nothing there ourselves. The manifest of the extension only asks for `https://xmrbazaar.com/*`.
+**Which addresses are contacted?** Search for `http` in `app/src/main` and `extension`. Two hosts: `xmrbazaar.com`, and `github.com` (in the extension also `api.github.com` and `raw.githubusercontent.com`) for new versions. The rest are links in comments, names of XML formats, and the address at `fcm.googleapis.com` that is given to the site for native notifications. We send nothing there ourselves. One more thing can load from elsewhere: `write.js` shows the pictures of a forum post in its preview, from the addresses you put in, and without saying which page you are on. The manifest of the extension only asks for `https://xmrbazaar.com/*`.
 
 **Where does the login cookie go?** Only `Alerts.fetch()`, `Alerts.post()` and `MainActivity.download()` add it to a request, all only for `xmrbazaar.com`. `fetch()` follows redirects by hand and refuses any other host, `post()` follows none.
 
@@ -613,7 +617,7 @@ Everything else is loading pages.
 | `storage` | your settings |
 | `alarms` | the next check |
 | `notifications` | alerts |
-| `scripting` | turning `reconnect.js` and `read.js` on and off |
+| `scripting` | turning `reconnect.js`, `read.js`, `quiet.js` and `map.js` on and off |
 | `offscreen` | reading pages (Chromium) |
 | `contextMenus` | the line in the right click menu on names, and "Clear the number" on the icon |
 

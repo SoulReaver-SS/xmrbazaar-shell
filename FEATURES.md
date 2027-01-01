@@ -19,7 +19,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 ### Notifications that arrive
 
-Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them. **Send a test alert** in the settings shows whether they reach you, without waiting for a real one.
+Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them. **Send a test alert** in the settings shows whether they reach you, without waiting for a real one. In the app these alerts are off until you pick a speed under Alerts. The extension checks every 15 minutes from the start.
 
 <p align="center">
 <img src="docs/alert-messages.webp" width="62%" align="top" alt="Alerts with a message from Bob, two messages from Alice, a review and an order, with the buttons Mark as read and Remind me in an hour">
@@ -28,6 +28,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 - **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
 - **Asked for by:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
 - **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
+- **Also in the settings:** **Check now** looks right away and says what it found. In the app, **Sounds and muting** opens Android's own settings, with a switch for each kind of alert. **Allow background use** keeps the phone from pausing the checks. **Hide the permanent notification** takes it out of sight, and the checks keep running.
 - **Tested:** Basic alerts are **confirmed on a real phone**. Fast checks, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
 
@@ -119,7 +120,7 @@ Every 5 minutes at work, every 15 in the evening, nothing while you sleep. Each 
 If no check ran for several hours although one should have, the app says so and offers the fix.
 
 - **Why:** Some phones quietly stop apps in the background to save battery, and silence looks the same as no news.
-- **How it works:** A second job looks every 2 hours how long ago the last check was. It waits for at least 4 hours, ignores hours that you switched off, time without a connection and time the phone was off, and warns once a day at most. The button opens the battery question that Android has for this.
+- **How it works:** A second job looks every 2 hours how long ago the last check was. It waits for at least 4 hours, ignores hours that you switched off, time without a connection and time the phone was off, and warns once a day at most. The button opens the battery question that Android has for this. If checks do run but none has worked for that long, the alert says that and what the last one ran into.
 - **Tested:** Only the timing rules, with unit tests. The alert itself has not been seen on any phone yet.
 - **Code:** [Watchdog.kt](app/src/main/java/app/bazaarshell/Watchdog.kt), [ScheduleTest.kt](app/src/test/java/app/bazaarshell/ScheduleTest.kt)
 
@@ -133,8 +134,9 @@ A button that looks for a newer version. In the app you press Update, and it dow
 - **Where to find it:** At the end of the menu behind the parrot, and under About in the settings.
 - **How it works in the app:** It asks GitHub for the newest release and compares the number with its own. Update downloads the file from the release here and hands it to Android, which only installs it when it is signed with the same key as the version you have. The first time, Android asks you to allow the app to install updates. On Android 15 that was the only question in our tests. Android 11 and older also ask before each update. The app closes when it is done, and a notification brings you back. Settings, notes and login stay.
 - **How it works in the extension:** A browser gives an extension that was loaded by hand no way to replace its own files. So it downloads the zip, shows you which folder to replace, and restarts by itself once the new files are there.
-- **Who it talks to:** GitHub, once a day and when you press the button. The app and the extension themselves talk to nobody else but xmrbazaar.com. GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
+- **Who it talks to:** GitHub, once a day and when you press the button. The app and the extension themselves talk to nobody else but xmrbazaar.com, except for [pictures in the preview of a post](#buttons-for-bbcode). GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
 - **Turning it off:** The daily look can be switched off under App settings, About, or in the extension under Settings, About. The button works either way.
+- **If it does not work:** When an update fails in the app, a row below the error downloads the file in your browser instead. **See what is new** opens the page of the version on GitHub.
 - **Tested:** On emulated phones, a build with an old number really updated itself to a newer one, from a pretend release page. On Android 15 one press was enough after allowing it once, on Android 11 the phone asked before installing. The theme and other settings stayed. A download that breaks off, saying no to Android, a renamed project and the daily look switched off were tried too. Another old build fetched the real file from the real release page on an emulated Android 14 phone, and Android refused it as it should, because test builds are signed with another key. The extension was tested in Brave with pretend answers from GitHub: the files got replaced, it restarted by itself and kept its settings. **Nobody has updated a real phone this way yet.**
 - **Code:** [Updates.kt](app/src/main/java/app/bazaarshell/Updates.kt), [UpdateActivity.kt](app/src/main/java/app/bazaarshell/UpdateActivity.kt), [UpdatesTest.kt](app/src/test/java/app/bazaarshell/UpdatesTest.kt), [background.js](extension/background.js)
 
@@ -167,6 +169,8 @@ Answers new messages for you while you are away. Off until you turn it on.
 
 Alerts for new listings that contain your words.
 
+- **What you can type:** One search per line, under Follow and watch, **Words you watch for**. All words of a line have to be in the listing, and a word with - in front must not, like `gift card -amazon`.
+- **Needs alerts:** They are part of the normal checks, so nothing comes while alerts are off. The same goes for people, forum threads and prices.
 - **Why:** The site's saved search emails became unreliable.
 - **Asked for by:** SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463).
 - **How it works:** Reads the site's public RSS feed once a day at first, or as often as you pick, down to every 15 minutes, and compares it on the phone. The feed goes back about three days. No login involved.
@@ -175,7 +179,7 @@ Alerts for new listings that contain your words.
 
 ### Follow people
 
-Alerts when someone you follow posts a new listing or writes on the forum. You pick for each person: their listings, their forum posts, or both. Follow is on their profile, or hold their name anywhere.
+Alerts when someone you follow posts a new listing or writes on the forum. You pick for each person: their listings, their forum posts, or both. Follow is on their profile, or hold their name anywhere. On a PC, right click it.
 
 <p align="center">
 <img src="docs/follow.webp" width="62%" align="top" alt="The choice of what to hear about from someone you follow: everything, new listings or forum posts">
@@ -217,7 +221,7 @@ Follow the whole forum or only some of its sections, and get told about new thre
 Unread messages, orders and the rest, without opening the app.
 
 - **Why:** A glance is faster than opening the app.
-- **How it works:** Shows what the last check found, so it uses no data of its own. Tapping the time checks again.
+- **How it works:** Shows what the last check found, so it uses no data of its own. Tapping the time checks again. Tapping the messages opens the messenger, and the other numbers open your notifications.
 - **Tested:** Adding it works on an emulated Android 15 phone, logged out. Never with real messages or orders.
 - **Code:** [StatusWidget.kt](app/src/main/java/app/bazaarshell/StatusWidget.kt)
 
@@ -274,7 +278,7 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 *Automated tests only*
 
-On the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site.
+On the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site. While you point at it or write in it, and when it fills the screen, it is solid.
 
 - **How it works:** Style rules. Figures of a theme that stand in the same corner move out of its way.
 - **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through.
@@ -337,7 +341,7 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 
 ### Buttons on profiles
 
-Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name.
+Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the parrot menu has them while you are on a profile.
 
 <p align="center">
 <img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide and a private note on a profile">
@@ -390,6 +394,7 @@ The same, by the age of the listing. Off until you turn it on.
 - **Why:** Listings never expire.
 - **Asked for by:** SoulReaver in [Listing expiration and renewal, like Craigslist](https://xmrbazaar.com/forum/topic/415/).
 - **How it works:** Cards carry no date. The app reads the newest first search once, about four pages, to learn which listings are recent, then keeps that current from the RSS feed. Anything not on that list is older, so later pages need no lookup at all.
+- **What stays:** Boosted listings, and those under "What's new" on the homepage. A seller's own page and your wishlist stay complete with this, with the switch for sellers who are gone and with the one for listings without a photo.
 - **Tested:** On the live site without an account, on an emulated Android 15 phone and in Brave: a search page full of old listings was cleared within about two seconds in Brave and five on the phone the first time, and right away after that.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -400,7 +405,7 @@ The same, by the age of the listing. Off until you turn it on.
 One switch that takes every listing without a photo off the homepage, searches and lists, jobs and services too. Off at first.
 
 - **Why:** If a seller did not bother with a photo, you may not want to bother with the listing.
-- **How it works:** Such listings have the site's gray picture, and the app hides the cards that have it.
+- **How it works:** Such listings have the site's gray picture, and the app hides the cards that have it. Your own stay.
 - **Tested:** In Brave and Firefox on copies of the homepage.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -445,7 +450,7 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 
 - **Why:** Checking someone meant copying the name by hand.
 - **Asked for by:** SoulReaver in [Hyperlink @mentions to user profiles](https://xmrbazaar.com/forum/topic/406/).
-- **How it works:** Turns typed names into links, and also the names that the site itself marks as mentions without linking them. The trollbox already has links of its own.
+- **How it works:** Turns typed names into links, and also the names that the site itself marks as mentions without linking them. The trollbox already has links of its own. In descriptions, profile texts and chats, a name next to a word like Telegram, X or Signal stays plain text, because there it is often someone else on XmrBazaar.
 - **Tested:** On an emulated Android 15 phone all 35 names in one forum topic became links, both the typed ones and those the site marks itself. Listings, comments and chats were only tested on copies.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -496,7 +501,7 @@ Select just the address or the tracking number.
 <a id="hide-the-homepage-banner-or-the-featured-section"></a>
 ### Hide parts of the homepage
 
-Ten switches, in the order of the page, all off until you turn them on:
+Ten switches, in the order of the page. The nine that hide something are off until you turn them on, the last one is on from the start:
 
 <p align="center">
 <img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
@@ -504,7 +509,7 @@ Ten switches, in the order of the page, all off until you turn them on:
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
-- **New Listing button at the top:** on a PC. The parrot menu then has an entry for it, so you can still post one.
+- **New Listing button at the top:** on a PC. In the extension the parrot menu then has an entry for it, so you can still post one. In the app the plus at the bottom stays.
 - **Strip with users and orders:** the colored line with the numbers of the site.
 - **Banner:** the picture on top with the sponsor.
 - **Shop with Monero and the category icons:** the heading and the row of icons under it.
@@ -547,6 +552,7 @@ A small flag under the lock on each listing in lists, and a button on the listin
 
 - **Undo:** You have 3, 5 or 10 seconds to take it back, 5 at first. Nothing is sent before that. If you go to another page in the meantime, it is sent right away.
 - **How it works:** The app loads the site's report page of that listing in the background, picks the reason and sends the form, once. If the form looks different than expected, it opens the page and leaves it to you.
+- **When it does not report:** Your own listings have no flag. While you are logged out, it opens the site's own report page instead. After a report the card goes away until the page loads again.
 - **Good to know:** It is a real report that people at XmrBazaar look at. Please use it like one.
 - **Tested:** Only against a copy of the site, so that no real listing got reported: Undo, the reason, leaving the page, and a form that looks different.
 - **Code:** [report.js](app/src/main/assets/report.js)
@@ -603,7 +609,7 @@ Says what is missing before you publish, and puts your photos back if the site r
 
 - **Why:** If anything is missing, like the "my listing complies" box, the form comes back without your photos, and it is easy to publish without them.
 - **Asked for by:** dreamingofelectric in [Cant upload pictures on listings](https://xmrbazaar.com/forum/topic/340/); cause explained by SoulReaver in [post 1895](https://xmrbazaar.com/forum/topic/340/post/1895/#post_1895); SoulReaver in [post 1308](https://xmrbazaar.com/forum/topic/12/post/1308/#post_1308).
-- **How it works:** Checks the form before it is sent. Pressing the button again sends it anyway, since the site's own rules decide. The photos wait in the phone's storage for the page until the listing is through.
+- **How it works:** Checks the form before it is sent, also for photos over the site's limit of 2 MB or in another format than PNG or JPEG. Pressing the button again sends it anyway, since the site's own rules decide. The photos wait in the phone's storage for the page until the listing is through.
 - **Tested:** On a copy of the form that loses photos the way the real one does. Never with a real listing.
 - **Code:** [listing.js](app/src/main/assets/listing.js)
 
@@ -638,9 +644,10 @@ Bold, underline, link and picture above the forum's writing box, and a preview o
 <img src="docs/bbcode.png" width="46%" align="top" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below">
 </p>
 
-- **How to use them:** Mark some text and press a button, or press Ctrl+B, Ctrl+U or Ctrl+K on a keyboard. A link pasted over marked text turns it into a link. The "?" next to the buttons explains the same.
-- **Good to know:** XmrBazaar only shows BBCode in posts by people who donated. The "?" says so.
+- **How to use them:** Mark some text and press a button, or press Ctrl+B, Ctrl+U or Ctrl+K on a keyboard. A link pasted over marked text turns it into a link. Text you copied from a page keeps its bold, underline, links and pictures as BBCode when you paste it. The "?" next to the buttons explains the same.
+- **Good to know:** XmrBazaar only shows BBCode in posts by people who donated 0.05 XMR or more. The "?" says so.
 - **How it works:** The buttons write the site's own tags into the box. The preview is made on your device out of plain text and elements, so nothing you paste can run. A tag you forgot to close is mentioned below the box.
+- **Pictures in the preview:** They load from wherever they are, like in the post itself. So that server sees your internet address, but not which page you are on. This only happens while you have the preview open.
 - **Tested:** In Brave and Firefox on a copy of a forum topic with a form added, because the real form needs an account.
 - **Code:** [write.js](app/src/main/assets/write.js)
 
@@ -648,7 +655,7 @@ Bold, underline, link and picture above the forum's writing box, and a preview o
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 18 scenes, which are colors with something going on behind the page. Both are on one page in the settings, under Themes. Hold any of them to change its colors, text, corners and top bar, save it as a copy, or put it back. It starts with Site dark, the website's own dark mode.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 18 scenes, which are colors with something going on behind the page. Both are on one page in the settings, under Themes. Hold any of them, or press its gear, to change its colors, text, corners and top bar, save it as a copy, or put it back. The text can be softer or stronger, and in the app also larger or smaller. **From scratch** is a color scheme for your own colors, and **Reset all themes** puts every one back and keeps your copies. It starts with Site dark, the website's own dark mode.
 
 The scenes:
 
@@ -667,7 +674,7 @@ The scenes:
 - **Ring signatures:** rings of points, in which any one could be the signer.
 - **LocalMonero:** a city map with pins, in the colors of the site that closed in 2024.
 - **Christmas night, Christmas tree and Snowy morning:** falling snow, and a wallpaper of snowy hills, a few trees and lights. The first two are dark, the last one is light.
-- **Halloween:** the moon, bats, webs and ghosts.
+- **Halloween:** the moon, bats, webs and ghosts. The site is called XMRBoozaar then, in the logo and the page title, which you can turn off.
 
 Each has its own options, like how strong the picture is and whether it moves. Every terminal in a theme, in a corner or behind the page, has a switch.
 
@@ -719,7 +726,7 @@ Each has its own options, like how strong the picture is and whether it moves. E
 
 *Automated tests only*
 
-Any theme or color scheme takes a picture of yours as its background, another font, and a music file. Hold a theme, or press its gear in the extension.
+Any theme or color scheme takes a picture of yours as its background, another font, and a music file. Hold a theme, or press its gear.
 
 <p align="center">
 <img src="docs/own-picture.webp" width="62%" align="top" alt="The theme settings to choose your own picture and your own music">
@@ -727,7 +734,7 @@ Any theme or color scheme takes a picture of yours as its background, another fo
 
 - **Picture:** As one large picture or as a pattern, and you set how strong it shows. The app looks how bright it is and darkens it until the text on it is easy to read, more so in posts, listings and chats. A smaller copy without the photo's own details stays on your device.
 - **Fonts:** Plain, book, typewriter, code, handwriting, comic, pixels, or as on the site. Addresses, keys and codes keep the site's font, so that no letter can be taken for another. They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, JetBrains Mono, Patrick Hand, Comic Neue and Pixelify Sans, all under the [SIL Open Font License](app/src/main/assets/fonts/LICENSE.txt).
-- **Music:** You add a file once. It plays while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
+- **Music:** You add a file once, up to 60 MB. It plays over and over while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
 - **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. On an emulated Android 15 phone: a font, music that starts, goes on to the next page and pauses in the background, and a picture from an older version that is still there after the update.
 - **Code:** [OwnFiles.kt](app/src/main/java/app/bazaarshell/OwnFiles.kt), [Music.kt](app/src/main/java/app/bazaarshell/Music.kt), [font.js](app/src/main/assets/font.js), [player.js](app/src/main/assets/player.js), [sound.js](extension/sound.js)
@@ -792,7 +799,7 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### The settings
 
-They are behind the parrot with a gear in the site's header, which also has the trollbox, the forum search, a way to share the page's link and a few more. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
+They are behind the parrot with a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
 
 <p align="center">
 <img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
@@ -800,7 +807,8 @@ They are behind the parrot with a gear in the site's header, which also has the 
 <img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
-- **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there.
+- **Also in the parrot menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
+- **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there. It forgives typos, and finds themes by their name.
 - **Two looks:** In the one it starts with, every setting explains itself with a full text. The other has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. You switch it under Dev.
 - **Four retro looks:** An office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989, in the same place. They only change how the settings look, not how you use them.
 - **Tested:** In Brave and Firefox: every setting can be found by its name, every switch saves, and all pages fit on a PC and a phone in every look. On an emulated Android 15 phone each look was opened.
@@ -862,7 +870,7 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 - **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
 - **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
 - **Native notifications:** An experiment, as [in the app](#native-notifications), in Brave and Chrome. While the messenger is open in a tab the site sends nothing about messages, so then the extension checks at the speed you picked.
-- **What it may do:** It can only read and change pages on xmrbazaar.com. Besides that it asks for storage, notifications, alarms and an entry in the right click menu.
+- **What it may do:** It can only read and change pages on xmrbazaar.com. Besides that it asks for storage, notifications, alarms, an entry in the right click menu, and turning its own scripts for that site on and off. In Brave and Chrome it also asks for a page that nobody sees, to read the site with. [What each is for](DESIGN.md#16-for-auditors-what-to-check).
 - **Good to know:** Alerts are checked every 15 minutes at first. If the app also runs on your phone, both alert you, so you may want to turn one off.
 - **Tested:** In Brave on Windows, with copies of the site's pages, a made up account and a pretend messenger server: every settings page, hiding, notes, following, alerts, saved replies, drafts, reconnecting, backups and updating. The detailed alerts and the unread count with a pretend site that runs the real messenger's code: two people writing, a third one later, orders, a review, a forum post, hidden people, less detail, and a messenger that is not set up. Nothing was marked as read. The forum search with a stand-in forum made of 1,403 real posts, including stopping it, going on after a restart, a site that does not answer and deleted topics. **Not tested with a real account**, and not in Chrome.
 - **Code:** [extension](extension), [build.py](extension/build.py), [background.js](extension/background.js), [page.js](extension/page.js), [news.js](extension/news.js), [messenger.js](extension/messenger.js), [forum.js](extension/forum.js), [copy.js](extension/copy.js)
@@ -902,8 +910,8 @@ The same extension for Firefox 140 or newer, signed by Mozilla. [Install steps](
 - **How it works:** `build.py` makes both from the same files. Firefox has no unseen page for an extension to read the site with, but its background part is a page itself, so the work happens there. Firefox puts that part to sleep after half a minute. A long task, like loading the forum, keeps it awake, and the clock wakes it for the next check.
 - **Alerts that say who and what:** Every installation has an address of its own in Firefox, so the script in the messenger can't know it. A second one in the extension's own world checks who is asking and answers only this extension.
 - **What is different:** Firefox has no alerts without a sound. In quiet hours they wait instead, and come when the hours are over, if it is still unread then. There is no Remind me in an hour on alerts, because it has no buttons on them either. New versions install themselves. Pages you have open then load again when you look at them, except where you typed something.
-- **What it talks to:** xmrbazaar.com. Firefox itself asks GitHub about once a day for a new version, which you can turn off for each add-on. GitHub sees your internet address then, but nothing about you or your account.
-- **Good to know:** If you don't see the icon with the unread count, it is in the menu behind the puzzle piece. To get it out, click the gear next to it there, then Pin to Toolbar. Alerts use the login of normal tabs. If you are only logged in to the site in a container tab, they don't see it.
+- **What it talks to:** xmrbazaar.com, and where the [pictures in the preview of a post](#buttons-for-bbcode) are. Firefox itself asks GitHub about once a day for a new version, which you can turn off for each add-on. GitHub sees your internet address then, but nothing about you or your account.
+- **Good to know:** If you don't see the icon with the unread count, it is in the menu behind the puzzle piece. To get it out, click the gear next to it there, then Pin to Toolbar. Right click the icon for the settings. If Firefox does not let the extension onto the site, its settings say **Not allowed on xmrbazaar.com** on top, with a button to allow it. Alerts use the login of normal tabs. If you are only logged in to the site in a container tab, they don't see it.
 - **Tested:** In Firefox 161 on Windows with a throwaway profile, on the same pretend site and copies of pages as in Brave: detailed alerts, the unread count, quiet hours, hiding, notes, following, saved replies, drafts, reconnecting, the trollbox, your own picture, the scenes, loading the forum for longer than half a minute, and a check after Firefox had put the background part to sleep. Mozilla's own checker found no errors. The signed file installs from its link on GitHub and is still there after a restart, with its settings. Firefox updated 0.1.63 to 0.1.64 by itself and kept the settings. With the signed file, on the live site as a guest: Dracula and the Christmas theme, hiding someone in the forum and the trollbox, the banner, sellers gone for 30 days, the buttons on a profile, and searching the forum while it loads. By hand, in Firefox Developer Edition 163 with a real account: a check found a new message, and the alert showed its text on the screen. The icon showed the one unread message. **Not tested:** orders, reviews and forum replies with a real account, and Firefox on Android.
 - **Code:** [build.py](extension/build.py), [frame.js](extension/frame.js), [firefox-updates.json](extension/firefox-updates.json), [the workflow that gets it signed](.github/workflows/firefox.yml), [signed.py](tools/signed.py)
 
@@ -918,7 +926,7 @@ The technical side, with every file, message and stored setting, is in [DESIGN.m
 
 The app is a browser window for the real site. Before a page's own code runs, the app adds the small scripts linked above. The site's encryption runs unchanged, and its server is not involved in any of these features beyond the pages the app reads.
 
-- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button. Only with [native notifications](#native-notifications) on does something come through Google.
+- **No server, no tracking.** The app itself talks to xmrbazaar.com, and once a day to GitHub to [look for a new version](#check-for-updates), unless you turn that off. It also gets updates from there when you press the button. Only with [native notifications](#native-notifications) on does something come through Google. The preview of a forum post loads [the pictures in it](#buttons-for-bbcode) from wherever they are.
 - **What stays on the phone:** hidden people, people you follow, notes, saved replies, the auto reply, search words, themes, the alert hours, drafts and the forum copy.
 - **What a page can see:** the site's own code cannot read the app's scripts or talk to the app. It could work out who you hide, because they are missing from the page, and whose name has a note icon. What a note says, who you follow, your search words and your saved replies never get into the page's reach, until you put a reply in a message.
 - **It is gentle with the site.** One request at a time with pauses, answers are remembered, and features that need more than a few requests are off until you turn them on.
