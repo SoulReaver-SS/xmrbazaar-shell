@@ -12,7 +12,7 @@ def sh(c): return adb('shell',c)
 def picture(name,width=540,quality=70): # a shot in the log as well, for whoever can read the log but not the files of a run: lines of PICTURE name number base64
     import base64,io
     from PIL import Image
-    p=Image.open(f'shots/{name}.png').convert('RGB'); p.thumbnail((width,width*3)); b=io.BytesIO(); p.save(b,'WEBP',quality=quality); t=base64.b64encode(b.getvalue()).decode()
+    p=Image.open(f'shots/{n:02}_{name}.png').convert('RGB'); p.thumbnail((width,width*3)); b=io.BytesIO(); p.save(b,'WEBP',quality=quality); t=base64.b64encode(b.getvalue()).decode()
     for i in range(0,len(t),3000): say('PICTURE',name,i//3000,t[i:i+3000])
 def shot(name):
     global n; n+=1; open(f'shots/{n:02}_{name}.png','wb').write(adb('exec-out','screencap','-p',b=True))
