@@ -1,0 +1,146 @@
+# Design log
+
+There is a version of this app in which a ferris wheel, a dead truck and a forest hang below each other, and the question is how much fog should be between them.
+
+We drew it with a lot of fog. We drew it with less. We drew all six orders in which a wheel, a truck and a forest can hang.
+
+This is an app for a marketplace. What it was supposed to do is tell you that somebody has answered your message.
+
+So how did we end up in the fog? This is the story of that, in broad strokes. [DESIGN.md](DESIGN.md) says how everything works. This one says how often we were wrong first. The pictures are sketches from along the way, and the links lead to the changes themselves.
+
+*What is marked with a star is not in the version you can install today. It comes with the next release, and details can still change.*
+
+---
+
+## Guests
+
+It began with alerts that didn't arrive. XmrBazaar has no app, so we put a shell around the real site. Logging in, encryption and orders stay the site's own. That makes us guests in somebody else's house, and it turned out that we had to learn how to behave like guests.
+
+For example, we walked in wearing amber. The first versions greeted everybody in the colors of an old terminal. Now a new install opens in [the site's own dark look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/05cfc0d), and the costumes stay in the closet until you ask.
+
+We also knocked a lot. The app could look for news every single minute. Then we thought about the server at the other end, and [five minutes became the fastest](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/0120919).
+
+And there was the matter of the bell. The site has one, for its notifications. We had an icon for the forum, and it wandered. It was going to sit by the logo. Then [to the left of the bell](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/c7c520f). Then [at the bottom of the screen](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/d9bd6dd) on phones. Then [to the right of the bell](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/7963812), everywhere. By then we had grown bold, and the icon was going to [take over the bell's forum notifications](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/0d01280) too.
+
+There was one problem. The site can't mark a single notification as read. To take ours out, we would have had to clear all of them.
+
+We [left the bell alone](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/56956ce). Since then there is a rule: our alerts lie on top, they come off at any time, and the site's own never change because of them.
+
+## A hat
+
+The app's icon was a parrot. A pirate parrot, to be fair. Whenever we wanted more choice, we added a parrot, until the list was mostly one bird in different paint.
+
+So we drew other things.\* A moon. A doubloon. A neon sign. Then it got complicated, because we also wanted icons that look like the website's own logo, and this app is not official. People should see what it belongs to. They should also see that it doesn't.
+
+How do you draw that?
+
+With a hat, it turns out. We took the shape of the logo and put a pirate hat on the coin. It is a disclaimer with a skull on it. [The big one in the dark hat](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/17fe190) is now the face of the whole thing.
+
+<p align="center">
+<img src="docs/log-coins.webp" width="90%" alt="Sketches of six round logos: three orange ones with a coin that wears a pirate hat, a dark blue one, a black one, and a cream one with a parrot">
+<br><em>Sketches. We took the third. On the far right, the parrot makes its case one more time.</em>
+</p>
+
+## Weather
+
+At first a theme was a set of colors. Then it snowed.
+
+The snow settles on things. It [gets deeper the longer you stay](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/ddf0920). You can roll it into a ball. And on some phones it didn't fall at all, which looked like a bug and wasn't one. People had switched off Android's animations, because that makes a phone feel faster. The phone was telling us: no movement, please.
+
+The correct thing would have been to obey. But these people had picked a Christmas theme. We decided that they [wanted snow](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/0c513bc).
+
+After that there was no stopping it. The camels of Silk Road learned [to walk](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/68b991c), both legs of a side together, as camels do. One theme had the frame of an old monitor around the page, and it was charming, and on phones it covered the edges of what you were trying to read. [It had to go](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/2417eb7).
+
+## The film\*
+
+Two of the new themes, Solarpunk and Lunarpunk, come from an essay and the film somebody made of it. We had an idea for them early on. Desert plants. Solar panels. Mushrooms that glow in the dark. It was a good idea.
+
+Then we went through the film picture by picture.
+
+There were no solar panels. There were no glowing mushrooms. The desert gets mentioned, but you never see it. Nearly all of it is black and white, cut out of paper, with one dark red that shows up when somebody gets hurt.
+
+So we threw our good idea away and asked a different question: why is this film so strong? It wasn't the sun, and it wasn't the moon. It was that you can see the hand in it. Torn edges. Print dots. Figures that don't glide, they jump. We built that before anything else, and we drew all of it ourselves, because the film may not be reused.
+
+It happened again with Citizenfour, which shows the site as a leaked page in a hotel room at night. We had two rules for it: no face, and no seal of any agency. Then we filled the secret papers with jokes. One of them said that the disks were full of recipes and cats.
+
+Then came a simple question: do these papers say anything real? They didn't. But there is a public record, from courts, from Congress, from the Justice Department. Now the papers quote that, word for word, for and against, with the source on each.
+
+There was also a red blanket with somebody typing under it. It was open at the front, so that you could see in. It looked like a tent. We closed it. Now there is only a glow through the cloth, and the folds move.
+
+## The cats\*
+
+In this one, the page lies in a cardboard box, and cats have moved in.
+
+The cardboard had a paw stamp, and arrows, and funny lines printed on the side. Apparently a box full of cats is not a joke that needs help. The box is plain now.
+
+The mouse pointer was a paw, and that didn't last either. It became the red dot of a laser pointer, and the cats stare at it. Our first one had a white middle and a white ring. It was a very nice dot. It just wasn't a laser. A real one is only red, and it shimmers, because the light breaks on tiny bumps in the paint of the wall. So we drew that.
+
+And now that the dot was right, the cats were wrong. Only their eyes went after it. They had to learn to turn their heads.
+
+## The icicle\*
+
+Christmas night had a candy cane for a pointer, and it was clumsy. We drew four others and liked the icicle. It did look a little like a paper plane. So we improved it. We gave it snow, and more icicles.
+
+You may see where this is going. The simple one is back. It is darker now, because it is night there.
+
+<p align="center">
+<img src="docs/log-cursors.webp" width="90%" alt="Five sketches of mouse pointers: a shooting star, a light blue icicle, an arrow with a Santa hat, a red ornament, and a dark blue icicle">
+<br><em>Sketches. The star, the hat and the ornament were dropped. On the right is the icicle that stayed.</em>
+</p>
+
+## Help that shouts
+
+Our settings explained everything, at length. All of it was true, and together it was a wall.
+
+So we made [a second look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/d2052db), with short lines and small drawings, and hid it [in a corner for the curious](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/e4ef9bb). With the next release it is the one everybody starts with.
+
+Short lines need somewhere to put the rest, and that is the little question mark beside them. Then we looked at the page, and the question marks stood out more than the settings. We set them next to each other at 60 and 70 percent see-through. We took 70.\* We also added a slider, in case we are wrong about that too.
+
+And once, we put small arrows behind the headings of the homepage, to show that you can press them. Nobody had asked for arrows. They are gone.\* The headings still work.
+
+## Guessing\*
+
+Some of what we built is about scams, and there the easy thing is to build something that points at people.
+
+We thought about an app that guesses. It could guess what an ad is, in three strengths, and make it disappear. It could call everybody who joined within 30 days new. But the site doesn't say on which day you joined. It only says the month. So "new" means this month or the last one, and the mark for it is a small green sprout.
+
+The app doesn't guess at ads either. It hides the same text from the same person, and the words you wrote down yourself, and then it says how many it hid, so that you can look.
+
+To warn you about copied names, it has to know the real ones. There was a plan for that, with a job that would fetch a list every month. It was a fine plan. Then we noticed that every page you open already shows who has the badge. The app can just look. So it starts with a list and learns the rest by itself, on your device, and asks nobody.
+
+In the end it came down to one line. What tells you something is on. What hides something is off, until you turn it on.
+
+## The embarrassing part\*
+
+People who care about privacy like to keep JavaScript off. We add quite a lot of it. So we went through all of it, file by file, and asked each one what it was doing there.
+
+The extension was loading the drawings of every theme on every page. All of them. The camels, the snow, the tower. For everybody, and also for people who had never picked a theme in their life.
+
+It was about 780 KB. Now it is under 300, and nothing looks different.
+
+There is also a switch for those who want none of ours. We called it script-free mode, and then wondered who would read that and know which scripts. It is called JavaScript-free mode, and it says right there what stops working.
+
+## Back to the fog\*
+
+Which leaves the wheel, the truck and the forest.
+
+They belong to The Zone, a theme that started with [photos of the real place](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/f123b06) around Chernobyl. They were good photos. They were also lookalikes: what we had in mind were three pictures from S.T.A.L.K.E.R. 2. So we put those in, and on a phone they didn't fit. The pictures are wide. A phone is tall. Fill the screen, and you lose three quarters of each. Show a whole one, and you are mostly looking at nothing.
+
+All three were worth seeing, so we hung them all up, one below the other. That leaves two places where a sky runs into somebody's forest floor. This is where the fog came from. It was there to hide a seam.
+
+It was beautiful fog. It was also in front of the pictures, and the pictures were the point.
+
+So we took most of it away.
+
+<p align="center">
+<img src="docs/log-zone.webp" width="90%" alt="Four sketches of a phone with The Zone behind made up listings: a wheel cut off at the sides, a small wheel above an empty dark screen, three pictures with wide fog between them, and the same three with thin fog">
+<br><em>Sketches, not the app. Cut off, mostly nothing, mostly fog, and the one we kept. Pictures: GSC Game World.</em>
+</p>
+
+Then somebody asked what it looks like on a computer. A computer screen is wide, like the pictures. We drew them side by side there, with fog, naturally. And then the better idea was the one without any: you get one of them, whole, and when you refresh you may get another.
+
+It would be nice to say that we had a method. Looking back, it is mostly the same thing over and over. We have an idea. We draw it. We add to it. Then we look at the real thing, or just look again, and take something away.
+
+---
+
+*The first days went by fast, and not every reason was written down, so there are gaps. We will fill them as we find them. Until then there is [the full history](https://github.com/SoulReaver-SS/xmrbazaar-shell/commits/main). Whose artwork we use, and under which license, is in [FEATURES.md](FEATURES.md#themes).*
