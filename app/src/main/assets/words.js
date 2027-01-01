@@ -4,11 +4,16 @@
   'use strict';
   if (globalThis.__bazaarShellWords) return;
   var LETTER = /[\p{L}\p{N}_]/u, SHORT = 12;
-  function plain(text) { return text.toLowerCase().replace(/[\u2018\u2019]/g, "'"); }
+  /** Writing without spaces between words, where a word can't be told from a part of another. */
+  var DENSE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u;
+  /** NFC, because an \u00f6 can also come as an o with dots after it. And a Turkish \u0130 in small letters keeps its dot as a sign of its own. */
+  function plain(text) { return text.normalize('NFC').toLowerCase().replace(/i\u0307/g, 'i').replace(/[\u2018\u2019]/g, "'"); }
+  /** Whether nothing goes on there: beside an emoji or a $ anything may stand, beside a letter or an @ no other letter. */
+  function ends(last, next) { return !(LETTER.test(last) || last === '@') || !LETTER.test(next || ' ') || DENSE.test(last) || DENSE.test(next || ' '); }
   /** Whether a word stands there by itself, so that "ann" is not found in "channel". An @ or a comma beside it is fine. */
   function alone(text, word) {
     for (var at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
-      if (!LETTER.test(text[at - 1] || ' ') && !LETTER.test(text[at + word.length] || ' ')) return true;
+      if (ends(word[0], text[at - 1]) && ends(word[word.length - 1], text[at + word.length])) return true;
     }
     return false;
   }

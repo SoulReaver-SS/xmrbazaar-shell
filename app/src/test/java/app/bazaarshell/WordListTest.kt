@@ -16,6 +16,25 @@ class WordListTest {
         assertTrue(WordList.fits("annual, ann", "ann", whole = true))
     }
 
+    /** The same list as in the part chat of tests/brave/additions.py, so that a page and a check agree. */
+    @Test fun `accents, other alphabets, emoji and signs`() {
+        fun whole(text: String, line: String) = WordList.fits(text, line, whole = true)
+        assertTrue(whole("Ko\u0308ln ruft an", "k\u00F6ln"))
+        assertTrue(whole("k\u00F6ln ruft an", "Ko\u0308ln"))
+        assertFalse(whole("K\u00D6LNER", "k\u00F6ln"))
+        assertFalse(whole("cafe\u0301", "cafe"))
+        assertTrue(whole("\u0130STANBUL", "istanbul"))
+        assertTrue(whole("\u043F\u0440\u043E\u0434\u0430\u043C \u043A\u0430\u0440\u0442\u0443", "\u041A\u0410\u0420\u0422\u0423"))
+        assertFalse(whole("\u043A\u0430\u0440\u0442\u0443\u0448", "\u043A\u0430\u0440\u0442\u0443"))
+        assertTrue(whole("\u6211\u51FA\u552E\u624B\u673A", "\u51FA\u552E")) // no spaces between words
+        assertTrue(whole("\u0E02\u0E32\u0E22\u0E1A\u0E31\u0E15\u0E23", "\u0E1A\u0E31\u0E15\u0E23"))
+        assertTrue(whole("hot\uD83D\uDD25deal", "\uD83D\uDD25"))
+        assertTrue(whole("US\$100 off", "\$100"))
+        assertFalse(whole("mail foo@nick.com", "@nick"))
+        assertTrue(whole("casino\nbonus", "bonus"))
+        assertFalse(whole("casino", "-casino"))
+    }
+
     @Test fun `every word, in any order, and none with a minus`() {
         assertTrue(WordList.fits("Gift card for sale", "card gift", whole = true))
         assertFalse(WordList.fits("Gift card, amazon", "gift -amazon", whole = true))

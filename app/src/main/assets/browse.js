@@ -49,6 +49,8 @@
       });
     });
     each('messages', function (n) { insert(people, '.msg-convo[title="View ' + n + '" i]'); });
+    prefs.hidden = hidden;
+    document.dispatchEvent(new Event('bazaarshell-people')); // for repeats.js, without saying who, because the site's code could listen
   };
   window.__bazaarShellHide(prefs.hidden || {});
 

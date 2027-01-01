@@ -89,7 +89,7 @@
   }, { passive: true, capture: true });
   // Whether a refresh would lose something you typed.
   window.__bazaarShellTyped = function () {
-    return Array.prototype.some.call(document.querySelectorAll('.main textarea, .main input[type=text], #message_content'), function (f) {
+    return Array.prototype.some.call(document.querySelectorAll('.main textarea, .main input[type=text], #message_content, #trollbox_send_content'), function (f) {
       return f.offsetParent && f.value.trim() && f.value !== f.defaultValue && !f.closest('.search-page-search-form');
     });
   };

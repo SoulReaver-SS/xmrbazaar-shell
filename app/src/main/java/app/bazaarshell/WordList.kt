@@ -21,14 +21,27 @@ object WordList {
         return with.isNotEmpty() && with.all(::has) && without.none { has(it.trimStart('-')) }
     }
 
-    private fun plain(text: String) = text.lowercase(Locale.ROOT).replace('\u2018', '\'').replace('\u2019', '\'')
+    /** NFC, because an \u00f6 can also come as an o with dots after it. And a Turkish \u0130 in small letters keeps its dot as a sign of its own. */
+    private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase(Locale.ROOT).replace("i\u0307", "i").replace('\u2018', '\'').replace('\u2019', '\'')
+
+    /** Writing without spaces between words, where a word can't be told from a part of another. */
+    private val DENSE = setOf(
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.THAI,
+        Character.UnicodeScript.LAO, Character.UnicodeScript.KHMER, Character.UnicodeScript.MYANMAR,
+    )
+
+    /** Whether nothing goes on there: beside an emoji or a $ anything may stand, beside a letter or an @ no other letter. */
+    private fun ends(last: Char, next: Char?): Boolean {
+        fun letter(one: Char) = one.isLetterOrDigit() || one == '_'
+        fun dense(one: Char) = Character.UnicodeScript.of(one.code) in DENSE
+        return next == null || !letter(last) && last != '@' || !letter(next) || dense(last) || dense(next)
+    }
 
     /** Whether a word stands there by itself, so that "ann" is not found in "channel". An @ or a comma beside it is fine. */
     private fun alone(text: String, word: String): Boolean {
-        fun letter(at: Int) = text.getOrNull(at)?.let { it.isLetterOrDigit() || it == '_' } == true
         var at = text.indexOf(word)
         while (at >= 0) {
-            if (!letter(at - 1) && !letter(at + word.length)) return true
+            if (ends(word.first(), text.getOrNull(at - 1)) && ends(word.last(), text.getOrNull(at + word.length))) return true
             at = text.indexOf(word, at + 1)
         }
         return false

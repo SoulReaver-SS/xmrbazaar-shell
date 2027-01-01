@@ -6,14 +6,15 @@
 // go for everything that arrived together. With the box closed it does nothing, unless you save the chat or watch for words.
 //
 // Expects app, the channel to the app, and prefs = {chat: {repeats: boolean, words: lines to hide, save: whether messages are
-// saved, watch: lines to alert about}}.
+// saved, watch: lines to alert about}, hidden: {trollbox: names of people you hide there}}.
 (function () {
   'use strict';
   var want = prefs.chat || {}, hides = want.repeats || (want.words || []).length > 0, hands = want.save || (want.watch || []).length > 0;
   if (window.top !== window || window.__bazaarShellRepeats || !app || !(hides || hands)) return;
   window.__bazaarShellRepeats = true;
   var rules = globalThis.__bazaarShellWords, HIDDEN = 'bazaar-shell-said', WAITS = 'bazaar-shell-waits', ALL = 'bazaar-shell-said-all', WAIT = 800;
-  var box, list, line = null, seen = new Set(), handed = new Set(), waiting = new Map(), timer = 0;
+  function names(all) { return (all && all.trollbox || []).map(function (name) { return name.toLowerCase(); }); }
+  var hidden = names(prefs.hidden), box, list, line = null, seen = new Set(), handed = new Set(), waiting = new Map(), timer = 0;
   var sheet = new CSSStyleSheet();
   sheet.replaceSync('html:not(.' + ALL + ') .' + HIDDEN + '{display:none!important}.' + ALL + ' .' + HIDDEN + '{opacity:.55}.' + WAITS + '{visibility:hidden}' +
     '#bazaar-shell-said-line{display:block;width:100%;margin:0;padding:5px 8px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:center;text-decoration:underline;opacity:.85;cursor:pointer}');
@@ -22,10 +23,14 @@
   /** Whether you have it in front of you. */
   function open() { return !document.hidden && !box.classList.contains('trollbox-hide') && list.offsetParent !== null; }
   function fits(text, lines) { return (lines || []).some(function (one) { return rules.fits(text, one, true); }); }
+  /** The text, with its line breaks. The site makes them <br>, and without them two words would stick together. */
+  function words(el) { return Array.prototype.map.call(el.childNodes, function (n) { return n.nodeName === 'BR' ? '\n' : n.textContent; }).join(''); }
+  /** Whether it is by someone you hide. Those have a rule of their own in browse.js, and are neither counted nor asked about. */
+  function gone(name) { return hidden.indexOf(name.toLowerCase()) >= 0; }
   /** What a message says: {el, id, name, text, mine}. */
   function read(el) {
     var id = Number(el.getAttribute('data-msg-id')), name = el.querySelector('.trollbox-message-username a'), text = el.querySelector('.trollbox-message-content');
-    return id > 0 && name && text ? { el: el, id: id, name: name.textContent.trim(), text: text.textContent, mine: el.classList.contains('trollbox-mine') } : null;
+    return id > 0 && name && text ? { el: el, id: id, name: name.textContent.trim(), text: words(text), mine: el.classList.contains('trollbox-mine') } : null;
   }
   /** When it was sent, in seconds. The box shows the day without the year, so one that would be in the future is from last year. */
   function when(el) {
@@ -36,7 +41,7 @@
   }
   /** The line above the messages. */
   function label() {
-    var n = list.querySelectorAll('.' + HIDDEN).length, all = document.documentElement.classList.contains(ALL);
+    var n = Array.prototype.filter.call(list.querySelectorAll('.' + HIDDEN), function (el) { var m = read(el); return m && !gone(m.name); }).length, all = document.documentElement.classList.contains(ALL);
     if (!line) {
       if (!n) return;
       line = document.createElement('button');
@@ -61,10 +66,10 @@
     if (inFront && hides) {
       var asks = [];
       all.forEach(function (m) {
-        if (seen.has(m.id)) return;
+        if (seen.has(m.id) || gone(m.name)) return;
         seen.add(m.id);
         m.el.classList.remove(WAITS);
-        if (m.mine || getComputedStyle(m.el).display === 'none') return; // the second is for people you hide
+        if (m.mine) return;
         if (fits(m.text, want.words)) return hide(m.el);
         var print = want.repeats ? rules.print(m.name, m.text) : 0;
         if (print) { asks.push([m.id, print]); m.el.classList.add(WAITS); waiting.set(m.id, m.el); }
@@ -107,6 +112,9 @@
     });
     if (!timer) timer = setTimeout(look, 60);
   }
+
+  // Someone you hide or show again while the page is open.
+  document.addEventListener('bazaarshell-people', function () { hidden = names(prefs.hidden); if (list) soon(); });
 
   document.addEventListener('DOMContentLoaded', function () {
     box = document.querySelector('.trollbox');
