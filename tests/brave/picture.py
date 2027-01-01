@@ -5,7 +5,7 @@ BACK="[...document.querySelectorAll('div.bz-back')].map(e=>[e.style.backgroundIm
 def ok(what,good,seen=''): print('ok  ' if good else 'FAIL',what,seen)
 async def main():
     b=browser.B(); await b.start(size=(1600,900)); w=await b.worker(); await asyncio.sleep(1); site_copy.S['account']={'items':[],'messages':False}
-    await w.js("Shell.save({theme:'lich'})"); p=await b.tab('https://xmrbazaar.com/login-now/',.3); await p.cmd('Page.bringToFront'); await p.go('https://xmrbazaar.com/',3.5)
+    await w.js("Shell.save({theme:'lich',settings_look:'text'})"); p=await b.tab('https://xmrbazaar.com/login-now/',.3); await p.cmd('Page.bringToFront'); await p.go('https://xmrbazaar.com/',3.5)
     seen=await p.js(BACK); ok('the drawn scene without a picture',any('svg' not in x and ' 0.8 ' in x for x in seen),seen); await p.shot('lich_drawn.png')
     e=await b.tab('chrome-extension://'+(await w.js('chrome.runtime.id'))+'/settings.html#theme-lich',1.5); await e.shot('lich_settings.png')
     await e.js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Choose a picture').click()") # a script may not open the browser's window for it, but the field is there

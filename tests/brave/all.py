@@ -44,6 +44,8 @@ hiding.py dialog
 hiding.py settings
 notes.py
 votes.py
+trollbox.py
+picture.py
 search.py
 push.py
 native_log.py

@@ -80,5 +80,5 @@ if part('log'):
             sh('input swipe 500 1700 500 700 400'); time.sleep(.8)
         shot('log'); say(texts('log|line')); tap('^Copy the log$',0,2); say('LOG FILE',len(lines()),'lines'); tap('^Share the log$',0,4); shot('share'); sh('input keyevent 4'); time.sleep(1); tap('^Save the log as a file$',0,4); shot('save'); sh('input keyevent 4'); time.sleep(1)
         text='\n'.join(lines()); say('private in it',[w for w in ('alice','Alice','bob','Bob','NOT FOR','aliceguid','session=','/order/Ab','fcm/send') if w in text])
-        settings('alerts'); switch('Keep a log'); n=len(lines()); view('/',6); say('off, new lines',len(lines())-n); settings('alerts'); tap('^Empty the log$',14,2); tap('^Empty it$',0,2); say('emptied',lines(),texts('log'))
+        settings('dev'); switch('Keep a log'); n=len(lines()); view('/',6); say('off, new lines',len(lines())-n); settings('dev'); tap('^Empty the log$',14,2); tap('^Empty it$',0,2); say('emptied',lines(),texts('log'))
 done()

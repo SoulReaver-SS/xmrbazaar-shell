@@ -10,16 +10,17 @@
   'use strict';
   if (window.top !== window || window.__bazaarShellNames || prefs.lookAlikes === false) return;
   window.__bazaarShellNames = true;
-  // Everyone with the Top Seller badge and a live listing on Nov 30, 2026, from https://xmrbazaar.com/forum/topic/458/. Update it with each release.
-  var SELLERS = ('nobswebdev virtualp2p Camylopez Proteus jumanji SoulReaver abitofcoin coffee FiroSpark CryptoForYou MoneroMaster Willowes AgoristShop MGold iDrive ' +
-    'MoneroChud ItaliaShop xmrRedux EvianX USAGI ChadXMR Parrotoftwaine Ammortel SimplifiedPrivacy eatfatchips TheDutchCheeseBoy xenu Mapletrade ' +
-    'MoneroModel XMRisCash Hanze VegasDreams AuroraGeneralStore FiatDemise GiftcardxXMR Janoher Plattelandsbewoner DoctorPepper HydratedBaguette kafi ' +
-    'CryptoIsCash XmrStreet Jahsoldier knitmachine MiCocco moneromonday UlyssesXYZ Mek MAVMCQ drukknoopje SalTheAgorist cypherpink MoneroMAGO ' +
-    'Denis_the_Guy AnonCats DumpSurveillance hiddenbb glamorous_oak harlequins SpotifyForXMR edisondotme sct alastor Bunki quadriocellata rovingtrader ' +
-    'sebp888 VagantaEsperantisto FLOS S3_Digital TheRenegade untraceable aka_TheAC CaptainCanaryLLC FlyingCoyote nthpyrodev Detections JAnon cyrix126 ' +
-    'shortwavesurfer2009 SlowBearDigger GhostXMR xaibott AshleyJones KambingGanteng sepia kyle404moore404 deavmi anonjpn dev Fierfek YuurinBee ' +
-    'Isabellas_Coffee 1689Cigars MDS_2025 xmrxmrxmr HeliosJewelry wadejbeckett Mynymbox Radanne Cryptosteel monerokon OrangeFren SovereignSkincare ' +
-    'wardsace xmrcirculareconomy Cypherpunk_Store holysoulfood lnvpn MathNodes Neobees AilliA Douglas_Tuman MadHatter nihilist We_are_all_burning').split(' ');
+  // Everyone with the badge of a Top Seller or mediator and a live listing on Jan 1, 2027, as the site's listings and profiles showed it. Update it with each release.
+  var SELLERS = ('nobswebdev virtualp2p Camylopez Proteus jumanji SoulReaver abitofcoin coffee FiroSpark CryptoForYou MoneroMaster Willowes AgoristShop ' +
+    'MGold iDrive MoneroChud ItaliaShop xmrRedux EvianX USAGI ChadXMR Parrotoftwaine Ammortel SimplifiedPrivacy eatfatchips ' +
+    'TheDutchCheeseBoy xenu Mapletrade MoneroModel XMRisCash Hanze VegasDreams AuroraGeneralStore FiatDemise GiftcardxXMR Janoher ' +
+    'Plattelandsbewoner DoctorPepper HydratedBaguette kafi CryptoIsCash XmrStreet Jahsoldier knitmachine MiCocco moneromonday UlyssesXYZ Mek ' +
+    'MAVMCQ drukknoopje SalTheAgorist cypherpink MoneroMAGO Denis_the_Guy AnonCats DumpSurveillance hiddenbb glamorous_oak harlequins ' +
+    'SpotifyForXMR edisondotme sct alastor Bunki quadriocellata rovingtrader sebp888 VagantaEsperantisto FLOS S3_Digital TheRenegade ' +
+    'untraceable aka_TheAC CaptainCanaryLLC FlyingCoyote nthpyrodev Detections JAnon cyrix126 shortwavesurfer2009 SlowBearDigger GhostXMR ' +
+    'xaibott AshleyJones KambingGanteng sepia kyle404moore404 deavmi anonjpn dev Fierfek YuurinBee Isabellas_Coffee 1689Cigars MDS_2025 ' +
+    'xmrxmrxmr HeliosJewelry wadejbeckett Mynymbox Radanne Cryptosteel monerokon OrangeFren SovereignSkincare wardsace xmrcirculareconomy ' +
+    'Cypherpunk_Store holysoulfood lnvpn MathNodes Neobees AilliA Douglas_Tuman MadHatter nihilist We_are_all_burning tessellated').split(' ');
   // The admins, who never drop off.
   var STAFF = ['AilliA', 'Douglas_Tuman'];
   var KEY = '__bazaarShellNames', MANY = 600, paint = prefs.paint || {};

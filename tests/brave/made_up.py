@@ -30,7 +30,7 @@ TROLL_REAL='''<div class="trollbox trollbox-hide" id="trollbox" style="display:n
 <script>var tb={
  clean:function(s){return String(s).replace(/'/g,'\u2019').replace(/"/g,'\u201c').replace(/</g,'\u29fc').replace(/>/g,'\u29fd')},
  day:function(t){var d=new Date(t*1000),z=function(n){return n<10?'0'+n:n};return 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]+' '+d.getDate()+', '+z(d.getHours())+':'+z(d.getMinutes())},
- toggle:function(){var b=document.querySelector('.trollbox'),open=b.classList.contains('trollbox-hide');b.classList.toggle('trollbox-hide',!open);b.classList.toggle('trollbox-show',open)},
+ toggle:function(){var b=document.querySelector('.trollbox'),open=b.classList.contains('trollbox-hide');b.classList.toggle('trollbox-hide',!open);b.classList.toggle('trollbox-show',open);document.querySelector('.trollbox-close').classList.toggle('trollbox-hide',!open);document.querySelector('.trollbox-open').classList.toggle('trollbox-hide',open)},
  add:async function(all){document.querySelector('#trollbox').style.display='block';for(var m of all){tb.one(m);await 0}},
  one:function(m){if(document.getElementById('msg_'+m.id))return;var d=document.createElement('div'),u=document.createElement('div'),a=document.createElement('a'),c=document.createElement('div'),t=document.createElement('div');
   d.id='msg_'+m.id;d.className='trollbox-message trollbox-'+(m.mine?'mine':'partner');d.setAttribute('data-msg-id',m.id);u.className='trollbox-message-username text-username';a.innerText=tb.clean(m.username);a.href='https://xmrbazaar.com/user/'+m.username+'/';u.append(a);

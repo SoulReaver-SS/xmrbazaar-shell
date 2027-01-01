@@ -1,0 +1,249 @@
+# What each phone test on the pretend site has to write down, step by step. judge.py reads this.
+# + a line like this has to be there, - none like this may be, ~ a complaint like this is fine here. They are regular expressions.
+
+[alerts alerts]
+== first look, nothing new
++ ^messenger ready True
++ : nothing new'
+- ALERT
+== messages from two people, orders, a review and forum posts
++ ALERT .*\["2 messages from Alice", "I can pay today\. Do you ship to Canada\?"
++ ALERT .*\["Message from Bob", "Tracking is ABC123, thanks!"
++ ALERT .*\["New order from Alice", .*Order note: Please ship to 12 Example Street
++ ALERT .*\["Order #EfGh: Payment confirmed", .*Order note: encrypted, open the order
++ ALERT .*\["Bob reviewed you: 5 stars", "Fast and friendly, thank you!"
++ ALERT .*\["Alice replied to your post", "I finished the third challenge today
++ ALERT .*\["Carol posted on the forum"
+# what is public gets asked for without the login
++ asked the site for .*'GET /user/Kevin/ guest'.*'GET /forum/topic/29/post/84/ guest'
+- mark_as_read
+- UNSIGNED
+== the same again
++ : nothing new'
++ ^asked \['GET /about/'\]
+== someone else writes while the others are unread
++ ALERT .*\["Message from Carol"
+- ALERT .*Alice
+- mark_as_read
+== mark as read from the alert
++ ^buttons \['Mark as read', 'Remind me in an hour'\]
++ 'ws mark_as_read carolguid'
+- mark_as_read (alice|bob)guid
+
+[alerts modes]
+== a site that counts an opened order as read
++ ALERT .*Order note: Please ship to 12 Example Street
++ ^kept .*order_marks_read" value="true"
++ ALERT .*\["Order #EfGh: Payment confirmed"
++ ^asked \['GET /about/', 'GET /my-sales/'\]
+- GET /order/EfGh/
+== only who, only that
++ ALERT .*\["2 messages from Alice", "Tap to read them\."
++ ALERT .*\["New message", "You have unread messages\."
++ ALERT .*\["New order", "New order #AbCd for Gift card
+- I can pay today
+- mark_as_read
+- GET /order/
+== a messenger without the code
++ enter your recovery code, then alerts can say who wrote
+- fetch_messages
+
+[alerts taps]
+== an order, opened up
++ ALERT .*\["New order from Alice"
+== tapping the order
++ ^order_page tapped \['/order/AbCd/', 'visible'\]
++ left \[\]
+== tapping a message
++ ^chat tapped \['/messenger/Alice/', 'visible'\]
++ left \[\]
+== tapping a message while another chat is open
++ ^other_chat tapped \['/messenger/Bob/', 'visible'\]
++ left \[\]
+== tapping a message after Android closed the app
++ ^running ''
++ ^cold_chat tapped \['/messenger/Carol/', 'visible'\]
++ left \[\]
+== a forum reply on its own
++ ^forum tapped \['/forum/topic/29/post/84/', 'visible'\]
++ left \[\]
+
+[alerts stacks]
+== three people and three orders and forum posts
++ ALERT .*\["Messages", "Tap to see them all\."
++ ALERT .*\["Orders", "Tap to see them all\."
++ ALERT .*\["Forum", "Tap to see them all\."
+== tapping the stack of messages
++ ^messages_stack tapped \['/messenger/', 'visible'\]
+- left .*Message
+== tapping the stack of orders and the one of forum posts
++ ^orders_stack tapped \['/notifications/', 'visible'\]
++ ^forum_stack tapped \['/notifications/', 'visible'\]
++ left \[\]
+== one of each opens itself, and leaves no empty stack behind
++ ^one_message tapped \['/messenger/Bob/', 'visible'\]
++ ^one_order tapped \['/order/AbCd/', 'visible'\]
++ left \[\]
+== marked as read, the last one takes its stack along
++ ALERT .*\["Message from Alice"
++ ^left \[\]
+
+[alerts who]
+== only someone you hide writes
+- ALERT
++ ^hidden only dot \['/', 'icon-read'\]
++ ^still unread there \{'aliceguid': 2\}
+- mark_as_read
+== someone else writes too
++ ALERT .*\["Message from Bob"
+- ALERT .*Alice
++ ^Bob too dot \['/', 'icon-unread'\]
+== Bob is read again
++ ^Bob read dot \['/', 'icon-read'\]
+== a page finds out by itself
++ ^dot \['/', 'icon-read'\]
+- ALERT
+== a group
++ ALERT .*\["New message"
++ ^group dot \['/', 'icon-unread'\]
+== hidden, but not in messages
++ ALERT .*\["Message from Alice"
++ ^Alice counts dot \['/', 'icon-unread'\]
+== leaving the account alone
++ account_off" value="true".* alerts left \[\]
++ ^asked \[\]
++ reconnect undefined
++ Off, because you keep your account out of this
+- ALERT
+== and back
++ account_off" value="false"
++ 'GET /about/'
+
+[alerts say]
+== what alerts say
++ 'Who wrote and what', 'Only who wrote', 'Only that something is new'
++ message_detail" value="1"
++ full_alerts" value="false"
+== on a locked phone
++ ALERT .*\["2 messages from Alice"
++ ^hides \['New message', 'Order update'\]
+- ^hides .*(Alice|laptop|Gift)
++ ^shows .*'2 messages from Alice', 'New order from Alice'
+
+[alerts instant]
+== instant messages
++ ALERT 1st \["Message from Alice", "Live message number one"
++ ALERT 2nd \["2 messages from Alice", "Live message number two"
++ ALERT 2nd \["Listening for messages"
+== and with something unread from before
+- ALERT before .*(Alice|Bob)
++ ALERT after \["Message from Alice", "Live message number one"
+
+[chats read]
+== read everything, then go back
++ ^before \['/', 'icon-unread'\]
++ ^dot in the messenger \['/messenger/', 'icon-read'\]
++ ^alerts left \[\]
++ ^after going back \['/', 'icon-read'\] loaded again: \[\]
+== switched off
++ ^stays, like on the site \['/messenger/', 'icon-unread'\]
+
+# These two send real pushes through Google to the emulated phone.
+[native push]
+== turning it on
++ ALERT \["XmrBazaar", "You will now receive push notifications\."
++ 'Signed up'
+- WRONG ACCOUNT
+== an order while another app is in front
++ ALERT \["New order from Alice"
++ pushes .*"came":1,.*"pushed":1
+== a message
++ ALERT \["2 messages from Alice"
+== something its pages do not list
++ ALERT \["XmrBazaar", "Something else happened"
+== the test button, soon after an alert
++ ALERT \["XmrBazaar", "This is a test notification\."
+== for someone else, and one about nothing new
++ ^  NOTHING
+- NOT FOR
+== after Android closed the app
++ ^running ''
++ ALERT \["Order #EfGh: Payment confirmed"
+== while the phone sleeps
++ ALERT \["Bob reviewed you: 5 stars"
+== what the backup check finds, two hours later
++ ^too early \[\]
++ ALERT \["Carol posted on the forum"
+== fast checks need no permanent notification any more
++ ^works .* permanent \[\]
++ ^refused, permanent \['isForeground=true'\]
+== turning it off
++ 'native_push': 'false', 'push': ''
++ sent anyway 410
+- TOO LATE
+== logged out
++ You are logged out
+
+[native log]
+== turning it on
++ LOG sign-up: fine
++ LOG push: the site's greeting, so not counted
+== six minutes after you leave the site
++ ^too early \[\]
++ LOG one more look planned in 6 min
++ ALERT \["New order from Alice"
+== without that look
++ ^\[\]
+- asked for by the look after a visit
+== no backup check
++ backup_every" value="0"
++ ^  NOTHING
++ ALERT \["Order #EfGh: Payment confirmed"
+== signing up five times
++ push register
+- thrown
+== the log
++ ^LOG FILE \d{2,} lines
++ ^private in it \[\]
++ ^off, new lines 0
++ ^emptied \[\]
+
+[update silent]
+== the alert opens the update screen
++ ALERT .*\["Version 0\.1\.9 is out", "You have 0\.1\.5\. Tap to update\."
++ ^tapped True
++ UpdateActivity
+== a download that is cut off
++ the download stopped .*Nothing was changed
++ ^\['versionCode=5'
+== the update
++ no question \[\]
++ ^replaced True \['versionCode=9'
++ ALERT after \["Updated to version 0\.1\.9"
++ ^kept \['name="theme">dracula<'
++ MainActivity
+== the button in the new version
++ You have the newest version, 0\.1\.9\.
++ Version 0\.1\.12 is out
+== works with the daily check off
++ ^daily \[\]
++ ^asked \['latest xmrbazaar-shell'\]
+
+[update ask]
+== the alert opens the update screen
++ ALERT .*\["Version 0\.1\.9 is out"
++ ^tapped True
+== a download that is cut off
++ the download stopped .*Nothing was changed
++ ^\['versionCode=5'
+== the update
++ ^Android asks .*[Ii]nstall
++ canceled .*The update did not work: it was
++ ^replaced True \['versionCode=9'
++ ^kept \['name="theme">dracula<'
+# this emulator's browser part is too old for the menu on the page, which has nothing to do with updates
+== the button in the new version
+~ ^NOT ON PAGE
++ You have the newest version, 0\.1\.9\.
+== works with the daily check off
++ ^asked \['latest xmrbazaar-shell'\]

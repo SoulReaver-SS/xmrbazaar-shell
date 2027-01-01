@@ -13,8 +13,8 @@ def done(html,title,kind='current-other'): # a header as a guest sees it, a foot
     html=html.replace('<head>',f'<head><title>{title} - XmrBazaar</title>'+STYLE,1)
     return html.replace('</body>',f'<div class="footer"><a href="{SITE}/about/">About</a></div></body>')
 LOGO=f'<a class="header-logo" href="{SITE}/"><img class="header-logo-img" src="/img/logo.svg" alt=""></a>'
-def page(main,title,kind='',troll=''): 
-    html=M.page(main,kind,None,troll); i=html.index('<div class="header">'); j=html.index('<div class="main">')
+def page(main,title,kind=''):
+    html=M.page(main,kind,None,TROLL); i=html.index('<div class="header">'); j=html.index('<div class="main">')
     head=f'''<div class="header">{LOGO}<div class="header-nav"><ul class="header-nav-links"><li class="header-nav-link header-nav-link-signup"><a href="{SITE}/signup/">Signup</a></li><li class="header-nav-link header-nav-link-login"><a href="{SITE}/login/">Login</a></li></ul><div class="header-notifications"> </div></div></div>'''
     return done(html[:i]+head+html[j:],title)
 def cards(n,at=0): return [M.card('L%03d'%(i+at),'Thing number %d'%(i+at),WHO[(i+at)%len(WHO)],*(('verified_seller',) if i%5==0 else ()),photo=i%2==0,kind=('Sell','Buy','Hire','Work','Rent','Auction','Business')[i%7]) for i in range(n)]
@@ -24,7 +24,7 @@ def home():
     cats=f'''<div class="homepage-listings-group homepage-listings-group-cats"><h2 class="listings-gallery-title">Categories</h2><div class="homepage-subcategories-icons"><a href="{SITE}/search/?c=1">Food</a> <a href="{SITE}/search/?c=2">Tools</a></div>
 <div class="listings-gallery-view-all"><a class="button" href="{SITE}/search/">All categories</a> <a class="listings-gallery-text-mini" href="{SITE}/new-listing/">Sell something of your own</a></div></div>'''
     banner=f'<div class="home-banner home-banner-desktop"><img src="/img/banner.jpg" alt=""><span class="home-banner-artist-name">by Ann</span></div>'
-    return page('<div class="homepage-stats">12 users</div>'+banner+'<div class="search-page-searchbar home-search"></div><div class="homepage">'+boosted+cats+new+'</div>','Home','current-home',TROLL)
+    return page('<div class="homepage-stats">12 users</div>'+banner+'<div class="search-page-searchbar home-search"></div><div class="homepage">'+boosted+cats+new+'</div>','Home','current-home')
 # The names of the site's own functions, for tests that let a message come in.
 TROLL=M.TROLL_REAL+'''<script>function trollbox_action_init(){document.querySelector('#trollbox').style.display='block'}
 function trollbox_display_message(m){trollbox_action_init();tb.one(m)}</script>'''
