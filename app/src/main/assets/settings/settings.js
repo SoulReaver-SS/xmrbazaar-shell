@@ -263,7 +263,7 @@
       : { kind: 'switch', title: c.title, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
     const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && test(c)).map(option), text = part((c) => !c.season);
     // A theme with this many options has them under more than one heading.
-    const MORE = { 'How it moves': ['tempo', 'move', 'opening'], 'Print and paper': ['dots', 'edges', 'specks', 'shift', 'tone', 'glass'], 'Day and night': ['dusk', 'light_from', 'dark_from'] }, split = t.choices.some((c) => c.key === 'dusk');
+    const MORE = { 'How it moves': ['tempo', 'bars', 'laptop', 'passing', 'move', 'opening'], 'Print and paper': ['dots', 'edges', 'copied', 'specks', 'shift', 'tone', 'footage', 'glass'], 'Day and night': ['dusk', 'light_from', 'dark_from'] }, split = t.choices.some((c) => c.key === 'specks');
     const shows = part((c) => c.season && c.season !== 'weather' && c.season !== 'yours' && !(split && Object.values(MORE).flat().includes(c.key)));
     const name = field({ maxLength: 24, value: ('My ' + t.name).slice(0, 24), 'aria-label': 'Name' });
     const line = (title, short, text2, verb, run) => setting({ kind: 'open', title, short, text: text2, verb, run }, rich);
@@ -271,7 +271,7 @@
       !APP && el('p', {}, el('a', { href: '#themes', onclick: () => { scenes = !!t.season; } }, 'All themes')), !APP && el('h1', {}, t.name), preview(t),
       t.id !== s.themeId && el('p', { style: 'margin-top:14px' }, button(`Use this ${kind}`, () => Shell.save({ theme: t.id }), true)),
       shows.length > 0 && [el('h2', {}, 'What shows'), el('div.card', {}, shows)],
-      split && Object.entries(MORE).map(([title, keys]) => [el('h2', {}, title), el('div.card', {}, part((c) => keys.includes(c.key)))]),
+      split && Object.entries(MORE).map(([title, keys]) => [title, part((c) => keys.includes(c.key))]).map(([title, rows]) => rows.length > 0 && [el('h2', {}, title), el('div.card', {}, rows)]),
       el('h2', {}, 'Your own'), el('div.card', {}, own(t, change, option)),
       el('h2', {}, 'Snow and rain'), el('div.card', {}, part((c) => c.season === 'weather')),
       t.recolor && [el('h2', {}, 'Colors'), el('div.card', {}, Shell.themes.shades.map(shade))],

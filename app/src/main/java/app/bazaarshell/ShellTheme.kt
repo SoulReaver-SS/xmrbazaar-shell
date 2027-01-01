@@ -48,10 +48,11 @@ data class ShellTheme(
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE || it == Choice.FONT } }
 
-    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and a paper is set in a book font. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, a paper is set in a book font, and a secret one was typed. */
     fun usual(choice: Choice): String = when {
         choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich" -> "normal"
         choice == Choice.FONT && season == "cryptonote" -> "literata"
+        choice == Choice.FONT && season == "citizenfour" -> "courier"
         choice == Choice.CORNER && chosen(Choice.WORDS) == "off" -> "off" // whoever turned the text off, before there was a switch for each
         else -> choice.usual
     }
@@ -104,14 +105,15 @@ data class ShellTheme(
         const val CUSTOM = "custom"
 
         /** Every scene season.js can draw. The id of a theme with one starts with its name. */
-        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk")
+        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour")
 
         /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
         private val SHARED = mapOf(
-            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk"),
-            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk"),
+            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour"),
+            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour"),
             "typed" to listOf("cypherpunk", "manifesto"),
             "turns" to listOf("solarpunk", "lunarpunk"),
+            "filmed" to listOf("solarpunk", "lunarpunk", "citizenfour"),
         )
 
         /** For building your own from nothing. */
@@ -191,6 +193,7 @@ data class ShellTheme(
             theme(Group.SCENE, "cryptonote", "CryptoNote", "#F1EAD9", "#FBF8EF", "#231F1A", "#2F4E86"),
             theme(Group.SCENE, "solarpunk", "Solarpunk", "#E3E3E3", "#F8F8F7", "#161616", "#832829"),
             theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#7EA2B9"),
+            theme(Group.SCENE, "citizenfour", "Citizenfour", "#F2EFE6", "#FBFAF5", "#1A1A1A", "#A3222A"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

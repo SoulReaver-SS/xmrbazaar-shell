@@ -371,7 +371,8 @@ Shell.list = function (s, ui, host) {
       'Hacker Manifesto: the text is by The Mentor, 1986.', 'Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk\'s Manifesto by Eric Hughes.',
       'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.',
       'CryptoNote: drawn and written for this project, after the idea of the CryptoNote whitepaper. Nothing is copied from it.',
-      'Solarpunk and Lunarpunk: drawn for this project, after the ideas in "Lunarpunk and the Dark Side of the Cycle" by Rachel-Rose O\'Leary and the film Rekt News made of it. Nothing is taken from either.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
+      'Solarpunk and Lunarpunk: drawn for this project, after the ideas in "Lunarpunk and the Dark Side of the Cycle" by Rachel-Rose O\'Leary and the film Rekt News made of it. Nothing is taken from either.',
+      'Citizenfour: drawn and written for this project, after the film by Laura Poitras, 2014. Every word on the papers is made up, and nothing is taken from the film or from real documents.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
     { title: 'Listings without a photo' }, { note: 'The cameras are by AilliA, who also had the idea. The other drawings were made for this project in the same spirit.' },
     { title: 'Fonts' }, { note: Shell.FONTS.filter((f) => f.by).map((f) => `${f.name} by ${f.by}`).join(', ') + '. All of them come with the ' + WORDS.it + ' under the SIL Open Font License, and nothing is loaded from elsewhere.' },
   ];

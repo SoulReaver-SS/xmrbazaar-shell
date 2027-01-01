@@ -127,7 +127,7 @@ The site has no search for its forum. The app reads the public forum once and se
 <img src="docs/zone.png" width="19%" alt="Homepage in The Zone, with an abandoned truck behind the page">
 </p>
 
-At first the app looks like the site's own dark mode. There are 52 color schemes, and 21 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 22 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Listings without a photo
 

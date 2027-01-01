@@ -221,8 +221,8 @@ if part('scenes'):
             settings('theme-'+t); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
 def scene(name,path='/',wait=11):
     view(path,wait); shot(name); say(name,page("[document.documentElement.className.match(/(dark|light)-mode/)?.[0],document.querySelectorAll('.bz').length,document.querySelectorAll('canvas.bz').length]"),'frames a second',page(FPS))
-if part('new'): # the ten themes that came last
-    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk'):
+if part('new'): # the themes that came last
+    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour'):
         @step(t)
         def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); settings('theme-'+t); shot(t+'3'); say(texts('.')[:16])
 if part('weather'):

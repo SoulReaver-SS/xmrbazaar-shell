@@ -56,9 +56,10 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
         : c.season === 'yours' ? !this.places : c.season === 'pointer' ? !Shell.app && this.season : c.season === this.season || shared[c.season]?.includes(this.season)));
     }
-    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and a paper is set in a book font. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, a paper is set in a book font, and a secret one was typed. */
     usual(choice) {
       if (choice.key === 'font' && this.season === 'cryptonote') return 'literata';
+      if (choice.key === 'font' && this.season === 'citizenfour') return 'courier';
       if ((choice.key === 'snow' && this.season === 'christmas') || (choice.key === 'storm' && this.season === 'lich')) return 'normal';
       return choice.key === 'corner' && this.changes.words === 'off' ? 'off' : choice.usual; // that switch was for both, up to 0.1.98
     }

@@ -58,7 +58,7 @@ def themes():
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
     first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
     assert {first, earlier} <= {t[1] for t in found}
-    assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 4 and all(set(s) <= set(seasons) for s in shared.values())
+    assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 5 and all(set(s) <= set(seasons) for s in shared.values())
     return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
