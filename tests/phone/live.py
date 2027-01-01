@@ -454,7 +454,7 @@ if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, a
         shade(); tap(' in the trollbox$|Words you watch for',0,10); say(page("[location.pathname,location.hash,document.querySelector('.trollbox')?.className]")); shot('from_alert')
     @step('on a page')
     def _():
-        view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); say(page("({all:document.querySelectorAll('.trollbox-message').length,hidden:document.querySelectorAll('.bazaar-shell-said').length,line:document.querySelector('#bazaar-shell-hidden')?.textContent,waiting:document.querySelectorAll('.bazaar-shell-waits').length})")); shot('repeats'); say(logged('on a page')); settings('chat'); say('saved and fingerprints',inside("bazaarSettings.chat('count','')"))
+        view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); say(page("({all:document.querySelectorAll('.trollbox-message').length,hidden:document.querySelectorAll('.bazaar-shell-said').length,line:document.querySelector('#bazaar-shell-said-line')?.textContent,waiting:document.querySelectorAll('.bazaar-shell-waits').length})")); shot('repeats'); say(logged('on a page')); settings('chat'); say('saved and fingerprints',inside("bazaarSettings.chat('count','')"))
     @step('with 100,000 messages')
     def _():
         import sqlite3,random; random.seed(7); now=int(time.time()); W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(); N=100000

@@ -3,6 +3,7 @@
 // notifications on, push.js starts a check whenever the site sends something, and the clock is the backup.
 'use strict';
 globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'push.js'); // in Firefox the manifest names them
+Shell.background = true; // the one that writes the log
 const SITE = 'https://xmrbazaar.com';
 const CHECK = 'check', AFTER = 'after', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
 const AFTER_MINUTES = 6; // the site says five, see afterVisit
@@ -18,13 +19,32 @@ const remember = (values) => Shell.save(Object.fromEntries(Object.entries(values
 // ---- when ------------------------------------------------------------------------------------------
 /** Sets the clock for the next check. */
 async function plan() {
-  const s = await Shell.load(), now = Date.now(), speed = await pace(s, now), last = Math.min(now, await state('run', 0));
+  const s = await Shell.load();
+  await plug(s);
+  const now = Date.now(), speed = await pace(s, now), last = Math.min(now, await state('run', 0));
   const times = [];
   if (speed) times.push(Math.max(now, last + speed * 60000));
   if (s.on('by_schedule')) { const change = Shell.schedule.nextChange(s.slots, now); if (change) times.push(change + 1000); }
   if (times.length) await chrome.alarms.create(CHECK, { when: Math.max(now + 1000, Math.min(...times)) });
   else await chrome.alarms.clear(CHECK);
 }
+/**
+ * Alerts are a layer on top of the site's own notifications, which you can take off and put back on. While they are off nothing is
+ * compared, so once they are on again everything from that time only gets learned. Hours without alerts are not off, and neither is
+ * a browser that was closed: what came then still gets its alert.
+ */
+async function plug(s) {
+  const off = await state('unplugged');
+  if (s.alertsOn) return void (off && (await startFresh(s)));
+  if (off || !(await Promise.all(['seen', 'listings', 'forum', 'chat_newest'].map((k) => state(k)))).some((x) => x !== null)) return; // or they never ran yet
+  await remember({ unplugged: true });
+  for (const { name } of await chrome.alarms.getAll()) if (name.startsWith(LATER)) await chrome.alarms.clear(name); // alerts that wait for later
+}
+/** @param all false when only your account was left alone meanwhile */
+const startFresh = (s, all = true) => remember({
+  seen: null, prices: null, wishlist: null, alert: Date.now(), ...(s.accountOff ? {} : { unread: true, look: 0, chats_since: Math.floor(Date.now() / 1000) }),
+  ...(all ? { unplugged: null, listings: null, feed: null, forum: null, posts: null, chat_newest: null, chat: null } : {}),
+});
 /** Minutes until the next look. The account can wait for the backup check while the site sends notifications by itself, but
  *  what you follow and watch for is on public pages the site sends nothing about. */
 async function pace(s, now) {
@@ -65,8 +85,9 @@ async function rang() {
 // ---- reading the site --------------------------------------------------------------------------------
 /** @param signedIn false reads a public page as a stranger, without your session */
 async function load(path, signedIn = true) {
-  const r = await fetch(SITE + path, { credentials: signedIn ? 'include' : 'omit', cache: 'no-store', signal: AbortSignal.timeout(20000) });
-  Shell.log(`page ${Shell.pageOf(SITE + path)} ${signedIn ? 'with your login' : 'as a guest'}: ${r.status}`);
+  const from = Date.now(), slow = () => (Date.now() - from > 3000 ? `, SLOW, ${Math.round((Date.now() - from) / 100) / 10} s` : '');
+  const r = await fetch(SITE + path, { credentials: signedIn ? 'include' : 'omit', cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch((e) => { Shell.problem(`when loading ${Shell.pageOf(SITE + path)}${slow()}`, e); throw e; });
+  Shell.log(`${r.ok ? '' : 'ERROR '}page ${Shell.pageOf(SITE + path)} ${signedIn ? 'with your login' : 'as a guest'}: ${r.status}${slow()}`);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   if (new URL(r.url).origin !== SITE) throw new Error('sent to another site');
   return r.text();
@@ -74,7 +95,7 @@ async function load(path, signedIn = true) {
 // This part has no way to read HTML in Chromium, so it asks parser.html, a page nobody sees. In Firefox it is such a page
 // itself, with the same files in it. There it falls asleep after half a minute, unless it asks the browser for something.
 const reader = async () => Shell.firefox || (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
-const tellReader = async (message) => (Shell.firefox ? Shell.work[Object.keys(message)[0]](message) : chrome.runtime.sendMessage(message).catch(() => null));
+const tellReader = async (message) => (Shell.firefox ? Shell.work[Object.keys(message)[0]](message) : chrome.runtime.sendMessage(message).catch((e) => Shell.problem('when asking the hidden page', e).then(() => null)));
 if (Shell.firefox) {
   Shell.tell = async (message) => (message.copied ? copied(message.copied) : message.silent && silent(message.silent));
   setInterval(() => { if (running || Shell.copying()) chrome.runtime.getPlatformInfo(); }, 10000);
@@ -110,7 +131,9 @@ const check = (by = 'you') => (running ||= look(by).finally(() => { running = nu
 
 /** Everything that is due right now. What it found goes into the line under Alerts in the settings. */
 async function look(by) {
-  const s = await Shell.load(), now = Date.now(), speed = (await pace(s, now)) || Shell.schedule.FASTEST, backup = s.number('backup_every');
+  const s = await Shell.load();
+  await plug(s);
+  const now = Date.now(), speed = (await pace(s, now)) || Shell.schedule.FASTEST, backup = s.number('backup_every');
   const works = await Shell.push?.works(s);
   const full = !s.accountOff && (by !== 'clock' || (await waiting(s)) || (works ? backup > 0 && now - (await state('full', 0)) >= backup * 60000 - speed * 30000 : !s.native || s.speedAt(now) > 0 || backup > 0));
   await remember({ run: now });
@@ -129,23 +152,26 @@ async function look(by) {
     if (by !== 'push') await Shell.push?.renew(s);
     // A page that fails here must not hide what the others found.
     const count = async (work, text) => {
-      try { const n = await work; if (n) said.push(`${n} ${text}`); } catch (e) { said.push(`could not look for ${text} (${e.message})`); }
+      try { const n = await work; if (n) said.push(`${n} ${text}`); } catch (e) { said.push(`could not look for ${text} (${e.message})`); await Shell.problem(`when looking for ${text}`, e); }
     };
     await count(newListings(s, now, speed), 'new listings you watch for');
     // Your wishlist is read with your login, so together with the account rather than as a visit of its own.
     if (full || (!s.accountOff && (!works || !backup))) await count(lowerPrices(s, now, speed, header?.username), 'cheaper on your wishlist');
     await count(forumPosts(s, now, speed, header), 'new forum posts you watch for');
     await count(trollboxWords(s, now, speed, header?.username), 'messages in the trollbox you watch for');
-    await sweep(s).catch(() => {});
+    await sweep(s).catch((e) => Shell.problem('when cleaning up the trollbox', e));
     result = said.join(', ') || (s.watching ? 'nothing new' : 'nothing to look for');
   } catch (e) {
     result = `could not reach the site (${e.message})`;
+    await Shell.problem('in a check', e);
   }
   const line = `${new Date(now).toLocaleTimeString([], { timeStyle: 'short' })}: ${result}`;
   await remember({ line });
   await Shell.log(`check done after ${Date.now() - now} ms: ${Shell.clean(result)}`);
   return line;
 }
+/** Says in the log why something new got no alert. @param why {reason: how many} */
+const held = (what, why) => { const all = Object.entries(why).filter(([, n]) => n > 0); return all.length ? Shell.log(`no alert, ${what}: ${all.map(([reason, n]) => `${n} ${reason}`).join(', ')}`) : null; };
 /** How many of each kind, like "2 about /order/". */
 function kinds(items) {
   const count = {};
@@ -164,14 +190,20 @@ async function account(s, header, by, asked) {
     return 'logged out';
   }
   chrome.notifications.clear('login');
-  const now = Date.now(), seen = await state('seen'), told = await state('forum_told', []), wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
+  const now = Date.now(), seen = await state('seen'), told = await state('forum_told', []), postOf = (i) => (section(i) === 'forum' && Shell.news.post(i.link)) || 0, wasUnread = await state('unread', false), key = (i) => i.link + '|' + i.text;
   // The first check only learns what is already there, so old items don't all alert at once.
-  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && (mentions(i, s.hiddenIn('forum')) || told.includes(Shell.news.post(i.link))))) : [];
+  const fresh = seen ? header.items.filter((i) => !seen.includes(key(i)) && !(section(i) === 'forum' && (mentions(i, s.hiddenIn('forum')) || told.includes(postOf(i)))))
+    // The same post can be in there twice, as a mention and as news in a topic you subscribed to. The first says more.
+    .filter((i, at, all) => !postOf(i) || i === (all.find((o) => postOf(o) === postOf(i) && !/^New post by /.test(o.text)) || all.find((o) => postOf(o) === postOf(i)))) : [];
+  const news = header.items.filter((i) => seen && !seen.includes(key(i))), hides = news.filter((i) => section(i) === 'forum' && mentions(i, s.hiddenIn('forum'))), known = news.filter((i) => !hides.includes(i) && told.includes(postOf(i)));
+  await held('behind the bell', { 'was there before alerts started': seen ? 0 : header.items.length, 'about people you hide on the forum': hides.length, 'about a forum post you were told about already': known.length,
+    'about the same forum post as another one': news.length - hides.length - known.length - fresh.length, 'more than fit in one go': fresh.length - 8 });
   /** @param full with everything the site has on it, which takes a page or two */
   const tell = async (i, full) => {
-    const { title, text } = await story(i, header.username, full && s.on('full_alerts')).catch(() => story(i, header.username, false));
+    const { title, text } = await story(s, i, header.username, full && s.on('full_alerts')).catch((e) => Shell.problem('details for an alert', e).then(() => story(s, i, header.username, false)));
     await show(s, key(i), title, text, i.link);
   };
+  await toldPosts(header.items.map(postOf));
   for (const [i, item] of fresh.slice(0, 8).entries()) await tell(item, i < 4);
   // The site never lists messages as notifications. All a page shows is that some are unread. Who wrote is only in the
   // messenger, so that gets asked, and again now and then in case someone else wrote as well.
@@ -202,10 +234,10 @@ async function account(s, header, by, asked) {
 }
 
 /** What happened, in full if the site says more about it on another page. */
-async function story(item, me, full) {
+async function story(s, item, me, full) {
   const { news } = Shell, kind = section(item), who = kind === 'order' && news.reviewer(item.text);
   if (who) return news.review(item.text, full && me ? await read('review', await load(`/user/${me}/`, false), who) : null);
-  if (kind === 'order') return news.order(item.text, full ? await order(item.link) : null);
+  if (kind === 'order') return news.order(item.text, full ? await order(s, item.link) : null);
   if (kind !== 'forum') return { title: 'XmrBazaar', text: item.text };
   // As a stranger, so the site does not count it as read.
   const id = full && news.post(item.link), post = id && (await read('posts', await load(new URL(item.link).pathname, false), 600)).find((p) => p.id === id);
@@ -213,11 +245,13 @@ async function story(item, me, full) {
 }
 /**
  * The order's own page has the most, but opening it may make the site count the notification as read. So the first time
- * this looks whether it did. If so, the lists of your sales and purchases have to do from then on.
+ * this looks whether it did. If so, the lists of your sales and purchases have to do from then on. With "Simple order alerts"
+ * only the lists are used, and what it found out stays as it is.
  */
-async function order(link) {
-  const marks = await state('order_marks');
-  if (!marks) {
+async function order(s, link) {
+  const marks = await state('order_marks'), simple = s.on('simple_orders');
+  await Shell.log(`order alert: details from ${simple ? 'your lists, as set under Dev' : marks ? 'your lists, because opening an order counts as reading it' : `the order's page${marks === null ? ', and a look whether that counts as reading it' : ''}`}`);
+  if (!marks && !simple) {
     const found = await read('order', await load(new URL(link).pathname));
     if (found && marks === null) {
       const after = await read('header', await load('/about/'));
@@ -253,9 +287,9 @@ async function tellChats(s, first, again = false) {
     if (first) await show(s, 'messages', 'New message', 'You have unread messages.' + setup, SITE + '/messenger/');
     return first;
   }
-  const told = await state('told_chats', {}), wanted = await whoWrote(s, found);
+  const told = await state('told_chats', {}), since = again ? 0 : await state('chats_since', 0), wanted = await whoWrote(s, found);
   await remember({ told_chats: Object.fromEntries(chats.map((c) => [c.chat, Math.max(c.at, told[c.chat] || 0)])) });
-  const news = wanted.filter((c) => again || c.at > (told[c.chat] || 0));
+  const news = wanted.filter((c) => again || c.at > Math.max(told[c.chat] || 0, since));
   if (news.length) chrome.notifications.clear('messages');
   // Without a name, like for a group, it has to do that there is something.
   if ((news.length && !detail) || (nothing && !wanted.length && found.others > 0)) { await show(s, 'messages', 'New message', 'You have unread messages.', SITE + '/messenger/'); return true; }
@@ -308,7 +342,7 @@ async function countAgain() {
   try {
     const header = await read('header', await load('/about/'));
     if (header) await onPage({ loggedIn: header.loggedIn, count: header.count, messages: header.messages });
-  } catch { /* offline, the number stays as it was */ } finally { await closeReader(); }
+  } catch (e) { await Shell.problem('when counting again', e); /* offline, the number stays as it was */ } finally { await closeReader(); }
 }
 /** Redraws it from what is remembered, so it also returns after a restart. */
 async function paintCount() {
@@ -336,6 +370,9 @@ async function newListings(s, now, speed) {
   const seen = await state('listings');
   const found = seen ? listings.filter((l) => !seen.includes(l.id) && !s.isHiddenIn(l.seller, 'listings') && (follows(l) || searches.some((q) => matches(l, q))))
     .sort((a, b) => follows(b) - follows(a)) : [];
+  const fits = listings.filter((l) => seen && !seen.includes(l.id) && (follows(l) || searches.some((q) => matches(l, q))));
+  await Shell.log(`listings: ${listings.length} on the page, ${seen ? listings.filter((l) => !seen.includes(l.id)).length + ' new' : 'the first look, only learned'}, ${found.length} to tell you about`);
+  await held('listings', { 'by people whose listings you hide': fits.length - found.length, 'more than fit in one go': found.length - 5 });
   for (const l of found.slice(0, 5)) {
     if (follows(l)) await show(s, 'listing:' + l.id, `${l.seller} posted a listing`, `${l.title}, ${l.price}`, l.link);
     else await show(s, 'listing:' + l.id, l.title, `${l.price}, by ${l.seller}`, l.link);
@@ -412,9 +449,11 @@ async function forumPosts(s, now, speed, header) {
   }
   await remember({ forum: { sections, topics } });
 
-  // The site itself already told you about replies to you.
-  const told = (header?.items || []).filter((i) => section(i) === 'forum').map((i) => +(i.link.match(/\d+/g) || [0]).pop());
-  const fresh = found.filter((f) => !s.isHiddenIn(f.post.author, 'forum') && !told.includes(f.post.id));
+  // One post gives one alert, whoever is first: the site's bell, or one of the reasons here. And none when you read it on the site.
+  const told = [...(header?.items || []).filter((i) => section(i) === 'forum').map((i) => +(i.link.match(/\d+/g) || [0]).pop()), ...(await state('forum_told', []))], mine = await state('forum_read', {});
+  const fresh = found.filter((f) => !s.isHiddenIn(f.post.author, 'forum') && !told.includes(f.post.id) && f.post.id > (mine[f.topic.id] || 0));
+  const all2 = found.filter((f) => !s.isHiddenIn(f.post.author, 'forum')), isMine = (f) => f.post.id <= (mine[f.topic.id] || 0);
+  await held('on the forum', { 'by people you hide there': found.length - all2.length, 'at the bell or told already': all2.filter((f) => told.includes(f.post.id)).length, 'you had on your screen': all2.filter((f) => !told.includes(f.post.id) && isMine(f)).length });
   // You had these on your screen already, on the forum's own pages.
   const news = await state('forum_new', []), seen = [...(await state('forum_opened', [])), ...news.filter((n) => n.thread).map((n) => n.topic)];
   const threads = fresh.filter((f) => f.first && s.followsSection(f.section) && !seen.includes(f.topic.id));
@@ -426,7 +465,9 @@ async function forumPosts(s, now, speed, header) {
   const entry = (f) => ({ topic: f.topic.id, title: f.topic.title, section: f.section, who: f.post.author, page: f.number, post: f.post.id, thread: f.first, at: now });
   await forumNews([...threads.map(entry), ...[...groups.values()].map((g) => entry(g[0]))]);
   const link = ({ topic, number, post }) => `${SITE}/forum/topic/${topic.id}/page/${number}/#post_${post.id}`;
-  const alerts = s.on('thread_alerts') ? threads : threads.filter((f) => follows(f.post.author));
+  // When several reasons fit, the alert names the strongest: the person, then the word, then the section.
+  const fits = (f) => f.post.author !== header?.username && words.some((w) => rules.fits((f.first ? f.topic.title + ' ' : '') + f.post.text, w, true));
+  const alerts = threads.filter((f) => follows(f.post.author) || (s.on('thread_alerts') && !fits(f)));
   for (const f of alerts.slice(0, 8)) {
     const where = names[f.section] || 'the forum', friend = follows(f.post.author);
     await show(s, 'post:' + f.post.id, friend ? `${f.post.author} started a topic in ${where}` : `New in ${where}: ${f.topic.title}`, `${friend ? f.topic.title : f.post.author}: ${f.post.text.slice(0, 300)}`, link(f));
@@ -436,10 +477,18 @@ async function forumPosts(s, now, speed, header) {
     await show(s, 'post:' + post.id, `${post.author} ${first ? 'started a topic' : 'posted on the forum'}`, group.length === 1 ? `${topic.title}: ${post.text.slice(0, 300)}` : `${group.length} new posts in ${topic.title}`, link(group[0]));
   }
   // What you were just told about for another reason needs no second alert, and your own posts need none at all.
-  const already = [...alerts, ...[...groups.values()].flat()], other = fresh.filter((f) => !already.includes(f) && f.post.author !== header?.username && words.some((w) => rules.fits((f.first ? f.topic.title + ' ' : '') + f.post.text, w, true)));
+  const already = [...alerts, ...[...groups.values()].flat()], other = fresh.filter((f) => !already.includes(f) && fits(f));
   for (const f of other.slice(0, 8)) await show(s, 'post:' + f.post.id, `${f.post.author} in ${f.topic.title}`, around(f.post.text, words, 300), link(f));
-  if (other.length) await remember({ forum_told: [...(await state('forum_told', [])), ...other.slice(0, 8).map((f) => f.post.id)].slice(-60) });
+  await toldPosts([...already, ...other].map((f) => f.post.id));
+  const quiet = fresh.filter((f) => !already.includes(f) && !other.includes(f));
+  await Shell.log(`forum: ${found.length} new posts read, ${alerts.length} threads, ${groups.size} for people you follow and ${other.length} for words you watch for to tell you about`);
+  await held('on the forum', { 'in a new thread, and alerts for those are off or you opened it': quiet.filter((f) => f.first && s.followsSection(f.section)).length, 'more than fit in one go': Math.max(0, alerts.length - 8) + Math.max(0, groups.size - 8) + Math.max(0, other.length - 8) });
   return already.length + other.length;
+}
+/** Remembers which posts you were told about, by the bell or by us. Numbers only grow, so the newest are the ones that can come again. */
+async function toldPosts(ids) {
+  const told = await state('forum_told', []), more = ids.filter((id) => id && !told.includes(id));
+  if (more.length) await remember({ forum_told: [...told, ...more].sort((a, b) => a - b).slice(-200) });
 }
 /** The part of a long text with the first of these words in it. */
 function around(text, lines, most) {
@@ -482,9 +531,9 @@ async function trollboxWords(s, now, speed, me) {
   if (!words.length) { await remember({ chat_newest: null, chat: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('chat', 0), s.number('chat_every'), speed)) return 0;
   await remember({ chat: now }); // first, so a trollbox that fails is not asked again at every check
-  const known = await state('chat_newest'), fresh = await trollbox(known);
-  await Shell.log(`trollbox as a guest: ${fresh.length} new messages`);
+  const known = await state('chat_newest'), from = Date.now(), fresh = await trollbox(known), read = Date.now();
   if (s.on('chat_plain')) await Shell.chat.save(fresh);
+  await Shell.log(`trollbox as a guest: ${fresh.length} new messages, read in ${read - from} ms${s.on('chat_plain') ? `, saved in ${Date.now() - read} ms` : ''}`);
   const any = (m, lines) => lines.some((l) => rules.fits(m.text, l, true)), hits = known === null ? [] : fresh.filter((m) => m.name !== me && any(m, words) && !any(m, s.lines('trollbox_words')));
   const told = await inTurn(() => tellTrollbox(s, hits.map((m) => [m.id, m.name, m.text, rules.print(m.name, m.text)]), false, fresh.at(-1)?.id));
   if (fresh.length) await remember({ chat_newest: Math.max(fresh.at(-1).id, await state('chat_newest', 0)) });
@@ -497,15 +546,18 @@ async function tellTrollbox(s, hits, seen, newest) {
   if (known === null) { if (newest) await remember({ chat_newest: newest }); return 0; }
   const told = await state('chat_told', []), repeats = s.on('hide_repeats');
   let count = 0;
+  const why = { 'told already': 0, 'by people you hide there': 0, 'on your screen': 0, 'a repeat': 0, 'more than fit in one go': 0 };
   for (const [id, name, text, print] of [...hits].sort((a, b) => a[0] - b[0])) {
-    if (id <= known || told.some((t) => t[0] === id) || s.isHiddenIn(name, 'trollbox')) continue;
+    if (id <= known || told.some((t) => t[0] === id)) { why['told already']++; continue; }
+    if (s.isHiddenIn(name, 'trollbox')) { why['by people you hide there']++; continue; }
     const again = repeats && print && (told.some((t) => t[1] === print) || (await Shell.chat.isRepeat(id, print, s.chatDays)));
     told.push([id, print]);
-    if (seen || again || count >= 5) continue;
+    if (seen || again || count >= 5) { why[seen ? 'on your screen' : again ? 'a repeat' : 'more than fit in one go']++; continue; }
     await show(s, 'trollbox:' + id, `${name} in the trollbox`, text, TROLLBOX);
     count++;
   }
   await remember({ chat_told: told.slice(-60) });
+  await held('words in the trollbox', why);
   return count;
 }
 let turn = Promise.resolve();
@@ -523,7 +575,9 @@ async function onSaid({ look, have, save, hits, front, newest }) {
 async function sweep(s) {
   if ((!s.on('hide_repeats') && !s.on('chat_plain')) || Date.now() - (await state('sweep', 0)) < 86400000) return;
   await remember({ sweep: Date.now() });
+  const from = Date.now();
   await Shell.chat.sweep(s.chatDays);
+  await Shell.log(`trollbox: took out what is over, ${Date.now() - from} ms`);
 }
 /** Adds to what turns the forum's icon red: {topic, title, section, who, page, post, thread, at}. One for each topic, the newest first. */
 async function forumNews(more) {
@@ -532,13 +586,14 @@ async function forumNews(more) {
   await remember({ forum_new: all.filter((n, i) => all.findIndex((o) => o.topic === n.topic) === i).slice(0, 60) });
 }
 /** What a page of the forum has to say, see forum.js. */
-async function onForum({ opened, clear, threads, section, on, highest }) {
+async function onForum({ opened, last, clear, threads, section, on, highest }) {
   // Topics with a higher number were started since you last looked, or since you follow a section.
   const from = async () => Number.isInteger(highest) && remember({ forum_from: Math.max(highest, await state('forum_from', 0)) });
   if (clear) { await remember({ forum_new: null }); await from(); }
   if (/^(\*|[a-z][a-z-]{0,60})$/.test(section || '')) { if (on) await from(); await Shell.setSection(section, on === true); }
   if (Number.isInteger(opened)) {
     const topics = await state('forum_opened', []), news = await state('forum_new', []);
+    if (last > 0) { const { [opened]: before = 0, ...read } = await state('forum_read', {}); await remember({ forum_read: Object.fromEntries([...Object.entries(read).slice(-99), [opened, Math.max(before, last)]]) }); }
     if (!topics.includes(opened)) await remember({ forum_opened: [...topics, opened].slice(-100) });
     if (news.some((n) => n.topic === opened)) await remember({ forum_new: news.filter((n) => n.topic !== opened) });
   }
@@ -711,7 +766,7 @@ async function among() {
 /** The switch that keeps everything here away from your account. What the extension knew about it goes as well, and the site's push server
  *  loses this browser's address without being told. Turning it back looks again right away. */
 async function leaveAccount(off) {
-  if (!off) return void (await check());
+  if (!off) { await startFresh(await Shell.load(), false); return void (await check()); }
   await clearMessages();
   await remember({ count: null, cleared: null, page: null, unread: false, header: null });
   if (!Shell.push) return;
@@ -784,6 +839,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
 });
 chrome.storage.onChanged.addListener(async (changes) => {
+  // Which setting, and what a switch or a number is now. Never words, names or anything else you typed.
+  for (const [key, { newValue: to }] of Object.entries(changes)) if (!/^state_|^keep_log$/.test(key)) Shell.log(`setting: ${/^(file|own|picture|music)/.test(key) ? 'a file of yours' : key} ${typeof to === 'boolean' || typeof to === 'number' ? to : to == null ? 'as it comes' : 'changed'}`);
   if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections'].some((k) => k in changes)) await plan();
   if (['reconnect', 'read_now', 'quiet_socket', 'map_fix', 'account_off'].some((k) => k in changes)) await among();
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
@@ -793,15 +850,16 @@ chrome.storage.onChanged.addListener(async (changes) => {
   if (['state_count', 'state_cleared', 'show_count', 'account_off'].some((k) => k in changes)) await paintCount();
 });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
+  if (message.log) { Shell.log(String(message.log).slice(0, 600)).then(() => answer(true)); return true; }
   if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }
-  if (message.file) { ownFile(message.file).then(answer, () => answer(null)); return true; }
-  if (message.forumPage) { onForum(message.forumPage).then(() => answer(true), () => answer(false)); return true; }
-  if (message.said) { inTurn(() => onSaid(message.said)).then(answer, () => answer(null)); return true; }
+  if (message.file) { ownFile(message.file).then(answer, (e) => Shell.problem('when a page asked for a drawing', e).then(() => answer(null))); return true; }
+  if (message.forumPage) { onForum(message.forumPage).then(() => answer(true), (e) => Shell.problem('when the forum told us something', e).then(() => answer(false))); return true; }
+  if (message.said) { inTurn(() => onSaid(message.said)).then(answer, (e) => Shell.problem('when a page asked about the trollbox', e).then(() => answer(null))); return true; }
   if (message.music) { music(message.music).then(() => answer(true), () => answer(false)); return true; }
   if (message.silent) silent(message.silent);
-  if (message.header) onPage(message.header).then(() => answer(true), () => answer(false));
+  if (message.header) onPage(message.header).then(() => answer(true), (e) => Shell.problem('when a page told us what is unread', e).then(() => answer(false)));
   if (message.left) visited(`you left a page of the site (${Shell.pageOf(SITE + message.left)})`);
   if (message.version) askForVersion(true).then(answer);
   if (message.header || message.version) return true;

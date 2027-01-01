@@ -8,11 +8,11 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version',
     'read_now', 'quiet_votes', 'post_links', 'tall_box', 'check_after', 'forum_icon', 'forum_dots', 'forum_follow', 'thread_alerts', 'heading_links', 'bb_buttons', 'map_fix', 'watch_prices', 'quiet_socket', 'report_black'];
   /** What the extension does with your account: these read pages with your login, or send something for you. One switch turns them all off. */
-  const ACCOUNT = ['reconnect', 'read_now', 'clear_button', 'quiet_votes', 'full_alerts', 'show_count', 'watch_prices', 'check_after', 'report_cards', 'report_page'];
+  const ACCOUNT = ['reconnect', 'read_now', 'clear_button', 'quiet_votes', 'full_alerts', 'show_count', 'watch_prices', 'check_after', 'report_cards', 'report_page', 'simple_orders'];
   /** The small texts that show what the extension is doing. */
   const TELLS = ['tell_reconnect', 'tell_read', 'tell_hidden', 'tell_votes', 'tell_drafts', 'tell_photos', 'tell_checks'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_no_photo', 'hide_flagged', 'hide_new_listing', 'hide_stats', 'hide_banner', 'hide_categories', 'hide_buttons', 'hide_ad', 'hide_featured',
-    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', 'hide_repeats', 'chat_plain', ...TELLS];
+    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', 'hide_repeats', 'chat_plain', 'simple_orders', ...TELLS];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5, help_clear: 60, chat_keep: 7, chat_every: 60 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */

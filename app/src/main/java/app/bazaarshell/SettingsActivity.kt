@@ -319,6 +319,8 @@ class SettingsActivity : AppCompatActivity() {
         if ("forum_daily" in keys) ForumWorker.planDaily(this, prefs.forumDaily)
         if ("check_after" in keys && !prefs.checkAfter) Alerts.visiting(this)
         if ("keep_log" in keys) Logbook.turn(this, prefs.keepLog)
+        // Which setting, and what a switch or a number is now. Never words, names or anything else you typed.
+        (keys - "keep_log").forEach { Logbook.add(this, "setting: $it ${prefs.plain(it)}") }
     }
 
     private fun act(what: String, more: String) {

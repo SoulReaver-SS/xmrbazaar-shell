@@ -3,6 +3,9 @@
   python additions.py small    Follow asks what to follow, the trollbox stays see-through, one line under the header, colors of the icons, the black flag
   python additions.py trollbox repeats and words that don't show, the saved chat, its search and file, what happens over time
   python additions.py words    words you watch for in listings, on the forum and in the trollbox, and listings hidden by words
+  python additions.py bell     one post gives one alert: the bell, a person, a word and a section on the same one
+  python additions.py unplug   alerts off and on again, and what our push sign-up takes along when it goes
+  python additions.py log      things broken on purpose, and whether the log says what went wrong, and nothing about you
   python additions.py speed    the saved chat with 100,000 made up messages
 """
 import asyncio,sys,json,browser,site_copy,made_up as M
@@ -72,13 +75,13 @@ async def main():
     if what=='trollbox':
         say=lambda *all: p.js("document.querySelector('#trollbox_messages').insertAdjacentHTML('beforeend',%s)"%json.dumps(''.join(M.said(*a) for a in all)))
         seen=lambda: p.js("[...document.querySelectorAll('.trollbox-message')].filter(e=>getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility==='visible').map(e=>+e.dataset.msgId)")
-        line=lambda: p.js("document.querySelector('#bazaar-shell-hidden')?.textContent||''"); count=lambda: w.js('Shell.chat.count()')
+        line=lambda: p.js("document.querySelector('#bazaar-shell-said-line')?.textContent||''"); count=lambda: w.js('Shell.chat.count()')
         ADS=[(1,'Ann','Selling gift cards, 10% off! Write me'),(2,'Bob','gm'),(3,'Bob','Is anyone from Lisbon here?'),(4,'Ann','SELLING  gift cards 10% off, write me \U0001f525'),(5,'Cy','Selling gift cards, 10% off! Write me'),(6,'Bob','gm'),(7,'Ann','casino bonus for everyone'),(8,'Me','Selling gift cards, 10% off! Write me',True),(9,'Me','Selling gift cards, 10% off! Write me',True)]
         S['pages']['/']=M.home(*CARDS,troll=M.TROLL); await p.go(SITE,1); await say(*ADS); await asyncio.sleep(.5)
         ok('off at first: all show, nothing is saved',[await seen(),await line(),await count()]==[[1,2,3,4,5,6,7,8,9],'',[0,0]],[await seen(),await line(),await count()])
         await save({'hide_repeats':True}); await p.go(SITE,1); await say(*ADS[:5]); await asyncio.sleep(.5); r=await seen(); ok('a repeat with other capitals, spaces and emoji is hidden, someone else with the same text is not',r==[1,2,3,5],r)
         await say(*ADS[5:]); await asyncio.sleep(.5); r=await seen(); ok('short ones and your own stay',r==[1,2,3,5,6,7,8,9],r); r=await line(); ok('the line says so',r=='1 hidden. Show',r); await p.shot('add_repeats.png')
-        await p.js("document.querySelector('#bazaar-shell-hidden').click()"); r=[len(await seen()),await line()]; ok('one press shows them',r==[9,'Hide 1 again'],r); await p.js("document.querySelector('#bazaar-shell-hidden').click()"); ok('and hides them again',len(await seen())==8)
+        await p.js("document.querySelector('#bazaar-shell-said-line').click()"); r=[len(await seen()),await line()]; ok('one press shows them',r==[9,'Hide 1 again'],r); await p.js("document.querySelector('#bazaar-shell-said-line').click()"); ok('and hides them again',len(await seen())==8)
         r=await count(); ok('only fingerprints are saved, no text',r[0]==0 and r[1]==4,r)
         await p.go(SITE,1); await say(*ADS); await asyncio.sleep(.5); r=await seen(); ok('after a reload the first copy still shows',r==[1,2,3,5,6,7,8,9],r)
         await p.go(SITE,1); await say(*ADS[3:]); await asyncio.sleep(.5); r=await seen(); ok('a later copy stays hidden when the first is gone from the box',4 not in r,r)
@@ -132,6 +135,66 @@ async def main():
         # hidden listings
         await save({'listing_words':'rad\nphone -case'}); S['pages']['/search/']=M.search(*CARDS,M.card('DDDD','Phone','Dan'),M.card('EEEE','Phone case','Dan'),M.card('FFFF','My radio','Me')); await p.go(SITE+'/search/',1); r=await p.js("[...document.querySelectorAll('.listings-product')].filter(e=>e.offsetHeight).map(e=>e.querySelector('.listings-product-title').textContent)"); ok('listings with words you hide, not your own',r==['Laptop','Honey','Phone case','My radio'],r); await p.shot('add_listing_words.png')
         t=await b.tab(await w.js("chrome.runtime.getURL('settings.html#words')"),1); await t.shot('add_words.png'); r=await t.js("[...document.querySelectorAll('.row .words')].map(e=>e.innerText.replace(/\\n/g,' | '))"); ok('the list in the settings',any('nick_me' in x and 'Forum, trollbox' in x for x in r),r)
+    if what=='bell':
+        await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
+        async def shown(): r=await w.js('shown'); await w.js('shown.length=0;0'); return r
+        full=lambda: w.js("remember({feed:null,posts:null}).then(()=>check())"); account=lambda: w.js("check()") # with and without the look at the forum
+        LINK=SITE+'/forum/topic/%d/post/%d/'; bell=lambda *i: S.update(account={'items':list(i)}); T={7:[(1,'Ann','first')]}
+        F=lambda posts: '<div class="main">'+''.join(f'<div id="post_{i}" class="forum-post"><div class="forum-post-username"><a href="https://xmrbazaar.com/user/{n}/">{n}</a></div><div class="forum-post-message-content">{t}</div></div>' for i,n,t in posts)+'</div>'
+        def forum(**more):
+            for k,v in more.items(): T.setdefault(int(k[1:]),[]).extend(v)
+            n=sum(map(len,T.values())); S['pages']['/forum/']=f'<div class="forum-category"><div class="forum-category-title"><a href="https://xmrbazaar.com/forum/help/">Help</a></div><div class="forum-category-stat"><a>{n}</a></div></div>'
+            S['pages']['/forum/help/']=''.join(f'<div class="forum-topic"><div class="forum-topic-title"><a href="https://xmrbazaar.com/forum/topic/{t}/">Topic {t}</a></div><div class="forum-topic-stat"><span class="forum-topic-stat-label">Posts:</span><a>{len(p)}</a></div></div>' for t,p in T.items())
+            for t,p in T.items(): S['pages'][f'/forum/topic/{t}/page/1/']=F(p); S['pages'][f'/forum/topic/{t}/']=M.page(F(p))
+        bell(); await p.go(SITE+'/login-now/',.3); forum(); await save({'followed':'Bob','searches':'nick_me','words_not_listings':'nick_me','words_forum':'nick_me','check_every':15}); await full(); await shown()
+        forum(t7=[(2,'Bob','hi')]); bell(('Bob replied to your post in Topic 7',LINK%(7,2))); await account(); r=await shown(); ok('the bell alerts',len(r)==1,r); bell(); await account(); await full(); r=await shown(); ok('read behind the bell before we look at the forum: no second alert',r==[],r)
+        forum(t7=[(3,'Bob','more')]); await p.go(SITE+'/forum/topic/7/',1); await full(); r=await shown(); ok('by someone you follow, but you read it on the site already: no alert',r==[],r)
+        forum(t7=[(4,'Bob','and more')]); await full(); r=await shown(); ok('the next one alerts',[x[0] for x in r]==['post:4'],r); bell(('New post by Bob in subscribed topic Topic 7',LINK%(7,4))); await account(); r=await shown(); ok('we were first: the bell says nothing more about it',r==[],r)
+        bell(); await account(); forum(t7=[(5,'Ann','@nick_me?')]); bell(('New post by Ann in subscribed topic Topic 7',LINK%(7,5)),('Ann mentioned you in Topic 7',LINK%(7,5))); await full(); r=await shown(); ok('the bell lists one post twice: one alert, the one that says more',len(r)==1 and 'mention' in (r[0][1]+r[0][2]),r)
+        bell(); await save({'forum_sections':'*'}); forum(); await full(); await shown(); forum(t8=[(6,'Bob','nick_me, look')]); await full(); r=await shown(); ok('person, word and section on one post: one alert, with the person',len(r)==1 and r[0][1].startswith('Bob started a topic'),r)
+        forum(t9=[(7,'Ann','nick_me, look')]); await full(); r=await shown(); ok('word and section: one alert, for the word',[x[1:] for x in r]==[['Ann in Topic 9','nick_me, look']],r)
+        forum(t10=[(8,'Ann','hello')]); await full(); r=await shown(); ok('section alone',len(r)==1 and r[0][1].startswith('New in '),r); await full(); r=await shown(); ok('nothing comes twice',r==[],r)
+        ok('nothing behind the bell was marked as read',not any('/notifications/' in x[0] or '/post/' in x[0] and 'session' in x[1] for x in S['log']) and not S['posts'],[S['log'][-8:],S['posts']])
+    if what=='unplug':
+        await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
+        async def shown(): r=await w.js('shown'); await w.js('shown.length=0;0'); return r
+        async def look(): await w.js("remember({feed:null,posts:null,chat:null}).then(()=>check())"); return await shown()
+        bell=lambda *i,messages=False: S.update(account={'items':[(f'Your listing {n} was approved',SITE+f'/listing/{n}/') for n in i],'messages':messages}); alarms=lambda: w.js("chrome.alarms.getAll().then(a=>a.map(x=>x.name).filter(n=>n==='check'||n.startsWith('later:')))")
+        def feed(*ids): S['pages']['/rss']='<rss><channel>'+''.join(f'<item><title>Coffee {i}</title><link>https://xmrbazaar.com/listing/{i}/</link><description>Seller: Bob. Price: 10 USD</description></item>' for i in ids)+'</channel></rss>'
+        bell('a1'); feed('aaaa'); await p.go(SITE+'/login-now/',.3); await save({'searches':'coffee','check_every':15}); r=await look(); ok('the first look only learns',r==[],r)
+        bell('a1','a2'); feed('aaaa','bbbb'); r=await look(); ok('then news alerts',len(r)==2,r); await w.js("chrome.alarms.create('later:x',{delayInMinutes:60})")
+        await save({'check_every':0}); await asyncio.sleep(.4); r=await alarms(); ok('off: no more checks, and nothing waits for later',r==[],r)
+        bell('a1','a2','a3','a4','a5',messages=True); feed('aaaa','bbbb','cccc','dddd'); n=len(S['log']); await asyncio.sleep(1); ok('off: nothing is asked of the site',len(S['log'])==n,S['log'][n:]); ok('off: no alerts',await shown()==[])
+        await save({'check_every':15}); await asyncio.sleep(.4); r=await look(); ok('on again: nothing from meanwhile',r==[],r); r=await alarms(); ok('on again: the clock runs',r==['check'],r)
+        bell('a1','a2','a3','a4','a5','a6',messages=True); feed('aaaa','bbbb','cccc','dddd','eeee'); r=await look(); ok('on again: what is new from now on alerts',len(r)==2,r)
+        bell('a1','a2','a3','a4','a5','a6','a7',messages=True); await save({'account_off':True}); await asyncio.sleep(.6); r=await look(); ok('account off: nothing about the account',r==[],r); await save({'account_off':None}); await asyncio.sleep(1.5); r=await shown()+await look(); ok('account on again: nothing from meanwhile',r==[],r)
+        bell('a1','a2','a3','a4','a5','a6','a7'); await look(); bell('a1','a2','a3','a4','a5','a6','a7',messages=True); r=await look(); ok('a new message alerts again',[x[0] for x in r]==['messages'],r)
+        # native notifications, with a stand-in for the browser's push service and the site's answers
+        await w.js('''globalThis.did=[];{const P=Object.getPrototypeOf(self.registration.pushManager);let mine=null;P.getSubscription=async()=>mine;
+            P.subscribe=async()=>(mine={endpoint:'https://push.test/ours',toJSON(){return {endpoint:this.endpoint}},unsubscribe:async()=>{did.push('left ours');mine=null;return true}});
+            const real=askReader;askReader=async(m)=>{if(!m.push)return real(m);did.push((m.push.action||'look')+' '+(JSON.parse(m.push.subscription)?.endpoint||'-'));return {found:true,guest:false,enabled:true,who:'me',done:!!m.push.action,status:200}};Shell.push.settle=10};0''')
+        await w.js('Shell.push.set(true)'); r=await w.js('did.splice(0)'); ok('native on: one address, ours',r==['look -','register https://push.test/ours'],r); await shown()
+        await w.js('Shell.push.set(false)'); r=await w.js('did.splice(0)'); ok('native off: takes back that one address and no other',r==['unsubscribe https://push.test/ours','left ours'],r); r=await w.js("state('push')"); ok('and nothing is left here',r is None,r)
+        ok('nothing was sent to the site but reading',not S['posts'] and all(x[0].split('?')[0] not in('/notifications/',) for x in S['log']),S['posts'])
+    if what=='log':
+        log=lambda: w.js("chrome.storage.local.get('state_log').then(x=>(x.state_log||[]).map(l=>l.slice(25)).join('\\n'))")
+        async def has(name,*parts): l=await log(); ok(name,any(all(x in line for x in parts) for line in l.split('\n')),l[-1500:])
+        S['account']={'items':[],'messages':False}; await save({'searches':'secretword','words_forum':'secretword','words_trollbox':'secretword','hidden':'HiddenBob','hide_repeats':True,'check_every':15}); await p.go(SITE+'/login-now/',.3)
+        await w.js("check()"); ok('nothing is kept without a log',await log()=='',await log()); await save({'keep_log':True}); await asyncio.sleep(.3)
+        again="remember({feed:null,posts:null,chat:null}).then(()=>check())"
+        S['pages']['/rss']=(500,'broken'); await w.js(again); await has('a page that fails','ERROR','/rss/','500'); await has('and what it was for','ERROR','new listings')
+        await w.js(again); await has('the same again only counts up','ERROR','new listings','(2 times, last ')
+        S['pages']['/']=M.page('<p>nothing we know</p>'); await p.go(SITE+'/',4); await has("a part of the site's page that is gone",'ERROR on a page (/)','.listings-product')
+        inpage=lambda code: w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>{setTimeout(()=>{%s},0)}})).then(()=>0)"%code)
+        await inpage("Shell.page['font.js'](null,null,null)"); await asyncio.sleep(.5); await has('an error in a page script','ERROR on a page of the site (/)','font.js line')
+        await w.js("setTimeout(()=>matches(null,'x'),0);0"); await asyncio.sleep(.4); await has('an error nobody caught in the background','ERROR in the background','background.js line')
+        await p.js("setTimeout(()=>{throw new Error('the site\\'s own trouble')},0);0"); await asyncio.sleep(.5); l=await log(); ok("the site's own errors stay out","own trouble" not in l)
+        await w.js("globalThis.RealSocket=WebSocket;globalThis.WebSocket=function(a){const s={close(){},send(){}};setTimeout(()=>s.onclose&&s.onclose(),30);return s};0"); await w.js(again); await has('the trollbox cut off','ERROR','trollbox','no connection')
+        await w.js("Shell.problem('a test',(()=>{try{JSON.parse('secretword says hello')}catch(e){return e}})())"); await has("words out of someone's text are cut",'ERROR a test','SyntaxError','[...]')
+        await w.js("Shell.problem('a test',(()=>{try{Shell.load=Shell.load;null.link}catch(e){return e}})())"); await has('but not the names in our own code','reading link')
+        await save({'followed':'FollowedAnn','hide_gone':True}); await asyncio.sleep(.3); await has('a switch','setting: hide_gone true'); await has('a list','setting: followed changed')
+        x=await w.js('Shell.exportLog()'); ok('counted on top','went wrong: ' in x and 'different things' in x,x[:400]); l=x.lower(); ok('nothing about you in it',not any(t in l for t in('secretword','hiddenbob','followedann','nick_me')),[k for k in l.split('\n') if 'secretword' in k or 'bob' in k or 'ann' in k][:5]); print(x[-2600:])
+        b.errs.clear()
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));

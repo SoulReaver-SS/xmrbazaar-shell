@@ -73,6 +73,7 @@
         await update(signal, odd, () => { tries = 0; });
         end = { line: '', done: Date.now() };
       } catch (e) {
+        if (!signal.aborted) Shell.problem(e.message === 'layout' ? 'when copying the forum: it looks different than expected' : `when copying the forum, try ${tries + 1}`, e);
         if (signal.aborted) end = { line: 'Stopped. What is here already can be searched.' };
         else if (e.message === 'layout') end = { line: 'The forum looks different than expected, so this needs an update.' };
         else if (++tries > TRIES) end = { line: `Could not read all of it (${e.message}).` };

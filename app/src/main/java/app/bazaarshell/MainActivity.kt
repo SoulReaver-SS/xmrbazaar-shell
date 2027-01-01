@@ -189,6 +189,8 @@ class MainActivity : AppCompatActivity() {
         val name = data.substringAfter(':').takeIf { it.matches(NAME) }.orEmpty()
         when (data.substringBefore(':')) {
             "menu" -> showMenu()
+            "problem" -> pageProblem(tab, data.removePrefix("problem:"))
+            "missing" -> Logbook.wrong(this, "on a page (${Logbook.page(tab.web?.url.orEmpty())}): a part of the site's page is not there, ${data.removePrefix("missing:").filter { it.isLetterOrDigit() || it in ".#-_ " }.take(300)}")
             "replies" -> Replies(this, prefs).pick(::insertReply)
             "forum" -> startActivity(Intent(this, ForumSearchActivity::class.java))
             "about" -> {
@@ -203,7 +205,8 @@ class MainActivity : AppCompatActivity() {
             "dot" -> lifecycleScope.launch { if (Alerts.onlyHidden(applicationContext)) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot(false)", null) }
             "copy" -> copyPostLink(data.removePrefix("copy:"))
             "section" -> followSection(data.removePrefix("section:"))
-            "topic" -> data.removePrefix("topic:").toIntOrNull()?.let { id ->
+            "topic" -> data.removePrefix("topic:").substringBefore(',').toIntOrNull()?.let { id ->
+                data.substringAfter(',', "").toIntOrNull()?.let { prefs.readPosts(id, it) }
                 val before = prefs.forumNew.size + prefs.forumOpened.size
                 prefs.openedTopic(id)
                 if (prefs.forumNew.size + prefs.forumOpened.size != before) forumChanged()
@@ -411,6 +414,18 @@ class MainActivity : AppCompatActivity() {
         tab.installed = pageScripts()
     }
 
+    /** An error in our own code on a page, see problems.js. */
+    private fun pageProblem(tab: Tab, said: String) {
+        val problem = runCatching { JSONObject(said) }.getOrNull() ?: return
+        Logbook.wrong(
+            this, "${Faults.words(problem.optString("what"))} on a page of the site (${Logbook.page(tab.web?.url.orEmpty())}): ${Faults.clean(problem.optString("name"))}: " +
+                "${Faults.words(problem.optString("text"))}, ${Faults.place(starts, problem.optInt("line"), problem.optInt("column"))}"
+        )
+    }
+
+    /** Where each of our files begins in the script that goes into a page. */
+    private var starts = emptyList<Pair<String, Int>>()
+
     /**
      * One closure around all of the app's code. The channel to the app and everything it knows, like who
      * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
@@ -453,6 +468,7 @@ class MainActivity : AppCompatActivity() {
             .put("partialCopy", prefs.partialCopy)
             .put("clearButton", prefs.clearButton)
             .put("readNow", prefs.readNow)
+            .put("log", prefs.keepLog)
             .put("quietVotes", prefs.quietVotes)
             .put("postLinks", prefs.postLinks)
             .put("tallBox", prefs.tallBox)
@@ -471,12 +487,14 @@ class MainActivity : AppCompatActivity() {
             .put("font", theme.chosen(Choice.FONT))
             .put("music", JSONObject().put("on", !prefs.musicOff).takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } })
         val files = listOfNotNull(
-            "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
+            "problems.js", "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
             "photos.js", "access.js", "player.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
         )
-        return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + files.joinToString("\n") { ShellTheme.asset(this, it) } +
-            "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});"
+        val code = files.map { ShellTheme.asset(this, it) }
+        starts = files.zip(code.runningFold(2) { line, text -> line + text.count { it == '\n' } + 1 })
+        return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + code.joinToString("\n") +
+            "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});\n//# sourceURL=bazaar-shell.js"
     }
 
     /** What forum.js needs to know about what is new. */
@@ -813,7 +831,7 @@ class MainActivity : AppCompatActivity() {
             if (!request.isForMainFrame) return
             val url = request.url.toString()
             val why = error.description?.toString().orEmpty()
-            Logbook.add(this@MainActivity, "a page didn't load: ${Logbook.page(url)}, $why")
+            Logbook.wrong(this@MainActivity, "a page didn't load: ${Logbook.page(url)}, ${Faults.words(why)}")
             // Going back to the answer to a form, which Android didn't keep. The page itself is still there to be asked for, and
             // the form must never go out twice.
             if ("ERR_CACHE_MISS" in why && tab.again != url) {
@@ -832,6 +850,7 @@ class MainActivity : AppCompatActivity() {
 
         /** Android ended the part that draws pages, usually for memory. Without this the whole app would crash. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            Logbook.wrong(this@MainActivity, "the page ${if (detail.didCrash()) "crashed" else "was closed by Android for its memory"}")
             recreate()
             return true
         }

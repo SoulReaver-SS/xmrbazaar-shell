@@ -168,7 +168,8 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 | `dot` | this page shows the red dot. The app takes it away if only people you hide wrote |
 | `copy:TOPIC/POST` | a post number was held. The app makes the link from the two numbers itself, so a page can't choose what gets copied |
 | `section:NAME,1,NUMBER`, `section:NAME,0,NUMBER` | a Follow button on the forum was pressed. NAME is a section as in its address, or `*` for the whole forum. Topics up to NUMBER count as known |
-| `topic:NUMBER` | a forum topic is open, so its red dot can go |
+| `topic:NUMBER,POST` | a forum topic is open, with this as its newest post on the page. So its red dot can go, and nothing up to there alerts |
+| `problem:{...}`, `missing:PARTS` | an error in our code on a page, and parts of the site's page that aren't there. Only while you keep a log |
 | `threads:[...]` | threads on this page of the forum that no check has seen yet. It comes from a page, so `ForumNew.fromPage` only takes what fits |
 | `forumclear:NUMBER` | Clear was pressed in the list of what is new. Topics up to NUMBER count as known |
 | `music:1`, `music:0` | the button for your own music |
@@ -213,7 +214,8 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
 | [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, an X that a finger can hit, and opening it for an alert | the address of such an alert ends in `#trollbox` |
 | [repeats.js](app/src/main/assets/repeats.js) | repeats and words in the trollbox, and what goes to the saved chat and to the alerts | only looks at the page, never at the socket. See section 11 |
-| [words.js](app/src/main/assets/words.js) | the rules for lists of words, and the fingerprint of a message | comes first, because `browse.js` and `repeats.js` use it. The extension's background part uses the same file |
+| [problems.js](app/src/main/assets/problems.js) | tells the log about errors on a page | runs first. Does nothing unless you keep a log |
+| [words.js](app/src/main/assets/words.js) | the rules for lists of words, and the fingerprint of a message | comes before the rest, because `browse.js` and `repeats.js` use it. The extension's background part uses the same file |
 | [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
 | [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form | photos wait in IndexedDB on the site's address |
 | [photos.js](app/src/main/assets/photos.js) | drawings for listings without a photo | goes by the label on the card, and draws lots every time a page loads. In the app the pictures have an address on the site that `shouldInterceptRequest` answers, so no request leaves the phone. In the extension the background part hands them over, because a page can't open the extension's files |
@@ -336,7 +338,13 @@ In the app it runs in a WebView of its own, under an address that never leaves t
 7. **What is due:** the RSS feed with the newest 100 listings for saved searches and people you follow, your wishlist for lower prices, the forum for new posts, the trollbox for words you watch for.
 8. **Write down** the result for the settings page and the widget, and look for a new version once a day.
 
-**Does looking mark things as read?** Nobody can see that from the outside, so the app finds out. The first time it opens an order or reads a message for an alert, it looks again whether the site now counts it as read (`orderMarksRead`, `textMarksRead`). If so, it never does it again: orders then come from the lists of sales and purchases, and messages only say who wrote.
+**The site's own notifications stay as they are.** Ours are a layer on top that you can take off and put back on. So no check marks, clears, hides, mutes or subscribes anything on the site's side. What the bell shows is only read, and the only thing ever held back is our own alert. What you press yourself, like Clear all or Mark as read, is another matter.
+
+There is one known exception, and we keep it because of what it brings: the first time a check opens the page of an order for an alert, it looks again whether the site now counts that one as read (`orderMarksRead`). If so, it never does it again, and orders then come from the lists of sales and purchases. With `simple_orders` on, under Dev, no order page is ever opened, and what was found out stays as it is, so the two ways can be compared. Messages are looked at the same way (`textMarksRead`), but there the site has a command of its own for reading, which alerts never send.
+
+**One post, one alert.** `forum_told` holds the numbers of the last 200 forum posts you were told about, by the bell or by us. `forum_read` holds the newest post you had in front of you in each of the last 100 topics, which `forum.js` reports with `topic:`. A post in either gives no alert. In `checkForum` the first reason that fits wins: a person you follow, a word, a new thread in a section. When the bell lists a post twice, as a mention and as news in a subscribed topic, only the first of these alerts.
+
+**Off and on again** (`plug`). When every speed is off and native notifications are too, `unplugged` is set. Once alerts are on again, `startFresh` forgets what was compared, so the next check only learns. Unread messages count as known, and `chats_since` keeps those from before out. Hours without alerts in the schedule are not "off", and neither is a phone without power: what came then still alerts. The switch that leaves your account alone does the same for the account only.
 
 **Forum posts of people you follow** ([ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt)). The front page of the forum says how many posts each section has. When nothing changed, that one page is all it loads. Otherwise only the topics that grew are opened, at most 15 at a time. It reads as a guest.
 
@@ -384,6 +392,10 @@ The server does answer and sends its test, so nothing has to be changed or got a
 [Logbook.kt](app/src/main/java/app/bazaarshell/Logbook.kt) in the app (`log.txt` in its own folder, up to 800 KB), [log.js](extension/log.js) in the extension (`state_log`, up to 5000 lines). Off at first (`keep_log`), and not in a backup. When it is full, the older half goes.
 
 It is made to be shown to strangers. So a line says what kind of thing happened, never who, what about or with which login: `page()` keeps only the first part of an address, `clean()` cuts everything of 16 letters or more without a space out of what the site's server said. If you add a line, keep to that. The tests search the whole log for the names, texts and keys of the pretend site.
+
+**Errors** go through `Logbook.wrong` or `prefs.wrong` in the app and `Shell.problem` in the extension, never straight into `add`. They put ERROR in front, cut out what is in quotes (`Faults.words`, `Shell.why`) and add the first place in our own code. Nobody has to call them for an error that nobody caught: [App.kt](app/src/main/java/app/bazaarshell/App.kt) writes a crash, `log.js` listens in the background, in the settings and on pages, and [problems.js](app/src/main/assets/problems.js) does in the app's pages. All of our page code is one script there, called `bazaar-shell.js`, and in the extension `site.js`, so the line number is turned back into that of the file (`Faults.place`, `Shell.place`). The site's own errors stay out. `problems.js` also has a short list of parts of the site's pages that our code needs, and says which are missing. If a feature hangs on a new one, add it there.
+
+The same error again is not a new line. The extension counts up in the line that is there. The app would have to write its whole file again for that, so it only writes at 10, 100 and so on, and puts the counts on top when the log is taken out. An alert that is held back says why through `held`.
 
 ### What an alert says
 
@@ -489,7 +501,7 @@ The site is not told about any of this. Its code on the page could work out who 
 
 **With a page open** `repeats.js` sees messages as they come. It compares them itself and only reports hits. Both ways end in the same function, which remembers the last 60 messages it told you about (`chat_told`), so nothing alerts twice.
 
-**The bell knows better.** A forum post that the site's own notifications list gives no alert for a word. And when the word was first, its number is kept in `forum_told`, so the bell's alert about it stays away.
+**The bell knows better.** A forum post that the site's own notifications list gives no alert for a word, see "One post, one alert" in section 8.
 
 ### Repeats and the saved chat
 
@@ -552,7 +564,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `prefs.js`, `schedule.js`, `ui.js` (from the same folder), `news.js` | everywhere | shared rules |
 | `music.js`, `sound.js` | background and unseen page | your own music |
 | `push.js` | background | native notifications, section 8. Not in Firefox |
-| `log.js` | background and settings | the log, section 8 |
+| `log.js` | everywhere, but only the background part writes | the log, section 8 |
 | `signup.js` | unseen page, and `/about/` in a frame there | signs up for them. Not in Firefox |
 
 **Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `quiet.js`, `map.js`, `read.js`, `listen.js`, the settings page, fonts, cursors and drawings, and the final `manifest.json`.
@@ -585,8 +597,8 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
 | Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
-| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
+| Dev | `account_off`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
+| What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `forum_read`, `unplugged`, `chats_since`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
 
@@ -629,7 +641,7 @@ The app opens your account, so here is the short way to check the claims.
 | a report of a listing | only when you press the flag or the button for it, and after the seconds to undo. Both are off at first | `send` in `report.js` |
 | the site's own "mark as read" form | only when you press Clear | `clearNotifications` in `browse.js` |
 | your sign-up for its push notifications | only while native notifications are on: once, then with every backup check, or every 3 hours without one, and when you turn them off | `NativePush`, `signup.js` |
-| opening the page of a notification, which the site counts as reading it | when you press Mark as read. For full details also once by itself, to find out whether it counts, see section 8 | `ReadWorker`, `Alerts.words` |
+| opening the page of a notification, which the site counts as reading it | when you press Mark as read. For full details also once by itself, to find out whether it counts, unless Simple order alerts is on, see section 8 | `ReadWorker`, `Alerts.words` |
 
 Everything else is loading pages.
 

@@ -126,6 +126,7 @@ class FastCheckService : Service() {
             if (!held) ContextCompat.startForegroundService(context, Intent(context, FastCheckService::class.java))
             true
         } catch (e: IllegalStateException) {
+            Logbook.wrong(context, "the permanent service", e)
             false
         }
 

@@ -16,7 +16,7 @@
   var box, list, line = null, seen = new Set(), handed = new Set(), waiting = new Map(), timer = 0;
   var sheet = new CSSStyleSheet();
   sheet.replaceSync('html:not(.' + ALL + ') .' + HIDDEN + '{display:none!important}.' + ALL + ' .' + HIDDEN + '{opacity:.55}.' + WAITS + '{visibility:hidden}' +
-    '#bazaar-shell-hidden{display:block;width:100%;margin:0;padding:5px 8px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:center;text-decoration:underline;opacity:.85;cursor:pointer}');
+    '#bazaar-shell-said-line{display:block;width:100%;margin:0;padding:5px 8px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:center;text-decoration:underline;opacity:.85;cursor:pointer}');
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
 
   /** Whether you have it in front of you. */
@@ -41,7 +41,7 @@
       if (!n) return;
       line = document.createElement('button');
       line.type = 'button';
-      line.id = 'bazaar-shell-hidden';
+      line.id = 'bazaar-shell-said-line';
       line.addEventListener('click', function () { document.documentElement.classList.toggle(ALL); label(); });
       list.before(line);
     }

@@ -45,6 +45,7 @@ object Trollbox {
                     else -> null
                 }
             } catch (e: JSONException) {
+                prefs.wrong("what a page said about the trollbox", e)
                 null // not from our page
             }
         }
@@ -73,9 +74,10 @@ object Trollbox {
                 throw IOException("the trollbox answered something else")
             }
         }
-        prefs.log("trollbox as a guest: ${fresh.size} new messages")
+        val read = System.currentTimeMillis()
         return lock.withLock {
             withContext(Dispatchers.IO) { if (prefs.keepChat) ChatStore.of(context).save(fresh) }
+            prefs.log("trollbox as a guest: ${fresh.size} new messages, read in ${read - now} ms${if (prefs.keepChat) ", saved in ${System.currentTimeMillis() - read} ms" else ""}")
             val hits = if (known == null) emptyList() else fresh.filter { one ->
                 one.name != prefs.username && words.any { WordList.fits(one.text, it, whole = true) } && prefs.trollboxWords.none { WordList.fits(one.text, it, whole = true) }
             }
@@ -95,15 +97,31 @@ object Trollbox {
         val told = prefs.chatTold.toMutableList()
         val repeats = prefs.hideRepeats
         var count = 0
+        var old = 0
+        var hides = 0
+        var twice = 0
+        var onScreen = 0
         for ((said, print) in hits.map { it.said to it.print }.sortedBy { it.first.id }) {
-            if (said.id <= known || told.any { it.first == said.id } || prefs.isHiddenIn(said.name, Place.TROLLBOX)) continue
+            if (said.id <= known || told.any { it.first == said.id }) {
+                old++
+                continue
+            }
+            if (prefs.isHiddenIn(said.name, Place.TROLLBOX)) {
+                hides++
+                continue
+            }
             val again = repeats && print != 0L && (told.any { it.second == print } || ChatStore.of(context).isRepeat(said.id, print, prefs.chatDays))
             told += said.id to print
+            if (seen) onScreen++ else if (again) twice++
             if (seen || again || count >= 5) continue
             Alerts.fromTrollbox(context, said)
             count++
         }
         prefs.chatTold = told
+        prefs.held(
+            "words in the trollbox", "told already" to old, "by people you hide there" to hides, "on your screen" to onScreen, "a repeat" to twice,
+            "more than fit in one go" to hits.size - old - hides - onScreen - twice - count,
+        )
         return count
     }
 

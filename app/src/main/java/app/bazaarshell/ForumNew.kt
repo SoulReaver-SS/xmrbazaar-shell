@@ -15,6 +15,9 @@ data class ForumNew(val topic: Int, val title: String, val section: String, val 
     companion object {
         private const val MOST = 60
 
+        /** What nobody told you about yet and you haven't read either. @param read the newest post you saw, by topic */
+        fun untold(found: List<ForumFeed.Found>, told: Set<Int>, read: Map<Int, Int>) = found.filter { it.number !in told && it.number > (read[it.topic.id] ?: 0) }
+
         fun of(found: ForumFeed.Found, at: Long) = found.run { ForumNew(topic.id, topic.title, section, post.author, page, post.id.removePrefix("post_").toIntOrNull() ?: 0, first, at) }
 
         fun load(text: String): List<ForumNew> = JSONArray(text).let { list ->

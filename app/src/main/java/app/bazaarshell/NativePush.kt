@@ -128,6 +128,7 @@ object NativePush {
         val me = try {
             withContext(Dispatchers.IO) { PushAccount.parse(Alerts.fetch(prefs, "${Alerts.SITE}/about/")) }
         } catch (e: IOException) {
+            prefs.wrong("sign-up: the page with your account", e)
             null
         }
         if (me == null) return end(push, Push.Trouble.SITE)
@@ -165,6 +166,7 @@ object NativePush {
         val (code, answer) = try {
             withContext(Dispatchers.IO) { Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form(action, push.subscription(), now)) }
         } catch (e: IOException) {
+            prefs.wrong("sign-up: the site's push server", e)
             return end(push, Push.Trouble.SITE) // no answer at all. A ping signs up as well, so the address stays good.
         }
         Logbook.add(context, "sign-up: sent \"$action\", the site's push server said $code: ${Logbook.clean(answer).ifEmpty { "(nothing)" }}")
@@ -176,7 +178,7 @@ object NativePush {
         try {
             PlayServices.forget(context, SITE_KEY, push.id)
         } catch (e: IOException) {
-            // It gets another address in any case.
+            Logbook.wrong(context, "sign-up: giving the address back to Google", e) // it gets another one in any case
         }
     }
 
@@ -197,7 +199,7 @@ object NativePush {
                     if (me != null && me.who == push.who) Alerts.post(prefs, "${Alerts.SITE}/api/push", me.form("unsubscribe", push.subscription(), System.currentTimeMillis()))
                 }
             } catch (e: IOException) {
-                // Without its address nothing arrives anyway.
+                prefs.wrong("sign-up: telling the site that we leave", e) // without its address nothing arrives anyway
             }
             forget(context, push)
         }

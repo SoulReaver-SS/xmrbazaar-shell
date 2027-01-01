@@ -76,6 +76,7 @@ object BuiltInIcon {
                 session.commit(Updates.answerTo(context, id, IconReceiver::class.java).intentSender)
             }
         } catch (e: Exception) { // no space, or Android refuses
+            Logbook.wrong(context, "when changing the icon on alerts", e)
             Prefs(context).changingIcon = false
             step.value = Step.Failed(e.message ?: e.javaClass.simpleName)
         }

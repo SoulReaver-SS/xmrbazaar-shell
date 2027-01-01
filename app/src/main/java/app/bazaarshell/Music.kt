@@ -43,6 +43,7 @@ class Music(private val context: Context) {
             playing = file
             since = file.lastModified()
         } catch (e: Exception) { // a file Android can't play stays silent
+            Logbook.wrong(context, "your music", e)
             new.release()
         }
     }

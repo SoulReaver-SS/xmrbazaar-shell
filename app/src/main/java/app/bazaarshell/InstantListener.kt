@@ -128,6 +128,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
                 request.url.host != "xmrbazaar.com"
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                Logbook.wrong(context, "the unseen messenger ${if (detail.didCrash()) "crashed" else "was closed by Android for its memory"}")
                 if (web === view) stop() // the next check starts a new one
                 else view.destroy()
                 return true

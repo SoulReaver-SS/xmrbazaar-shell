@@ -82,7 +82,7 @@ class AlertReceiver : BroadcastReceiver() {
                 Toast.makeText(context, "You'll be reminded in an hour", Toast.LENGTH_SHORT).show()
             }
             // Not needed anymore if you have read it in the meantime.
-            Alert.AGAIN -> if (Alerts.stillUnread(Prefs(context), alert)) alert.show(context)
+            Alert.AGAIN -> if (Prefs(context).run { alertsOn && Alerts.stillUnread(this, alert) }) alert.show(context)
         }
     }
 }
@@ -103,7 +103,7 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         try {
             withContext(Dispatchers.IO) { Alerts.fetch(prefs, alert.link, redirects = 3) }
         } catch (e: IOException) {
-            // The check below tells whether it matters.
+            prefs.wrong("marking as read from an alert", e) // the check below tells whether it matters
         }
         Alerts.check(applicationContext)
         if (Alerts.stillUnread(prefs, alert)) {

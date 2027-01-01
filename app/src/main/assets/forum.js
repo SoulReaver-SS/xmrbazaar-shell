@@ -192,7 +192,8 @@
     var topic = numberOf(location);
     if (topic && document.querySelector('.forum-post')) { // you are reading it
       now.news = (now.news || []).filter(function (n) { return n.topic !== topic; });
-      app.postMessage('topic:' + topic);
+      // With the newest post on this page, so no check alerts you about one you had in front of you.
+      app.postMessage('topic:' + topic + ',' + Math.max.apply(null, [0].concat(Array.prototype.map.call(document.querySelectorAll('.forum-post[id^=post_]'), function (p) { return +p.id.slice(5) || 0; }))));
     }
     if (onForum && now.follow) addFollow();
     if (onForum) findThreads();

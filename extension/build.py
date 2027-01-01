@@ -23,7 +23,7 @@ BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmr
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
 # In the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
-PAGE = ['words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
+PAGE = ['problems.js', 'words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
 
 # Where the app's wording speaks of a phone.
 WORDS = {
@@ -91,10 +91,18 @@ def options():
 # The scripts that run on the site are the app's own files. Here they only get what the app would have given them.
 def page_code():
     parts = ['// Put together by build.py from the code the Android app adds to a page: app/src/main/assets.', 'var Shell = globalThis.Shell || (globalThis.Shell = {});', 'Shell.page = {}; Shell.art = {};']
+    starts = []  # where each file begins in the whole, so that the log can say which one an error is in
+
+    def begin(name):
+        starts.append([name, sum(part.count('\n') + 1 for part in parts) + 2])
+
     for name in PAGE:
+        begin(name)
         parts.append(f'Shell.page[{json.dumps(name)}] = function (app, prefs, theme, ART) {{\n{read(ASSETS / name)}\n}};')
     for path in sorted(ASSETS.glob('art-*.js')):
+        begin(path.name)
         parts.append(f'Shell.art[{json.dumps(path.stem[4:])}] = function () {{\n{read(path)}\nreturn ART;\n}};')
+    parts.append(f'Shell.starts = {json.dumps(starts)};')
     code = '\n'.join(parts) + '\n'
     for phone, computer in PAGE_WORDS.items():
         assert phone in code, f'no longer in the app: {phone}'

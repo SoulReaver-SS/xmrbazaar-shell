@@ -95,7 +95,8 @@ object TrollboxFeed {
             if (!Regex("HTTP/1\\.1 101\\b.*").matches(status)) throw IOException("the trollbox answered ${status.take(40)}")
             var accepted = false
             while (true) {
-                val next = header().ifEmpty { break }
+                val next = header()
+                if (next.isEmpty()) break
                 val (name, value) = next.split(':', limit = 2).let { it[0].trim() to it.getOrElse(1) { "" }.trim() }
                 if (name.equals("Sec-WebSocket-Accept", ignoreCase = true)) accepted = value == accept(key)
             }

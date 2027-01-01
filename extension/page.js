@@ -64,7 +64,7 @@
     picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), listingWords: from.lines('listing_words'), chat: from.chat, old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
-    readNow: from.on('read_now'), quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
+    readNow: from.on('read_now'), log: from.raw.keep_log === true, quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
   });
   const now = made(s), stamp = JSON.stringify(now);
   /** What is new on the forum, for forum.js. */
@@ -85,7 +85,7 @@
 
   for (const [name, run] of Object.entries(Shell.page)) {
     if (name === 'theme.js' ? now.theme : name !== 'season.js' || now.busy) {
-      try { run(app, prefs, now.theme, Shell.art[now.season]?.()); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); }
+      try { run(app, prefs, now.theme, Shell.art[now.season]?.()); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); Shell.problem(`when ${name} started on a page (${Shell.pageOf(location.href)})`, e); }
     }
   }
   clearTimeout(giveUp);
@@ -96,16 +96,17 @@
     if (!chrome.runtime?.id) return ui.toast(GONE);
     const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);
     if (what === 'menu') return showMenu();
+    if (what === 'missing') return Shell.log(`ERROR on a page (${Shell.pageOf(location.href)}): a part of the site's page is not there, ${rest}`);
     if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();
     if (what === 'cleared') return cleared(rest);
     if (what === 'unread') return tellCount({ messages: rest === '1', dot: true, quiet: rest === '2' });
     if (what === 'copy') return copyPostLink(rest);
     if (what === 'section') return followSection(rest);
-    if (what === 'topic') return forumPage({ opened: Number(rest) });
+    if (what === 'topic') return forumPage({ opened: Number(rest.split(',')[0]), last: Number(rest.split(',')[1]) });
     if (what === 'forumclear') return forumPage({ clear: true, highest: Number(rest) });
     if (what === 'threads') return forumPage({ threads: JSON.parse(rest) });
-    if (what === 'said') return chrome.runtime.sendMessage({ said: JSON.parse(rest) }).then((said) => { if (said) send({ said }); }, () => {});
+    if (what === 'said') return chrome.runtime.sendMessage({ said: JSON.parse(rest) }).then((said) => { if (said) send({ said }); }, (e) => Shell.problem('the trollbox on a page', e));
     if (what === 'music') return ask({ music: rest === '1' ? 'on' : 'off' });
     if (what === 'about') { about = Shell.isName(rest) ? rest : ''; return showBar(); }
     if (!Shell.isName(rest)) return;

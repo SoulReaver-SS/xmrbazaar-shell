@@ -105,6 +105,7 @@ object Alerts {
     fun applyMode(context: Context): Boolean {
         val work = WorkManager.getInstance(context)
         val prefs = Prefs(context)
+        plug(prefs)
         val speed = prefs.pace
         Watchdog.plan(context, prefs)
         ScheduleReceiver.plan(context, prefs)
@@ -126,6 +127,37 @@ object Alerts {
         if (speed == Schedule.OFF) work.cancelUniqueWork(WORK) else checkEvery(speed)
         Logbook.add(context, "clock: ${if (speed == Schedule.OFF) "off" else "every $speed min, when Android lets it"}")
         return true
+    }
+
+    /**
+     * Alerts are a layer on top of the site's own notifications, which you can take off and put back on. While they are off nothing
+     * is compared, so once they are on again everything from that time only gets learned. Hours without alerts are not off, and
+     * neither is a phone that was off: what came then still gets its alert.
+     */
+    private fun plug(prefs: Prefs) {
+        if (prefs.alertsOn) return if (prefs.unplugged) startFresh(prefs) else Unit
+        if (prefs.seen != null || prefs.seenListings != null || prefs.forumSeen != null || prefs.chatNewest != null) prefs.unplugged = true // or they never ran yet
+    }
+
+    /** @param all false when only your account was left alone meanwhile */
+    private fun startFresh(prefs: Prefs, all: Boolean = true) {
+        prefs.seen = null
+        prefs.wishPrices = null
+        prefs.lastWishlist = 0
+        prefs.lastAlert = System.currentTimeMillis()
+        if (!prefs.accountOff) {
+            prefs.messagesUnread = true // so that it isn't news that something is unread
+            prefs.lastLook = 0
+            prefs.chatsSince = System.currentTimeMillis() / 1000
+        }
+        if (!all) return
+        prefs.seenListings = null
+        prefs.lastFeed = 0
+        prefs.forumSeen = null
+        prefs.lastForum = 0
+        prefs.chatNewest = null
+        prefs.lastChat = 0
+        prefs.unplugged = false
     }
 
     /**
@@ -155,6 +187,7 @@ object Alerts {
     /** Checks once and shows whatever is new. Returns a line for the settings screen. */
     suspend fun check(context: Context, by: By = By.YOU): String = lock.withLock {
         val prefs = Prefs(context)
+        plug(prefs)
         val now = System.currentTimeMillis()
         val pace = prefs.pace
         prefs.lastRun = now
@@ -174,7 +207,7 @@ object Alerts {
             val said = try {
                 Trollbox.check(context, prefs)
             } catch (e: IOException) {
-                prefs.log("trollbox: no answer (${e.message ?: e.javaClass.simpleName})")
+                prefs.wrong("the trollbox gave no answer", e)
                 0
             }
             listOfNotNull(
@@ -185,6 +218,7 @@ object Alerts {
                 "$said messages in the trollbox you watch for".takeIf { said > 0 },
             ).joinToString().ifEmpty { if (prefs.watching) "nothing new" else "nothing to look for" }
         } catch (e: IOException) {
+            prefs.wrong("in a check", e)
             "could not reach the site (${e.message ?: e.javaClass.simpleName})"
         }
         val line = "${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())}: $result"
@@ -226,7 +260,16 @@ object Alerts {
             connection.instanceFollowRedirects = false
             if (signedIn) cookies.getCookie(SITE)?.let { connection.setRequestProperty("Cookie", it) }
             prefs.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
-            prefs.log("page ${Logbook.page(page)} ${if (signedIn) "with your login" else "as a guest"}: ${connection.responseCode}")
+            val from = System.currentTimeMillis()
+            val code = try {
+                connection.responseCode
+            } catch (e: IOException) {
+                prefs.wrong("when loading ${Logbook.page(page)}", e)
+                throw e
+            }
+            val took = System.currentTimeMillis() - from
+            val line = "page ${Logbook.page(page)} ${if (signedIn) "with your login" else "as a guest"}: $code${if (took > 3000) ", SLOW, ${took / 100 / 10.0} s" else ""}"
+            if (code in 200..399) prefs.log(line) else prefs.wrong(line)
             if (connection.responseCode in 301..308 && redirects > 0) {
                 val target = URL(URL(page), connection.getHeaderField("Location") ?: throw IOException("Redirect to nowhere"))
                 if (target.protocol != "https" || target.host != URL(SITE).host) throw IOException("Redirect to another site")
@@ -293,7 +336,17 @@ object Alerts {
         // The first check only learns what is already there, so old items don't all fire at once.
         val told = prefs.forumTold
         val fresh = if (seen == null) emptyList() else current.filterKeys { it !in seen }.values
-            .filterNot { it.isForum && (it.mentions(prefs.hiddenIn(Place.FORUM)) || News.post(it.link)?.toIntOrNull() in told) }
+            .filterNot { it.isForum && (it.mentions(prefs.hiddenIn(Place.FORUM)) || it.post in told) }
+            // The same post can be in there twice, as a mention and as news in a topic you subscribed to. The first says more.
+            .sortedBy { it.isForum && it.text.startsWith("New post by ") }.distinctBy { it.post ?: it.key }
+        prefs.forumTold = told + header.notifications.mapNotNull { it.post }
+        val news = current.filterKeys { seen != null && it !in seen }.values
+        val hides = news.count { it.isForum && it.mentions(prefs.hiddenIn(Place.FORUM)) }
+        val known = news.count { it.isForum && !it.mentions(prefs.hiddenIn(Place.FORUM)) && it.post in told }
+        prefs.held(
+            "behind the bell", "was there before alerts started" to if (seen == null) current.size else 0, "about people you hide on the forum" to hides, "about a forum post you were told about already" to known,
+            "about the same forum post as another one" to news.size - hides - known - fresh.size, "more than fit in one go" to fresh.size - 8,
+        )
         fresh.take(8).forEachIndexed { i, item -> showItem(context, prefs, item, header.username, full = i < 4) }
         prefs.seen = current.keys
 
@@ -341,12 +394,15 @@ object Alerts {
     private val SiteHeader.Item.section get() = Uri.parse(link).pathSegments.firstOrNull()
     private val SiteHeader.Item.isOrder get() = section == "order"
     private val SiteHeader.Item.isForum get() = section == "forum"
+    /** The number of the forum post it is about. */
+    private val SiteHeader.Item.post get() = if (isForum) News.post(link)?.toIntOrNull() else null
 
     /** @param full with everything the site has on it, which takes a page or two */
     private suspend fun showItem(context: Context, prefs: Prefs, item: SiteHeader.Item, me: String?, full: Boolean) {
         val words = try {
             withContext(Dispatchers.IO) { words(prefs, item, me, full && prefs.fullAlerts) }
         } catch (e: IOException) {
+            prefs.wrong("details for an alert", e)
             words(prefs, item, me, full = false)
         }
         val channel = if (item.isOrder) CHANNEL_ORDERS else if (item.isForum) CHANNEL_FORUM else CHANNEL_OTHER
@@ -368,12 +424,15 @@ object Alerts {
 
     /**
      * The order's own page has the most, but opening it may make the site count the notification as read. So the first
-     * time this looks whether it did. If so, the lists of your sales and purchases have to do from then on.
+     * time this looks whether it did. If so, the lists of your sales and purchases have to do from then on. With "Simple order
+     * alerts" only the lists are used, and what it found out stays as it is.
      */
     private suspend fun order(prefs: Prefs, link: String): Order? {
-        if (prefs.orderMarksRead != true) {
+        val marks = prefs.orderMarksRead
+        prefs.log("order alert: details from " + if (prefs.simpleOrders) "your lists, as set under Dev" else if (marks == true) "your lists, because opening an order counts as reading it" else "the order's page${if (marks == null) ", and a look whether that counts as reading it" else ""}")
+        if (marks != true && !prefs.simpleOrders) {
             val order = Order.page(fetch(prefs, link, redirects = 1))
-            if (order != null && prefs.orderMarksRead == null) {
+            if (order != null && marks == null) {
                 val after = SiteHeader.parse(fetch(prefs, PAGE), SITE)
                 if (after?.loggedIn == true) prefs.orderMarksRead = after.notifications.none { it.link == link }
             }
@@ -416,7 +475,7 @@ object Alerts {
         val told = prefs.toldChats
         prefs.toldChats = chats.associate { it.id to maxOf(it.at, told[it.id] ?: 0) }
         val wanted = whoWrote(prefs, look)
-        val news = wanted.filter { again || it.at > (told[it.id] ?: 0) }
+        val news = wanted.filter { again || it.at > maxOf(told[it.id] ?: 0, prefs.chatsSince) }
         // Without a name it has to do that there is something.
         if (wanted.isEmpty() && look.others > 0 && nothing || news.isNotEmpty() && detail == Prefs.THAT) {
             showUnread(context)
@@ -528,7 +587,10 @@ object Alerts {
         }
         StatusWidget.update(context)
         applyMode(context)
-        if (!off) check(context)
+        if (!off) {
+            startFresh(prefs, all = false)
+            check(context)
+        }
     }
 
     /** After the site's own notifications were marked as read. Messages are not among them. */
@@ -574,6 +636,9 @@ object Alerts {
         if (listings.isEmpty()) return 0
         val seen = prefs.seenListings
         val found = if (seen == null) emptyList() else ListingFeed.wanted(listings, seen, searches, prefs.followedFor(Prefs.Follow.LISTINGS), prefs.hiddenIn(Place.LISTINGS))
+        val fits = if (seen == null) 0 else ListingFeed.wanted(listings, seen, searches, prefs.followedFor(Prefs.Follow.LISTINGS), emptyList()).size
+        prefs.log("listings: ${listings.size} on the page, ${if (seen == null) "the first look, only learned" else "${listings.count { it.id !in seen }} new"}, ${found.size} to tell you about")
+        prefs.held("listings", "by people whose listings you hide" to fits - found.size, "more than fit in one go" to found.size - 5)
         found.take(5).forEach {
             if (prefs.isFollowed(it.seller)) {
                 show(context, CHANNEL_LISTINGS, it.id.hashCode(), "${it.seller} posted a listing", "${it.title}, ${it.price}", it.link)
@@ -630,10 +695,15 @@ object Alerts {
         } ?: return 0
         prefs.forumSeen = seen
         prefs.forumNames = names
-        // The site itself already told you about replies to you.
-        val told = prefs.unreadLinks.filter { Uri.parse(it).pathSegments.firstOrNull() == "forum" }.mapNotNull { link -> Regex("\\d+").findAll(link).lastOrNull()?.value }
-        val fresh = posts.filter { !prefs.isHiddenIn(it.post.author, Place.FORUM) && it.post.id.removePrefix("post_") !in told }
+        // One post gives one alert, whoever is first: the site's bell, or one of the reasons here. And none when you read it on the site.
+        val told = prefs.forumTold + prefs.unreadLinks.filter { Uri.parse(it).pathSegments.firstOrNull() == "forum" }.mapNotNull { link -> Regex("\\d+").findAll(link).lastOrNull()?.value?.toIntOrNull() }
+        val fresh = ForumNew.untold(posts.filter { !prefs.isHiddenIn(it.post.author, Place.FORUM) }, told, prefs.forumRead)
         fun follows(name: String) = people.any { it.equals(name, ignoreCase = true) }
+        val shown = posts.filter { !prefs.isHiddenIn(it.post.author, Place.FORUM) }
+        prefs.held(
+            "on the forum", "by people you hide there" to posts.size - shown.size, "at the bell or told already" to shown.count { it.number in told },
+            "you had on your screen" to shown.count { it.number !in told } - fresh.size,
+        )
         // You had these on your screen already, on the forum's own pages.
         val known = prefs.forumOpened + prefs.forumNew.filter { it.thread }.map { it.topic }
         val threads = fresh.filter { it.first && prefs.followsSection(it.section) && it.topic.id !in known }
@@ -642,7 +712,9 @@ object Alerts {
             .groupBy { it.post.author to it.topic.id }.values
         prefs.forumNew = (threads.map { ForumNew.of(it, now) } + groups.map { ForumNew.of(it.first(), now) }) + prefs.forumNew
         fun link(one: ForumFeed.Found) = "$SITE/forum/topic/${one.topic.id}/page/${one.page}/#${one.post.id}"
-        val alerts = if (prefs.threadAlerts) threads else threads.filter { follows(it.post.author) }
+        // When several reasons fit, the alert names the strongest: the person, then the word, then the section.
+        fun fits(one: ForumFeed.Found) = one.post.author != prefs.username && words.any { WordList.fits(if (one.first) "${one.topic.title} ${one.post.text}" else one.post.text, it, whole = true) }
+        val alerts = threads.filter { follows(it.post.author) || prefs.threadAlerts && !fits(it) }
         alerts.take(8).forEach {
             val section = names[it.section] ?: "the forum"
             show(
@@ -659,15 +731,20 @@ object Alerts {
             )
         }
         // What you were just told about for another reason needs no second alert, and your own posts need none at all.
-        val other = fresh.filter { one -> alerts.none { it.post.id == one.post.id } && groups.none { group -> group.any { it.post.id == one.post.id } } && one.post.author != prefs.username }
-            .filter { one -> words.any { WordList.fits(if (one.first) "${one.topic.title} ${one.post.text}" else one.post.text, it, whole = true) } }
+        val already = (alerts + groups.flatten()).map { it.number }.toSet()
+        val other = fresh.filter { it.number !in already && fits(it) }
         other.take(8).forEach {
             show(
                 context, CHANNEL_WORDS, "forum:${it.post.id}".hashCode(), "${it.post.author} in ${it.topic.title}",
                 WordList.around(it.post.text, words, 300), link(it),
             )
         }
-        if (other.isNotEmpty()) prefs.forumTold += other.take(8).mapNotNull { it.post.id.removePrefix("post_").toIntOrNull() }
+        prefs.forumTold += already + other.map { it.number }
+        prefs.log("forum: ${posts.size} new posts read, ${alerts.size} threads, ${groups.size} for people you follow and ${other.size} for words you watch for to tell you about")
+        prefs.held(
+            "on the forum", "in a new thread, and alerts for those are off or you opened it" to fresh.count { it.first && prefs.followsSection(it.section) && it.number !in already && it !in other },
+            "more than fit in one go" to maxOf(0, alerts.size - 8) + maxOf(0, groups.size - 8) + maxOf(0, other.size - 8),
+        )
         return alerts.size + groups.sumOf { it.size } + other.size
     }
 

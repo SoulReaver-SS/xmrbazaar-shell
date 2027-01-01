@@ -16,7 +16,7 @@
   "content_scripts": [
     {
       "matches": ["https://xmrbazaar.com/*"],
-      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "ui.js", "parser.js", "site.js", "dialogs.js", "page.js"],
+      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "log.js", "ui.js", "parser.js", "site.js", "dialogs.js", "page.js"],
       "run_at": "document_start"
     },
     {

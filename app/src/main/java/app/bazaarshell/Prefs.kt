@@ -26,6 +26,20 @@ class Prefs private constructor(private val store: SharedPreferences) {
         app?.let { Logbook.add(it, text) }
     }
 
+    fun wrong(where: String, error: Throwable) {
+        app?.let { Logbook.wrong(it, where, error) }
+    }
+
+    fun wrong(text: String) {
+        app?.let { Logbook.wrong(it, text) }
+    }
+
+    /** Says in the log why something new got no alert. */
+    fun held(what: String, vararg why: Pair<String, Int>) {
+        val all = why.filter { it.second > 0 }
+        if (all.isNotEmpty()) log("no alert, $what: ${all.joinToString { "${it.second} ${it.first}" }}")
+    }
+
     var themeId: String
         get() = store.getString("theme", null) ?: ShellTheme.DEFAULT.id
         set(value) = store.edit { putString("theme", value) }
@@ -252,6 +266,15 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     val alertsOn: Boolean get() = speeds.any { it != Schedule.OFF } || nativePush && !bySchedule
 
+    /** You turned all alerts off after they had run, see Alerts.plug. */
+    var unplugged: Boolean
+        get() = store.getBoolean("unplugged", false)
+        set(value) = store.edit { putBoolean("unplugged", value) }
+
+    /** In seconds. Messages from before that get no alert, because alerts were off when they came. */
+    var chatsSince: Long
+        get() = store.getLong("chats_since", 0)
+        set(value) = store.edit { putLong("chats_since", value) }
 
     /** When a check last ran, and when one last got an answer it could read. */
     var lastRun: Long
@@ -285,10 +308,20 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("forum_opened", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
         private set(value) = store.edit { putString("forum_opened", value.takeLast(100).joinToString(",")) }
 
-    /** The posts that a word you watch for alerted about, so the bell doesn't alert about the same ones later. */
-    var forumTold: List<Int>
-        get() = store.getString("forum_told", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
-        set(value) = store.edit { putString("forum_told", value.takeLast(60).joinToString(",")) }
+    /** The posts you were told about, by the site's bell or by us. Numbers only grow, so the newest are the ones that can come again. */
+    var forumTold: Set<Int>
+        get() = store.getString("forum_told", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet()
+        set(value) = store.edit { putString("forum_told", value.sorted().takeLast(200).joinToString(",")) }
+
+    /** The newest post you had in front of you in each topic, for the topics you opened last. */
+    val forumRead: Map<Int, Int>
+        get() = store.getString("forum_read", null).orEmpty().split(',').filter { ':' in it }.associate { it.substringBefore(':').toInt() to it.substringAfter(':').toInt() }
+
+    fun readPosts(topic: Int, last: Int) {
+        val now = forumRead
+        if (last <= (now[topic] ?: 0)) return
+        store.edit { putString("forum_read", ((now - topic).entries.toList().takeLast(99).map { it.key to it.value } + (topic to last)).joinToString(",") { "${it.first}:${it.second}" }) }
+    }
 
     fun openedTopic(id: Int) {
         if (id !in forumOpened) forumOpened = forumOpened + id
@@ -363,6 +396,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var orderMarksRead: Boolean?
         get() = if (store.contains("order_marks_read")) store.getBoolean("order_marks_read", false) else null
         set(value) = store.edit { if (value == null) remove("order_marks_read") else putBoolean("order_marks_read", value) }
+
+    /** Never open an order for an alert, only read your lists. To compare, see Alerts.order. */
+    var simpleOrders by flag("simple_orders", account = true, usual = false)
 
     var lastAlert: Long
         get() = store.getLong("last_alert", 0)
@@ -779,6 +815,13 @@ class Prefs private constructor(private val store: SharedPreferences) {
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) = store.edit { putBoolean(key, value) }
     }
 
+    /** A switch or a number as it is now, and of anything else only that it changed. For the log. */
+    fun plain(key: String): String = when (val now = store.all[key]) {
+        is Boolean, is Int -> "$now"
+        null -> "as it comes"
+        else -> "changed"
+    }
+
     /** What the last check found, for the home screen widget. Null when unknown or logged out. */
     var status: Status?
         get() = store.getString("status", null)?.let(::JSONObject)
@@ -948,7 +991,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")

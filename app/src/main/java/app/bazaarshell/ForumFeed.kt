@@ -13,7 +13,10 @@ object ForumFeed {
     /** @param last number of the newest post read there, 0 when the topic was never opened */
     data class Known(val posts: Int, val last: Int)
     /** @param first whether this post started the topic */
-    data class Found(val section: String, val topic: ForumPages.Topic, val page: Int, val post: ForumPages.Post, val first: Boolean)
+    data class Found(val section: String, val topic: ForumPages.Topic, val page: Int, val post: ForumPages.Post, val first: Boolean) {
+        /** Of the post. They only ever grow. */
+        val number get() = post.id.removePrefix("post_").toIntOrNull() ?: 0
+    }
     /** @param names each section as in its address, and what it is called */
     data class Look(val seen: Seen, val found: List<Found>, val names: Map<String, String>)
 

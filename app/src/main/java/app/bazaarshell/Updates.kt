@@ -75,6 +75,7 @@ object Updates {
         val latest = try {
             withContext(Dispatchers.IO) { ask() }
         } catch (e: IOException) {
+            Logbook.wrong(context, "when asking GitHub for a new version", e)
             return "Could not ask GitHub (${e.message ?: e.javaClass.simpleName})."
         }
         prefs.versionOut = latest
@@ -124,6 +125,7 @@ object Updates {
             try {
                 download(app)
             } catch (e: Exception) { // no connection, no space, or Android refuses
+                Logbook.wrong(app, "when updating", e)
                 Prefs(app).updating = false
                 val why = e.message ?: e.javaClass.simpleName
                 step.value = Step.Failed(if (e is IOException) "the download stopped ($why)" else why)

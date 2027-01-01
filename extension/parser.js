@@ -117,6 +117,6 @@
 
   (globalThis.Shell ||= {}).read = READ;
   (Shell.work ||= {}).read = ({ read, source, about }) => {
-    try { return { found: READ[read](source, about) }; } catch (e) { return { error: String(e) }; }
+    try { return { found: READ[read](source, about) }; } catch (e) { Shell.problem?.(`when reading ${read} out of a page`, e); return { error: String(e) }; }
   };
 })();

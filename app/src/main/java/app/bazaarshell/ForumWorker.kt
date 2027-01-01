@@ -43,6 +43,7 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
             Result.success()
         } catch (e: IOException) {
+            Logbook.wrong(applicationContext, "when copying the forum, try ${runAttemptCount + 1}", e)
             if (runAttemptCount < 8) Result.retry() else Result.failure()
         } finally {
             if (!quiet) notifications.cancel(ID)

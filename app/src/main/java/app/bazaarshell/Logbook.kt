@@ -15,6 +15,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * What the app does in the background, line by line, to find out why an alert came late or not at all. Off until you turn it
@@ -22,6 +23,8 @@ import java.util.concurrent.Executors
  *
  * It must be safe to show to a stranger. So nothing in it says who wrote, what they wrote, your name, what an order is about
  * or how to log in as you. Callers only pass on what kind of thing it was, and [clean] is for text that others wrote.
+ *
+ * What went wrong has the word ERROR in its line, with the place in our code, see [Faults]. The same one again is only counted.
  */
 object Logbook {
     private const val MOST = 800_000L // bytes, about a month of checks every 15 minutes
@@ -29,11 +32,15 @@ object Logbook {
     private val writer = Executors.newSingleThreadExecutor()
     @Volatile private var on: Boolean? = null
 
+    private val faults = Faults.Counter()
+
+    private fun isOn(context: Context) = on ?: Prefs(context).keepLog.also { on = it }
+
     private fun file(context: Context) = File(context.filesDir, "log.txt")
     private fun time(at: Long, pattern: String = "yyyy-MM-dd HH:mm:ss.SSS") = SimpleDateFormat(pattern, Locale.US).format(Date(at))
 
     fun add(context: Context, text: String) {
-        if (!(on ?: Prefs(context).keepLog.also { on = it })) return
+        if (!isOn(context)) return
         val app = context.applicationContext
         val line = "${time(System.currentTimeMillis())}  $text\n"
         writer.execute {
@@ -45,6 +52,22 @@ object Logbook {
         }
     }
 
+    /** Something that went wrong. @param where what we were doing */
+    fun wrong(context: Context, where: String, error: Throwable) {
+        if (isOn(context)) wrong(context, "$where: ${Faults.why(error)}")
+    }
+
+    fun wrong(context: Context, text: String) {
+        if (isOn(context)) faults.line("${Faults.WRONG} $text")?.let { add(context, it) }
+    }
+
+    /** The app is about to close, so this waits until the line is in the file. */
+    fun crash(context: Context, error: Throwable) {
+        if (!isOn(context)) return
+        add(context, "${Faults.WRONG} the app crashed: ${Faults.why(error)}")
+        writer.submit(Runnable {}).get(2, TimeUnit.SECONDS)
+    }
+
     fun turn(context: Context, to: Boolean) {
         if (!to) add(context, "log turned off")
         Prefs(context).keepLog = to
@@ -52,7 +75,10 @@ object Logbook {
         if (to) add(context, "log turned on")
     }
 
-    fun clear(context: Context) = writer.execute { file(context.applicationContext).delete() }
+    fun clear(context: Context) {
+        faults.clear()
+        writer.execute { file(context.applicationContext).delete() }
+    }
 
     /** Everything in it, after what is still being written. */
     private fun read(context: Context): String = writer.submit(Callable { file(context).takeIf { it.exists() }?.readText().orEmpty() }).get()
@@ -63,14 +89,17 @@ object Logbook {
     fun export(context: Context, most: Int = Int.MAX_VALUE): String {
         val log = read(context)
         val part = if (log.length > most) "(older lines left out)\n" + log.takeLast(most).substringAfter('\n') else log
-        return setup(context) + "\n" + part.ifEmpty { "(nothing written down yet)\n" }
+        val (kinds, times) = faults.count()
+        val wrong = "went wrong: ${log.lineSequence().count { it.drop(25).startsWith(Faults.WRONG) }} lines in all of the log. Look for the word ${Faults.WRONG}\n" +
+            (if (times > kinds) "since the app started, $times times, and more than once:\n${faults.repeated().joinToString("\n") { "  $it" }}\n" else "")
+        return setup(context) + wrong + "\n" + part.ifEmpty { "(nothing written down yet)\n" }
     }
 
     /** Which page, without what comes after its kind: that can be a name or an order. */
     fun page(link: String): String = Uri.parse(link).pathSegments.firstOrNull()?.let { "/$it/" } ?: "/"
 
     /** Something the site or Google said. Anything long enough to be a key or an id is cut out. */
-    fun clean(text: String): String = text.replace(Regex("\\s+"), " ").replace(Regex("[\\w+/=\\-.:%]{16,}"), "[...]").trim().take(160)
+    fun clean(text: String): String = Faults.clean(text)
 
     /** Why something may be slow right now. */
     fun asleep(context: Context): String = context.getSystemService(PowerManager::class.java).run {
