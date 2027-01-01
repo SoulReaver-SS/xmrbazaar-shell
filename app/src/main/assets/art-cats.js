@@ -569,18 +569,24 @@ var ART = {
     if (this.light || T.look.cursor !== 'on') return;
     const el = this.light = this.glow(T, 'opacity:0'), still = T.look.move === false || this.quiet;
     let x = 0, y = 0, moved = 0, last = 0, runs = 0;
+    let nap = 0;
+    const soon = (wait) => {
+      clearTimeout(nap);
+      if (wait > 20) nap = setTimeout(soon, wait - 10, 0); else if (!runs) runs = requestAnimationFrame(draw);
+    };
     const draw = (now) => {
       runs = 0;
       if (!this.lit || document.hidden) return;
-      if (now - last > 38 || moved > last) { last = now; this.beam(el, x + scrollX, y + scrollY, still ? 0 : now / 1000); }
-      if (!still && now - moved < 12000) runs = requestAnimationFrame(draw);
+      const gap = Math.max(40, Math.min(T.cost * 2.5, 500)); // between two drawings while the mouse is still, longer on a weak computer
+      if (now - last > gap - 5 || moved > last && gap < 60) { last = now; this.beam(el, x + scrollX, y + scrollY, still ? 0 : now / 1000); }
+      if (now - moved < (still ? 200 : 12000)) soon(last + gap - now);
     };
     addEventListener('pointermove', (e) => {
       this.lit = e.pointerType === 'mouse' && e.target.closest && !e.target.closest('a,button,.button,input,textarea,select,label,[role="button"],[data-bz-hand],[contenteditable]');
       el.style.opacity = this.lit ? 1 : 0;
       x = e.clientX; y = e.clientY; moved = performance.now();
       el.style.transform = `translate(${x}px,${y}px)`;
-      if (this.lit && !runs) runs = requestAnimationFrame(draw);
+      if (this.lit) soon(0);
     }, { passive: true, capture: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lit = false; el.style.opacity = 0; });
   },
