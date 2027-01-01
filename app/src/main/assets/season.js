@@ -190,6 +190,41 @@
     document.body.appendChild(c);
     return c;
   }
+  // ---- how often a scene draws ---------------------------------------------------------------------
+  /** Draws up to so many times a second, and not at all while the page is hidden. In between nothing runs, not even an empty frame, since
+   *  without a graphics chip each of those costs as much as the page is large. On a weak computer it takes its time: a message to ourselves
+   *  arrives when the page is done with painting, and a scene gets a quarter of the page's time at most, together with the weather in it. Where that is over, it draws less
+   *  often, and as soon as there is room again, more. weary: how many have to, so small extras stay out. */
+  function paced(rate, draw) {
+    paced.many++;
+    var last = 0, from = 0, count = 0, cost = 0, gap = 0, waits = false, tired = false, mail = new MessageChannel(), fastest = function () { return 1000 / (typeof rate === 'function' ? rate() : rate); };
+    mail.port1.onmessage = function () {
+      if (++count < 5) return; // the first ones prepare things
+      cost += (Math.min(performance.now() - from, cost * 3 + 25) - cost) * 0.12;
+      paced.cost = cost;
+      gap = Math.min(2000, cost * 4 * paced.many);
+      if (!tired && gap > fastest() * 2) { tired = true; paced.weary++; } else if (tired && gap < fastest() * 1.2) { tired = false; paced.weary--; }
+    };
+    function frame(t) {
+      waits = false;
+      if (document.hidden) return;
+      if (t - last >= Math.max(gap, fastest()) - 5) {
+        last = t; from = performance.now();
+        draw(t);
+        mail.port2.postMessage(0);
+      }
+      next();
+    }
+    function next() {
+      if (waits) return;
+      waits = true;
+      var left = last + Math.max(gap, fastest()) - performance.now() - 10;
+      if (left > 5) setTimeout(function () { requestAnimationFrame(frame); }, left); else requestAnimationFrame(frame);
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) next(); });
+    next();
+  }
+  paced.many = paced.weary = paced.cost = 0;
   /** Repeats something at random intervals, given in seconds, while the page is on screen. */
   function every(from, to, work) {
     (function again() {
@@ -739,7 +774,7 @@
     }
 
     // ---- running
-    var last = 0, before = scrollY, side = Math.random() < 0.5 ? -1 : 1, wind = side * storm, gust = wind, gustEnds = 0, looked = 0, grown = 0, pace = 0.03, eased = 0;
+    var last = 0, before = scrollY, side = Math.random() < 0.5 ? -1 : 1, wind = side * storm, gust = wind, gustEnds = 0, looked = 0, grown = 0, pace = 0.03, eased = 0, plenty = level.many, patience = 15000;
     function size() {
       w = document.documentElement.clientWidth || innerWidth; h = innerHeight;
       air.width = w * ratio; air.height = h * ratio;
@@ -806,16 +841,14 @@
       }
     }
     function frame(t) {
-      if (document.hidden) { last = 0; return; }
-      requestAnimationFrame(frame);
-      var busy = storm || finger && finger.push || bits.length || balls.some(function (b) { return !b.l || Math.abs(b.vx) > 12; });
-      if (!busy && t - last < 30) return; // 30 frames a second is plenty for snow, and easier on the battery
       var dt = last ? Math.min((t - last) / 1000, 0.1) : 0;
       last = t;
       if (t - looked > 700) { looked = t; findEdges(); }
       // A slow phone gets fewer flakes instead of a page that stutters.
       if (dt) pace += (dt - pace) * 0.05;
       if (pace > 0.055 && t - eased > 2500 && level.many > 0.8) { eased = t; level.many *= 0.6; flakes.length = Math.min(flakes.length, count()); }
+      // They come back when there is room again, each time a little more carefully.
+      if (pace < 0.04 && level.many < plenty && t - eased > patience) { eased = t; patience *= 2; level.many = Math.min(plenty, level.many / 0.6); while (flakes.length < count()) flakes.push(flake({}, false)); }
       step(dt, t);
       paint();
     }
@@ -828,8 +861,9 @@
     addEventListener('resize', function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) { size(); paint(); } });
     // Cards inside a sideways list move without the page scrolling, hence capture.
     document.addEventListener('scroll', function (e) { if (e.target !== document) { findEdges(); paint(); } }, { passive: true, capture: true });
-    requestAnimationFrame(frame);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) keep(); else requestAnimationFrame(frame); });
+    // 30 drawings a second are plenty for snow, and easier on the battery
+    paced(function () { return storm || finger && finger.push || bits.length || balls.some(function (b) { return !b.l || Math.abs(b.vx) > 12; }) ? 60 : 30; }, frame);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { last = 0; keep(); } });
     addEventListener('pagehide', keep);
     // The next page can load while this one is still there.
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a[href]')) keep(); }, true);
@@ -1066,25 +1100,24 @@
       if (bolt) { g.fillStyle = 'rgba(214,224,255,' + (0.11 * glow(bolt.t)).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
     }
 
-    var last = 0, looked = 0, pace = 0.016, eased = 0;
+    var last = 0, looked = 0, pace = 0.016, eased = 0, plenty = 0, patience = 15000;
     function frame(t) {
-      if (document.hidden) { last = 0; return; }
-      requestAnimationFrame(frame);
       var dt = last ? Math.min((t - last) / 1000, 0.06) : 0;
       last = t;
       if (t - looked > 700) { looked = t; findEdges(); }
       // A slow phone gets fewer drops instead of a page that stutters.
       if (dt) pace += (dt - pace) * 0.05;
-      if (pace > 0.034 && t - eased > 2500 && drops.length > 60) { eased = t; drops.length = Math.round(drops.length * 0.65); }
+      if (pace > 0.034 && t - eased > 2500 && drops.length > 60) { eased = t; plenty = Math.max(plenty, drops.length); drops.length = Math.round(drops.length * 0.65); }
+      if (pace < 0.022 && drops.length < plenty && t - eased > patience) { eased = t; patience *= 2; for (var n = Math.min(plenty, Math.round(drops.length / 0.65)); drops.length < n;) drops.push(drop({}, false)); }
       step(dt, t);
       paint(t);
     }
     size();
     addEventListener('resize', function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) size(); });
     document.addEventListener('scroll', function (e) { if (e.target !== document) findEdges(); }, { passive: true, capture: true });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) keep(); else requestAnimationFrame(frame); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { last = 0; keep(); } });
     addEventListener('pagehide', keep);
-    requestAnimationFrame(frame);
+    paced(60, frame);
   }
 
   // ---- christmas: santa ---------------------------------------------------------------------------
@@ -1192,7 +1225,7 @@
   // ---- matrix ---------------------------------------------------------------------------------------
   /** The code rain of the Matrix theme, with a trail that fades. It is behind the page, so it never runs over text on a card. */
   function rain() {
-    var c = document.createElement('canvas'), g = c.getContext('2d'), cell = 15, cols = [], last = 0, w, h;
+    var c = document.createElement('canvas'), g = c.getContext('2d'), cell = 15, cols = [], w, h;
     var SIGNS = '\uff71\uff72\uff73\uff74\uff75\uff76\uff77\uff79\uff7a\uff7b\uff7c\uff7d\uff7e\uff7f\uff80\uff82\uff83\uff85\uff86\uff87\uff88\uff8a\uff8b\uff8e\uff8f\uff90\uff91\uff92\uff93\uff94\uff95\uff97\uff98\uff9c0123456789XMR:.=*+<>';
     c.className = 'bz bz-back';
     c.setAttribute('aria-hidden', 'true');
@@ -1219,15 +1252,7 @@
     }
     size();
     addEventListener('resize', function () { if (innerWidth !== w || innerHeight !== h) size(); });
-    function frame(t) {
-      if (document.hidden) return;
-      requestAnimationFrame(frame);
-      if (t - last < 55) return;
-      last = t;
-      draw(1);
-    }
-    requestAnimationFrame(frame);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
+    paced(18, function () { draw(1); });
   }
 
   // ---- typing, for anonymous and mr. robot --------------------------------------------------------
@@ -1673,7 +1698,7 @@
     pick: function (step, many, own) { return (step + (own || 0) + Math.floor(step / many) % (many - 1 || 1)) % many; },
     /** Specks and hairs that are on the film for a single picture. */
     dust: function (c, w, h, step, color) {
-      if (look.specks === false) return;
+      if (look.specks === false || paced.weary) return;
       var old = look.specks === 'old', chance = T.seeded(step * 31 + 7), many = (3 + chance() * w * h / 150000) * (old ? 5 : 1);
       c.fillStyle = c.strokeStyle = color;
       for (var i = 0; i < many; i++) T.dot(c, chance() * w, chance() * h, 0.4 + chance() * 1.3);
@@ -1696,6 +1721,10 @@
       var to = T.over(x - wide / 2, y - high / 2, wide, high) ? 0 : 1;
       return piece.seen = piece.seen === undefined || look.move === false ? to : Math.max(0, Math.min(1, piece.seen + (to ? 0.25 : -0.5)));
     },
+    /** Whether this computer is too weak for small extras right now, see paced. */
+    get weary() { return paced.weary > 0; },
+    /** What one drawing costs here, in milliseconds. */
+    get cost() { return paced.cost; },
     /** Where someone tapped last and when, or where the mouse is. */
     finger: null,
     /** The Monero symbol. */
@@ -1739,7 +1768,7 @@
   function drawn() {
     var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || ART.solid || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
     var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
-    var state = {}, w, h, last = 0, box = null;
+    var state = {}, w, h, box = null;
     T.front = moving; // for art that puts canvases of its own on the page, behind this one
     if (strong) overPicture(look.glass !== false);
     if (look.dusk || look.opening) iris();
@@ -1816,17 +1845,7 @@
       g.restore();
       if (ART.clear) T.lines.forEach(function (l) { wipe(g, l); });
     }
-    function frame(t) {
-      if (document.hidden) return;
-      requestAnimationFrame(frame);
-      if (t - last < 1000 / (ART.pace || 30) - 4) return;
-      last = t;
-      step((t - begun) / 1000 + 8); // begins with something already there
-    }
-    if (strong && !calmly) {
-      requestAnimationFrame(frame);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
-    }
+    if (strong && !calmly) paced(function () { return ART.pace || 30; }, function (t) { step((t - begun) / 1000 + 8); }); // begins with something already there
   }
   /** The first page after dusk or dawn, or every one, opens from the middle, like the iris of an old film. Behind the page, so nothing you read gets covered. */
   function iris() {
