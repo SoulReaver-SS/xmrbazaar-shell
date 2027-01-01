@@ -58,7 +58,9 @@ jobs:
       - name: The refresh of the Top Sellers, on a made up site
         run: python3 tests/top_sellers_test.py
       - run: python3 extension/build.py "0.1.${{ github.run_number }}"
-      - run: for f in build/extension/*.js build/firefox/*.js; do node --check "$f"; done
+      - run: for f in build/extension/*.js build/extension/page/*.js build/firefox/*.js build/firefox/page/*.js; do node --check "$f"; done
+      - name: Each page gets the scripts it needs and no others
+        run: node tests/loading.mjs
       - name: What Mozilla checks before signing
         run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir build/firefox
       - uses: actions/upload-artifact@v7

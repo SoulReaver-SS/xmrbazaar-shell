@@ -1019,6 +1019,24 @@ One switch for anyone who would rather not have an unofficial app do anything wi
 - **Tested:** In Brave, in Firefox and on an emulated Android 15 phone with a pretend account: with the switch on, a check asked the site for nothing that needs a login, and turning it back brought the alerts and the number back.
 - **Code:** [Prefs.kt](app/src/main/java/app/bazaarshell/Prefs.kt), [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [prefs.js](app/src/main/assets/settings/prefs.js), [background.js](extension/background.js)
 
+### JavaScript-free mode
+
+*Automated tests only*
+
+For everyone who wants as little JavaScript as possible. One switch takes our own off every page of the site, and the pages come as the site made them. Off at first.
+
+It does not touch the site's own JavaScript. The messenger, the trollbox and the map are made of it. And it does not make the whole app or extension free of it: the settings are a page, and a browser extension runs nothing else in the background.
+
+- **Safety goes too:** No marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.
+- **What else stops:** Themes, colors, fonts, scenes, cursors, full width, drawings for listings, hidden parts of the homepage. People you hide show up again, also in the messenger. Filters for listings, report flags, keeping and fitting photos, new seller marks. The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, drafts, linked names. Reconnecting, saved replies, reporting messages as read, names for screen readers, everything about the trollbox. Notes and buttons on profiles, the repaired map, Clear notifications, your music.
+- **Alerts:** They still come. For a message they only say that there is one, not who wrote or what, because that is read in the site's messenger with a script of ours. So they also come for people whose messages you hide. In the app, Instant messages become a check every 5 minutes and auto reply sends nothing. In Brave and Chrome, native notifications rest, and checks by the clock take over.
+- **What stays:** Alerts for orders, reviews, the forum, prices, and the people and words you follow, the forum search, your lists and notes in the settings, and backups. In the app also going back without loading, and the text size.
+- **The key backup of the messenger** can't be saved in the app while this is on. Turn it off for that.
+- **The way back:** The coin button is a script too, so it is gone. The app shows a line above the page that opens its menu, and you can hold its icon and pick App settings. In a browser, click the icon of the extension while you are on the site.
+- **Everything you set up stays saved.** Open pages change when they load again.
+- **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
+- **Code:** `scripts()` in [background.js](extension/background.js), `installScripts()`, `connect()` and `inPage()` in [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), `jsFree` in [list.js](app/src/main/assets/settings/list.js), [loading.mjs](tests/loading.mjs)
+
 ### See what the app does
 
 *Automated tests only*

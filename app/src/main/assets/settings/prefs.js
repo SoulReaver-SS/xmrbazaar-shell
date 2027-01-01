@@ -14,7 +14,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   const TELLS = ['tell_reconnect', 'tell_read', 'tell_quiet', 'tell_warnings', 'tell_access', 'tell_saved', 'tell_reply', 'tell_push', 'tell_hidden', 'tell_names', 'tell_notes', 'tell_links', 'tell_looked',
     'tell_sellers', 'tell_photos', 'tell_fitted', 'tell_kept', 'tell_votes', 'tell_drafts', 'tell_dots', 'tell_search', 'tell_parts', 'tell_map', 'tell_back', 'tell_checks', 'tell_held'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_no_photo', 'hide_flagged', 'hide_new_listing', 'hide_stats', 'hide_banner', 'hide_categories', 'hide_buttons', 'hide_ad', 'hide_featured',
-    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', 'hide_repeats', 'chat_plain', 'simple_orders', 'top_only', ...TELLS];
+    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', 'hide_repeats', 'chat_plain', 'simple_orders', 'top_only', 'js_free', ...TELLS];
   const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5, help_clear: 70, chat_keep: 7, chat_every: 60 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */

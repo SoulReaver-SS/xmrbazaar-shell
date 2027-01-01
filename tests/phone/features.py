@@ -65,6 +65,17 @@ if part('pages'):
     @step('the key backup becomes a file')
     def _(): # the messenger hands it to saveAs(), which does nothing in an app by itself
         site_at('/messenger/'); page("saveAs(new Blob(['made up keys']),'backup-test.txt');0"); time.sleep(5); shot('save'); tap('^Save$',0,4); f=sh("find /sdcard/ -name 'backup-test*' 2>/dev/null").split(); ok('Android asks where, and the file is whole',bool(f) and sh(f'cat {f[0]}').strip()=='made up keys',f); sh(f'rm -f {f[0]}') if f else None
+    @step('JavaScript-free mode')
+    def _():
+        OURS="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"; BAR='JavaScript-free mode is on'
+        site_at('/',S('theme','amber')+B('js_free','true')+B('hide_repeats','true')); r=page(OURS); ok('nothing of ours is on the page, not even the line to the app',r==[0,0,0],r); shot('jsfree')
+        ok('a line above the page says so',texts(BAR),texts()[:10]); tap(BAR); r=texts(); ok('it opens the menu',any('Settings' in t for t in r) and any('Reload page' in t for t in r),r); ok('without what needs our code',not any(re.search('Trollbox|Clear notifications',t) for t in r),r); sh('input keyevent 4')
+        for p in ('/messenger/','/forum/topic/9/','/user/Zed/'): view(p); r=page(OURS); ok('nothing on '+p,r==[0,0,0],r)
+        sh('input swipe 540 700 540 1700 300'); time.sleep(2); ok('pulling down does nothing',not log('ERROR'),log('ERROR')); site_at('/'); ok('off: the button is back, and the line is gone',page("!!document.getElementById('bazaar-shell-button')") and not texts(BAR))
+    @step('only the files that are needed')
+    def _(): # each file leaves a name of its own on the page in the app
+        HAS="['Report','Repeats','Drafts','Names','Season','Tell','Write'].map(n=>window['__bazaarShell'+n]?1:0).join('')"
+        site_at('/'); r=page(HAS); ok('as it comes',r=='0011000',r); site_at('/',S('theme','cats')+B('report_cards','true')+B('hide_repeats','true')+B('keep_drafts','false')+B('look_alikes','false')+B('tell_names','true')); r=page(HAS); ok('with other switches',r=='1100110',r); ok('and the cats are there',count('.bz')>0)
     @step('nothing went wrong on the pages')
     def _(): r=log('ERROR|missing'); ok('the log has no error',not r,r[:5])
 if part('chat'):

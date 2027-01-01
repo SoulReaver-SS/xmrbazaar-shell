@@ -27,6 +27,9 @@ class Tab {
     var scripts: ScriptHandler? = null
     var installed: String? = null
 
+    /** Whether this web view has the line to the app, which only our code may use. */
+    var connected = false
+
     /** Who the page is about, empty for nobody. */
     var person = ""
 
@@ -56,6 +59,8 @@ class Tabs(
     private val build: (Tab) -> WebView,
     private val cookies: () -> String,
     private val shown: (Tab) -> Unit,
+    /** For a page that was still there and didn't load. */
+    private val kept: (WebView) -> Unit,
 ) {
     private val stack = ArrayList<Tab>()
     private var coming: Tab? = null
@@ -123,17 +128,17 @@ class Tabs(
         if (stack.size < 2) return false
         val left = stack.removeAt(stack.lastIndex)
         val tab = current
-        val kept = tab.web
-        if (kept == null) {
+        val there = tab.web
+        if (there == null) {
             val state = tab.state
             val web = wake(tab)
             if (state == null || web.restoreState(state) == null) web.loadUrl(tab.url)
         } else {
-            kept.visibility = View.VISIBLE
-            kept.onResume()
+            there.visibility = View.VISIBLE
+            there.onResume()
             // Prices, badges and the like should not get too old, and a page from before you logged in is wrong.
-            if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) kept.reload()
-            else kept.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('back', 'This page was still there, nothing was loaded.')", null)
+            if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) there.reload()
+            else kept(there)
         }
         sleep(left)
         tab.web?.requestFocus()

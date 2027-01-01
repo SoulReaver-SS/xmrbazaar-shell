@@ -53,11 +53,7 @@
     const at = [...String(e?.stack || '').matchAll(/([\w-]+\.js):(\d+):(\d+)/g)].find((m) => m[1] !== 'log.js');
     return `${name}: ${Shell.clean(text)}${at ? ', ' + Shell.place(at[1], +at[2], +at[3]) : ''}`;
   };
-  /** site.js is many of the app's files in one, so this says which of them it is, see build.py. */
-  Shell.place = (file, line, column) => {
-    const from = file === 'site.js' && (Shell.starts || []).findLast(([, start]) => start <= line);
-    return from ? `${from[0]} line ${line - from[1] + 1}:${column}` : `${file} line ${line}:${column}`;
-  };
+  Shell.place = (file, line, column) => `${file} line ${line}:${column}`;
   /** Something that went wrong. @param where what we were doing */
   Shell.problem = (where, e) => Shell.log(`${WRONG} ${where}: ${Shell.why(e)}`);
   const here = () => (!globalThis.document || Shell.background ? 'in the background' : location.origin === 'https://xmrbazaar.com' ? `on a page of the site (${Shell.pageOf(location.href)})` : `in ${location.pathname.slice(1)}`);
@@ -84,6 +80,7 @@
       `XmrBazaar Shell++ ${extension.version}, log taken out ${time(now)}, times are this computer's`,
       `browser: ${navigator.userAgent}${'brave' in navigator ? ' (Brave)' : ''}`,
       `went wrong: ${wrong.length ? `${wrong.length} different things, ${often} times in all. Look for the word ${WRONG}` : 'nothing'}`,
+      `JavaScript-free mode: ${yes(s.on('js_free'))}`,
       `alerts allowed: ${allowed === null ? 'unknown' : yes(allowed)}, open tabs of the site: ${tabs.length}, with the messenger: ${messengers}`,
       `own checks: ${s.on('by_schedule') ? 'by the hour, now ' : ''}${every(s.speedAt(now))}, next one ${clock ? time(clock.scheduledTime).slice(5, 19) : 'not planned'}, last check ${ago(s.raw.state_run)}, last look at the account ${ago(s.raw.state_full)}`,
       ...(s.native ? [

@@ -39,6 +39,13 @@
   };
 
   let s = await Shell.load();
+  // JavaScript-free mode leaves this file out, see scripts() in background.js. A page that was quicker gets nothing either.
+  if (s.on('js_free')) {
+    clearTimeout(giveUp);
+    cover.replaceSync('');
+    chrome.runtime.sendMessage({ scripts: true }).catch(() => {});
+    return;
+  }
   const theme = s.theme, html = document.documentElement;
 
   // The site picks its light or dark stylesheet, and matching icons, from this cookie. On the first page after a change it is too late for that.
@@ -53,20 +60,7 @@
   } else sessionStorage.removeItem(AGAIN);
 
   const marks = () => (s.on('show_notes') ? Object.fromEntries(Object.entries(s.notes).map(([name, n]) => [name, n.kind || 'plain'])) : {});
-  /** What a page is made from. When it changes, the page loads again. */
-  const made = (from) => ({
-    tells: from.tells, noPhoto: from.noPhoto, bare: from.on('hide_no_photo'), newListing: from.on('hide_new_listing'), stats: from.on('hide_stats'), browse: from.on('hide_browse'), headings: from.on('heading_links'),
-    wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait, black: from.on('report_black') },
-    forum: { icon: from.on('forum_icon'), link: from.on('forum_link'), dots: from.on('forum_dots'), follow: from.on('forum_follow') },
-    font: from.theme.font, cursor: from.fileOf('cursor', from.theme)?.at || 0, hand: from.fileOf('hand', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
-    among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
-    paint: from.theme.paint(), season: from.theme.season, base: from.theme.base, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
-    picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), listingWords: from.lines('listing_words'), chat: from.chat, old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
-    featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
-    clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
-    newSellers: from.on('new_sellers'), topOnly: from.on('top_only'), lookAlikes: from.on('look_alikes'), chatWarnings: from.on('chat_warnings'), reviewCheck: from.on('review_check'), scamReport: from.on('scam_report'), fitPhotos: from.on('fit_photos'),
-    readNow: from.on('read_now'), log: from.raw.keep_log === true, quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
-  });
+  const made = Shell.made;
   const now = made(s), stamp = JSON.stringify(now);
   /** What is new on the forum, for forum.js. */
   const forumState = () => ({ sections: s.sections, news: s.raw.state_forum_new || [], opened: s.raw.state_forum_opened || [],
@@ -84,10 +78,11 @@
   };
   const send = (state) => ears.forEach((run) => run({ data: JSON.stringify(state) }));
 
-  for (const [name, run] of Object.entries(Shell.page)) {
-    if (name === 'theme.js' ? now.theme : name !== 'season.js' || now.busy) {
-      try { run(app, prefs, now.theme, Shell.art[now.season]?.()); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); Shell.problem(`when ${name} started on a page (${Shell.pageOf(location.href)})`, e); }
-    }
+  // Only the files this page needs are here, see parts.js. One that is missing comes now.
+  const names = Shell.parts(now, location.pathname), missing = names.filter((name) => !(name in Shell.page));
+  if (missing.length) await chrome.runtime.sendMessage({ parts: missing }).catch(() => {});
+  for (const name of names.filter((one) => !one.startsWith('art-'))) {
+    try { Shell.page[name](app, prefs, now.theme, name === 'season.js' ? Shell.page[`art-${now.season}.js`]?.() : undefined); } catch (e) { console.error('XmrBazaar Shell++: ' + name, e); Shell.problem(`when ${name} started on a page (${Shell.pageOf(location.href)})`, e); }
   }
   clearTimeout(giveUp);
   uncover();
@@ -257,6 +252,7 @@
     if (document.hidden) return; // when you come back to it
     if (window.__bazaarShellTyped?.()) return ui.toast('Reload this page to see the new settings. It waits because you are writing something.');
     document.cookie = `dark_mode=${s.theme.dark ? 'dark' : 'light'}; path=/; max-age=31536000; secure`;
+    await chrome.runtime.sendMessage({ scripts: true }).catch(() => {}); // so that the page which comes now has the files for it
     location.reload();
   }
   let soon, onlyHidden = !!s.raw.state_quiet?.on; // whether all that is unread is from people whose messages you hide

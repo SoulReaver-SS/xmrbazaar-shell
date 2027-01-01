@@ -11,6 +11,8 @@
   python additions.py tells    the short lines that show what the extension is doing
   python additions.py fonts    what each font does to a page, and the font each theme comes in
   python additions.py rest     smaller things: the look of the settings, the Zone, the forum as a file, settings of the last release, a question before fast checks
+  python additions.py loading  which scripts a page really gets, with a theme changed while it is open. The rest of that is in ../loading.mjs
+  python additions.py jsfree   JavaScript-free mode: nothing of ours on a page, the way back to the settings, and alerts without a name
   python additions.py speed    the saved chat with 100,000 made up messages
 """
 import asyncio,base64,os,sys,json,browser,site_copy,made_up as M
@@ -193,7 +195,7 @@ async def main():
         S['pages']['/']=M.page('<p>nothing we know</p>'); await p.go(SITE+'/',4); await has("a part of the site's page that is gone",'ERROR on a page (/)','.listings-product')
         inpage=lambda code: w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>{setTimeout(()=>{%s},0)}})).then(()=>0)"%code)
         await p.js("document.dispatchEvent(new CustomEvent('bazaarshell-problem',{detail:'telling the site what you read|mark_it is not a function'}));0"); await asyncio.sleep(.4); await has('trouble that was caught among the site\'s own scripts','ERROR when telling the site what you read on a page')
-        await inpage("Shell.page['font.js'](null,null,null)"); await asyncio.sleep(.5); await has('an error in a page script','ERROR on a page of the site (/)','font.js line')
+        await inpage("Shell.page['browse.js'](null,null,null)"); await asyncio.sleep(.5); await has('an error in a page script','ERROR on a page of the site (/)','browse.js line')
         await w.js("setTimeout(()=>matches(null,'x'),0);0"); await asyncio.sleep(.4); await has('an error nobody caught in the background','ERROR in the background','background.js line')
         await p.js("setTimeout(()=>{throw new Error('the site\\'s own trouble')},0);0"); await asyncio.sleep(.5); l=await log(); ok("the site's own errors stay out","own trouble" not in l)
         await w.js("globalThis.RealSocket=WebSocket;globalThis.WebSocket=function(a){const s={close(){},send(){}};setTimeout(()=>s.onclose&&s.onclose(),30);return s};0"); await w.js(again); await has('the trollbox cut off','ERROR','trollbox','no connection')
@@ -325,6 +327,36 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
             await q.js("[...document.querySelectorAll('#main button,#main label,#main option')].find(x=>x.textContent.trim()===%s||x.getAttribute('aria-label')===%s)?.click();0"%(json.dumps(text),json.dumps(text))); await asyncio.sleep(.4)
             r=await q.js("document.querySelector('dialog[open]')?.innerText||''"); await q.js("[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent==='Turn on')?.click();0"); await asyncio.sleep(.5); return 'permanent notification' in r
         r=[await speed(x) for x in ('10','5','10','30','5')]; now=await w.js("Shell.load().then(s=>s.number('check_every'))"); ok('asked when it gets fast, not between 10 and 5, and again after a slow one',r==[True,False,False,False,True] and now==5,(r,now))
+    if what in('loading','jsfree'):
+        # what runs in our own world on the open page, asked through the background part, which works in both browsers
+        mine=lambda: w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>globalThis.Shell&&Shell.page?Object.keys(Shell.page).sort().join():'nothing'})).then(r=>r[0].result)")
+        there=lambda: w.js("chrome.scripting.getRegisteredContentScripts().then(all=>all.length)")
+        S['pages']['/']=M.home(*CARDS,troll=M.TROLL); button="!!document.getElementById('bazaar-shell-button')"
+    if what=='loading':
+        needed=lambda path: w.js("Shell.load().then(s=>Shell.parts(Shell.made(s),'%s').sort().join())"%path)
+        for o in ({},{'theme':'cats'},{'theme':'matrix','hide_repeats':True},{'theme':'site-dark','hide_repeats':None,'look_alikes':False,'keep_drafts':False}):
+            await save(o); await asyncio.sleep(.5); await p.go(SITE+'/',1.2); a,b2=await mine(),await needed('/'); ok(f'exactly what it needs with {o}',a==b2,(a,b2))
+        await save({'look_alikes':None,'keep_drafts':None})
+        for path in ('/forum/','/messenger/'): S['pages'][path]=M.page('<p>x</p>'); await p.go(SITE+path,1); a,b2=await mine(),await needed(path); ok('and on '+path,a==b2 and ('write.js' in a)==(path=='/forum/') and ('access.js' in a)==(path=='/messenger/'),(a,b2))
+        await p.go(SITE+'/',1.2); await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'theme':'cats'}); await asyncio.sleep(2.5); a=await mine(); ok('a theme picked while the page is open brings its drawings','art-cats.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
+        # as if the page had been quicker than the registration
+        await w.js("chrome.scripting.getRegisteredContentScripts({ids:['page']}).then(([x])=>chrome.scripting.updateContentScripts([{id:'page',js:x.js.filter(f=>!/art-|season|names/.test(f))}])).then(()=>1)"); await p.go(SITE+'/',1.8); a=await mine(); ok('what is missing comes late, and still works','art-cats.js' in a and 'names.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
+        # and as if the browser had forgotten everything
+        await w.js("chrome.scripting.unregisterContentScripts().then(()=>chrome.storage.session.remove('begun')).then(()=>1)"); await p.go(SITE+'/',.8); ok('without a registration a page is the site\'s own',not await p.js(button)); await w.js('begin().then(()=>1)'); await asyncio.sleep(1.5); ok('the background part brings the code back into it',await p.js(button)); await p.go(SITE+'/',1); ok('and into the next page',await p.js(button))
+    if what=='jsfree':
+        await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
+        await save({'theme':'amber','hidden':'Bob','report_cards':True}); await asyncio.sleep(.4); await p.go(SITE+'/',1.2); bob="getComputedStyle([...document.querySelectorAll('.listings-product')].find(c=>/Bob/.test(c.textContent))).display"
+        ok('before: the button is there and Bob is not',await p.js(button) and await p.js(bob)=='none')
+        ours="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"
+        await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'js_free':True}); await asyncio.sleep(2.5)
+        r=await p.js(ours); ok('the open page loads again, with nothing of ours',r==[0,0,0],r); ok('not in our own world either',await mine()=='nothing',await mine()); ok('nothing is registered',await there()==0); ok('Bob shows again',await p.js(bob)!='none'); await p.shot('add_jsfree.png')
+        for path in ('/search/','/forum/','/messenger/','/map/','/about/'): S['pages'].setdefault(path,M.page('<p>x</p>')); await p.go(SITE+path,.8); r=await p.js(ours); ok('nothing on '+path,r==[0,0,0],r)
+        await w.js("globalThis.opened=[];globalThis.openSettings=async(x)=>{opened.push(x)};0"); await p.go(SITE+'/',.8); await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>openSite(t[0])).then(()=>1)"); r=await w.js('opened'); ok('a click on the icon opens the settings',r==[''],r)
+        # a message: that there is one, not from whom, and the messenger isn't asked
+        await save({'check_every':15,'message_detail':2}); S['account']={'items':[],'messages':False}; await w.js('check().then(()=>1)'); S['account']={'items':[],'messages':True}; n=len(S['log']); await w.js('check().then(()=>1)'); await asyncio.sleep(.5)
+        r=await w.js('shown'); ok('a message gives an alert without a name',any(x[2]=='You have unread messages.' for x in r),r); ok('and the unseen messenger stays closed',not [x for x in S['log'][n:] if '/messenger' in x[0]],S['log'][n:])
+        S['account']=None; await save({'js_free':None,'check_every':0}); await asyncio.sleep(.6); await p.go(SITE+'/',1.2); ok('off: everything is back',await p.js(button) and await p.js(bob)=='none' and await there()>3)
+        q=await b.tab(await w.js("chrome.runtime.getURL('settings.html#dev')"),1); r=await q.js("document.getElementById('main').textContent"); ok('the settings say what stops',all(x in r for x in ('JavaScript-free mode','What stops','Nothing warns you anymore','What stays','The way back')),r[:300])
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));
