@@ -41,7 +41,7 @@ The easiest way is GitHub: fork the repository, open **Actions**, **phone tests*
 - **alerts:** what alerts say, instant messages, tapping an alert or a stack of them, and the scenes behind a chat, on the pretend site
   With it run `native push` and `native log`: native notifications with real pushes, and the log. They go through Google to the emulated phone, with a key made for that one run ([webpush.py](webpush.py))
 - **update:** an old version that installs a newer one
-- **live:** the app as it is on the real site, as a guest and at the pace of a person. `live chat` reads the real trollbox with the app's own connection, writes nothing there, and times the saved chat with 100,000 made up messages. `live added` is: the forum icon, the trollbox on the left, drawings and a font, your own music, a page without internet, and the settings in all looks
+- **live:** the app as it is on the real site, as a guest and at the pace of a person. `live chat` reads the real trollbox with the app's own connection, writes nothing there, and times the saved chat with 100,000 made up messages. `live safe` counts new sellers, badges, look-alike names and someone's public reviews. `live added` is: the forum icon, the trollbox on the left, drawings and a font, your own music, a page without internet, and the settings in all looks
 - **everything:** the three above at once
 - **Or only these:** single tests by name, like `"live search 35 app", "chats read 35 test"`. The number is the Android version
 - **pictures:** no test, but the phone pictures on the GitHub page, taken from the latest release

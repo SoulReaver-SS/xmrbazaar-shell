@@ -480,11 +480,11 @@ if part('safe'): # new sellers, only Top Sellers, look-alike names, counting rev
     def logged(p): return [l[24:200] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
     @step('new sellers')
     def _():
-        put(S('theme','amber')+B('keep_log','true')+TELLS); view('/search/?action=search_listings&sort_by_form=new',14); say(page(CARDS)); say(lines(12))
+        put(S('theme','amber')+B('keep_log','true')+B('top_only','false')+TELLS); view('/search/?action=search_listings&sort_by_form=new',14); say(page(CARDS)); say(lines(12))
         for y in (1500,3500,6000,9000): page(f'scrollTo(0,{y})'); time.sleep(5)
         say(page(CARDS)); say(page(KNOWN)); page("document.querySelector('.bazaar-shell-new')?.scrollIntoView({block:'center'})"); time.sleep(1); page("document.querySelector('.bazaar-shell-new')?.click()"); shot('sprout'); say(logged('safety|ERROR|missing'))
     @step('only Top Sellers')
-    def _(): flip('top_only',True); view('/',14); say(page(CARDS)); shot('top'); flip('top_only',False)
+    def _(): flip('top_only','true','boolean'); view('/',14); say(page(CARDS)); shot('top'); flip('top_only','false','boolean')
     @step('look-alike names')
     def _():
         for at in ('/forum/topic/12/','/forum/topic/29/','/forum/'): view(at,12); say(at,'names',page("document.querySelectorAll('.forum-post-username,.forum-topic-publisher').length"),'marked',page("document.querySelectorAll('.bazaar-shell-alike').length"),page(KNOWN),lines(5))
