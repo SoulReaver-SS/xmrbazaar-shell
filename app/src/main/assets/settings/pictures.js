@@ -28,11 +28,10 @@ Shell.pictures = function () {
   const el = Shell.el, Time = Shell.schedule;
   const press = (what, name, on, run, ...inside) => el('button.' + what, { type: 'button', 'aria-label': name, 'aria-pressed': on, onclick: run }, inside);
 
-  /** How often to check: a line with a stop for each speed, and what the fast ones cost on a phone. */
+  /** How often to check: a line with a stop for each speed. */
   function steps(speeds, now, set) {
     const name = (v) => (v === 0 ? 'Off' : v === Time.INSTANT ? 'Instant' : v === 60 ? '60 min' : String(v)), order = [...speeds].sort(([a], [b]) => (b === 0) - (a === 0) || (a === Time.INSTANT) - (b === Time.INSTANT) || b - a);
-    const battery = (level) => el('i.battery.b' + level, {}, el('i'));
-    return el('div.pic.steps', { style: `--n:${order.length}` }, Shell.app && el('div.batteries', { 'aria-hidden': true }, battery(3), battery(2), battery(1)),
+    return el('div.pic.steps', { style: `--n:${order.length}` },
       el('div.stops', {}, order.map(([v, long]) => press('stop', long, v === now, () => set(v), el('i'), el('span', {}, name(v))))));
   }
   /** A day as a bar, with a piece for each row of the schedule. */

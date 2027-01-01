@@ -35,9 +35,11 @@ Shell.list = function (s, ui, host) {
   const push = raw.state_push, pushWorks = s.native && !!push?.who && !push.trouble, info = raw.state_info || {};
   const speeds = [Time.OFF, ...(APP && info.instant ? [Time.INSTANT] : []), ...Time.SPEEDS.slice(1)].map((v) => [v, speedName(v)]);
   const isFast = (speed) => APP && speed !== Time.OFF && speed < 15;
-  /** What a fast speed costs on a phone, before you turn it on. Slow ones need no question. */
+  /** Whether you have a speed that puts up the permanent notification already. Instant messages have a warning of their own. */
+  const warned = s.speeds.some((v) => v !== Time.INSTANT && isFast(v));
+  /** What a fast speed costs on a phone, before you turn it on. Slow ones need no question, and neither does going from one fast speed to another. */
   function explain(speed, apply) {
-    if (!isFast(speed)) return apply();
+    if (!isFast(speed) || (warned && speed !== Time.INSTANT)) return apply();
     const permanent = 'It puts a permanent notification in your status bar, because Android only allows checks this often while one is there. ' +
       (s.on('by_schedule') ? 'It goes away in the slower hours. ' : '') + 'You can hide it with the option that appears below.';
     ui.ask(speedName(speed), speed === Time.INSTANT
@@ -108,7 +110,7 @@ Shell.list = function (s, ui, host) {
           (pushWorks && s.allDay !== Time.INSTANT ? 'Replaced by native notifications. ' + (s.allDay ? 'Takes over again if they stop working. ' : 'Off, so nothing takes over if they stop working. ') : '') + daily + speedText, speeds, s.allDay, setSpeed,
           { faded: pushWorks && s.allDay !== Time.INSTANT, pic: () => ui.steps(speeds, s.allDay, setSpeed), words: 'speed interval how fast notifications minutes battery turn on off' }),
         toggle('Different speeds by the hour', hours ? 'Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : 'Pick the hours yourself', hours ? hoursNote() : 'Lets you check often at work, less in the evening and not at all at night. Off is the same speed all day.', hours,
-          async (on) => { const list = on && !s.slots.length ? Time.EXAMPLE : s.slots; const go = async () => { await save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }); if (on) await host.allow(); }; return on ? explain(list.map((x) => x.speed).find(isFast) ?? 60, go) : go(); },
+          async (on) => { const list = on && !s.slots.length ? Time.EXAMPLE : s.slots; const go = async () => { await save({ by_schedule: on, ...(on && !s.slots.length ? { schedule: JSON.stringify(Time.EXAMPLE) } : {}) }); if (on) await host.allow(); }; const fast = list.map((x) => x.speed).filter(isFast); return on ? explain(fast.find((v) => v === Time.INSTANT) ?? fast[0] ?? 60, go) : go(); },
           { pic: () => ui.day(s.slots.length ? s.slots : Time.EXAMPLE, hours), words: 'schedule night work times when to check' }),
         ...(hours ? slotRows() : []),
       ] },
@@ -232,7 +234,7 @@ Shell.list = function (s, ui, host) {
   function listings() {
     const parts = HOME(), gone = parts.filter((p) => p.on).length, wide = s.wide;
     const place = pick('Position', { left: 'Left', middle: 'Middle', right: 'Right' }[s.trollboxPlace], 'Which side of the page it sits on. The site has it on the right.', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']], s.trollboxPlace, (v) => save({ trollbox_place: v }), { words: 'trollbox move' });
-    const clear = item('slider', 'Transparency', s.trollboxClear + ' %', '0 is solid, like on the site. 100 has no background at all. The text stays readable, and the box turns solid while you write in it or point at it.', { now: s.trollboxClear, set: (v) => save({ trollbox_clear: v }), words: 'trollbox see through opacity' });
+    const clear = item('slider', 'Transparency', s.trollboxClear + ' %', '0 is solid, like on the site. 100 has no background at all. It stays that way while you press the box or write in it, and the text stays readable. Over the whole {page} it is solid.', { now: s.trollboxClear, set: (v) => save({ trollbox_clear: v }), words: 'trollbox see through opacity' });
     return [
       { items: [
         { ...item('set', 'Parts of the homepage', `{Tap} a part to hide it${gone ? `, ${gone} hidden` : ''}`, 'What you hide here only goes away for you. Everything can still be found through the search and the menu.', { words: 'remove hide home banner ads' }), heading: 'On the homepage, hide', items: parts, pic: () => ui.home(parts) },
@@ -249,11 +251,12 @@ Shell.list = function (s, ui, host) {
       ] },
       { title: 'Report', items: [
         flag('report_cards', 'Report flag on cards', 'Under the lock', 'A small flag on every listing in a list. One {tap} reports it to the site as inappropriate content, in your name, and the card goes away. You need to be logged in.', { untested: true, words: 'flag inappropriate' }),
+        flag('report_black', 'Keep the flag black', 'In every theme', 'The flag on cards is black in every theme, with a thin light edge where the cards are dark. It still turns red when you point at it or press it. Off, it is gray on the darkest cards.', { faded: !s.on('report_cards'), words: 'color report flag' }),
         flag('report_page', 'Report button on a listing', 'Near the top of its page', 'The same as a button on the page of a listing. The site\'s own link at the bottom stays, for other reasons or a note.', { untested: true, words: 'flag inappropriate' }),
         pick('Time to undo', `${s.reportWait} seconds`, 'How long you can take a report back before it is sent.', [[3, '3 seconds'], [5, '5 seconds'], [10, '10 seconds']], s.reportWait, (v) => save({ report_wait: v }), { faded: !s.on('report_cards') && !s.on('report_page'), words: 'report countdown' }),
       ] },
       { title: 'Trollbox', items: [
-        { ...item('set', 'Trollbox', 'Where it sits and how see-through it is', 'The text stays readable, and the box turns solid while you write in it or point at it.', { words: 'chat position left middle transparent' }), heading: null, items: [place, clear], pic: () => ui.trollbox(place, clear) },
+        { ...item('set', 'Trollbox', 'Where it sits and how see-through it is', 'The text stays readable, and the box stays as see-through while you press it or write in it.', { words: 'chat position left middle transparent' }), heading: null, items: [place, clear], pic: () => ui.trollbox(place, clear) },
         flag('trollbox_full', 'Open the trollbox fullscreen', APP ? 'Back makes it small again' : 'Esc makes it small again', `As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the {page}. ${APP ? 'Back' : 'Esc'} makes it small again.`),
       ] },
       { title: 'Forum', items: [
@@ -313,11 +316,14 @@ Shell.list = function (s, ui, host) {
       open('Restore a backup', 'Pick a file you saved', 'Replaces everything set up here now: themes, hidden people, people you follow, notes, saved replies and alerts. Your login and messages stay as they are.', 'Choose a file', () => host.restore(), { words: 'import new phone' }),
     ] },
   ];
-  const LOOKS = [['text', 'Text'], ['pictures', 'Pictures'], ['office', 'Office PC'], ['setup', 'PC setup screen'], ['desktop', 'Black and white desktop'], ['handheld', 'Handheld game']];
+  const LOOKS = [['pictures', 'Pictures'], ['text', 'Text'], ['office', 'Office PC'], ['setup', 'PC setup screen'], ['desktop', 'Black and white desktop'], ['handheld', 'Handheld game']];
   function dev() {
     const tell = (key, title, short, text) => flag('tell_' + key, title, short, text), lines = APP ? info.logLines || 0 : (raw.state_log || []).length, logs = raw.keep_log === true;
     return [
-      { items: [pick('Look of the settings', LOOKS.find(([id]) => id === s.look)[1], 'Every look has the same settings in the same places. Text explains each one right there, Pictures shows short lines with a ? for more, and the other four are for fun.', LOOKS, s.look, (v) => save({ settings_look: v }), { pic: () => ui.looks(LOOKS, s.look, (v) => save({ settings_look: v })), previews: ui.lookPictures, words: 'retro theme design old windows game' })] },
+      { items: [pick('Look of the settings', LOOKS.find(([id]) => id === s.look)[1], 'Every look has the same settings in the same places. Pictures shows short lines with a ? for more, Text explains each one right there, and the other four are for fun.', LOOKS, s.look, (v) => save({ settings_look: v }), { pic: () => ui.looks(LOOKS, s.look, (v) => save({ settings_look: v })), previews: ui.lookPictures, words: 'retro theme design old windows game' }),
+        item('slider', 'Transparency of the question marks', s.helpClear + ' %', 'The ? behind a setting. 0 shows it in full, and 100 makes it invisible, but it can still be pressed. The look with full texts has none.', { now: s.helpClear, set: (v) => save({ help_clear: v }),
+          moved: (v) => document.documentElement.style.setProperty('--faint', v), faded: s.look === 'text', words: 'help opacity see through faint' }),
+      ] },
       { title: 'Your account', items: [
         toggle('Keep every feature that touches my account off', 'Themes, hiding and search still work', 'If you would rather not have this {it} do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.', s.accountOff,
           (on) => host.accountOff(on), { words: 'privacy login leave alone disable', always: true }),

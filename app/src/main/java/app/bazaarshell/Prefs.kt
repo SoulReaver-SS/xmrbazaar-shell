@@ -239,7 +239,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         if (speed == Schedule.INSTANT || !nativePush || bySchedule && speed == Schedule.OFF) return speed
         val account = if (backupEvery > 0) backupEvery else RENEW_ALONE // that one only renews the sign-up
         if (!pushWorks) return if (speed != Schedule.OFF) speed else minOf(60, account)
-        return if (watching || watchPrices || waits) 15 else account
+        return if (watching || waits) 15 else account // your wishlist is read together with the account
     }
 
     val pace: Int get() = paceAt(System.currentTimeMillis())
@@ -408,9 +408,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
     private fun lines(key: String) = store.getString(key, null).orEmpty().lines().filter { it.isNotBlank() }
 
     /** What following someone tells you about. */
-    enum class Follow(val key: String, val title: String, val inText: String, val detail: String) {
-        LISTINGS("listings", "New listings", "listings", "When they offer something new."),
-        FORUM("forum", "Forum posts", "forum posts", "When they start a topic or write in one. Comments on listings are not included.");
+    enum class Follow(val key: String, val title: String, val inText: String, val does: String, val detail: String) {
+        LISTINGS("listings", "New listings", "listings", "post a new listing", "When they offer something new."),
+        FORUM("forum", "Forum posts", "forum posts", "write on the forum", "When they start a topic or write in one. Comments on listings are not included.");
 
         /** The setting with the people you follow, but not for this. */
         val not get() = "follow_not_$key"
@@ -575,7 +575,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** Alert when something on your wishlist gets cheaper. */
     var watchPrices: Boolean
-        get() = !accountOff && store.getBoolean("watch_prices", false)
+        get() = !accountOff && store.getBoolean("watch_prices", true)
         set(value) = store.edit { putBoolean("watch_prices", value) }
 
     /** Prices at the last look, by listing. Null before the first one. */
@@ -686,10 +686,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** One click reports a listing, after some seconds in which you can take it back. */
     var reportCards by flag("report_cards", account = true, usual = false)
     var reportPage by flag("report_page", account = true, usual = false)
+    var reportBlack by flag("report_black")
     val reportWait: Int get() = store.getInt("report_wait", 5).takeIf { it in listOf(3, 5, 10) } ?: 5
 
     /** Leave out the site's messages about a closed WebSocket. */
-    var quietSocket by flag("quiet_socket", usual = false)
+    var quietSocket by flag("quiet_socket")
 
     /** Where the trollbox opens, and how see-through it is, from 0 to 100. */
     val trollboxPlace: String get() = store.getString("trollbox_place", null)?.takeIf { it in listOf("left", "middle") } ?: "right"
@@ -886,19 +887,20 @@ class Prefs private constructor(private val store: SharedPreferences) {
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
             "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
             "post_links", "tall_box", "check_after", "forum_icon", "forum_dots", "forum_follow", "thread_alerts", "heading_links", "bb_buttons", "map_fix",
+            "watch_prices", "quiet_socket", "report_black",
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "quiet_socket")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")
         private val YOURS = FLAGS + OFF + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "hide_categories",
-            "hide_subtitles", "hide_buttons", "hide_ad", "no_photo", "account_off", "watch_prices", "notes",
+            "hide_subtitles", "hide_buttons", "hide_ad", "no_photo", "account_off", "notes",
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
-            "message_detail", "icon_on_alerts", "forum_newest", "forum_sections", "wide", "trollbox_place", "trollbox_clear", "report_wait", "settings_look",
+            "message_detail", "icon_on_alerts", "forum_newest", "forum_sections", "wide", "trollbox_place", "trollbox_clear", "report_wait", "settings_look", "help_clear",
         ) + Follow.entries.map { it.not } + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
     }
 }

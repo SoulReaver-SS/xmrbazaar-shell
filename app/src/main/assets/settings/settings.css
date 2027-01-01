@@ -80,8 +80,9 @@ p.end { text-align: right; max-width: none; margin: 12px 0 0 }
 @keyframes here { 0%, 40% { background: var(--fill); color: var(--onFill) } }
 .go { border: 0; background: none; padding: 7px 0 7px 7px; color: var(--muted) }
 .go svg { width: 18px; height: 18px }
-.help { width: 25px; height: 25px; padding: 0; border-radius: 50%; background: none; border: 1.5px solid var(--muted); color: var(--muted); font-size: 13px; line-height: 1; font-weight: 600; flex: none }
+.help { opacity: calc(1 - var(--faint, 60) / 100); width: 25px; height: 25px; padding: 0; border-radius: 50%; background: none; border: 1.5px solid var(--muted); color: var(--muted); font-size: 13px; line-height: 1; font-weight: 600; flex: none }
 .help::after { content: ""; position: absolute; width: 44px; height: 44px; margin: -29px 0 0 -26px } /* easier to hit than it looks */
+.help:hover, .help:focus-visible, .help[aria-expanded=true] { opacity: 1 }
 .help[aria-expanded=true] { background: var(--fill); border-color: var(--fill); color: var(--onFill) }
 .pick { display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 400; padding: 7px 8px 7px 12px; background: var(--bg); max-width: 250px }
 .pick > span:not(.photos):not(.mini) { min-width: 0 }
@@ -176,12 +177,6 @@ i.dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px s
 .pic { padding: 16px; background: var(--bg); background: color-mix(in srgb, var(--bg) 55%, var(--surface)) }
 .pic button { font-weight: 400 }
 .steps { padding: 16px 8px 12px }
-.batteries { display: flex; justify-content: space-between; padding: 0 14px 14px }
-.battery { display: block; width: 32px; height: 16px; border: 2px solid var(--muted); border-radius: 4px; padding: 1.5px; position: relative }
-.battery::after { content: ""; position: absolute; right: -5px; top: 3px; width: 3px; height: 6px; background: var(--muted); border-radius: 1px }
-.battery i { display: block; height: 100%; border-radius: 1px; width: 100%; background: var(--good) }
-.b2 i { width: 55%; background: var(--careful) }
-.b1 i { width: 25%; background: var(--avoid) }
 .stops { display: grid; grid-template-columns: repeat(var(--n), 1fr); position: relative }
 .stops::before { content: ""; position: absolute; height: 4px; border-radius: 2px; top: 12px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); background: var(--border) }
 .stop { border: 0; background: none; padding: 3px 0 0; position: relative; font-size: 12.5px; color: var(--muted) }

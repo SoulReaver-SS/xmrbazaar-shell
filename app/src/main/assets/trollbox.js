@@ -20,24 +20,23 @@
   var SMALL = 'html:not(.' + FULL + ') .trollbox', place = prefs.trollboxPlace;
   if (place === 'left') rule(SMALL + '{left:0;right:auto!important}');
   if (place === 'middle') rule(SMALL + '{left:50%;right:auto!important;transform:translateX(-50%)}');
-  // Only the backgrounds. It turns solid while you point at it or write in it, and over the whole screen.
+  // Only the backgrounds, also while you press it or write in it. Over the whole screen it is solid.
   var clear = Math.max(0, Math.min(100, prefs.trollboxClear || 0)), paint = prefs.paint || {};
   function glass(color, left) {
     var c = /^#(..)(..)(..)$/.exec(color) || [0, 'ff', 'ff', 'ff'];
     return 'rgba(' + [1, 2, 3].map(function (i) { return parseInt(c[i], 16); }).join(',') + ',' + left + ')';
   }
   if (clear) {
-    var left = 1 - clear / 100, THIN = SMALL + ':not(:hover):not(:focus-within)', back = glass(paint.surface, left);
-    rule(SMALL + ',' + SMALL + ' *{transition:background-color .2s,border-color .2s}');
-    rule(THIN + '{background:' + back + '!important;border-color:' + glass(paint.fill, 1 - clear / 125) + '!important}');
-    rule(THIN + ' .trollbox-header{background:' + glass(paint.fill, left) + '!important}');
+    var left = 1 - clear / 100, back = glass(paint.surface, left);
+    rule(SMALL + '{background:' + back + '!important;border-color:' + glass(paint.fill, 1 - clear / 125) + '!important}');
+    rule(SMALL + ' .trollbox-header{background:' + glass(paint.fill, left) + '!important}');
     // What lies on the box itself needs no background of its own.
-    rule(THIN + ' .trollbox-messages-mod,' + THIN + ' .trollbox-messages,' + THIN + ' .trollbox-send-content{background:transparent!important}');
+    rule(SMALL + ' .trollbox-messages-mod,' + SMALL + ' .trollbox-messages,' + SMALL + ' .trollbox-send-content{background:transparent!important}');
     // A thin edge around the letters keeps them readable on whatever is behind.
     if (clear > 30) {
       var edge = glass(paint.surface, 1);
-      rule(THIN + ' .trollbox-messages,' + THIN + ' .trollbox-messages-mod{text-shadow:0 0 2px ' + edge + ',0 0 2px ' + edge + ',0 0 3px ' + edge + ',0 0 4px ' + edge + '}');
-      rule(THIN + ' .trollbox-header{text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000}');
+      rule(SMALL + ' .trollbox-messages,' + SMALL + ' .trollbox-messages-mod{text-shadow:0 0 2px ' + edge + ',0 0 2px ' + edge + ',0 0 3px ' + edge + ',0 0 4px ' + edge + '}');
+      rule(SMALL + ' .trollbox-header{text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000}');
     }
   }
   document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);

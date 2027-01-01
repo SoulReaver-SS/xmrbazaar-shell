@@ -6,14 +6,14 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   /** On until you turn them off. */
   const FLAGS = ['show_replies', 'reconnect', 'link_mentions', 'partial_copy', 'clear_button', 'keep_photos', 'access', 'forum_search', 'show_notes',
     'show_people', 'keep_drafts', 'keep_pages', 'pull_refresh', 'watchdog', 'follow_forum', 'full_alerts', 'show_count', 'new_version',
-    'read_now', 'quiet_votes', 'post_links', 'tall_box', 'check_after', 'forum_icon', 'forum_dots', 'forum_follow', 'thread_alerts', 'heading_links', 'bb_buttons', 'map_fix'];
+    'read_now', 'quiet_votes', 'post_links', 'tall_box', 'check_after', 'forum_icon', 'forum_dots', 'forum_follow', 'thread_alerts', 'heading_links', 'bb_buttons', 'map_fix', 'watch_prices', 'quiet_socket', 'report_black'];
   /** What the extension does with your account: these read pages with your login, or send something for you. One switch turns them all off. */
   const ACCOUNT = ['reconnect', 'read_now', 'clear_button', 'quiet_votes', 'full_alerts', 'show_count', 'watch_prices', 'check_after', 'report_cards', 'report_page'];
   /** The small texts that show what the extension is doing. */
   const TELLS = ['tell_reconnect', 'tell_read', 'tell_hidden', 'tell_votes', 'tell_drafts', 'tell_photos', 'tell_checks'];
   const SWITCHES = [...FLAGS, 'instant', 'by_schedule', 'hide_gone', 'hide_old', 'hide_no_photo', 'hide_flagged', 'hide_new_listing', 'hide_stats', 'hide_banner', 'hide_categories', 'hide_buttons', 'hide_ad', 'hide_featured',
-    'hide_subtitles', 'hide_browse', 'watch_prices', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'quiet_socket', 'account_off', ...TELLS];
-  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5 };
+    'hide_subtitles', 'hide_browse', 'trollbox_full', 'forum_daily', 'forum_newest', 'forum_link', 'report_cards', 'report_page', 'account_off', ...TELLS];
+  const NUMBERS = { check_every: 15, remind_every: 0, listings_every: 1440, forum_every: 1440, prices_every: 360, backup_every: 60, quiet_from: 0, quiet_to: 0, message_detail: 2, trollbox_clear: 0, report_wait: 5, help_clear: 60 };
   /** Where someone can be hidden. For each place there is a list of the hidden people who still show there, like listings_shown.
    *  Whoever is on none of these lists is hidden everywhere, which includes any place that comes later. */
   const PLACES = [
@@ -27,12 +27,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   const shown = (place) => place + '_shown';
   /** What following someone tells you about. Everyone you follow counts for all of it, except the ones on the list of that name. */
   const FOLLOWS = [
-    { id: 'listings', not: 'follow_not_listings', title: 'New listings', inText: 'listings', detail: 'When they offer something new.' },
-    { id: 'forum', not: 'follow_not_forum', title: 'Forum posts', inText: 'forum posts', detail: 'When they start a topic or write in one. Comments on listings are not included.' },
+    { id: 'listings', not: 'follow_not_listings', title: 'New listings', inText: 'listings', does: 'post a new listing', detail: 'When they offer something new.' },
+    { id: 'forum', not: 'follow_not_forum', title: 'Forum posts', inText: 'forum posts', does: 'write on the forum', detail: 'When they start a topic or write in one. Comments on listings are not included.' },
   ];
   /** The parts of the site that can go as wide as the window. */
   const WIDE = [['home', 'Homepage'], ['search', 'Search and categories'], ['user', 'Profiles'], ['listing', 'Offers'], ['forum', 'Forum']];
-  const LOOKS = ['text', 'pictures', 'office', 'setup', 'desktop', 'handheld'], SIDES = ['left', 'middle', 'right'];
+  const LOOKS = ['pictures', 'text', 'office', 'setup', 'desktop', 'handheld'], SIDES = ['left', 'middle', 'right'];
   const TEXTS = ['forum_sections', 'wide', 'trollbox_place', 'settings_look', ...FOLLOWS.map((f) => f.not), 'theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
   /** Pictures for listings that have none. The first is how it comes, the last is the site's own gray picture. */
   const NO_PHOTO = ['mini_dark', 'mini_light', 'dark', 'light', 'cameras', 'cameras_dark', 'black', 'static', 'site'];
@@ -90,7 +90,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get trollboxPlace() { return SIDES.includes(this.raw.trollbox_place) ? this.raw.trollbox_place : 'right'; }
     get trollboxClear() { return Math.max(0, Math.min(100, this.number('trollbox_clear'))); }
     get reportWait() { return [3, 5, 10].includes(this.raw.report_wait) ? this.raw.report_wait : 5; }
-    /** How the settings themselves look. */
+    /** How see-through the question marks in the settings are. */
+    get helpClear() { return Math.max(0, Math.min(100, this.number('help_clear'))); }
+    /** How the settings themselves look. The first is how they come. */
     get look() { return LOOKS.includes(this.raw.settings_look) ? this.raw.settings_look : LOOKS[0]; }
     /** By lower case name: {name, text, kind, changed}. */
     get notes() { return parsed(this.raw.notes, {}); }
@@ -257,7 +259,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const names = (key) => String(from[key] || '').split('\n').filter(Boolean).every((n) => NAME.test(n));
       fine = SWITCHES.every((k) => !(k in from) || typeof from[k] === 'boolean') && TEXTS.every((k) => !(k in from) || typeof from[k] === 'string') &&
         Object.keys(NUMBERS).every((k) => !(k in from) || Number.isInteger(from[k])) &&
-        [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && (from.trollbox_clear ?? 0) >= 0 && (from.trollbox_clear ?? 0) <= 100 && [3, 5, 10].includes(from.report_wait ?? 5) &&
+        [-1, 0, 1, 2, 3, 5, 10, 15, 30, 60].includes(from.check_every ?? 0) && ['trollbox_clear', 'help_clear'].every((k) => (from[k] ?? 0) >= 0 && (from[k] ?? 0) <= 100) && [3, 5, 10].includes(from.report_wait ?? 5) &&
         /^(\*|-?[a-z0-9-]{1,60})?(\n(\*|-?[a-z0-9-]{1,60}))*$/.test(from.forum_sections ?? '') && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
         ['listings_every', 'forum_every', 'prices_every', 'backup_every'].every((k) => !(k in from) || (k === 'backup_every' && from[k] === 0) || (from[k] >= 15 && from[k] <= 1440)) &&
         ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...FOLLOWS.map((f) => f.not), ...EVERYWHERE.map(shown)].every(names) &&

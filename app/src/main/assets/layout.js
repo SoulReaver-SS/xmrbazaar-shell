@@ -18,6 +18,10 @@
   if (prefs.newListing) hide('.header .header-nav-link-new-listing-desktop');
   if (prefs.stats) hide('.homepage-stats');
   if (prefs.banner) hide('.home-banner');
+  // The header and the search bar each have a line of their own. Where they meet, only the header's stays.
+  // They always meet on the search pages, and on the homepage once the strip and the banner are both gone.
+  rule('.current-search .search-page-searchbar{border-top-color:transparent!important}');
+  if (prefs.stats && prefs.banner) rule('.current-home .search-page-searchbar{border-top-color:transparent!important}');
   // The heading Shop with Monero and the row of icons. The buttons under them are in the same box and stay.
   if (prefs.categories) ['.listings-gallery-title', '.listings-gallery-subtitle', '.homepage-subcategories-icons'].forEach(function (part) { hide(GROUP + ' > ' + part); });
   // Buy & Sell, Map and Forum, and the ad right under them. That goes by its place, whoever advertises there.
@@ -57,8 +61,6 @@
   }
   if (prefs.headings !== false) {
     rule('.bazaar-shell-heading{color:inherit!important;text-decoration:none!important}');
-    rule('.bazaar-shell-heading::after{content:"";display:inline-block;width:.42em;height:.42em;margin-left:.42em;border:solid currentColor;border-width:.13em .13em 0 0;transform:translateY(-.12em) rotate(45deg);opacity:.55;transition:transform .15s,opacity .15s}');
-    rule('.bazaar-shell-heading:hover::after,.bazaar-shell-heading:focus-visible::after{transform:translate(.16em,-.12em) rotate(45deg);opacity:1}');
     document.addEventListener('DOMContentLoaded', linkHeadings);
   }
 })();

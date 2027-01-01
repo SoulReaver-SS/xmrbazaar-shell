@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
+import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
@@ -32,6 +33,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -223,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         if (name.isNotEmpty()) when (data.substringBefore(':')) {
             "who" -> tell(tab, name)
             "person" -> askAbout(name)
-            "follow" -> setFollowed(name, !prefs.isFollowed(name))
+            "follow" -> askWhatToFollow(name)
             "hide" -> askToHide(name)
             "edit" -> editNote(name)
             "note" -> Notes.read(this, prefs, name, ::peopleChanged)
@@ -436,7 +438,7 @@ class MainActivity : AppCompatActivity() {
             .put("headings", prefs.headingLinks)
             .put("map", prefs.mapFix)
             .put("bbButtons", prefs.bbButtons)
-            .put("report", JSONObject().put("cards", prefs.reportCards).put("page", prefs.reportPage).put("wait", prefs.reportWait))
+            .put("report", JSONObject().put("cards", prefs.reportCards).put("page", prefs.reportPage).put("wait", prefs.reportWait).put("black", prefs.reportBlack))
             .put("quietSocket", prefs.quietSocket)
             .put("forum", JSONObject().put("icon", prefs.forumIcon).put("link", prefs.forumLink).put("dots", prefs.forumDots).put("follow", prefs.forumFollow).also { if (live) forumState(it) })
             .put("noPhoto", prefs.noPhoto)
@@ -559,8 +561,8 @@ class MainActivity : AppCompatActivity() {
     private fun askAbout(name: String) {
         val follows = prefs.followsFor(name)
         val choices = mutableListOf(
-            if (follows.isEmpty()) Sheet.Item("Follow", "Alerts you when they post a new listing or write on the forum.", R.drawable.ic_star) to { setFollowed(name, true) }
-            else Sheet.Item("Unfollow", "No more alerts about what they post.", R.drawable.ic_star) to { setFollowed(name, false) },
+            if (follows.isEmpty()) Sheet.Item("Follow", "Alerts you when they post a new listing or write on the forum.", R.drawable.ic_star) to { askWhatToFollow(name) }
+            else Sheet.Item("Unfollow", "No more alerts about what they post.", R.drawable.ic_star) to { setFollows(name, emptySet()) },
             Sheet.Item("Private note", prefs.noteOn(name)?.text.orEmpty().take(120).ifEmpty { "Only you can read it. Shows on their profile, listings and chat." }, R.drawable.ic_page) to { editNote(name) },
         )
         if (follows.isNotEmpty()) choices.add(1, Sheet.Item("Change what you follow", Prefs.Follow.entries.filter { it in follows }.joinToString { it.inText }.replaceFirstChar { it.uppercase() } + ".", R.drawable.ic_bell) to { askWhatToFollow(name) })
@@ -593,7 +595,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun askWhatToFollow(name: String) {
         val all = Prefs.Follow.entries
-        val picked = prefs.followsFor(name).toMutableSet()
+        val before = prefs.followsFor(name)
+        val picked = (if (before.isEmpty()) all else before).toMutableSet() // someone new starts with everything ticked
+        var main: Button? = null
         val space = (18 * resources.displayMetrics.density).toInt()
         val boxes = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -601,32 +605,33 @@ class MainActivity : AppCompatActivity() {
             all.forEach { one ->
                 addView(Hiding.box(this@MainActivity, prefs.theme, one.title, one.detail).apply {
                     isChecked = one in picked
-                    setOnCheckedChangeListener { _, on -> if (on) picked += one else picked -= one }
+                    setOnCheckedChangeListener { _, on ->
+                        if (on) picked += one else picked -= one
+                        main?.isEnabled = picked.isNotEmpty()
+                    }
                 })
             }
         }
-        Sheet(this).setTitle("What to follow of $name")
+        val sheet = Sheet(this).setTitle(if (before.isEmpty()) "Follow $name?" else "Following $name")
+            .setMessage("Tick what you want to hear about. They are not told.")
             .setView(boxes)
-            .setPositiveButton("Save") { _, _ ->
-                prefs.setFollows(name, picked)
-                peopleChanged()
-                Alerts.applyMode(this)
-            }
+            .setPositiveButton(if (before.isEmpty()) "Follow" else "Save") { _, _ -> setFollows(name, picked) }
             .setNegativeButton("Cancel", null)
-            .show()
+        if (before.isNotEmpty()) sheet.setNeutralButton("Unfollow") { _, _ -> setFollows(name, emptySet()) }
+        main = sheet.show().getButton(DialogInterface.BUTTON_POSITIVE)
     }
 
-    /** Says what will happen now, because alerts may be off or part of this person hidden. */
-    private fun setFollowed(name: String, follow: Boolean) {
-        prefs.setFollows(name, if (follow) Prefs.Follow.entries.toSet() else emptySet())
+    /** Says what will happen now, because alerts may be off or part of this person hidden. @param what none stops following them */
+    private fun setFollows(name: String, what: Set<Prefs.Follow>) {
+        prefs.setFollows(name, what)
         peopleChanged()
         Alerts.applyMode(this)
         toast(
             when {
-                !follow -> "You no longer follow $name"
+                what.isEmpty() -> "You no longer follow $name"
                 !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear from them."
-                else -> "Following $name. You get an alert when they post a new listing or write on the forum."
-            } + if (follow && prefs.isHidden(name)) " What you hide of them stays hidden, without alerts." else ""
+                else -> "Following $name. You get an alert when they ${Prefs.Follow.entries.filter { it in what }.joinToString(" or ") { it.does }}."
+            } + if (what.isNotEmpty() && prefs.isHidden(name)) " What you hide of them stays hidden, without alerts." else ""
         )
     }
 
@@ -673,7 +678,7 @@ class MainActivity : AppCompatActivity() {
             Sheet.Item("Themes", prefs.theme.name, R.drawable.ic_drop) to {
                 SettingsActivity.open(this, "themes")
             },
-            person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { setFollowed(it, !prefs.isFollowed(it)) } },
+            person?.let { Sheet.Item(if (prefs.isFollowed(it)) "Unfollow $it" else "Follow $it", icon = R.drawable.ic_star) to { if (prefs.isFollowed(it)) setFollows(it, emptySet()) else askWhatToFollow(it) } },
             person?.let { Sheet.Item(if (prefs.isHidden(it)) "Change what is hidden of $it" else "Hide $it", icon = R.drawable.ic_eye) to { askToHide(it) } },
             person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
             Sheet.Item("Forum", "The forum of the site", R.drawable.ic_page) to { openLink("${Alerts.SITE}/forum/") },

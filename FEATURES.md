@@ -27,7 +27,7 @@ Real Android notifications for messages, orders, forum replies and the rest, che
 
 - **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
 - **Asked for by:** SoulReaver in [post 1501](https://xmrbazaar.com/forum/topic/12/post/1501/#post_1501); SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463); nobswebdev in [Notifications](https://xmrbazaar.com/forum/topic/245/).
-- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so before you turn it on. It never checks more often than every 5 minutes, to go easy on the site's server.
+- **How it works:** The app loads one small page with your session and reads the header: is the message icon marked unread, and which notifications are listed. That alone never marks anything as read. What it takes to say more is [further down](#alerts-that-say-who-and-what). Below 15 minutes Android requires a permanent notification, and the settings say so once before you turn it on, not again between one fast speed and the next. It never checks more often than every 5 minutes, to go easy on the site's server.
 - **Also in the settings:** **Check now** looks right away and says what it found. In the app, **Sounds and muting** opens Android's own settings, with a switch for each kind of alert. **Allow background use** keeps the phone from pausing the checks. **Hide the permanent notification** takes it out of sight, and the checks keep running.
 - **Tested:** Basic alerts are **confirmed on a real phone**. Fast checks, the permanent notification and the logged out warning work on emulated Android 14 and 15 phones. Quiet hours and reminders are not tested.
 - **Code:** [Alerts.kt](app/src/main/java/app/bazaarshell/Alerts.kt), [SiteHeader.kt](app/src/main/java/app/bazaarshell/SiteHeader.kt), [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt), [QuietHours.kt](app/src/main/java/app/bazaarshell/QuietHours.kt), [SiteHeaderTest.kt](app/src/test/java/app/bazaarshell/SiteHeaderTest.kt)
@@ -187,8 +187,8 @@ Alerts when someone you follow posts a new listing or writes on the forum. You p
 
 - **Why:** Relevant listings and posts find you, and you decide whose.
 - **Asked for by:** sepia and TernLatch in [Social Media Style Feed System](https://xmrbazaar.com/forum/topic/385/).
-- **How it works:** Listings come from the same feed as above. For the forum, the app reads the front page, which says how many posts each section has, and only opens topics that grew. One alert per person and topic, however much they write. Comments on listings are not included, because the site has no page that lists what someone wrote on other people's listings. The list stays on the phone, and nobody is told that you follow them. It looks once a day at first, or as often as you pick, down to every 15 minutes.
-- **Tested:** With the live forum on emulated Android 14 and 15 phones: a new post and a new topic each gave one alert, tapping one opened that post, and nothing came twice. New listings by people you follow have unit tests only.
+- **How it works:** Pressing Follow asks what, with both ticked at first. Pressing it again for someone you follow shows the same boxes, to change them or to stop. Listings come from the same feed as above. For the forum, the app reads the front page, which says how many posts each section has, and only opens topics that grew. One alert per person and topic, however much they write. Comments on listings are not included, because the site has no page that lists what someone wrote on other people's listings. The list stays on the phone, and nobody is told that you follow them. It looks once a day at first, or as often as you pick, down to every 15 minutes.
+- **Tested:** With the live forum on emulated Android 14 and 15 phones: a new post and a new topic each gave one alert, tapping one opened that post, and nothing came twice. New listings by people you follow have unit tests only. The question with the boxes in Chromium on a made up profile.
 - **Code:** [ForumFeed.kt](app/src/main/java/app/bazaarshell/ForumFeed.kt), [ListingFeed.kt](app/src/main/java/app/bazaarshell/ListingFeed.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), [ListingFeedTest.kt](app/src/test/java/app/bazaarshell/ListingFeedTest.kt)
 
 ### New forum threads
@@ -207,7 +207,7 @@ Follow the whole forum or only some of its sections, and get told about new thre
 
 *Automated tests only*
 
-"Now $100.00, was $120.00" when a seller lowers a price. Off until you turn it on.
+"Now $100.00, was $120.00" when a seller lowers a price. On from the start while alerts are on, and off while the switch for your account is on.
 
 - **Why:** The site does not tell you.
 - **How it works:** Reads your wishlist page as often as you pick, from every hour to once a day, and compares it with the prices from last time. Only a lower price in the same currency counts. It covers the first page of the wishlist.
@@ -243,7 +243,7 @@ Chats and the trollbox come back by themselves when you return to the app. The o
   - **When it tries:** When the page is visible again, when your phone or PC is back online, or at your next tap. At most one try in 5 seconds for each.
   - **Connections that die without a word:** Sometimes the connection is gone, but neither the site nor the app is told. When you come back to the page, when you are online again and now and then when you tap, the app asks the server for a sign of life, the way the site does. If none comes within five seconds, it connects again.
   - **Without a reload:** It calls the site's own connect function, gets what arrived in the meantime and shows the open chat again. The trollbox comes back the same way.
-  - **The red line:** The site puts one under the text box when it loses the connection, and leaves it there until your next message. The app takes it away once the chat is connected again. A switch under Dev, "Hide warnings about closed connections", keeps such lines from showing at all, unless connecting again does not work. It is off at first.
+  - **The red line:** The site puts one under the text box when it loses the connection, and leaves it there until your next message. The app takes it away once the chat is connected again. A switch, "Hide warnings about closed connections", keeps such lines from showing at all, unless connecting again does not work. It is on from the start.
   - **Staying connected:** The site tells its server every 50 seconds that it is still there, but stops for good once that fails. After a reconnect the app starts it again if it stopped.
   - **If that fails, or in a group chat:** It reloads the page, at most once in 20 seconds. A chat with one person opens again with your text put back.
   - **While the app is closed:** This only works on a page you have open. [Instant messages](#instant-messages) keep a connection of their own.
@@ -278,10 +278,10 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 *Automated tests only*
 
-On the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site. While you point at it or write in it, and when it fills the screen, it is solid.
+On the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site. It stays see-through while you press it or write in it. Only when it fills the screen it is solid.
 
 - **How it works:** Style rules. Figures of a theme that stand in the same corner move out of its way.
-- **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through.
+- **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through. That it stays see-through while you press it and write in it, in Chromium on a made up page.
 - **Code:** [trollbox.js](app/src/main/assets/trollbox.js)
 
 ### Names for screen readers
@@ -519,6 +519,7 @@ Ten switches, in the order of the page. The nine that hide something are off unt
 - **Lines under the headings:** like "Browse a selection of boosted listings".
 - **"Browse" buttons:** the ones under each section, like "Browse 16 auctions".
 - **Headings open their list:** a tap on "What's new" or "Auctions" opens what the button below would. This one hides nothing.
+- **One line under the header:** The site draws two right above each other on its search pages, and so did the homepage with the strip and the banner hidden. Now there is one.
 
 With everything above "What's new" hidden, that heading moves up, so no empty space stays behind.
 
@@ -551,10 +552,11 @@ Many listings have no photo, and the site shows the same gray picture for each. 
 A small flag under the lock on each listing in lists, and a button on the listing's own page. They send XmrBazaar's own report form with the reason "Remove inappropriate content". Both are off at first.
 
 - **Undo:** You have 3, 5 or 10 seconds to take it back, 5 at first. Nothing is sent before that. If you go to another page in the meantime, it is sent right away.
+- **The flag stays black:** In every theme, with a thin light edge where the cards are dark, and red when you point at it. A switch beside it turns that off, and then it is gray on the darkest cards.
 - **How it works:** The app loads the site's report page of that listing in the background, picks the reason and sends the form, once. If the form looks different than expected, it opens the page and leaves it to you.
 - **When it does not report:** Your own listings have no flag. While you are logged out, it opens the site's own report page instead. After a report the card goes away until the page loads again.
 - **Good to know:** It is a real report that people at XmrBazaar look at. Please use it like one.
-- **Tested:** Only against a copy of the site, so that no real listing got reported: Undo, the reason, leaving the page, and a form that looks different.
+- **Tested:** Only against a copy of the site, so that no real listing got reported: Undo, the reason, leaving the page, and a form that looks different. The color of the flag in Chromium on made up cards, in two dark themes and a light one.
 - **Code:** [report.js](app/src/main/assets/report.js)
 
 ### The Monero Map
@@ -809,7 +811,7 @@ They are behind the parrot with a gear in the site's header. In the app you can 
 
 - **Also in the parrot menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
 - **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there. It forgives typos, and finds themes by their name.
-- **Two looks:** In the one it starts with, every setting explains itself with a full text. The other has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. You switch it under Dev.
+- **Two looks:** The one it starts with has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. In the other, every setting explains itself with a full text. You switch it under Dev, and whoever picked one before keeps it. How faint the "?" is can be set there too, from 0 to 100.
 - **Four retro looks:** An office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989, in the same place. They only change how the settings look, not how you use them.
 - **Tested:** In Brave and Firefox: every setting can be found by its name, every switch saves, and all pages fit on a PC and a phone in every look. On an emulated Android 15 phone each look was opened.
 - **Code:** [the settings page](app/src/main/assets/settings), [SettingsActivity.kt](app/src/main/java/app/bazaarshell/SettingsActivity.kt), [shell.js](app/src/main/assets/shell.js)

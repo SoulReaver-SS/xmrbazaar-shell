@@ -121,7 +121,7 @@
   const slug = (i) => (i.key || i.title).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const spread = new Set(); // whose explanation is open
   /** A number between two ends: a slider and a box to type it in. */
-  function slider(i, moved = () => {}) {
+  function slider(i, moved = i.moved || (() => {})) {
     const fit = (v) => Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
     const line = el('input', { type: 'range', min: 0, max: 100, value: i.now, 'aria-label': i.title }), number = el('input', { type: 'number', min: 0, max: 100, value: i.now, 'aria-label': i.title + ', number', inputMode: 'numeric' });
     const show = (v) => { line.style.setProperty('--at', v + '%'); moved(v); };
@@ -353,6 +353,7 @@
     const page = editing ? list.pages.find((p) => p.id === 'themes') : list.pages.find((p) => p.id === hash) || (APP ? null : list.pages[0]), up = page?.in || page?.id, searching = asked.trim() !== '';
     const title = searching ? 'Search' : editing && APP ? s.themeOf(editing).name : page?.title || 'Settings', root = document.documentElement;
     Shell.dress(s.theme);
+    root.style.setProperty('--faint', s.helpClear);
     root.className = ['look-' + s.look, s.look === 'text' ? 'plain' : 'rich', APP ? 'app' : 'web', ['text', 'pictures'].includes(s.look) ? '' : 'retro', !page || searching ? 'front' : ''].join(' ');
     document.title = title + ' - XmrBazaar Shell++';
     host.colors?.(s);

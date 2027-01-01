@@ -2,7 +2,8 @@
 // of a listing, or both. It fills in the site's own form for that, in your name, after a few seconds to undo. Nothing is
 // ever reported without your press.
 //
-// Expects prefs = {report: {cards, page: booleans, off unless true, wait: seconds to undo}, paint: colors}.
+// Expects prefs = {report: {cards, page: booleans, off unless true, wait: seconds to undo, black: the flag on cards is black
+// in every theme, on unless false}, paint: colors}.
 (function () {
   'use strict';
   var wish = prefs.report || {}, paint = prefs.paint || {};
@@ -11,15 +12,18 @@
   var FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 22V3"/><path d="M5 4h14l-3.500 4.700L19 13.500H5z"/></svg>';
   var WAIT = Math.max(3, wish.wait || 5) * 1000, RED = '#e0243a', open = [];
 
-  /** Black, as long as that can be seen on the card. */
-  function ink() {
-    var c = /^#(..)(..)(..)$/.exec(paint.surface || '#ffffff') || [0, 'ff', 'ff', 'ff'];
-    return Math.max(parseInt(c[1], 16), parseInt(c[2], 16), parseInt(c[3], 16)) < 40 ? '#5b5b5b' : '#000';
-  }
+  /** How bright the cards are: 0 is black, 255 is white. */
+  var card = (/^#(..)(..)(..)$/.exec(paint.surface || '') || [0, 'ff', 'ff', 'ff']).slice(1).map(function (c) { return parseInt(c, 16); });
+  var bright = card[0] * 0.3 + card[1] * 0.59 + card[2] * 0.11, black = wish.black !== false;
+  /** Black, or a gray on the darkest cards if you turned that off. */
+  var ink = black || Math.max.apply(null, card) >= 40 ? '#000' : '#5b5b5b';
+  // On a dark card black needs a thin light edge to be seen. It goes away while the flag is red.
+  var edge = black && bright < 110 ? '.bazaar-shell-flag:not(:hover):not(:active):not(:focus-visible) svg{filter:' +
+    ['1px 0', '-1px 0', '0 1px', '0 -1px'].map(function (at) { return 'drop-shadow(' + at + ' 0 rgba(255,255,255,.5))'; }).join(' ') + '}' : '';
   var sheet = new CSSStyleSheet();
   sheet.replaceSync(
-    '.bazaar-shell-flag{all:unset;box-sizing:border-box;position:absolute;z-index:6;right:6px;top:32px;width:26px;height:26px;padding:4px;color:' + ink() + ';cursor:pointer;touch-action:manipulation}' +
-    '.bazaar-shell-flag svg{display:block;width:18px;height:18px}' +
+    '.bazaar-shell-flag{all:unset;box-sizing:border-box;position:absolute;z-index:6;right:6px;top:32px;width:26px;height:26px;padding:4px;color:' + ink + ';cursor:pointer;touch-action:manipulation}' +
+    '.bazaar-shell-flag svg{display:block;width:18px;height:18px}' + edge +
     '.bazaar-shell-flag:hover,.bazaar-shell-flag:active,.bazaar-shell-flag:focus-visible{color:' + RED + '}.bazaar-shell-flag:focus-visible{outline:2px solid currentColor;border-radius:5px}' +
     // In the site's List view a card is a thin row.
     '.listings-compressed .bazaar-shell-flag{position:static;order:9;margin:-4px 0;align-self:center}' +

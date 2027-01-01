@@ -56,7 +56,7 @@
   /** What a page is made from. When it changes, the page loads again. */
   const made = (from) => ({
     tells: from.tells, noPhoto: from.noPhoto, bare: from.on('hide_no_photo'), newListing: from.on('hide_new_listing'), stats: from.on('hide_stats'), browse: from.on('hide_browse'), headings: from.on('heading_links'),
-    wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait },
+    wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait, black: from.on('report_black') },
     forum: { icon: from.on('forum_icon'), link: from.on('forum_link'), dots: from.on('forum_dots'), follow: from.on('forum_follow') },
     font: from.theme.changes.font || 'site', cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
     among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
@@ -110,7 +110,7 @@
     if (!Shell.isName(rest)) return;
     if (what === 'who') { shown = rest; tell(); }
     if (what === 'person') askAbout(rest);
-    if (what === 'follow') follow(rest, !s.isFollowed(rest));
+    if (what === 'follow') askToFollow(rest);
     if (what === 'hide') askToHide(rest);
     if (what === 'edit') edit(rest);
     if (what === 'note') readNote(rest);
@@ -139,8 +139,8 @@
   function askAbout(name) {
     const follows = s.followsFor(name), followed = follows.length > 0;
     ui.menu(name, [
-      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : 'Alerts you when they post a new listing or write on the forum.', run: () => follow(name, !followed) },
-      ...(followed ? [{ title: 'Change what you follow', detail: Shell.followsText(follows) + '.', run: () => ui.follow(name, follows, async (what) => { await Shell.setFollows(name, what); ui.toast(what.length ? `Following ${name}: ${Shell.followsText(what).toLowerCase()}` : `You no longer follow ${name}`); }) }] : []),
+      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : 'Alerts you when they post a new listing or write on the forum.', run: () => (followed ? follow(name, []) : askToFollow(name)) },
+      ...(followed ? [{ title: 'Change what you follow', detail: Shell.followsText(follows) + '.', run: () => askToFollow(name) }] : []),
       { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
       ...(!s.isHidden(name) ? [{ title: 'Hide', detail: 'Everywhere, or only in places you pick. They are not told, and they can still see and message you.', run: () => askToHide(name) }] : [
         { title: 'Change what is hidden', detail: Shell.hidingSummary(s.placesHidden(name)) + '.', run: () => askToHide(name) },
@@ -148,6 +148,7 @@
       ]),
     ]);
   }
+  const askToFollow = (name) => ui.follow(name, s.followsFor(name), (what) => follow(name, what));
   const askToHide = (name) => ui.hide(name, s.placesHidden(name), (places) => hide(name, places));
   /** Shows a note, or lets you write the first one. */
   function readNote(name) {
@@ -155,12 +156,12 @@
     if (!note) return edit(name);
     ui.read(`Your note on ${note.name}` + Shell.kindText(note), note.text, day(note), () => edit(name));
   }
-  /** Says what it does now, since that depends on other settings. */
-  async function follow(name, on) {
-    await Shell.setFollows(name, on ? Shell.FOLLOWS.map((f) => f.id) : []);
-    const rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
+  /** Says what it does now, since that depends on other settings. Nothing to hear about stops following them. */
+  async function follow(name, what) {
+    await Shell.setFollows(name, what);
+    const on = what.length > 0, rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
-      : `Following ${name}. You get an alert when they post a new listing or write on the forum.${rest}`);
+      : `Following ${name}. You get an alert when they ${Shell.FOLLOWS.filter((f) => what.includes(f.id)).map((f) => f.does).join(' or ')}.${rest}`);
   }
   const forumPage = (what) => chrome.runtime.sendMessage({ forumPage: what }).catch(() => {});
   /** @param what the section, 1 or 0, and the highest topic number on the page, like questions,1,353 */

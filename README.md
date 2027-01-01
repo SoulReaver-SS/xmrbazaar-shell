@@ -50,7 +50,7 @@ You decide what the homepage shows. Each part has its own switch, and all of the
 </p>
 
 - **As it is:** With the numbers at the top, the banner and paid listings first.
-- **[Pick what to hide](FEATURES.md#hide-parts-of-the-homepage):** Tap a part on the small homepage. This is the look with pictures, which you turn on under Dev. The usual look has a switch for each part: the numbers, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
+- **[Pick what to hide](FEATURES.md#hide-parts-of-the-homepage):** Tap a part on the small homepage. That is how the settings start out. The look with full texts, under Dev, has a switch for each part: the numbers, the banner, the category icons, the row of buttons, the ad line, the featured section and more.
 - **Customized:** Most parts are hidden here, so the newest listings start right below the search. It also has a Forum link in the top row, a flag for [reporting a listing](FEATURES.md#report-a-listing-with-one-click), and the Christmas theme with snow.
 
 Sellers, their listings and the sponsor are blurred in these pictures.
@@ -102,7 +102,7 @@ The site has no search for its forum. The app reads the public forum once and se
 
 - **Menu:** Behind the parrot at the top right, with the [fullscreen trollbox](FEATURES.md#fullscreen-trollbox) and [Clear notifications](FEATURES.md#clear-notifications). <sup>[forum](https://xmrbazaar.com/forum/topic/424/)</sup>
 - **[Settings](FEATURES.md#the-settings):** Nearly everything the app adds can be turned off, with a line on what it does. Type a word on top to find a setting.
-- **Another look:** With pictures and short lines, or as an old computer. You pick it under Dev.
+- **Another look:** With a full text for every setting, or as an old computer. You pick it under Dev.
 
 ## Colors and themes
 

@@ -32,7 +32,7 @@ async function pace(s, now) {
   const speed = s.speedAt(now), account = s.number('backup_every') || RENEW_ALONE; // that one only renews the sign-up
   if (!s.native || (s.on('by_schedule') && !speed)) return speed;
   if (!(await Shell.push.works(s))) return speed || Math.min(60, account);
-  return s.watching || s.on('watch_prices') || (await waiting(s)) ? 15 : account;
+  return s.watching || (await waiting(s)) ? 15 : account;
 }
 /**
  * The site sends nothing about a message while you are online, which it says means that you had a page of it open in the last
