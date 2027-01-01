@@ -133,7 +133,7 @@ Many listings have no photo, and the site shows the same gray picture for all of
 <img src="docs/no-photo-minimalist-dark.webp" alt="The same ten listings in dark mode, with the drawings in gray lines on black">
 </p>
 
-It starts with this minimalist set in dark. There is also a colorful set with several drawings of each, picked at random every time a page loads. You can also have plain black, or the static of an old TV. You choose under Listings and pages in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
+It starts with this minimalist set in dark. There is also a colorful set with several drawings of each, picked at random every time a page loads. You can also have plain black, or the static of an old TV. You choose under Listings in the settings, or keep the gray picture there, and it does not change with your theme. The drawings show on the homepage and in lists and searches, in the app and in your browser. An offer you open stays as it is.
 
 **How this came to be:** AilliA made seven pictures of cameras with the Monero sign in the lens, to use in place of the gray one. Those placeholder images inspired this whole feature. They are in the app as a set of their own, for every listing without a photo:
 

@@ -169,7 +169,7 @@ Answers new messages for you while you are away. Off until you turn it on.
 
 Alerts for new listings that contain your words.
 
-- **What you can type:** One search per line, under Follow and watch, **Words you watch for**. All words of a line have to be in the listing, and a word with - in front must not, like `gift card -amazon`.
+- **What you can type:** One search per line, under Alerts, **Words you watch for**. All words of a line have to be in the listing, and a word with - in front must not, like `gift card -amazon`.
 - **Needs alerts:** They are part of the normal checks, so nothing comes while alerts are off. The same goes for people, forum threads and prices.
 - **Why:** The site's saved search emails became unreliable.
 - **Asked for by:** SoulReaver in [post 2463](https://xmrbazaar.com/forum/topic/12/post/2463/#post_2463).
@@ -197,7 +197,7 @@ Alerts when someone you follow posts a new listing or writes on the forum. You p
 
 Follow the whole forum or only some of its sections, and get told about new threads there. Nothing is followed until you press a button.
 
-- **Where:** Each section of the forum has a **Follow** button next to its name, and the forum's front page has one for all of it. The settings have the same list under Follow and watch.
+- **Where:** Each section of the forum has a **Follow** button next to its name, and the forum's front page has one for all of it. The settings have the same list under Alerts.
 - **How it works:** The forum's front page says how many posts each section has, and the app only opens what grew. Only new threads count, not every reply. It needs no login. At first it looks once a day.
 - **On the site:** New threads get a red dot, see [the forum icon](#forum-icon-and-red-dots). You can keep the dots and turn the alerts off.
 - **Tested:** In Brave and Firefox on copies of the forum: following a section, the dot, the list on top and Clear. The Follow button also on an emulated Android 15 phone with the live forum. Which threads count has unit tests. No alert about a new thread of the real forum has been seen yet.
@@ -422,7 +422,7 @@ Two speech bubbles at the top of every page, right of the bell, open the forum. 
 - **What is new for you:** New threads in the sections you follow, and new forum posts by people you follow. Mentions and topics you subscribed to on the site stay behind the bell, where XmrBazaar puts them.
 - **On the forum:** The topics it is about have a red dot, like chats with something unread. What is not on the front page stands in a short list on top. Opening a topic takes its dot away, and **Clear** takes all of them away.
 - **A link in the row under the search box:** Next to Map, off at first.
-- **Turning it off:** The icon, the dots, the Follow buttons and the link each have a switch under Listings and pages.
+- **Turning it off:** The icon, the dots, the Follow buttons and the link each have a switch under Forum.
 - **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the live forum: the icon and the buttons. The dots only in the browsers.
 - **Code:** [forum.js](app/src/main/assets/forum.js)
 
@@ -462,7 +462,7 @@ Voting on a post or a listing and subscribing to a topic no longer load the page
 
 - **Why:** The site loads the whole page for each press and jumps to the post.
 - **How it works:** The app sends the site's own form in the background, once, and puts the new numbers and buttons from the site's answer into the page you have open. If the site refuses, its message shows under the post. If the answer looks different than expected, the page loads like it does on the site.
-- **Turning it off:** Under Listings and pages, "Vote and subscribe in place".
+- **Turning it off:** Under Forum, "Vote and subscribe in place".
 - **Tested:** In Brave and Firefox on copies of the site's pages with a pretend server: votes, taking one back, subscribing, a refused vote and a lost connection. Never with a real account.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -472,7 +472,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 - **Why:** The site has an address for each post, but nothing that leads to it.
 - **How it works:** The number of the topic and the post make up the address.
-- **Turning it off:** Under Listings and pages, "Links on post numbers".
+- **Turning it off:** Under Forum, "Links on post numbers".
 - **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the real forum: a tap opened the post, and holding the number copied its link and stayed on the page.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
@@ -538,7 +538,7 @@ Many listings have no photo, and the site shows the same gray picture for each. 
 <img src="docs/no-photo-minimalist-dark.webp" width="90%" align="top" alt="The same ten listings in dark mode, with the drawings in gray lines on black">
 </p>
 
-- **What you can choose:** Under Listings and pages: minimalist line drawings, a colorful set, only AilliA's images, plain black, the static of an old TV, or the site's gray picture. The first three come in dark and light. Each choice has a small preview. It starts with the minimalist set in dark. This is a setting of its own and does not change with your theme.
+- **What you can choose:** Under Listings: minimalist line drawings, a colorful set, only AilliA's images, plain black, the static of an old TV, or the site's gray picture. The first three come in dark and light. Each choice has a small preview. It starts with the minimalist set in dark. This is a setting of its own and does not change with your theme.
 - **How it works:** The label on the card says what kind of listing it is. The minimalist set has one drawing for each kind. Of the colorful one and the cameras, the app picks one at random every time a page loads. It remembers nothing about it.
 - **Where:** On the homepage, in lists, in searches and on profiles. An offer you open stays as the site shows it, without a picture. The pictures are in the app, so nothing is loaded for them.
 - **Tested:** On an emulated Android 15 phone with the live site, and in Brave and Firefox on copies of its pages: the sets, other drawings after loading again, and an open offer that stays as it is. Black and static only in the browsers.
@@ -632,7 +632,7 @@ The box for forum posts and listings is nearly half the window high from the sta
 
 - **Why:** The site makes every box 120 pixels high, however long the post is.
 - **How it works:** Style rules. Browsers that can't let a box grow by themselves get a few lines of script for it.
-- **Turning it off:** Under Listings and pages, "Bigger writing box".
+- **Turning it off:** Under Forum, "Bigger writing box".
 - **Tested:** In Brave and Firefox on a copy of a forum topic with a form added, because the real forms need an account.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
 
@@ -801,7 +801,7 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### The settings
 
-They are behind the parrot with a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
+They are behind the parrot with a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages with one subject each, the same in the app and in the extension: Alerts, People, Listings, Trollbox, Forum, Chats and orders, Homepage and browsing, Themes, App icon (only in the app), Backup, Dev and About.
 
 <p align="center">
 <img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">

@@ -277,7 +277,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 | File | What |
 |---|---|
 | `list.js` | every setting once: title, short line, full text, what it does. `item`, `flag`, `pick` and `open` make them. `account` marks what needs the login, `untested` puts "Automated tests only" on it |
-| `settings.js` | draws that list in the look you picked, and searches in it |
+| `settings.js` | draws that list in the look you picked, and searches in it. `ONCE` leads old page names to where things are now |
 | `settings.css` | the looks: text, pictures, and the four retro ones |
 | `pictures.js` | the eight drawings you can tap, and the previews |
 | `themes.js` | cards, the options of a theme, copies, codes to share, fonts |

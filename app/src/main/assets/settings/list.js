@@ -134,6 +134,8 @@ Shell.list = function (s, ui, host) {
         APP && flag('watchdog', 'Tell me when alerts stop', 'If your phone blocks the checks', 'Some phones quietly stop apps in the background. If no check ran for several hours although one should have, you get an alert about that, with a button that fixes it.', { words: 'killed blocked' }),
         APP && !info.exempt && open('Allow background use', 'So your phone does not pause the checks', 'Stops Android from pausing the checks to save battery. Tap, then choose Allow.', 'Allow', () => host.act('battery'), { words: 'battery optimization' }),
       ] },
+      !s.alertsOn && { note: 'Alerts are off, so what follows here does not run. Pick how often to check first.', warn: true },
+      ...watching(),
       { title: 'Try it', items: [
         s.alertsOn && open('Check now', raw.state_line || 'No check yet', '', 'Check', () => host.check(), { wide: true }),
         open('Send a test alert', 'See whether alerts reach you', APP ? 'Shows whether alerts reach you, without waiting for a real one. Its button reminds you again in an hour, like on every alert.'
@@ -148,18 +150,14 @@ Shell.list = function (s, ui, host) {
     ];
   }
 
-  // ---- follow and watch ----------------------------------------------------------------------------
-  function follow() {
-    const RHYTHMS = [15, 30, 60, 180, 360, 720, 1440], listings = s.searches.length || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length;
+  // ---- what alerts can watch for besides your account -------------------------------------------------
+  const RHYTHMS = [15, 30, 60, 180, 360, 720, 1440];
+  function watching() {
+    const listings = s.searches.length || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length;
     const known = raw.state_sections || Shell.SECTIONS, followed = known.filter(([id]) => s.followsSection(id)), all = s.sections.includes('*') && followed.length === known.length;
     const sections = [['*', 'Whole forum', all], ...known.map(([id, name]) => [id, name, s.followsSection(id)])];
     const each = ([id, name, on]) => toggle(name, '', '', on, (v) => Shell.setSection(id, v), { unlisted: id !== '*' });
     return [
-      !s.alertsOn && { note: 'Alerts are off, so none of this runs. Turn them on under Alerts.', warn: true },
-      { title: 'People you follow', items: [
-        ...s.followed.map((name) => open(name, Shell.followsText(s.followsFor(name)), '', 'Change', () => ui.follow(name), { unlisted: true })),
-        open('Follow someone', 'Type a username, then pick what', 'You get an alert when they post a new listing or write on the forum, whichever you pick. There is a Follow button on every profile too.', 'Follow', () => ui.person('Follow', (name) => ui.follow(name)), { words: 'seller user favorite' }),
-      ] },
       { title: 'Things you watch', items: [
         open('Words you watch for', s.searches.join(', ') || 'Alerts for new listings with them', 'You get an alert when a new listing has them, like thinkpad. One search per line. All its words must appear, and a word with - in front must not.', 'Change', () => ui.searches(), { untested: true, words: 'search listings keyword' }),
         flag('watch_prices', 'Price drops on my wishlist', 'When something gets cheaper', 'Alerts you when something on your XmrBazaar wishlist gets cheaper.', { untested: true, words: 'cheaper sale' }),
@@ -181,10 +179,11 @@ Shell.list = function (s, ui, host) {
   // ---- people --------------------------------------------------------------------------------------
   const notes = Object.values(s.notes).sort((a, b) => a.name.localeCompare(b.name));
   const people = () => [
-    { items: [
-      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the parrot menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
-      flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
+    { title: 'People you follow', items: [
+      ...s.followed.map((name) => open(name, Shell.followsText(s.followsFor(name)), '', 'Change', () => ui.follow(name), { unlisted: true })),
+      open('Follow someone', 'Type a username, then pick what', 'You get an alert when they post a new listing or write on the forum, whichever you pick. There is a Follow button on every profile too.', 'Follow', () => ui.person('Follow', (name) => ui.follow(name)), { words: 'seller user favorite' }),
     ] },
+    !s.alertsOn && s.followed.length > 0 && { note: 'Alerts are off, so you hear nothing from them. Turn them on under Alerts.', warn: true },
     { title: 'Hide', items: [
       open('Hidden people', s.hidden.length ? many(s.hidden.length, 'person', 'people') : 'Nobody', 'They disappear from this {it}, everywhere or only in the places you pick. They are not told, and they can still see and message you.', 'Open', page('hidden'), { words: 'block mute ignore ban unhide' }),
       flag('hide_flagged', 'Hide comments from flagged people', 'By people the site warns about', 'On listings: comments by people the site itself marks with a warning badge.', { words: 'scam badge' }),
@@ -192,6 +191,10 @@ Shell.list = function (s, ui, host) {
     { title: 'Private notes', items: [
       flag('show_notes', 'Private notes on people', 'A small icon next to the name', 'A memo about someone that only you can read, like "paid late". A small icon next to their name reminds you: a check for good, an exclamation mark for careful, a cross for avoid, a robot for AI accounts. {Tap} the icon to read the note.', { words: 'memo label' }),
       open('Your notes', notes.length ? many(notes.length, 'note', 'notes') : 'None yet', 'Everything you wrote about people, to read, change or delete.', 'Open', page('notes'), { words: 'delete all notes clear' }),
+    ] },
+    { title: 'On the pages', items: [
+      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the parrot menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
+      flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
     ] },
   ];
   /** A page of its own, grouped by what is hidden, so each place stands there once. */
@@ -216,9 +219,67 @@ Shell.list = function (s, ui, host) {
     { items: notes.map((n) => open(n.name + Shell.kindText(n), n.text, '', 'Change', () => ui.note(n), { unlisted: true, wide: true })), empty: say('No notes yet. Write one on someone\'s profile, or behind their name.') },
   ];
 
-  // ---- listings and pages ------------------------------------------------------------------------------
+  // ---- listings ----------------------------------------------------------------------------------------
   const PHOTOS = [['mini_dark', 'Minimalist, dark'], ['mini_light', 'Minimalist, light'], ['dark', 'Our set, dark'], ['light', 'Our set, light'], ['cameras', 'AilliA\'s images only'], ['cameras_dark', 'AilliA\'s images only, dark'],
     ['black', 'Pitch black'], ['static', 'TV static'], ['site', 'The site\'s gray picture']];
+  const listings = () => [
+    { items: [
+      pick('Pictures for listings without a photo', s.on('hide_no_photo') ? 'Nothing to show, those listings are hidden' : 'In place of the gray picture', 'A drawing for each kind of listing, another one every time a page loads. It has its own setting, so it does not change with your theme. An offer you open stays as it is. The cameras are artwork by AilliA, whose placeholder images inspired all of this. The other drawings are our own.',
+        PHOTOS, s.noPhoto, (v) => save({ no_photo: v }), { faded: s.on('hide_no_photo'), previews: ui.photos, pic: (choose) => ui.photoBox(s.noPhoto, PHOTOS, choose), body: () => ui.photoStrip(s.noPhoto), words: 'placeholder image camera minimalist black static' }),
+    ] },
+    { title: 'Hide listings', items: [
+      flag('hide_gone', 'Dead listings', 'Sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll' + (APP ? ', which uses a little data.' : '.'), { words: 'stale ghost offline seller' }),
+      flag('hide_old', 'Old listings', 'Posted over 30 days ago', 'In lists and search, by the date they were posted. Reads those dates once' + (APP ? ', under 1 MB.' : '.') + ' Boosted listings stay.', { words: 'stale age date' }),
+      flag('hide_no_photo', 'Listings without a photo', 'Jobs and services too', 'If they can\'t be bothered to add a photo, why should you be bothered to look? This hides jobs, services and wanted ads without one too. Your own listings stay.', { words: 'no image picture' }),
+    ] },
+    { title: 'Report', items: [
+      flag('report_cards', 'Report flag on cards', 'Under the lock', 'A small flag on every listing in a list. One {tap} reports it to the site as inappropriate content, in your name, and the card goes away. You need to be logged in.', { untested: true, words: 'flag inappropriate' }),
+      flag('report_black', 'Keep the flag black', 'In every theme', 'The flag on cards is black in every theme, with a thin light edge where the cards are dark. It still turns red when you point at it or press it. Off, it is gray on the darkest cards.', { faded: !s.on('report_cards'), words: 'color report flag' }),
+      flag('report_page', 'Report button on a listing', 'Near the top of its page', 'The same as a button on the page of a listing. The site\'s own link at the bottom stays, for other reasons or a note.', { untested: true, words: 'flag inappropriate' }),
+      pick('Time to undo', `${s.reportWait} seconds`, 'How long you can take a report back before it is sent.', [[3, '3 seconds'], [5, '5 seconds'], [10, '10 seconds']], s.reportWait, (v) => save({ report_wait: v }), { faded: !s.on('report_cards') && !s.on('report_page'), words: 'report countdown' }),
+    ] },
+    { title: 'Selling', items: [
+      flag('keep_photos', 'Keep listing photos', 'If the site refuses your listing', 'When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.', { untested: true }),
+    ] },
+  ];
+
+  // ---- trollbox ----------------------------------------------------------------------------------------
+  function trollbox() {
+    const place = pick('Position', { left: 'Left', middle: 'Middle', right: 'Right' }[s.trollboxPlace], 'Which side of the page it sits on. The site has it on the right.', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']], s.trollboxPlace, (v) => save({ trollbox_place: v }), { words: 'trollbox move' });
+    const clear = item('slider', 'Transparency', s.trollboxClear + ' %', '0 is solid, like on the site. 100 has no background at all. It stays that way while you press the box or write in it, and the text stays readable. Over the whole {page} it is solid.', { now: s.trollboxClear, set: (v) => save({ trollbox_clear: v }), words: 'trollbox see through opacity' });
+    return [
+      { items: [
+        { ...item('set', 'Trollbox', 'Where it sits and how see-through it is', 'The text stays readable, and the box stays as see-through while you press it or write in it.', { words: 'chat position left middle transparent' }), items: [place, clear], pic: () => ui.trollbox(place, clear) },
+        flag('trollbox_full', 'Open the trollbox fullscreen', APP ? 'Back makes it small again' : 'Esc makes it small again', `As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the {page}. ${APP ? 'Back' : 'Esc'} makes it small again.`),
+      ] },
+    ];
+  }
+
+  // ---- forum -------------------------------------------------------------------------------------------
+  const forum = () => [
+    { items: [
+      flag('forum_icon', 'Forum icon', 'At the top, right of the bell', 'Opens the forum from every page. It turns red for new threads in sections you follow and for posts by people you follow. The bell stays as it is.', { words: 'link button shortcut' }),
+      flag('forum_dots', 'Red dots for the forum', 'At what is new for you', 'The icon turns red, and a red dot stands at the topics it is about. Opening the topic takes it away. Off, the icon is only a link.', { faded: !s.on('forum_icon'), words: 'unread new badge' }),
+      flag('forum_follow', 'Follow buttons on the forum', 'Next to each section', 'Follow a section, or the whole forum, for new threads. The same list is under Alerts.', { words: 'subscribe' }),
+      flag('forum_link', 'Forum link next to Map', 'Under the search box', 'In the row with Browse categories, List view and Map on the homepage.'),
+    ] },
+    { title: 'Search', items: [
+      open('Search the forum', 'Every topic and post', APP ? 'Finds words in every topic and post. It downloads the forum once, about 8 MB, and asks before it starts.' : 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', 'Open', () => host.forum()),
+      flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the parrot menu.'),
+      flag('forum_daily', 'Update the forum search daily', APP ? 'On wifi' : 'While the browser runs', `Gets new posts once a day ${APP ? 'on wifi' : 'while the browser runs'}, so the search is ready when you open it. Off gets them when you open the search.`),
+    ] },
+    { title: 'Reading', items: [
+      flag('quiet_votes', 'Vote and subscribe in place', 'The page does not load again', 'The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.', { untested: true, words: 'upvote refresh reload' }),
+      flag('post_links', 'Links on post numbers', APP ? 'Tap to open, hold to copy' : 'Click to open, hold to copy', `{Tap} the #123 in the corner of a forum post to open that post's own address. ${APP ? 'Hold it' : 'Hold the mouse button on it'} to copy the link.`),
+    ] },
+    { title: 'Writing', items: [
+      flag('bb_buttons', 'BBCode buttons', 'Bold, underline, link, picture', 'A row above the box you write in, with a preview of your post. The site shows BBCode for people who donated 0.05 XMR or more. For everyone else it stays plain text.', { words: 'format bold link image editor toolbar' }),
+      flag('tall_box', 'Bigger writing box', 'Grows with your text', 'The box you write in opens tall and grows with your text, for new forum posts, replies, edits and listings. Comments grow too. Off keeps the site\'s small box.'),
+      flag('keep_drafts', 'Keep drafts', 'For two weeks', `Half written forum posts and listings come back when you open the same form again, even after closing the ${APP ? 'app' : 'browser'}. They stay on this {device} for two weeks at most.`, { untested: true, words: 'save lost text' }),
+    ] },
+  ];
+
+  // ---- homepage and browsing ---------------------------------------------------------------------------
   /** The parts of the homepage, in the order they show on it. */
   const HOME = () => [
     flag('hide_new_listing', 'New Listing button at the top', 'On every page', 'The button beside the bell, on every page. ' + (APP ? 'Only wide screens have it. The plus at the bottom stays.' : 'While it is hidden, the parrot menu has New listing.'), { part: 'new' }),
@@ -231,50 +292,12 @@ Shell.list = function (s, ui, host) {
     flag('hide_subtitles', 'Lines under the headings', '', 'The small lines under the headings, like "Buy and sell products and services peer-to-peer with Monero".', { part: 'lines' }),
     flag('hide_browse', '"Browse" buttons', '', 'The buttons under each section, like "Browse 9228 listings".', { part: 'browse' }),
   ];
-  function listings() {
+  function browsing() {
     const parts = HOME(), gone = parts.filter((p) => p.on).length, wide = s.wide;
-    const place = pick('Position', { left: 'Left', middle: 'Middle', right: 'Right' }[s.trollboxPlace], 'Which side of the page it sits on. The site has it on the right.', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']], s.trollboxPlace, (v) => save({ trollbox_place: v }), { words: 'trollbox move' });
-    const clear = item('slider', 'Transparency', s.trollboxClear + ' %', '0 is solid, like on the site. 100 has no background at all. It stays that way while you press the box or write in it, and the text stays readable. Over the whole {page} it is solid.', { now: s.trollboxClear, set: (v) => save({ trollbox_clear: v }), words: 'trollbox see through opacity' });
     return [
       { items: [
         { ...item('set', 'Parts of the homepage', `{Tap} a part to hide it${gone ? `, ${gone} hidden` : ''}`, 'What you hide here only goes away for you. Everything can still be found through the search and the menu.', { words: 'remove hide home banner ads' }), heading: 'On the homepage, hide', items: parts, pic: () => ui.home(parts) },
         flag('heading_links', 'Headings open their list', 'Like "What\'s new" or "Auctions"', '{Tap} a heading on the homepage to open what its Browse button opens. Works with the buttons hidden too.'),
-      ] },
-      { items: [
-        pick('Pictures for listings without a photo', s.on('hide_no_photo') ? 'Nothing to show, those listings are hidden' : 'In place of the gray picture', 'A drawing for each kind of listing, another one every time a page loads. It has its own setting, so it does not change with your theme. An offer you open stays as it is. The cameras are artwork by AilliA, whose placeholder images inspired all of this. The other drawings are our own.',
-          PHOTOS, s.noPhoto, (v) => save({ no_photo: v }), { faded: s.on('hide_no_photo'), previews: ui.photos, pic: (choose) => ui.photoBox(s.noPhoto, PHOTOS, choose), body: () => ui.photoStrip(s.noPhoto), words: 'placeholder image camera minimalist black static' }),
-      ] },
-      { title: 'Hide listings', items: [
-        flag('hide_gone', 'Dead listings', 'Sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll' + (APP ? ', which uses a little data.' : '.'), { words: 'stale ghost offline seller' }),
-        flag('hide_old', 'Old listings', 'Posted over 30 days ago', 'In lists and search, by the date they were posted. Reads those dates once' + (APP ? ', under 1 MB.' : '.') + ' Boosted listings stay.', { words: 'stale age date' }),
-        flag('hide_no_photo', 'Listings without a photo', 'Jobs and services too', 'If they can\'t be bothered to add a photo, why should you be bothered to look? This hides jobs, services and wanted ads without one too. Your own listings stay.', { words: 'no image picture' }),
-      ] },
-      { title: 'Report', items: [
-        flag('report_cards', 'Report flag on cards', 'Under the lock', 'A small flag on every listing in a list. One {tap} reports it to the site as inappropriate content, in your name, and the card goes away. You need to be logged in.', { untested: true, words: 'flag inappropriate' }),
-        flag('report_black', 'Keep the flag black', 'In every theme', 'The flag on cards is black in every theme, with a thin light edge where the cards are dark. It still turns red when you point at it or press it. Off, it is gray on the darkest cards.', { faded: !s.on('report_cards'), words: 'color report flag' }),
-        flag('report_page', 'Report button on a listing', 'Near the top of its page', 'The same as a button on the page of a listing. The site\'s own link at the bottom stays, for other reasons or a note.', { untested: true, words: 'flag inappropriate' }),
-        pick('Time to undo', `${s.reportWait} seconds`, 'How long you can take a report back before it is sent.', [[3, '3 seconds'], [5, '5 seconds'], [10, '10 seconds']], s.reportWait, (v) => save({ report_wait: v }), { faded: !s.on('report_cards') && !s.on('report_page'), words: 'report countdown' }),
-      ] },
-      { title: 'Trollbox', items: [
-        { ...item('set', 'Trollbox', 'Where it sits and how see-through it is', 'The text stays readable, and the box stays as see-through while you press it or write in it.', { words: 'chat position left middle transparent' }), heading: null, items: [place, clear], pic: () => ui.trollbox(place, clear) },
-        flag('trollbox_full', 'Open the trollbox fullscreen', APP ? 'Back makes it small again' : 'Esc makes it small again', `As soon as you open it. Off opens it small, and the arrows in its top bar make it fill the {page}. ${APP ? 'Back' : 'Esc'} makes it small again.`),
-      ] },
-      { title: 'Forum', items: [
-        flag('forum_icon', 'Forum icon', 'At the top, right of the bell', 'Opens the forum from every page. It turns red for new threads in sections you follow and for posts by people you follow. The bell stays as it is.', { words: 'link button shortcut' }),
-        flag('forum_dots', 'Red dots for the forum', 'At what is new for you', 'The icon turns red, and a red dot stands at the topics it is about. Opening the topic takes it away. Off, the icon is only a link.', { faded: !s.on('forum_icon'), words: 'unread new badge' }),
-        flag('forum_follow', 'Follow buttons on the forum', 'Next to each section', 'Follow a section, or the whole forum, for new threads. The same list is under Follow and watch.', { words: 'subscribe' }),
-        flag('forum_link', 'Forum link next to Map', 'Under the search box', 'In the row with Browse categories, List view and Map on the homepage.'),
-        open('Search the forum', 'Every topic and post', APP ? 'Finds words in every topic and post. It downloads the forum once, about 8 MB, and asks before it starts.' : 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', 'Open', () => host.forum()),
-        flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the parrot menu.'),
-        flag('forum_daily', 'Update the forum search daily', APP ? 'On wifi' : 'While the browser runs', `Gets new posts once a day ${APP ? 'on wifi' : 'while the browser runs'}, so the search is ready when you open it. Off gets them when you open the search.`),
-        flag('quiet_votes', 'Vote and subscribe in place', 'The page does not load again', 'The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.', { untested: true, words: 'upvote refresh reload' }),
-        flag('post_links', 'Links on post numbers', APP ? 'Tap to open, hold to copy' : 'Click to open, hold to copy', `{Tap} the #123 in the corner of a forum post to open that post's own address. ${APP ? 'Hold it' : 'Hold the mouse button on it'} to copy the link.`),
-      ] },
-      { title: 'Writing', items: [
-        flag('bb_buttons', 'BBCode buttons', 'Bold, underline, link, picture', 'A row above the box you write in, with a preview of your post. The site shows BBCode for people who donated 0.05 XMR or more. For everyone else it stays plain text.', { words: 'format bold link image editor toolbar' }),
-        flag('tall_box', 'Bigger writing box', 'Grows with your text', 'The box you write in opens tall and grows with your text, for new forum posts, replies, edits and listings. Comments grow too. Off keeps the site\'s small box.'),
-        flag('keep_drafts', 'Keep drafts', 'For two weeks', `Half written forum posts and listings come back when you open the same form again, even after closing the ${APP ? 'app' : 'browser'}. They stay on this {device} for two weeks at most.`, { untested: true, words: 'save lost text' }),
-        flag('keep_photos', 'Keep listing photos', 'If the site refuses your listing', 'When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.', { untested: true }),
       ] },
       { title: 'Pages', items: [
         !APP && open('Full width', wide.length ? wide.length === Shell.WIDE.length ? 'Everywhere' : wide.map((id) => Shell.WIDE.find(([k]) => k === id)[1]).join(', ') : 'Off', 'Lets the parts of the site you pick go as wide as the window, with more listings side by side. The site stops at 1600 pixels.', 'Choose', () => ui.wide(), { words: 'responsive wide screen layout' }),
@@ -290,6 +313,7 @@ Shell.list = function (s, ui, host) {
   const messages = () => [
     { items: [
       flag('reconnect', 'Reconnect chats', 'When you come back to the page', 'When the messenger or trollbox loses its connection, it comes back by itself once you use the page again. Off works like the website.', { words: 'websocket connection closed disconnected offline' }),
+      flag('quiet_socket', 'Hide warnings about closed connections', 'Lines like "Websocket connection closed"', 'The messenger and the trollbox say so in red whenever their connection ends, for example when you come back to the page. While Reconnect chats is on they come back by themselves, so you don\'t need the warning. It still shows when reconnecting is off or keeps failing.', { faded: !s.on('reconnect'), words: 'websocket error red' }),
       flag('read_now', 'Clear the red dot for messages you read', 'The site often forgets', 'The website does not report messages that arrive while their chat is open, so the red dot can stay after you read them. With this on they are reported as read, and the dot goes away once nothing is unread.', { untested: true, words: 'unread' }),
       flag('clear_button', 'Clear all button', 'For the list behind the bell', `At the top of the list that opens ${APP ? 'when you tap' : 'at'} the bell. Marks everything in it as read on the site.`, { words: 'notifications' }),
       flag('partial_copy', 'Copy part of an order note', APP ? 'Hold a word to pick it' : 'Select only what you need', `When someone leaves a note on an order, the website always copies all of it. With this on, ${APP ? 'hold a word, like a tracking number, and copy only that' : 'select only the part you need, like a tracking number'}. Addresses and codes that stand alone, and encrypted messages, are still copied whole.`, { untested: true }),
@@ -328,9 +352,6 @@ Shell.list = function (s, ui, host) {
         toggle('Keep every feature that touches my account off', 'Themes, hiding and search still work', 'If you would rather not have this {it} do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.', s.accountOff,
           (on) => host.accountOff(on), { words: 'privacy login leave alone disable', always: true }),
       ], note: s.accountOff ? 'What this turns off is dimmed in the other settings, and comes back the way you had it.' : '' },
-      { title: 'Chat warnings', items: [
-        flag('quiet_socket', 'Hide warnings about closed connections', 'Lines like "Websocket connection closed"', 'The messenger and the trollbox say so in red whenever their connection ends, for example when you come back to the page. While Reconnect chats is on they come back by themselves, so you don\'t need the warning. It still shows when reconnecting is off or keeps failing.', { words: 'websocket error red' }),
-      ] },
       { title: say('Show what the {it} is doing'), note: 'Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text.', items: [
         tell('reconnect', 'Chats that got reconnected', 'When one came back', 'When the site closed the connection of the messenger or the trollbox, and the {it} opened it again.'),
         tell('read', 'Messages reported as read', 'When the red dot can go', 'When the {it} told the site that you read a chat, so the red dot can go.'),
@@ -387,12 +408,14 @@ Shell.list = function (s, ui, host) {
     say, many, speedName, HOME, PHOTOS,
     pages: [
       { id: 'alerts', block: 1, title: 'Alerts', groups: alerts, state: !s.alertsOn ? 'Off' : pushWorks ? 'Native notifications' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay) },
-      { id: 'follow', block: 1, title: 'Follow and watch', groups: follow, state: [count(s.followed.length, 'person', 'people'), count(s.searches.length, 'search', 'searches'), s.sections.length && 'forum threads', s.on('watch_prices') && 'wishlist prices'].filter(Boolean).join(', ') || 'People, new listings, forum threads, prices' },
-      { id: 'themes', block: 2, title: 'Themes', groups: null, state: s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme') },
-      ...(APP ? [{ id: 'icon', block: 2, title: 'App icon', groups: null, state: info.icon || '' }] : []),
-      { id: 'people', block: 3, title: 'People', groups: people, state: [s.hidden.length && s.hidden.length + ' hidden', count(notes.length, 'note', 'notes')].filter(Boolean).join(', ') || 'Hide people, private notes' },
-      { id: 'listings', block: 3, title: 'Listings and pages', groups: listings, state: 'Homepage, old listings, trollbox, forum' },
-      { id: 'messages', block: 3, title: 'Chats and orders', groups: messages, state: raw.auto_reply ? 'Auto reply is on' : 'Saved replies, reconnect' },
+      { id: 'people', block: 1, title: 'People', groups: people, state: [s.followed.length && s.followed.length + ' followed', s.hidden.length && s.hidden.length + ' hidden', count(notes.length, 'note', 'notes')].filter(Boolean).join(', ') || 'Follow or hide people, private notes' },
+      { id: 'listings', block: 2, title: 'Listings', groups: listings, state: [s.on('hide_gone') && 'dead', s.on('hide_old') && 'old', s.on('hide_no_photo') && 'without a photo'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => a.toUpperCase() + b + ' ones are hidden') || 'Drawings, hide old ones, report' },
+      { id: 'trollbox', block: 2, title: 'Trollbox', groups: trollbox, state: 'Where it sits, how see-through' },
+      { id: 'forum', block: 2, title: 'Forum', groups: forum, state: 'Icon, search, writing' },
+      { id: 'messages', block: 2, title: 'Chats and orders', groups: messages, state: raw.auto_reply ? 'Auto reply is on' : 'Saved replies, reconnect' },
+      { id: 'browsing', block: 2, title: 'Homepage and browsing', groups: browsing, state: 'Parts of the homepage, ' + (APP ? 'instant back' : 'full width') },
+      { id: 'themes', block: 3, title: 'Themes', groups: null, state: s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme') },
+      ...(APP ? [{ id: 'icon', block: 3, title: 'App icon', groups: null, state: info.icon || '' }] : []),
       { id: 'backup', block: 4, title: 'Backup', groups: backup, state: 'Save or restore everything you set up' },
       { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
       { id: 'about', block: 4, title: 'About', groups: about, state: raw.state_version ? `Version ${raw.state_version} is out` : 'Version ' + host.version },

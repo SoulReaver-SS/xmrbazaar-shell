@@ -346,10 +346,12 @@
   $('back').append(Shell.icon('back'));
   document.querySelector('.search').prepend(Shell.icon('search'));
   let drawn = null, blocked = false;
+  /** Pages that had another name, or that are spread over two others now. Old links still lead somewhere. */
+  const ONCE = { schemes: 'themes', follow: 'people', watch: 'alerts' };
   /** Builds the whole page again after each change, and puts the focus and the scroll position back. */
   function draw() {
     list = Shell.list(s, ui, host);
-    const hash = location.hash.slice(1).replace('schemes', 'themes').replace('watch', 'follow'), editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
+    const asks = location.hash.slice(1), hash = ONCE[asks] || asks, editing = hash.startsWith('theme-') && s.themes.some((t) => t.id === hash.slice(6)) ? hash.slice(6) : '';
     const page = editing ? list.pages.find((p) => p.id === 'themes') : list.pages.find((p) => p.id === hash) || (APP ? null : list.pages[0]), up = page?.in || page?.id, searching = asked.trim() !== '';
     const title = searching ? 'Search' : editing && APP ? s.themeOf(editing).name : page?.title || 'Settings', root = document.documentElement;
     Shell.dress(s.theme);

@@ -8,7 +8,7 @@
 import asyncio,sys,json,browser
 def ok(name,good,more=''): print(('ok   ' if good else 'FAIL ')+name,more if not good else ''); ok.bad+=not good
 ok.bad=0
-PAGES='alerts follow themes people listings messages backup dev about hidden notes replies artwork'.split()
+PAGES='alerts people listings trollbox forum messages browsing themes backup dev about hidden notes replies artwork'.split()
 SETUP="""(async()=>{const now=Date.now();await Shell.save({hidden:'Ann_1\\nBob\\nCarl\\nDora\\nEve',trollbox_shown:'Dora',listings_shown:'Eve\\nDora',followed:'Sam\\nKim',follow_not_forum:'Kim',searches:'thinkpad',
  notes:JSON.stringify({sam:{name:'Sam',text:'Pays fast',kind:'good',changed:now},rob:{name:'Rob',text:'Late',kind:'careful',changed:now}}),replies:JSON.stringify(['Yes, still available.']),forum_sections:'questions\\nmonero',quiet_from:1380,quiet_to:480})})()"""
 # Looks for every setting by its title, flips every switch and picks every choice once, and looks at what got saved.
@@ -31,7 +31,7 @@ async def main():
                     await p.js("Shell.save({settings_look:'%s'})"%look); await asyncio.sleep(.3)
                     for name in PAGES:
                         await p.js("location.hash='%s'"%name); await asyncio.sleep(.15)
-                        if name in ('alerts','listings') : await p.shot(f'set_{look}_{wide}_{name}.png')
+                        if name in ('alerts','browsing') : await p.shot(f'set_{look}_{wide}_{name}.png')
                         r=await p.js("({rows:document.querySelectorAll('.row').length,wide:document.documentElement.scrollWidth-innerWidth,title:document.title,empty:document.querySelector('#main').innerText.length})")
                         ok(f'{look} {wide} {name}',isinstance(r,dict) and r['wide']<=0 and r['empty']>60,r)
         if what=='app':
@@ -42,7 +42,7 @@ async def main():
                 await p.js("Shell.save({settings_look:'%s'})"%look); await p.go('about:blank',.1); await p.go(u,.7); await p.shot(f'app_{look}_front.png')
                 for name in PAGES+['icon']:
                     await p.js("location.hash='%s'"%name); await asyncio.sleep(.2)
-                    if name in ('alerts','listings'): await p.shot(f'app_{look}_{name}.png')
+                    if name in ('alerts','browsing'): await p.shot(f'app_{look}_{name}.png')
                     r=await p.js("({wide:document.documentElement.scrollWidth-innerWidth,title:document.title,empty:document.querySelector('#main').innerText.length})"); ok(f'{look} {name}',isinstance(r,dict) and r['wide']<=0 and r['empty']>30,r)
         if what=='save':
             import re
@@ -61,7 +61,7 @@ async def main():
             await p.cmd('Emulation.setDeviceMetricsOverride',width=900,height=1100,deviceScaleFactor=1,mobile=False)
             for look in ('office','setup','desktop','handheld'):
                 await p.js("Shell.save({settings_look:'%s'})"%look); await asyncio.sleep(.3)
-                for name in ('alerts','listings'):
+                for name in ('alerts','browsing'):
                     await p.js("location.hash='%s'"%name); await asyncio.sleep(.5); await p.shot(f'set_{look}_{name}.png')
                     r=await p.js("document.documentElement.scrollWidth-innerWidth"); ok(look+' '+name,r<=0,r)
         print(*b.errs,sep='\n'); ok('no errors',not b.errs)
