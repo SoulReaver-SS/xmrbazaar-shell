@@ -174,6 +174,34 @@ for (const browser of ['brave', 'firefox']) {
     c.injected = []; await x.ask({ parts: ['../background.js', 'art-nothing.js', 'toString'] }); ok(`${browser}: only files for pages`, !c.injected.length, c.injected); }
 }
 
+// ---- the settings say what JavaScript-free mode does to each of them --------------------------------------------------------
+{
+  // Everything there is, in the app and in both browsers, with something in every list, so that no row is missing.
+  const FULL = { js_free: true, keep_log: true, state_log: ['x'], followed: 'Ann', hidden: 'Bob', searches: 'x', trollbox_words: 'y', listing_words: 'z', check_every: 15, remind_every: 60, quiet_from: 0, quiet_to: 60, chat_plain: true, native_push: true, auto_reply: true, by_schedule: true, schedule: '[{"days":"EVERY","from":0,"to":60,"speed":15}]',
+    replies: '["hi"]', notes: '{"ann":{"name":"Ann","text":"x","kind":"plain","changed":1}}', state_push: { who: 'x', at: 1 } };
+  const any = () => new Proxy(() => 0, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : any()), apply: () => any() });
+  const list = async (kind, stored) => {
+    const world = { chrome: { storage: { local: { get: async () => stored } } }, URL, location: { hash: '' }, document: { documentElement: {} } };
+    vm.createContext(world); world.any = any();
+    if (kind === 'app') vm.runInContext('globalThis.Shell={app:true}', world);
+    const run = (f) => vm.runInContext(read(path.join(kind === 'firefox' ? OUT.firefox : OUT.brave, f)), world, { filename: f });
+    ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'parts.js'].forEach(run);
+    vm.runInContext('Shell.el=(what,a,...kids)=>({text:kids.flat(9).map(k=>typeof k==="string"?k:k?.text||"").join("")});Shell.icon=()=>0;', world); run('list.js');
+    const pages = await vm.runInContext('Shell.load().then((s)=>Shell.list(s,any,any).pages.filter((p)=>p.groups).map((p)=>[p.id,p.groups().filter(Boolean)]))', world);
+    const rows = pages.flatMap(([page, groups]) => groups.flatMap((g) => (g.items || []).filter(Boolean).flatMap((i) => (i.kind === 'set' && page !== 'alerts' ? [i, ...i.items] : [i])).map((i) => ({ page, name: i.key || i.title, title: i.title, rests: i.rests, unlisted: i.unlisted, body: i.body }))));
+    return { rows, made: vm.runInContext(`Shell.load().then((s)=>{const seen=new Set(),on=s.on.bind(s);s.on=(k)=>(seen.add(k),on(k));Shell.made(s);return [...seen]})`, world) };
+  };
+  for (const kind of ['app', 'brave', 'firefox']) {
+    const { rows, made } = await list(kind, FULL), by = Object.fromEntries(rows.map((r) => [r.name, r])), nobody = rows.filter((r) => r.rests === null && !r.unlisted).map((r) => `${r.page}: ${r.name}`);
+    ok(`${kind}: every setting says whether JavaScript-free mode stops it`, rows.length > 90 && !nobody.length, nobody);
+    // What a page is made from can only work with our code on it. So each of those stops, or says what is left of it.
+    const page = (await made).filter((k) => !['js_free', 'keep_log'].includes(k) && by[k]), wrong = page.filter((k) => !by[k].rests);
+    ok(`${kind}: and every setting for the pages does`, page.length > 45 && !wrong.length, wrong);
+    const text = by.js_free.body().text, MUST = { look_alikes: 'look-alike names', chat_warnings: 'warnings above chats', review_check: 'count of reviews', scam_report: 'scam report', hide_gone: 'old, dead', report_cards: 'report flags', keep_photos: 'your photos', new_sellers: 'new sellers', forum_icon: 'forum icon', forum_dots: 'red dots', forum_follow: 'Follow buttons', quiet_votes: 'voting in place', bb_buttons: 'BBCode', tall_box: 'bigger box', keep_drafts: 'drafts', link_mentions: '@names', post_links: 'post numbers', reconnect: 'Reconnecting', show_replies: 'saved replies', read_now: 'as read', access: 'screen readers', hide_repeats: 'repeats', trollbox_full: 'fullscreen', map_fix: 'repaired map', clear_button: 'Clear notifications', hide_stats: 'parts of the homepage', show_notes: 'Your notes', 'Auto reply': 'auto reply', pull_refresh: 'Pulling down', 'Full width': 'full width' };
+    const unsaid = Object.entries(MUST).filter(([k, words]) => by[k]?.rests?.stops && !text.includes(words)).map(([k]) => k); ok(`${kind}: the text under the switch names what stops`, text.length > 800 && !unsaid.length, unsaid);
+  }
+}
+
 // ---- how big -----------------------------------------------------------------------------------------------------------
 {
   const on = computer(), b = await start(on); await b.install('install');

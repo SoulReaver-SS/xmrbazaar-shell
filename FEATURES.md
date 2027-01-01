@@ -1033,8 +1033,9 @@ It does not touch the site's own JavaScript. The messenger, the trollbox and the
 - **What stays:** Alerts for orders, reviews, the forum, prices, and the people and words you follow, the forum search, your lists and notes in the settings, and backups. In the app also going back without loading, and the text size.
 - **The key backup of the messenger** can't be saved in the app while this is on. Turn it off for that.
 - **The way back:** The coin button is a script too, so it is gone. The app shows a line above the page that opens its menu, and you can hold its icon and pick App settings. In a browser, click the icon of the extension while you are on the site.
+- **In the settings:** Everything that stops is dimmed and says why, like with the switch for your account. What only goes on in part, like Instant messages, says what is left. The switches come back the way you had them.
 - **Everything you set up stays saved.** Open pages change when they load again.
-- **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
+- **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. Also that every setting either says that it stops or is known to stay. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
 - **Code:** `scripts()` in [background.js](extension/background.js), `installScripts()`, `connect()` and `inPage()` in [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), `jsFree` in [list.js](app/src/main/assets/settings/list.js), [loading.mjs](tests/loading.mjs)
 
 ### See what the app does

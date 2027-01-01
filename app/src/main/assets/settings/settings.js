@@ -176,13 +176,14 @@
   }
   /** @param rich in the look with pictures, and in the retro ones */
   function setting(i, rich) {
-    const held = i.account && s.accountOff, id = slug(i), title = el('b', { id: 't-' + id }, i.title), off = held || i.locked, tag = label(i);
+    const rests = s.on('js_free') && i.rests, out = i.account && s.accountOff, held = out || rests?.stops, id = slug(i), title = el('b', { id: 't-' + id }, i.title), off = held || i.locked, tag = label(i);
     const name = i.kind === 'choice' && !i.faded ? i.options.find(([v]) => v === i.now)?.[1] || i.short : i.short;
     const text = i.text || (rich ? '' : i.short), short = rich ? (i.kind === 'choice' && !i.pic && !i.faded ? name : i.short || i.text) : '', opened = spread.has(id);
     const full = (hidden) => (text || tag) && el('small.full', { id: 'd-' + id, hidden }, tag && el('b.trial', {}, tag + '. '), text);
     const act = off ? null : { switch: () => i.set(!i.on), choice: () => choose(i.title, i.options, i.now, i.set, i.previews, i.look), open: i.run, set: null, slider: null }[i.kind];
     const more = rich && (tag || (i.text && i.text !== short)); // nothing to read behind it, no question mark
-    const words = el('div.words', {}, title, rich ? short && el('small', {}, short) : full(false), held && el('small.why', {}, 'Off, because you keep your account out of this. ', el('a', { href: '#dev' }, 'The switch is under Dev')));
+    const words = el('div.words', {}, title, rich ? short && el('small', {}, short) : full(false), (held || rests) && el('small.why', { id: 'w-' + id }, `${!held ? rests.text + ' That is JavaScript-free mode.' : `Off, because ${[out && 'you keep your account out of this', rests?.stops && 'JavaScript-free mode is on'].filter(Boolean).join(' and ')}.${rests?.text ? ' ' + rests.text : ''}`} `,
+      el('a', { href: '#dev' }, out && rests ? 'Both switches are under Dev' : 'The switch is under Dev')));
     const box = el('input.switch', { type: 'checkbox', role: 'switch', checked: !!i.on && !held, disabled: !!off, 'aria-labelledby': 't-' + id, onchange: (e) => i.set(e.target.checked) });
     const side = el('div.side', {},
       i.extra?.map(([t, run]) => button(t, run)),
@@ -191,6 +192,8 @@
       i.kind === 'choice' && !(rich && i.pic) && (rich ? el('button.go', { type: 'button', disabled: !!off, 'aria-label': `${i.title}: ${name}`, onclick: act }, Shell.icon('go')) : picker(i.title, name, act, i.previews?.(i.now))),
       i.kind === 'open' && act && (rich ? el('button.go', { type: 'button', 'aria-label': `${i.verb}: ${i.title}`, onclick: act }, Shell.icon('go')) : button(i.verb, act)),
       i.kind === 'slider' && slider(i));
+    // Whoever can't see that it is dimmed hears why it can't be pressed.
+    side.querySelectorAll('button:not(.help), input').forEach((x) => { if (held) x.disabled = true; if (held || rests) x.setAttribute('aria-describedby', 'w-' + id); });
     const row = el('div.row' + (i.faded ? '.faded' : '') + (held ? '.held' : '') + (act || i.kind === 'switch' ? '.can' : '') + (i.wide ? '.tall' : ''), { id: 's-' + id,
       onclick: (e) => { if (act && !e.target.closest('button, input, select, a, textarea, .full') && !String(getSelection())) act(); } }, words, side);
     const pic = rich && i.pic && !held && i.pic(act);
@@ -411,9 +414,10 @@
     $('nav').replaceChildren(...list.pages.filter((p) => p.block).map((p, i, all) => el(i && all[i - 1].block !== p.block ? 'a.gap' : 'a', { href: '#' + p.id, onclick: () => { $('find').value = asked = ''; if (location.hash === '#' + p.id) draw(); }, ...(p.id === up && !searching ? { 'aria-current': 'page' } : {}) }, p.title, el('small', {}, p.state))));
     $('nav').scrollTop = nav;
     const parts = searching ? results() : !page ? overview() : editing ? editTheme(editing) : page.id === 'themes' ? themes() : page.id === 'icon' ? icons() : page.groups().filter(Boolean).map((g) => group(g, s.look !== 'text'));
-    const rests = s.on('js_free') && !searching && !['dev', 'backup', 'about', 'artwork', 'icon'].includes(page?.id);
+    // The settings themselves say what rests. These two pages have no rows for that.
+    const rests = s.on('js_free') && !searching && { themes: APP ? 'The pages of the site only take light or dark from your theme.' : 'The pages of the site come without your theme.', hidden: 'People you hide show up on the pages again.' }[page?.id];
     main.replaceChildren(...[blocked && el('div.card', {}, setting({ kind: 'open', title: 'Not allowed on xmrbazaar.com', short: 'Firefox keeps this extension away from the site, so nothing here works.', text: '', verb: 'Allow', run: () => host.allowSite() }, false)),
-      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), rests && el('p.warn.first', {}, 'JavaScript-free mode is on, so what works on the pages of the site rests. ', el('a', { href: '#dev' }, 'The switch is under Dev')), parts].flat(9).filter(Boolean));
+      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), rests && el('p.warn.first', {}, `JavaScript-free mode is on. ${rests} `, el('a', { href: '#dev' }, 'The switch is under Dev')), parts].flat(9).filter(Boolean));
     if (same && at >= 0) spots()[at]?.focus({ preventScroll: true });
     if (!same) { scrollTo(0, 0); if (drawn !== null && !searching) main.focus({ preventScroll: true }); }
     drawn = where;

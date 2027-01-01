@@ -357,6 +357,10 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         r=await w.js('shown'); ok('a message gives an alert without a name',any(x[2]=='You have unread messages.' for x in r),r); ok('and the unseen messenger stays closed',not [x for x in S['log'][n:] if '/messenger' in x[0]],S['log'][n:])
         S['account']=None; await save({'js_free':None,'check_every':0}); await asyncio.sleep(.6); await p.go(SITE+'/',1.2); ok('off: everything is back',await p.js(button) and await p.js(bob)=='none' and await there()>3)
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html#dev')"),1); r=await q.js("document.getElementById('main').textContent"); ok('the settings say what stops',all(x in r for x in ('JavaScript-free mode','What stops','Nothing warns you anymore','What stays','The way back')),r[:300])
+        HELD="(()=>{const r=[...document.querySelectorAll('.row')],d=r.filter(e=>e.matches('.held'));return [d.length>0,d.every(e=>/JavaScript-free mode/.test(e.querySelector('.why').textContent)&&!e.querySelector('input:not(:disabled),.side button:not(:disabled):not(.help)')),r.some(e=>!e.matches('.held'))]})()"
+        await save({'js_free':True}); await asyncio.sleep(.5)
+        for at in ('people','alerts','messages'): await q.go('about:blank',.1); await q.go(await w.js("chrome.runtime.getURL('settings.html#%s')"%at),.8); r=await q.js(HELD); ok(at+': what stops is dimmed and says why, the rest is not',r==[True,True,True],r)
+        await save({'js_free':None}); await asyncio.sleep(1); r=await q.js("document.querySelectorAll('.held').length"); ok('nothing is dimmed once it is off',r==0,r)
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));
