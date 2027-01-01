@@ -914,7 +914,7 @@ The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick
 
 *Automated tests only*
 
-Each scene has a cursor that belongs to it, like a candy cane at Christmas or a USB stick in Mr. Robot. Over everything that can be pressed there is a hand, in the colors of that theme. The cursor and the hand are two settings, for each theme on its own: as it comes, a picture of yours, or the normal one. Only in the extension, since a phone has none.
+Each scene has a cursor that belongs to it, like an icicle at Christmas or a USB stick in Mr. Robot. Over everything that can be pressed there is a hand, in the colors of that theme. The cursor and the hand are two settings, for each theme on its own: as it comes, a picture of yours, or the normal one. Only in the extension, since a phone has none.
 
 <p align="center">
 <img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 22 scenes, each with its hand, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
