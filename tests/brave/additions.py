@@ -10,6 +10,7 @@
   python additions.py deals    warnings in chats, the scam report, and photos that fit
   python additions.py tells    the short lines that show what the extension is doing
   python additions.py fonts    what each font does to a page, and the font each theme comes in
+  python additions.py rest     smaller things: the look of the settings, the Zone, the forum as a file, settings of the last release, a question before fast checks
   python additions.py speed    the saved chat with 100,000 made up messages
 """
 import asyncio,base64,os,sys,json,browser,site_copy,made_up as M
@@ -287,6 +288,42 @@ async def main():
         await save({'theme_changes':json.dumps({'robot':{'font':'site'}})}); await p.go(SITE+'/',.8); ok('the site\'s font can still be picked','Bazaar' not in await font(),await font()); await save({'theme_changes':json.dumps({'robot':{'font':'comic'}})}); await p.go(SITE+'/',.8); ok('and another one stays','Comic' in await font())
         s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')")+'#theme-robot',1.2); await s.js("[...document.querySelectorAll('button')].find(b=>/^Font:/.test(b.getAttribute('aria-label')||'')).click();0"); await asyncio.sleep(1); r=await s.js("[[...document.querySelectorAll('.part-of')].map(h=>h.textContent),document.querySelectorAll('.option').length,[...document.querySelectorAll('.option span')].filter(x=>x.style.fontFamily).length]"); ok('the list has headings, and names in their own font',r==[['Plain','Writing','Hacker','Pixels'],len(ids)+1,len(ids)],r)
         await s.js("document.querySelector('.options').style.maxHeight='none';document.querySelector('dialog').style.maxHeight='none';0"); await asyncio.sleep(.3); await s.cmd('Emulation.setDeviceMetricsOverride',width=700,height=1150,deviceScaleFactor=1,mobile=False); await asyncio.sleep(.4); await s.shot('add_font_list.png')
+    if what=='rest': # what has no part of its own above
+        q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1); page=(await q.js('location.href')).split('#')[0]
+        look=lambda: q.js("document.documentElement.className.match(/look-(\\w+)/)?.[1]||document.body.className")
+        r=await w.js('Shell.load().then(s=>s.look)'); ok('the settings come with pictures',r=='pictures',r); await save({'settings_look':'text'}); r=await w.js('Shell.load().then(s=>s.look)'); ok('who picked a look keeps it',r=='text',r); await save({'settings_look':None})
+        await q.js("location.hash='alerts'"); await asyncio.sleep(.4); faint="+getComputedStyle(document.querySelector('.help')).opacity"
+        r=await q.js(faint); ok('question marks are faint at first',abs(r-.4)<.01,r)
+        for v,want in ((0,1),(100,0)): await save({'help_clear':v}); await asyncio.sleep(.4); r=await q.js(faint); ok(f'question marks with {v} %',abs(r-want)<.01,r)
+        await save({'help_clear':None}); ok('no battery above how often to check',await q.js("!document.querySelector('.battery')"))
+        await q.js("location.hash='dev'"); await asyncio.sleep(.4); r=await q.js("(()=>{const r=[...document.querySelectorAll('#main .row')].find(x=>/Transparency of the question marks/.test(x.textContent));return [r.querySelectorAll('input[type=range]').length,r.querySelectorAll('input[type=number]').length]})()"); ok('a slider for them, and a box to type the number',r==[1,1],r)
+        # the pictures Kain picked for the Zone, whole
+        for place in ('wheel','radar','truck'):
+            await save({'theme':'zone','theme_changes':json.dumps({'zone':{'place':place}})}); S['pages']['/']=M.home(*CARDS); await asyncio.sleep(.5); await p.go(SITE+'/',2)
+            r=await p.js("(async()=>{const e=[...document.querySelectorAll('.bz')].map(x=>getComputedStyle(x).backgroundImage).find(x=>/^url/.test(x));if(!e)return null;const i=new Image();await new Promise(y=>{i.onload=i.onerror=y;i.src=e.slice(5,-2);setTimeout(y,9000)});return [i.naturalWidth,i.naturalHeight]})()"); ok('the Zone shows its picture whole: '+place,isinstance(r,list) and r[0]>=3200,r)
+        await save({'theme':'site-dark','theme_changes':None})
+        # a copy of the forum as a file
+        await q.js("globalThis.files=[];const o=URL.createObjectURL;URL.createObjectURL=(f)=>{f.text().then(t=>files.push(t));return o.call(URL,f)};0")
+        await q.js("Shell.host.saveForum()"); await asyncio.sleep(.3); ok('no copy of the forum yet: no file',await q.js('files.length')==0)
+        await q.js("""(async()=>{const d=await new Promise((y)=>{const r=indexedDB.open('forum',1);r.onsuccess=()=>y(r.result)}),names=[...d.objectStoreNames],t=d.transaction(names,'readwrite');
+t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'help',posts:2});t.objectStore('pages').put({topic:7,number:1,posts:[{id:1,author:'Ann',text:'Pack it well'},{id:2,author:'Ben',text:'Thanks'}]});await new Promise((y)=>{t.oncomplete=y})})()""")
+        await q.js("Shell.host.saveForum()"); await asyncio.sleep(.5); r=await q.js('files[0]'); ok('the forum as a file: topic, address, who and what',isinstance(r,str) and all(x in r for x in ('Shipping tips','https://xmrbazaar.com/forum/topic/7/','#1 Ann:\nPack it well','#2 Ben:\nThanks')),r)
+        # settings of the last release, every one of them changed from how it came
+        OLD=json.load(open('../settings_before.json',encoding='utf8')); await w.js("chrome.storage.local.clear()"); await w.js("chrome.storage.local.set(%s)"%json.dumps(OLD['stored'])); await asyncio.sleep(.8)
+        r=await w.js("Shell.load().then(s=>{const o=%s;return [Object.entries(o.switches).filter(([k,v])=>s.picked(k)!==v).map(x=>x[0]),Object.entries(o.numbers).filter(([k,v])=>s.number(k)!==v).map(x=>x[0]),Object.entries(o.texts).filter(([k,v])=>s.raw[k]!==v).map(x=>x[0])]})"%json.dumps(OLD)); ok(f"{len(OLD['stored'])} settings from before all stay as they were",r==[[],[],[]],r)
+        r=await w.js("Shell.load().then(s=>[s.look,s.theme.name,s.followed,s.hidden.length,s.noPhoto])"); ok('and mean the same',r[0]=='office' and r[1] and r[2]==['Sam','Kim'] and r[3]==3 and r[4]=='cameras',r)
+        r=await w.js("(()=>{try{const f=Shell.readBackup(%s);return Object.keys(f).length}catch(e){return e.message}})()"%json.dumps(json.dumps({'app':'xmrbazaar-shell','format':1,'settings':OLD['stored']}))); ok('a backup of that version loads',isinstance(r,int) and r>=len(OLD['stored']),r)
+        await w.js("chrome.storage.local.clear()"); await save({'theme':'site-dark','check_every':0})
+        # the site's own warning about someone is never covered or taken away by ours
+        S['pages']['/search/']=M.search(M.card('WARN','Cheap XMR','JAn0n','warning'),M.card('TOPS','Cheese','harlequins','verified_seller','warning')); await save({'top_only':True,'hide_flagged':True}); await p.go(SITE+'/search/',1)
+        r=await p.js("[...document.querySelectorAll('.listings-product')].map(c=>{const i=c.querySelector('img[src*=badge_warning]'),b=i.getBoundingClientRect(),a=c.querySelector('.bazaar-shell-alike')?.getBoundingClientRect();return [getComputedStyle(c).display!=='none',b.width,!!a,!!a&&!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom)]})"); await save({'top_only':None,'hide_flagged':None}); await p.go(SITE+'/search/',1)
+        r2=await p.js("[...document.querySelectorAll('.listings-product')].map(c=>{const i=c.querySelector('img[src*=badge_warning]'),b=i.getBoundingClientRect(),a=c.querySelector('.bazaar-shell-alike')?.getBoundingClientRect();return [b.width>10,getComputedStyle(i).opacity,!!a,!!a&&!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom)]})"); ok("the site's warning badge stays beside our mark",r2==[[True,'1',True,False],[True,'1',False,False]],(r,r2))
+        # the app asks before a permanent notification, once
+        info={'instant':True,'serviceShown':True,'icon':'Big coin','logLines':0,'icons':[],'builtIn':{'on':False}}; await q.cmd('Page.addScriptToEvaluateOnNewDocument',source="globalThis.Shell={app:true}"); await save({'check_every':30,'state_info':info}); await q.go('about:blank',.1); await q.go(page+'#alerts',1)
+        async def speed(text): # picks a speed, says whether it was asked about, and agrees
+            await q.js("[...document.querySelectorAll('#main button,#main label,#main option')].find(x=>x.textContent.trim()===%s||x.getAttribute('aria-label')===%s)?.click();0"%(json.dumps(text),json.dumps(text))); await asyncio.sleep(.4)
+            r=await q.js("document.querySelector('dialog[open]')?.innerText||''"); await q.js("[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent==='Turn on')?.click();0"); await asyncio.sleep(.5); return 'permanent notification' in r
+        r=[await speed(x) for x in ('10','5','10','30','5')]; now=await w.js("Shell.load().then(s=>s.number('check_every'))"); ok('asked when it gets fast, not between 10 and 5, and again after a slow one',r==[True,False,False,False,True] and now==5,(r,now))
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));

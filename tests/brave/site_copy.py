@@ -95,7 +95,7 @@ class R(http.server.BaseHTTPRequestHandler):
             if r: return self.send(*r)
         if S.get('forum') and path.startswith('/forum/'): c2,b2=S['forum'].page(path); return self.send(c2,b2)
         if path in S['pages']:
-            p=S['pages'][path]; return self.send(*(p if isinstance(p,tuple) else (200,p)))
+            p=S['pages'][path]; return self.send(*(p if isinstance(p,tuple) else (200,p.replace('class="dark-mode"','class="light-mode"') if p and 'dark_mode=light' in c else p)))
         if path in PAGES:
             f=os.path.join(W,PAGES[path])
             return self.send(200,account(open(f,encoding='utf8').read(),'dark_mode=light' in c),more=[('Cache-Control','no-store')])

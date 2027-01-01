@@ -2008,7 +2008,7 @@
     var christmas = prefs.season === 'christmas', hung = [];
     function hang() {
       hung.forEach(function (el) { el.remove(); });
-      hung = christmas ? (look.lights === false ? [] : lights())
+      hung = christmas ? (look.lights === false ? [] : [lights()])
         : [add(web(), 'left:0;top:' + top + 'px'), add(web(), 'right:0;top:' + top + 'px;transform:scaleX(-1)')];
     }
     var paper;

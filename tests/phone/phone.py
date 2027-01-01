@@ -1,11 +1,13 @@
 """What the phone tests share: starts the app on a connected phone or emulator, taps, reads the screen, looks into pages.
 
-These tests do not judge. They write down what they see in shots/log.txt and take pictures, and someone has to read that.
+They write down what they see in shots/log.txt and take pictures. judge.py compares that with expected.txt, and ok() is for tests that
+judge by themselves.
 They need root on the phone, so use an emulator without the Play Store.
 """
 import subprocess,time,re,os,html,sys
 os.makedirs('shots',exist_ok=True); n=0; log=open('shots/log.txt','w')
 def say(*a): print(*a,flush=True); print(*a,file=log,flush=True)
+def ok(name,good,more=''): say(('ok   ' if good else 'FAIL ')+name,'' if good else str(more)[:600])
 def adb(*a,b=False):
     r=subprocess.run(['adb',*a],capture_output=True,timeout=90); return r.stdout if b else r.stdout.decode('utf8','replace')
 def sh(c): return adb('shell',c)

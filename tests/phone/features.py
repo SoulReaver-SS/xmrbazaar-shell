@@ -1,0 +1,118 @@
+"""What the release after 0.1.108 brought, in the app itself, on pages with made up people. It judges by itself. Parts: pages, chat, looks, before."""
+import sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','brave'))
+import phone
+from phone import *
+import made_up as M
+from datetime import date
+T=date.today(); THIS=T.strftime('%B %Y'); V='verified_seller'; BASE=S('theme','site-dark')+B('keep_log','true')
+post=lambda i,n,text,*b: f'<div class="forum-post" id="post_{i}"><div class="forum-post-user"><div class="forum-post-username">{M.user(n,*b)}</div></div><div class="forum-post-message-content">{text}</div></div>'
+HOME=M.home(M.card('a1','Laptop','Newbie'),M.card('a2','Radio','JAn0n'),M.card('a3','Honey','TopOne',V),M.card('a4','Old lamp','Zed',photo=False),M.card('a5','Cheap XMR','Badguy','warning'),troll=M.TROLL_REAL)
+PAGES={'/':HOME,'/forum/topic/9/':M.page(post(1,'JAnon','hi @Ann',V)+post(2,'JAn0n','hello')+'<div class="comment"><div class="comment-header">'+M.user('Bad','warning')+'</div>x</div>',troll=M.TROLL_REAL),
+ '/search/':M.search(M.card('a1','Laptop','Newbie'),M.card('a3','Honey','TopOne',V),troll=M.TROLL_REAL),'/forum/topic/51/':M.page('<div class="forum-post" id="post_1"></div><form method="post"><textarea id="content" name="content" class="input"></textarea></form>'),
+ '/order/AbCd/':M.page('<div class="order-page-header"><h2> Order #AbCd from Alice </h2></div><div class="order-page-attribute"><div class="order-page-attribute-name"> Order date </div><div class="order-page-attribute-value"> Sep 5, 2026 </div></div>'),
+ '/messenger/':M.page('<div id="convos_container"></div><div id="messenger_main"><a id="messages_convo_profile_link" href="/user/Alice/"><h2 id="messages_convo_username">Alice</h2><span id="messages_convo_badges"></span></a><div id="messages_container"><div class="msg-message msg-partner"><p class="msg-message-content">pay here: https://evil.example.com/login</p></div></div></div>'),
+ **{f'/user/{n}/':M.profile(n,since=s) for n,s in (('Newbie',THIS),('JAn0n','March 2025'),('Zed','July 2024'),('Badguy','July 2024'),('Alice','July 2024'))}}
+shown=lambda q: page("[...document.querySelectorAll(%s)].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).length"%json.dumps(q))
+count=lambda q: page("document.querySelectorAll(%s).length"%json.dumps(q))
+def site_at(path,prefs='',wait=7): put(BASE+prefs); view(path,wait)
+def log(p=''): return [l[24:260] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
+def until(js,want=True,seconds=12): # a slow phone gets a moment
+    for _ in range(seconds):
+        r=page(js)
+        if r==want: return r
+        time.sleep(1)
+    return r
+def came(title,seconds=40):
+    for _ in range(seconds//2):
+        a=[x for x in alerts() if x[0] and re.search(title,x[0]+' '+str(x[1]))]
+        if a: return a
+        time.sleep(2)
+    return []
+if part('pages'):
+    sh('cmd uimode night yes'); world(pages=PAGES)
+    @step('sellers')
+    def _():
+        site_at('/',wait=9); r=until("[...document.querySelectorAll('.bazaar-shell-new')].map(s=>s.closest('.listings-product').querySelector('a[href*=\"/user/\"]').textContent).join()",'Newbie'); ok('a sprout for who joined this month',r=='Newbie',r); ok('a look-alike of JAnon is marked',count('.bazaar-shell-alike')==1,count('.bazaar-shell-alike')); shot('sellers')
+        ok('asked as a guest',not [l for l in asked() if l.startswith('GET /user/') and not l.endswith('guest')])
+        site_at('/',B('new_sellers','false')+B('look_alikes','false')); ok('both can be switched off',count('.bazaar-shell-new')+count('.bazaar-shell-alike')==0)
+        site_at('/',B('top_only','true')); ok('only Top Sellers',shown('.listings-product')==1,shown('.listings-product')); ok('and a line that brings them back','4 listings hidden' in (page("document.getElementById('bazaar-shell-note')?.textContent") or ''))
+        site_at('/',S('listing_words','laptop\nhoney')); ok('listings with your words are gone',shown('.listings-product')==3,shown('.listings-product'))
+    @step('the trollbox')
+    def _():
+        SAY="tb.add([{id:1,username:'ann',content:'buy my coffee beans today',date:1700000000},{id:2,username:'ann',content:'Buy my coffee beans today!',date:1700000060},{id:3,username:'ben',content:'nice gambling site',date:1700000120},{id:4,username:'cleo',content:'hello all',date:1700000180}]);tb.toggle();0"
+        site_at('/',B('hide_repeats','true')+S('trollbox_words','gambling')); page(SAY); r=until("[...document.querySelectorAll('.trollbox-message')].filter(e=>getComputedStyle(e).display!=='none').length",2); ok('a repeat and a word are hidden',r==2,r); r=page("document.querySelector('#bazaar-shell-said-line')?.textContent"); ok('the line counts them',str(r).startswith('2 hidden'),r); shot('box')
+        site_at('/'); page(SAY); time.sleep(1.5); ok('off: everything shows',shown('.trollbox-message')==4,shown('.trollbox-message'))
+        where="(()=>{const r=document.querySelector('.trollbox').getBoundingClientRect();return [Math.round(r.left),Math.round(document.documentElement.clientWidth-r.right)]})()"
+        for place,i in (('left',0),('right',1)): site_at('/',S('trollbox_place',place)); page(SAY); time.sleep(1); r=page(where); ok('it sits on the '+place,r[i]<=3,r)
+        site_at('/',I('trollbox_clear',60)); page(SAY); time.sleep(1); r=page("getComputedStyle(document.querySelector('.trollbox')).backgroundColor"); ok('see-through',re.search(r', ?0?\.4\)',str(r)),r)
+        b=phone.at("document.querySelector('.trollbox-message')"); sh(f'input tap {b[0]} {b[1]}'); time.sleep(1); r=page("getComputedStyle(document.querySelector('.trollbox')).backgroundColor"); ok('also after you press it',re.search(r', ?0?\.4\)',str(r)),r)
+    @step('chats and orders')
+    def _():
+        world(pages=PAGES); site_at('/messenger/'); ok('a link away brings the warning',until("!!document.getElementById('bazaar-shell-care')")); shot('care'); site_at('/messenger/',B('chat_warnings','false')); ok('off',not page("!!document.getElementById('bazaar-shell-care')"))
+        site_at('/order/AbCd/'); page("document.getElementById('bazaar-shell-scam').click();0"); r=until("location.pathname+'|'+(document.getElementById('content')||{}).value",'/forum/topic/51/|Reported User: Alice\nOrder # and Date: #AbCd on 2026-09-05\nDetails: '); ok('the scam report is started and not posted','Reported User: Alice' in str(r),r)
+        site_at('/order/AbCd/',B('scam_report','false')); ok('off',not page("!!document.getElementById('bazaar-shell-scam')"))
+    @step('looks of the page')
+    def _():
+        site_at('/'); ok('no arrows behind headlines',page("[...document.querySelectorAll('.bazaar-shell-heading')].every(e=>getComputedStyle(e,'::after').content==='none')")); ok('our two buttons are in the header',page("!!document.getElementById('bazaar-shell-button')&&!!document.querySelector('.bazaar-shell-forum-icon')"),page("document.querySelector('.header').innerHTML.slice(0,300)"))
+        site_at('/',B('report_cards','true')); ok('the flag on cards is black',page("getComputedStyle(document.querySelector('.bazaar-shell-flag')).color").replace(' ','') in ('rgb(0,0,0)','rgba(0,0,0,1)'),page("getComputedStyle(document.querySelector('.bazaar-shell-flag')).color"))
+        site_at('/forum/topic/9/',''.join(B('tell_'+k,'true') for k in ('names','links','hidden'))+B('hide_flagged','true')); got=[]
+        for _ in range(14):
+            x=page("document.getElementById('bazaar-shell-tell')?.textContent||''")
+            if x and x not in got: got.append(x)
+            time.sleep(.7)
+        ok('it says what it is doing, and never who',len(got)>=2 and not re.search('Ann|JAn|Bad',' '.join(got)),got)
+    @step('nothing went wrong on the pages')
+    def _(): r=log('ERROR|missing'); ok('the log has no error',not r,r[:5])
+if part('chat'):
+    now=int(time.time()); said=lambda i,n,t: {'id':i,'username':n,'content':t,'date':now-1000+i}
+    WATCH=EVERY+S('searches','tractor')+S('words_not_listings','tractor')+S('words_trollbox','tractor')+I('chat_every',15)+S('hidden','Mallory')
+    @step('words you watch for')
+    def _():
+        world(pages=PAGES,trollbox=[said(i,'ann',f'message {i}') for i in range(1,40)]); site_at('/',WATCH); flip('last_chat',0); check(); ok('the first look only learns',not [a for a in alerts() if a[3]=='words'],alerts())
+        world(trollbox=[said(i,'ann',f'message {i}') for i in range(1,40)]+[said(40,'ben','who wants a TRACTOR?'),said(41,'mallory','my tractor is better'),said(42,'cleo','tractors are fun')]); flip('last_chat',0); check()
+        a=came('tractor|TRACTOR'); ok('one alert, for the whole word, not from people you hide',len([x for x in alerts() if x[3]=='words' and x[2] and 'ractor' in x[2].lower()])==1 and 'who wants a TRACTOR?' in str(a),alerts())
+        shade(); shot('word'); tap(' in the trollbox$|wants a TRACTOR',0,9); r=page("location.pathname+location.hash"); ok('a tap opens the box',str(r).startswith('/') and 'trollbox' in str(r).lower(),r); flip('last_chat',0); n=len(alerts()); check(); ok('and it comes once',not [x for x in alerts() if x[3]=='words' and x[0] and 'ractor' in str(x[1]).lower()],alerts())
+    @step('the saved chat')
+    def _():
+        world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,31)]); site_at('/',WATCH+B('chat_plain','true')); flip('last_chat',0); check(); world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,51)]); flip('last_chat',0); check()
+        settings('chat'); r=inside("JSON.parse(bazaarSettings.chat('count',''))"); ok('checks save what was said',isinstance(r,list) and r[0]>=20,r); r=inside("JSON.parse(bazaarSettings.chat('search','coffee')).length"); ok('and it can be searched',isinstance(r,int) and r>=5,r)
+    @step('with 100,000 messages')
+    def _():
+        import sqlite3,random; random.seed(7); W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(); N=100000; DB='/data/data/app.bazaarshell/databases'
+        if os.path.exists('t.db'): os.remove('t.db')
+        d=sqlite3.connect('t.db'); d.executescript("CREATE TABLE android_metadata(locale TEXT);INSERT INTO android_metadata VALUES('en_US');CREATE TABLE prints(print INTEGER PRIMARY KEY, id INTEGER NOT NULL, at INTEGER NOT NULL);CREATE INDEX prints_at ON prints(at);CREATE TABLE said(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL);CREATE INDEX said_at ON said(at);PRAGMA user_version=1;")
+        d.executemany('INSERT INTO said VALUES(?,?,?,?)',((i,now-(N-i)*12,f'user{i%900}',' '.join(random.choice(W) for _ in range(6+i%12))+f' {i}') for i in range(N))); d.executemany('INSERT INTO prints VALUES(?,?,?)',((random.randrange(2**53),i,now-(N-i)*12) for i in range(N))); d.commit(); d.close()
+        put(BASE+WATCH+B('chat_plain','true')+I('chat_keep',7)+L('last_sweep',int(time.time()*1000))); adb('push','t.db','/data/local/tmp/t.db'); sh(f'mkdir -p {DB}; rm -f {DB}/trollbox.db*; cp /data/local/tmp/t.db {DB}/trollbox.db; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {DB}; restorecon -R {DB}')
+        settings('chat',4); TIME="((w,m)=>{const t=performance.now(),r=JSON.parse(bazaarSettings.chat(w,m));return [Math.round(performance.now()-t),r.length]})"
+        for w in ('','coffee','user77 honey','zebra'): r=min(inside(f"{TIME}('search',{json.dumps(w)})") for _ in range(3)); say('  search',repr(w),'ms and hits',r); ok(f'a search for "{w}" takes less than two seconds',r[0]<2000,r)
+        flip('last_sweep',1); flip('last_chat',0); check(60); settings('chat'); r=inside("JSON.parse(bazaarSettings.chat('count',''))"); say('left',r); n=r[0]; ok('the daily cleanup leaves the last seven days',45000<n<55000,r); r=log('ERROR'); ok('no error in the log',not r,r[:4])
+if part('looks'):
+    SCENE="({n:document.querySelectorAll('.bz').length,mode:(document.documentElement.className.match(/(dark|light)-mode/)||[])[1],wide:document.documentElement.scrollWidth-innerWidth,font:getComputedStyle(document.querySelector('h2')||document.body).fontFamily.slice(0,24)})"
+    world(pages=PAGES)
+    @step('the new themes')
+    def _():
+        for th,light in (('cryptonote',1),('solarpunk',1),('lunarpunk',0),('citizenfour',1),('cats',0),('cats-day',1),('zone',0)):
+            put(S('theme',th)+B('keep_log','true')); view('/',10); r=page(SCENE); ok(th,isinstance(r,dict) and r['n']>0 and r['mode']==('light' if light else 'dark') and r['wide']<=0,r); shot(th); r=log('ERROR'); ok('  without an error',not r,r[:3]); ok('  and the app is still there',bool(sh('pidof app.bazaarshell').strip()))
+    @step('a theme that changes by the hour')
+    def _():
+        hour=int(sh('date +%H')); put(S('theme','solarpunk')+S('theme_changes',json.dumps({'solarpunk':{'dusk':'on'}}))+B('keep_log','true')); view('/',10); r=page(SCENE); ok(f'at {hour} it is '+('light' if 7<=hour<19 else 'dark'),r['mode']==('light' if 7<=hour<19 else 'dark'),r); r=log('ERROR'); ok('no error',not r,r[:3])
+    @step('app icons')
+    def _():
+        put(BASE); settings('icon'); r=texts('.'); ok('the picker shows the three groups',all(any(g in t for t in r) for g in ('Like the website','Pirate parrot','Pirate logo')),r[:30]); shot('icons'); r=sh('dumpsys package app.bazaarshell | grep -A3 enabledComponents'); say('  on now',r.strip()[:200])
+if part('before'): # an update must not lose anything you set up
+    import json as J
+    OLD=J.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','settings_before.json'),encoding='utf8'))
+    def xml(): return ''.join(B(k,str(v).lower()) if isinstance(v,bool) else I(k,v) if isinstance(v,int) else S(k,v) for k,v in OLD['stored'].items() if k not in ('instant','by_schedule'))
+    @step('settings of the last release')
+    def _():
+        world(pages=PAGES); put(xml()); view('/',10); r=page("({left:Math.round(document.querySelector('.trollbox').getBoundingClientRect().left),mode:(document.documentElement.className.match(/(dark|light)-mode/)||[])[1]})"); shot('before'); now=prefs(); lost=[]
+        for k,v in OLD['stored'].items():
+            if k in ('instant','by_schedule'): continue
+            x=pref(k); got=html.unescape(x[2]) if isinstance(v,str) and x[2] else x[1]
+            if (got or '')!=(str(v).lower() if isinstance(v,bool) else str(v)): lost.append((k,v,got))
+        ok(f"{len(OLD['stored'])-2} settings are still what they were",not lost,lost); ok('the theme is the one you had',r['mode']=='dark',r)
+        settings('alerts'); r=inside('document.documentElement.className'); ok('the look of the settings too','look-office' in r,r)
+    @step('someone who never changed a thing')
+    def _(): put(''); view('/',9); ok('a look-alike of JAnon is marked without being asked',count('.bazaar-shell-alike')==1); settings('alerts'); r=inside("document.documentElement.className"); ok('the settings come with pictures','look-pictures' in r,r)
+done()

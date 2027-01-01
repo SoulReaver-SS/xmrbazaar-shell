@@ -20,6 +20,9 @@ sed -i 's#"https"#"http"#g' java/app/bazaarshell/MainActivity.kt java/app/bazaar
 # The pretend site has no encryption, and secure cookies would never reach it.
 sed -i 's#; secure"#"#' java/app/bazaarshell/MainActivity.kt
 sed -i -e 's#usesCleartextTraffic="false"#usesCleartextTraffic="true"#' -e 's#android:scheme="https" android:host="xmrbazaar.com"#android:scheme="http" android:host="localhost"#' AndroidManifest.xml
+# The app asks the trollbox with a connection of its own, which goes to the pretend one too.
+sed -i -e 's#InetSocketAddress(HOST, 443)#InetSocketAddress(HOST, 8080)#' -e 's#val socket = (SSLSocketFactory.*#val socket = plain#' -e '/sslParameters/d' -e '/startHandshake/d' java/app/bazaarshell/TrollboxFeed.kt
+grep -c 'InetSocketAddress(HOST, 8080)' java/app/bazaarshell/TrollboxFeed.kt
 # A push only reaches a phone that signed up for the key it is sent with. The pretend site gets one of its own.
 openssl ecparam -name prime256v1 -genkey -noout -out ../../../apks/push.pem
 KEY=$(openssl ec -in ../../../apks/push.pem -pubout -outform DER 2>/dev/null | tail -c 65 | basenc --base64url -w0 | tr -d =)

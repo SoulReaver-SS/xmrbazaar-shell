@@ -118,7 +118,9 @@ class R(http.server.BaseHTTPRequestHandler):
                 k=self.rfile.read(4); b=bytes(c^k[i%4] for i,c in enumerate(self.rfile.read(n)))
                 if h[0]&15!=1: continue
                 m=json.loads(b); c=m.get('content',''); r='ok'; S['log'].append('ws '+c+('' if 'BEGIN PGP' in m.get('signature','') else ' UNSIGNED'))
-                if c=='fetch_convos_list': r=convos()
+                if self.path=='/ws/tb/': # the trollbox, asked by the app itself. Newest last, like a test writes them.
+                    n,skip=map(int,c.split(' ')[1:3]); all=S.get('trollbox',[]); r=all[::-1][skip:skip+n][::-1]
+                elif c=='fetch_convos_list': r=convos()
                 elif c.startswith('fetch_messages'):
                     g=c.split(' ')[1]; r=messages(g)
                     if S['fetchmarks']: S['unread'][g]=0
@@ -129,7 +131,11 @@ class R(http.server.BaseHTTPRequestHandler):
         S['log'].append('ws closed'); self.close_connection=True
     def do_GET(self):
         p=self.path.split('?')[0]
-        if p=='/ws/msg/' and self.headers.get('Upgrade'): return self.ws()
+        if p in ('/ws/msg/','/ws/tb/') and self.headers.get('Upgrade'): return self.ws()
+        if p in S.get('pages',{}): # pages that a test made up, see features.py
+            S['log'].append('GET '+p+('' if self.headers.get('Cookie') else ' guest')); body=S['pages'][p].replace(LIVE,SITE)
+            return self.send(200,body.replace('class="dark-mode"','class="light-mode"') if 'dark_mode=light' in (self.headers.get('Cookie') or '') else body)
+        if S.get('pages') and re.search(r'\.(png|jpe?g|svg|webp)$',p): return self.send(200,'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140"><rect width="200" height="140" fill="#888"/></svg>','image/svg+xml')
         if p=='/__state': return self.send(200,json.dumps({'push':S.get('push'),'key':S['key'],'unread':S['unread'],'ready':S['ready'],'people':PEOPLE,'talk':TALK}),'application/json')
         if p=='/__latest': S['log'].append('latest '+str(self.headers.get('User-Agent'))); self.send_response(302); self.send_header('Location',SITE+('/__renamed' if S.get('moved') else '/releases/tag/'+S.get('tag','v0.1.9-alpha'))); self.send_header('Content-Length','0'); self.end_headers(); return
         if p=='/__renamed': self.send_response(302); self.send_header('Location','/new/releases/tag/'+S.get('tag','v0.1.9-alpha')); self.send_header('Content-Length','0'); self.end_headers(); return

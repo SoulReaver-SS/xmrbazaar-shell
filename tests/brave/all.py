@@ -2,6 +2,7 @@
 
   python all.py            all of them
   python all.py 1/3        the first of three shares, for three machines
+  python all.py messenger  the ones that run the site's own messenger scripts against a made up server
   python all.py chat words  only what has these words in its name, with a comma any of them: page.py,push
 
 AT_ONCE says how many go at the same time, 3 if it is left out. Nothing here asks the real site for anything. It ends with how many checks there
@@ -11,6 +12,13 @@ import asyncio,os,re,sys,time
 H=os.path.dirname(os.path.abspath(__file__)); LOG=os.path.join(H,'out','log')
 # a file, what stands behind it, and for some an environment. The ones that take longest come first.
 TESTS='''
+themes.py scenes 1/2
+themes.py scenes 2/2
+themes.py schemes 1/2
+themes.py schemes 2/2
+themes.py options 1/3
+themes.py options 2/3
+themes.py options 3/3
 additions.py fonts
 settings.py text
 settings.py pictures
@@ -61,7 +69,14 @@ everyday.py look
 everyday.py map
 everyday.py old
 '''.split('\n')[1:-1]
+# These need the messenger scripts of the site itself, which standin.py fetches once and keeps: python ../standin.py fetch
+MESSENGER='''
+details.py
+who.py ONLY=people
+who.py ONLY=number
+'''.split('\n')[1:-1]
 def picked(args):
+    if 'messenger' in args: return MESSENGER
     share=next((a for a in args if re.fullmatch(r'\d+/\d+',a)),None); words=[a for a in args if a!=share]; some=[t for t in TESTS if all(any(x in t for x in w.split(',')) for w in words)]
     if share: n,of=map(int,share.split('/')); some=some[n-1::of]
     return some
