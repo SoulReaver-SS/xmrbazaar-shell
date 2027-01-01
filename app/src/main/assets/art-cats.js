@@ -226,10 +226,6 @@ var ART = {
       g.fillStyle = 'rgba(70,38,10,.13)';
       for (let i = 0; i < w; i += 7) g.fillRect(x + i, y, 1.2, h);
       if (o.twine) { g.strokeStyle = o.twine; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x + w * 0.3, y); g.lineTo(x + w * 0.3, y + h); g.moveTo(x, y + h * 0.42); g.lineTo(x + w, y + h * 0.42); g.stroke(); }
-      if (o.text && T.look.stamps !== false) {
-        g.save(); g.translate(x + w / 2 + (o.right || 0), y + h * 0.5); g.rotate(-0.03); g.fillStyle = 'rgba(48,24,6,.82)'; g.font = `700 ${o.size}px "Comic Sans MS","Arial Rounded MT Bold",Arial,sans-serif`; g.textAlign = 'center';
-        o.text.forEach((t, i) => g.fillText(t, 0, i * o.size * 1.15)); g.restore();
-      }
     } });
   },
   cup(c, x, y, r, turn, s, T) {
@@ -533,22 +529,11 @@ var ART = {
       for (let i = 0; i < w; i += 9) if (i < x + 10 || i > w - x - 10) c.fillRect(i, 0, 2.2, h);
       [0, 1].forEach((right) => { c.fillStyle = T.fade(c, right ? w : 0, 0, right ? w - x : x, 0, [[0, 'rgba(50,24,4,.42)'], [0.5, 'rgba(50,24,4,0)'], [1, 'rgba(50,24,4,.3)']]); c.fillRect(right ? w - x : 0, 0, x, h); });
       T.cut(c, T.torn([[-10, h * 0.196], [x + 30, h * 0.176], [x + 30, h * 0.176 + 48], [-10, h * 0.196 + 50]], 1, chance), night ? '#6A5037' : '#E2BF83', null, 1, 2, 'rgba(60,30,5,.25)');
-      if (look.stamps !== false && h > 760) { // what is printed on a box
-        c.fillStyle = c.strokeStyle = night ? 'rgba(20,10,4,.6)' : 'rgba(72,36,8,.62)';
-        c.save(); c.translate(x / 2, h * 0.545);
-        [-22, 22].forEach((d) => { T.shape(c, [[d - 15, 0], [d, -24], [d + 15, 0], [d + 6, 0], [d + 6, 34], [d - 6, 34], [d - 6, 0]]); c.fill(); });
-        c.fillRect(-42, 40, 84, 5); c.restore();
-        if (look.crowd !== 'many') { // or someone is in front of it
-          c.save(); c.translate(w - x / 2, h * 0.55); c.rotate(-0.06);
-          c.beginPath(); c.ellipse(0, 14, 21, 17, 0, 0, T.TAU); c.fill(); [[-25, -6, 8], [-10, -20, 9], [10, -20, 9], [25, -6, 8]].forEach((q) => T.dot(c, ...q)); c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, 46, 0, T.TAU); c.stroke(); c.restore();
-        }
-      }
       const sheet = s.sheet = T.torn([[x, -40], [w - x, -40], [w - x + 5, h * 0.4], [w - x - 4, h + 40], [x + 4, h + 40], [x - 5, h * 0.55]], 8, chance);
       c.save(); c.shadowColor = 'rgba(40,18,0,.45)'; c.shadowBlur = 10 * s.ratio;
       T.shape(c, sheet.map(([a, b]) => [a + (a < w / 2 ? -4 : 4) * (0.6 + chance() * 0.7), b])); c.fillStyle = night ? '#4A4058' : '#FFFBF1'; c.fill(); c.restore();
       c.save(); T.shape(c, sheet); c.fillStyle = s.paper; c.fill(); c.clip(); fibers(w * h / 2600); c.restore();
     } else fibers(w * h / 2600);
-    const bar = document.querySelector('.header');
     this.barAt = window.scrollY;
     if (s.k >= 0.6) this.beside(s, T);
     this.settle(s, T);
@@ -603,7 +588,7 @@ var ART = {
     const falls = cup && cup !== 'still' ? turn - this.PUSH.length * 2 : -1, gone = falls > 10 && turn < every - 8, push = pushes ? this.PUSH[turn >> 1] : falls >= 0 && !gone && turn < every - 8 ? 1 : 0, comes = falls > 10 && !gone ? (every - turn) * 6 : 0;
     const by = -130, cr = 18, cx = 176 + push * Math.min(34, s.clear / Z - 210), over = falls >= 0 && !gone && !comes ? falls : 0, r = 66, bx = 84, hx = bx + 0.28 * r, hy = by - 2.06 * r, busy = cup && !gone && !comes, fur = COATS[s.cat.cup];
     if (cup && comes) this.cup(c, cx, by + comes, cr, 0, s, T); // a new one comes up from behind the parcel
-    this.parcel(c, -14, by, 222, 150, s.night ? '#6B4D34' : '#B98548', s, T, T.seeded(800), { text: cup ? ['CONTENTS:', '1 cup, 1 cat'] : ['CONTENTS:', '1 cat'], size: 19, right: 22 });
+    this.parcel(c, -14, by, 222, 150, s.night ? '#6B4D34' : '#B98548', s, T, T.seeded(800));
     this.tail(c, [[bx - 46, by - 9], [bx - 70, by + 12], [bx - 60 + Math.sin(t * 1.4) * 6, by + 52], [bx - 42 + Math.sin(t * 1.4) * 13, by + 82]], (q) => 9 - 2.5 * q, s.cat.cup, s, T, T.seeded(810 + k));
     this.put(c, s.sitter[k], bx, by - 1.6 * r, s);
     const ax = busy ? cx - cr * 0.78 : bx + 32, ay = busy ? by - cr * 0.9 : by - 4, reach = busy ? 1 : 0;
@@ -628,7 +613,7 @@ var ART = {
     const ox = -190, oy = -228, wide = 170, dives = s.nap || Math.sin(t * 0.55 - 3) > 0.62;
     this.piece(c, [[ox, oy], [ox + wide, oy], [ox + wide - 14, oy - 26], [ox + 14, oy - 26]], s.night ? '#33241a' : '#7E5426', s, T, T.seeded(860), { lift: 0, shade: 0, rim: 0 });
     c.save(); c.beginPath(); c.rect(-400, -700, 500, 704 + oy); c.clip(); this.peek(c, ox + wide / 2, oy - 40 + (dives ? 42 : 0), 52, s.cat.box, 0, t, 5, s, T, [w, h], { scale: Z }); c.restore();
-    this.parcel(c, ox, oy, wide, 130, s.night ? '#80603F' : '#D2A467', s, T, T.seeded(870), { text: ['NOT FOR', 'SALE'], size: 24 });
+    this.parcel(c, ox, oy, wide, 130, s.night ? '#80603F' : '#D2A467', s, T, T.seeded(870));
     [[ox - 34, ox + 6], [ox + wide + 34, ox + wide - 6]].forEach(([a, b], i) => this.piece(c, [[b, oy + 1], [a, oy - 8], [a + (i ? -4 : 4), oy + 22], [b, oy + 30]], s.night ? '#6B4D34' : '#BE8E50', s, T, T.seeded(880 + i), { shade: 0.5 }));
     c.restore();
   }

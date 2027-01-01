@@ -1939,7 +1939,7 @@
     onion: ['#C98BE6', '#2C0F40', '#9BD45E'], lich: ['#B9F7FF', '#160A3C', '#8B6CF0'], zone: ['#EFE8D2', '#0A0804', '#F2E838'], sovereign: ['#FFF0BD', '#0A1220', '#F0B64E'],
     manifesto: ['#8CF08C', '#0A1C0A', '#3F9E3F'], cypherpunk: ['#F4F4F4', '#1C1C1C', '#8D8D8D'], dandelion: ['#FFFFFF', '#0A1122', '#F3A75B'], bazaar: ['#FFC545', '#3A1B08', '#EF6A1E'],
     rings: ['#D4D4DA', '#08080A', '#FF7A1A'], localmonero: ['#FFFFFF', '#08172B', '#FF6A00'], cryptonote: ['#F6E3A8', '#16202F', '#2F4E86'], solarpunk: ['#FDFDFC', '#0B0B0B', '#832829'],
-    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], cats: ['#FFF6E2', '#2B1D14', '#DB7B2E', '#FF1328'], 'cats-night': ['#F6DDB4', '#140D14', '#DB7B2E', '#FF1328'],
+    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], cats: ['#F6DDB4', '#140D14', '#DB7B2E', '#FF1328'], 'cats-day': ['#FFF6E2', '#2B1D14', '#DB7B2E', '#FF1328'],
     christmas: ['#A9D2F2', '#15304F', '#4479B0'], 'christmas-tree': ['#4CCC7A', '#07331B', '#FFCF4A'],
     'christmas-snow': ['#E9F5FF', '#1F4F86', '#8FC3EE'], halloween: ['#FFB347', '#3D1602', '#6FAE45']
   };

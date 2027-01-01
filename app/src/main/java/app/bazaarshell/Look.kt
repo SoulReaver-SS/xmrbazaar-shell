@@ -186,7 +186,6 @@ enum class Choice(
     STARE("stare", "Eyes follow you", "They look at where you tapped last, or at the mouse.", ON_OFF, ON, "cats"),
     LASER("laser", "Laser dot where you tap", "For a moment, and all of them look at it.", ON_OFF, ON, "cats"),
     NAPS("naps", "Asleep at night", "From 23:00 to 7:00 by your own clock. They don't look, walk or push anything then.", ON_OFF, "off", "cats"),
-    STAMPS("stamps", "Print on the boxes", "", ON_OFF, ON, "cats"),
 
     CLOUDS("clouds", "Clouds", "", listOf("off" to "None", "few" to "Few", "normal" to "Normal", "many" to "Many"), "normal", "turns"),
     TEMPO("tempo", "Pace", "Everything is drawn a few times and takes turns, like in a film made of cut paper.",
