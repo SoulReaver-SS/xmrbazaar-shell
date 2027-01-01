@@ -32,7 +32,7 @@
   /** learned: {name as written: day}, gone: {name in lower case: 1}, met: {name: 1} people from your lists of sales and purchases. */
   var known = { learned: {}, gone: {}, met: {} }, own = '', list = null, answers = Object.create(null), NAME = /^[A-Za-z0-9_]{1,40}$/;
   try { known = Object.assign(known, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* damaged, so it learns again */ }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) { /* full */ } }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'storing the list of names|' + (e && e.message) })); } }
   function trusted() {
     if (list) return list;
     var all = Object.create(null);

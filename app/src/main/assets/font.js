@@ -27,7 +27,7 @@
     var name = 'fonts/' + FONT[0] + '-' + weight + '.woff2';
     var source = app && app.file ? app.file(name).then(function (data) { return data ? Uint8Array.from(atob(data.split(',')[1]), function (c) { return c.charCodeAt(0); }).buffer : null; }) : Promise.resolve('url(/__bazaar-shell/' + name + ')');
     source.then(function (from) { return from && new FontFace('Bazaar ' + FONT[1], from, { weight: String(weight), display: 'swap', sizeAdjust: FONT[4] || '100%' }).load(); })
-      .then(function (face) { if (face) document.fonts.add(face); }).catch(function (e) { console.warn('Font: ' + e.message); });
+      .then(function (face) { if (face) document.fonts.add(face); }).catch(function (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'loading the font of a theme|' + (e && e.message) })); });
   });
 
   // Addresses, keys and codes in normal text: one long word without a break, or an encrypted message.

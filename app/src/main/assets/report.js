@@ -80,7 +80,7 @@
           var doc = new DOMParser().parseFromString(await answer.text(), 'text/html');
           ok = answer.ok && !/\/login/.test(answer.url) && !doc.querySelector('.main-error:not(.admin-warning)');
         }
-      } catch (e) { /* no connection */ }
+      } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'sending a report|' + (e && e.message) })); }
       open.splice(open.indexOf(mine), 1);
       show(ok ? 'done' : 'failed');
     }

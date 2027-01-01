@@ -43,7 +43,7 @@
       var packed = await pgp_prepare_server_message({ sender: me.user_guid, recipient: 'server', content: 'mark_as_read ' + chat }, { sender_prv: me.prepared_private_key });
       var answer = packed && await websocket_send_message(packed);
       ok = !!answer && answer.status !== 'error';
-    } catch (e) { console.warn('Read: ' + e.message); }
+    } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'telling the site what you read|' + (e && e.message) })); }
     busy = false;
     if (!ok) return; // tried again when you come back or tap something
     told[chat] = last;

@@ -424,7 +424,7 @@ class MainActivity : AppCompatActivity() {
         val problem = runCatching { JSONObject(said) }.getOrNull() ?: return
         Logbook.wrong(
             this, "${Faults.words(problem.optString("what"))} on a page of the site (${Logbook.page(tab.web?.url.orEmpty())}): ${Faults.clean(problem.optString("name"))}: " +
-                "${Faults.words(problem.optString("text"))}, ${Faults.place(starts, problem.optInt("line"), problem.optInt("column"))}"
+                Faults.words(problem.optString("text")) + problem.optInt("line").let { if (it > 0) ", " + Faults.place(starts, it, problem.optInt("column")) else "" }
         )
     }
 

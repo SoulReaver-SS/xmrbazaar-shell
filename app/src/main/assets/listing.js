@@ -30,7 +30,7 @@
     sessionStorage.removeItem(SENT);
     return photos('readwrite', function (s) { s.clear(); });
   }
-  function quietly(promise) { promise.catch(function (e) { console.warn('Listing photos: ' + (e && e.message)); }); }
+  function quietly(promise) { promise.catch(function (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'keeping listing photos|' + (e && e.message) })); }); }
 
   /** The photos you picked, in this site's database on this device. They are never uploaded from here. */
   async function keep(input) {
@@ -173,7 +173,7 @@
     form.addEventListener('change', function (e) {
       if (e.target.type !== 'file') return;
       fitting++;
-      quietly(fit(e.target).catch(function (x) { console.warn('Listing photos: ' + x.message); }).then(function () { fitting--; if (prefs.keepPhotos !== false) return keep(e.target); }));
+      quietly(fit(e.target).catch(function (x) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'making a photo fit|' + (x && x.message) })); }).then(function () { fitting--; if (prefs.keepPhotos !== false) return keep(e.target); }));
     });
     form.addEventListener('submit', function (e) {
       if (fitting) { // a big photo takes a moment

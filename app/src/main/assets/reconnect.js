@@ -73,7 +73,7 @@
     if (!ws || link.dead || link.busy || link.asking || ws.readyState !== 1 || !navigator.onLine) return;
     link.asking = true;
     var at = Date.now(), sent = false;
-    try { sent = await ping(link); } catch (e) { /* the site changed */ }
+    try { sent = await ping(link); } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'asking a connection for a sign of life|' + (e && e.message) })); }
     if (sent) await new Promise(function (done) { setTimeout(done, 5000); });
     link.asking = false;
     if (!sent || link.ws !== ws || link.heard >= at || document.hidden || !navigator.onLine) return;

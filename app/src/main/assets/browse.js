@@ -379,7 +379,7 @@
   var browsing = /^\/($|home|search|category)/.test(location.pathname);
   /** In the site's storage, because it is only about public pages and may go when you clear the site's data. */
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
-  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* full */ } }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'storing what was learned about listings|' + (e && e.message) })); } }
   /** Days since 1970, which is all these lists need. */
   function today() { return Math.floor(Date.now() / DAY); }
   // As a guest, so these lookups never count as you visiting someone.
@@ -656,7 +656,7 @@
       run();
       new MutationObserver(run).observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
     });
-    if (prefs.old) hideOldListings().catch(function (e) { console.warn('Listing ages: ' + e.message); });
+    if (prefs.old) hideOldListings().catch(function (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'learning how old listings are|' + (e && e.message) })); });
     if (prefs.gone || prefs.newSellers !== false) lookAtSellers();
   });
 })();

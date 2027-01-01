@@ -2,6 +2,7 @@
 // files here expect and that isn't there, which is how a change of the site shows. Nobody but the log hears of it.
 //
 // Expects prefs = {log: whether you keep a log}. Without one this does nothing.
+// Other files say what they caught with the event bazaarshell-problem, detail: 'what|message'.
 // Sends problem:{what, name, text, line, column} and missing:what.
 (function () {
   'use strict';
@@ -18,6 +19,12 @@
   });
   window.addEventListener('unhandledrejection', function (e) {
     if (e.reason && OURS.test(String(e.reason.stack || ''))) tell('a promise that failed', e.reason);
+  });
+
+  // Trouble that our code caught and got over. An event, because in a browser some of it runs among the site's own scripts.
+  document.addEventListener('bazaarshell-problem', function (e) {
+    var said = String(e.detail).split('|');
+    tell(said.shift().slice(0, 60), null, said.join('|'));
   });
 
   /** Where: [what the page needs]. With a second part, only if that is there. */

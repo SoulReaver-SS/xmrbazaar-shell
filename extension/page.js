@@ -98,6 +98,7 @@
     const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);
     if (what === 'menu') return showMenu();
     if (what === 'safety') return Shell.log(rest.startsWith('ERROR ') ? rest : 'page: ' + rest);
+    if (what === 'problem') { const { what: doing, text } = JSON.parse(rest); return Shell.problem(`when ${Shell.clean(doing)} on a page of the site (${Shell.pageOf(location.href)})`, { message: text }); }
     if (what === 'missing') return Shell.log(`ERROR on a page (${Shell.pageOf(location.href)}): a part of the site's page is not there, ${rest}`);
     if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();

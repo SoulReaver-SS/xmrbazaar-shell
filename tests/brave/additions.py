@@ -189,6 +189,7 @@ async def main():
         await w.js(again); await has('the same again only counts up','ERROR','new listings','(2 times, last ')
         S['pages']['/']=M.page('<p>nothing we know</p>'); await p.go(SITE+'/',4); await has("a part of the site's page that is gone",'ERROR on a page (/)','.listings-product')
         inpage=lambda code: w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>{setTimeout(()=>{%s},0)}})).then(()=>0)"%code)
+        await p.js("document.dispatchEvent(new CustomEvent('bazaarshell-problem',{detail:'telling the site what you read|mark_it is not a function'}));0"); await asyncio.sleep(.4); await has('trouble that was caught among the site\'s own scripts','ERROR when telling the site what you read on a page')
         await inpage("Shell.page['font.js'](null,null,null)"); await asyncio.sleep(.5); await has('an error in a page script','ERROR on a page of the site (/)','font.js line')
         await w.js("setTimeout(()=>matches(null,'x'),0);0"); await asyncio.sleep(.4); await has('an error nobody caught in the background','ERROR in the background','background.js line')
         await p.js("setTimeout(()=>{throw new Error('the site\\'s own trouble')},0);0"); await asyncio.sleep(.5); l=await log(); ok("the site's own errors stay out","own trouble" not in l)

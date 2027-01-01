@@ -217,7 +217,7 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | [safety.js](app/src/main/assets/safety.js) | the bar above chats, the count of reviews, the scam report | they only tell, and never hide, block or post |
 | [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, an X that a finger can hit, and opening it for an alert | the address of such an alert ends in `#trollbox` |
 | [repeats.js](app/src/main/assets/repeats.js) | repeats and words in the trollbox, and what goes to the saved chat and to the alerts | only looks at the page, never at the socket. See section 11 |
-| [problems.js](app/src/main/assets/problems.js) | tells the log about errors on a page | runs first. Does nothing unless you keep a log |
+| [problems.js](app/src/main/assets/problems.js) | tells the log about errors on a page | runs first. Does nothing unless you keep a log. Code that catches an error and goes on says so with the event `bazaarshell-problem`, with `what\|message` in it |
 | [words.js](app/src/main/assets/words.js) | the rules for lists of words, and the fingerprint of a message | comes before the rest, because `browse.js` and `repeats.js` use it. The extension's background part uses the same file |
 | [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
 | [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form, and makes them fit | photos wait in IndexedDB on the site's address. The form waits until a photo is ready |

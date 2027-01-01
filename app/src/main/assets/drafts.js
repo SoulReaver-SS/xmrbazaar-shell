@@ -61,7 +61,7 @@
       if (!changed) return localStorage.removeItem(key);
       var base = {};
       Object.keys(now).forEach(function (k) { base[k] = blank[k]; });
-      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: now, b: base })); } catch (e) { /* full */ }
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: now, b: base })); } catch (e) { document.dispatchEvent(new CustomEvent('bazaarshell-problem', { detail: 'keeping a draft|' + (e && e.message) })); }
     }
     ['input', 'change'].forEach(function (type) {
       form.addEventListener(type, function () { clearTimeout(timer); timer = setTimeout(save, 400); });
