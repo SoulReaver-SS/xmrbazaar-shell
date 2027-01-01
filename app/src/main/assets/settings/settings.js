@@ -280,8 +280,8 @@
       text: `Any picture from this ${it} behind the page${t.season === 'zone' ? ', in place of the wallpaper picked above' : ''}. A copy of it stays ${APP ? 'in this app' : 'in this browser'} and is not part of a backup.`,
       run: () => file('image/*', async (f) => { await Shell.savePicture(slot, f); if (c('picture') && !t.look().picture) await change('picture', 'normal'); toast('This is your background now'); }, 'That picture could not be opened') }, rich));
     if (there) out.push(option(c('picture')), option(c('picture_fit')));
-    if (!APP && c('cursor') && t.changes.cursor === 'own') out.push(setting({ kind: 'open', title: 'Your cursor', short: s.fileOf('cursor', t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
-      run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f); toast('This is your cursor now'); }, 'That file could not be opened') }, rich));
+    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
+      run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f, key); toast(done); }, 'That file could not be opened') }, rich));
     const music = s.fileOf('music', t);
     out.push(setting({ kind: 'open', title: 'Your own music', short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
       text: `A music file from this ${it}, on repeat while XmrBazaar is in front. A small speaker on the page stops and starts it. It stays ${APP ? 'in this app' : 'in this browser'}, and nothing is loaded from elsewhere.`,
@@ -303,13 +303,17 @@
       ? { kind: 'choice', title: c.title, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
         look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => Shell.fontOf(v) && `font-family:${Shell.fontOf(v)}` } : undefined }
       : { kind: 'switch', title: c.title, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
-    const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && test(c)).map(option), shows = part((c) => c.season && c.season !== 'weather' && c.season !== 'yours'), text = part((c) => !c.season);
+    const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && test(c)).map(option), text = part((c) => !c.season);
+    // A theme with this many options has them under more than one heading.
+    const MORE = { 'How it moves': ['march', 'cup', 'petting', 'giant', 'stare', 'laser', 'tempo', 'bars', 'laptop', 'passing', 'move', 'opening'], 'Print and paper': ['stamps', 'dots', 'edges', 'copied', 'specks', 'shift', 'tone', 'footage', 'glass'], 'Day and night': ['naps', 'dusk', 'light_from', 'dark_from'] }, split = t.choices.some((c) => c.key === 'specks' || c.key === 'crowd');
+    const shows = part((c) => c.season && c.season !== 'weather' && c.season !== 'yours' && !(split && Object.values(MORE).flat().includes(c.key)));
     const name = field({ maxLength: 24, value: ('My ' + t.name).slice(0, 24), 'aria-label': 'Name' });
     const line = (title, short, text2, verb, run) => setting({ kind: 'open', title, short, text: text2, verb, run }, rich);
     return [
       !APP && el('p', {}, el('a', { href: '#themes', onclick: () => { scenes = !!t.season; } }, 'All themes')), !APP && el('h1', {}, t.name), preview(t),
       t.id !== s.themeId && el('p', { style: 'margin-top:14px' }, button(`Use this ${kind}`, () => Shell.save({ theme: t.id }), true)),
       shows.length > 0 && [el('h2', {}, 'What shows'), el('div.card', {}, shows)],
+      split && Object.entries(MORE).map(([title, keys]) => [title, part((c) => keys.includes(c.key))]).map(([title, rows]) => rows.length > 0 && [el('h2', {}, title), el('div.card', {}, rows)]),
       el('h2', {}, 'Your own'), el('div.card', {}, own(t, change, option)),
       el('h2', {}, 'Snow and rain'), el('div.card', {}, part((c) => c.season === 'weather')),
       t.recolor && [el('h2', {}, 'Colors'), el('div.card', {}, Shell.themes.shades.map(shade))],

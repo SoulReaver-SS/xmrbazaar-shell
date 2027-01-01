@@ -34,7 +34,7 @@ async def main():
         return g
     if PART=='look':
         p=await b.tab('https://xmrbazaar.com/',4); t('real site',await p.js("document.querySelectorAll('.listings-product').length>5"))
-        t('parrot in the header',await until(p,"(()=>{const r=document.getElementById('bazaar-shell-button')?.getBoundingClientRect();return !!r&&r.width>10&&r.top<200})()"))
+        t('coin in the header',await until(p,"(()=>{const r=document.getElementById('bazaar-shell-button')?.getBoundingClientRect();return !!r&&r.width>10&&r.top<200})()"))
         bg="getComputedStyle(document.documentElement).backgroundColor"; first=await p.js(bg); await put({'theme':'dracula'}); seen=[]
         for i in range(24): # the page loads again; what shows on the way?
             await asyncio.sleep(.25); g=await p.js("JSON.stringify([document.readyState,getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(document.documentElement).opacity+getComputedStyle(document.documentElement).visibility,document.querySelector('.listings-product')?getComputedStyle(document.querySelector('.listings-product')).backgroundColor:'',document.querySelector('.header')?getComputedStyle(document.querySelector('.header')).backgroundColor:''])")

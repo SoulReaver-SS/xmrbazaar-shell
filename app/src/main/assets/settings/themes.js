@@ -2,7 +2,7 @@
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
-  const { themes, seasons, shared, fonts, choices, shades, first, earlier } = Shell.data;
+  const { themes, seasons, shared, fonts, tints, choices, shades, first, earlier } = Shell.data;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -38,7 +38,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const pick = (key) => (isColor(changes[key]) ? rgb(changes[key]) : null);
       this.bg = pick('bg') || rgb(base.bg);
       this.surface = pick('surface') || rgb(base.surface);
-      this.accent = pick('accent') || rgb(base.accent);
+      const tint = Object.keys(tints).map((key) => tints[key][changes[key]]).find(Boolean); // a sun in another color takes the buttons along
+      this.accent = pick('accent') || rgb(tint || base.accent);
       this.link = pick('link');
       let text = pick('text') || rgb(base.text);
       const far = this.dark ? WHITE : BLACK;
@@ -51,9 +52,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get recolor() { return this.group !== 'ORIGINAL'; }
     get season() { return seasons.find((s) => this.base.startsWith(s)) || null; }
     get changed() { return Object.keys(this.changes).length > 0; }
-    /** A browser has its own zoom and remembers it for each site, and a phone has no mouse. Snow, rain and fonts are there for all. */
+    /** A browser has its own zoom and remembers it for each site, and a phone has no mouse, a mouse no taps. Snow, rain and fonts are there for all. */
     get choices() {
-      return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
+      return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'laser' && !Shell.app ? false : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
         : c.season === 'yours' ? !this.places : c.season === 'pointer' ? !Shell.app && this.season : c.season === this.season || shared[c.season]?.includes(this.season)));
     }
     /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and some come in a font that fits them. */
@@ -70,6 +71,13 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get slots() { return [this.slot, this.slot.replace(this.id, this.base)]; }
     chosen(choice) { return this.changes[choice.key] ?? this.usual(choice); }
     get font() { return this.chosen(choices.find((c) => c.key === 'font')); }
+    /** The theme that takes the place of this one at an hour of the day, or null while this one stays. */
+    turnsInto(hour) {
+      const [dusk, light, dark] = ['dusk', 'light_from', 'dark_from'].map((key) => this.choices.find((c) => c.key === key)).map((c) => c && this.chosen(c));
+      if (!dusk || dusk === 'off') return null;
+      const now = hour >= Number(light) && hour < Number(dark) ? 'solarpunk' : 'lunarpunk';
+      return now === this.season ? null : now;
+    }
     /** Whether season.js has something to do. */
     get busy() { const { snow, storm, picture } = this.look(); return !!(this.season || snow || storm || picture); }
     color(key) { return hex(key === 'link' ? this.link || this.accent : this[key]); }

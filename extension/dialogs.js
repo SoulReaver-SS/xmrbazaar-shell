@@ -8,12 +8,12 @@ Shell.dialogs = function (paint) {
       max-height:calc(100vh - 64px);box-shadow:0 18px 60px rgba(0,0,0,.45);font:15px/1.45 system-ui,sans-serif;text-align:left}
     dialog::backdrop{background:rgba(0,0,0,.5)}
     h2{font-size:17px;margin:0;padding:18px 20px 6px;overflow-wrap:anywhere}p{margin:0;padding:4px 20px 12px;color:${paint.muted};white-space:pre-wrap;overflow-wrap:anywhere}p.plain{color:inherit}
-    ul{list-style:none;margin:0;padding:8px 0}li button{display:block;width:100%;padding:11px 20px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+    ul{list-style:none;margin:0;padding:8px 0}li button{display:block;width:100%;padding:11px 20px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:var(--bz-hand,pointer)}
     li button:hover,li button:focus-visible{background:${paint.border};outline:0}small{display:block;color:${paint.muted};font-size:13px;overflow:hidden;text-overflow:ellipsis}
     li button:hover small{color:inherit}.row{display:flex;justify-content:flex-end;gap:8px;padding:8px 16px 16px}
-    .row button{padding:9px 16px;border:1px solid ${paint.border};border-radius:${paint.radius}px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+    .row button{padding:9px 16px;border:1px solid ${paint.border};border-radius:${paint.radius}px;background:none;color:inherit;font:inherit;font-weight:600;cursor:var(--bz-hand,pointer)}
     .row button.main{background:${paint.fill};border-color:${paint.fill};color:${paint.onFill}}.row button:hover{filter:brightness(1.12)}
-    .row button:disabled{opacity:.45;cursor:default}.places{padding:0 0 8px}.places label{display:flex;gap:12px;align-items:flex-start;padding:8px 20px;cursor:pointer}.places label:hover{background:${paint.border}}
+    .row button:disabled{opacity:.45;cursor:default}.places{padding:0 0 8px}.places label{display:flex;gap:12px;align-items:flex-start;padding:8px 20px;cursor:var(--bz-hand,pointer)}.places label:hover{background:${paint.border}}
     .places input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:${paint.fill}}.places label:hover small{color:inherit}
     iframe{display:block;width:100%;height:300px;border:0;color-scheme:normal}
     .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:min(520px,calc(100vw - 32px));padding:12px 18px;border-radius:8px;background:${paint.text};color:${paint.surface};

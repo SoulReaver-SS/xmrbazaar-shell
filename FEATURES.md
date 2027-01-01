@@ -134,7 +134,7 @@ If no check ran for several hours although one should have, the app says so and 
 A button that looks for a newer version. In the app you press Update, and it downloads and installs the new version by itself. An alert tells you once about each new version, and tapping it opens the same page.
 
 - **Why:** Neither the app nor the extension comes from a store, so nothing else would tell you or update them.
-- **Where to find it:** At the end of the menu behind the parrot, and under About in the settings.
+- **Where to find it:** At the end of the menu behind the coin at the top right, and under About in the settings.
 - **How it works in the app:** It asks GitHub for the newest release and compares the number with its own. Update downloads the file from the release here and hands it to Android, which only installs it when it is signed with the same key as the version you have. The first time, Android asks you to allow the app to install updates. On Android 15 that was the only question in our tests. Android 11 and older also ask before each update. The app closes when it is done, and a notification brings you back. Settings, notes and login stay.
 - **How it works in the extension:** A browser gives an extension that was loaded by hand no way to replace its own files. So it downloads the zip, shows you which folder to replace, and restarts by itself once the new files are there.
 - **Who it talks to:** GitHub, once a day and when you press the button. The app and the extension themselves talk to nobody else but xmrbazaar.com, except for [pictures in the preview of a post](#buttons-for-bbcode). GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
@@ -276,7 +276,7 @@ The red dot on the messages icon goes away once you have read everything.
 
 ### Fullscreen trollbox
 
-A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way, which is off until you turn it on.
+A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the coin menu, or have it always open that way, which is off until you turn it on.
 
 - **Why:** The site shows it in a small box, even on a phone.
 - **How it works:** One style class on the page. Hidden people stay hidden, and it reconnects like before.
@@ -381,7 +381,7 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 
 ### Buttons on profiles
 
-Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the parrot menu has them while you are on a profile.
+Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the coin menu has them while you are on a profile.
 
 <p align="center">
 <img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide and a private note on a profile">
@@ -608,7 +608,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Clear notifications
 
-**Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
+**Clear all** at the top of the list behind the bell, or in the coin menu, marks all notifications as read in one tap.
 
 - **Why:** The list only grows.
 - **Asked for by:** USAGI in [Ability to Delete Notifications](https://xmrbazaar.com/forum/topic/424/).
@@ -639,7 +639,7 @@ Ten switches, in the order of the page. The nine that hide something are off unt
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
-- **New Listing button at the top:** on a PC. In the extension the parrot menu then has an entry for it, so you can still post one. In the app the plus at the bottom stays.
+- **New Listing button at the top:** on a PC. In the extension the coin menu then has an entry for it, so you can still post one. In the app the plus at the bottom stays.
 - **Strip with users and orders:** the colored line with the numbers of the site.
 - **Banner:** the picture on top with the sponsor.
 - **Shop with Monero and the category icons:** the heading and the row of icons under it.
@@ -798,7 +798,7 @@ Bold, underline, link and picture above the forum's writing box, and a preview o
 
 ### Themes
 
-52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 18 scenes, which are colors with something going on behind the page. Both are on one page in the settings, under Themes. Hold any of them, or press its gear, to change its colors, text, corners and top bar, save it as a copy, or put it back. The text can be softer or stronger, and in the app also larger or smaller. **From scratch** is a color scheme for your own colors, and **Reset all themes** puts every one back and keeps your copies. It starts with Site dark, the website's own dark mode.
+52 color schemes, like Amber terminal, Monero, Dracula, Nord, Pitch black and light ones, and 24 scenes, which are colors with something going on behind the page. Both are on one page in the settings, under Themes. Hold any of them, or press its gear, to change its colors, text, corners and top bar, save it as a copy, or put it back. The text can be softer or stronger, and in the app also larger or smaller. **From scratch** is a color scheme for your own colors, and **Reset all themes** puts every one back and keeps your copies. It starts with Site dark, the website's own dark mode.
 
 The scenes:
 
@@ -808,7 +808,7 @@ The scenes:
 - **Silk Road:** a big camel behind the page, and a caravan that walks along the bottom.
 - **Onion routing:** a message that loses a layer at every relay.
 - **Lich Witch:** a dark tower and bare trees, with rain, lightning and violet magic.
-- **The Zone:** the exclusion zone around Chernobyl, with three photos to pick from: a ferris wheel, an abandoned truck, which it starts with, and a big radar.
+- **The Zone:** the exclusion zone around Chernobyl as in S.T.A.L.K.E.R. 2, with three pictures to pick from: a ferris wheel, someone on an abandoned truck, which it starts with, and the forest at the big radar.
 - **Sovereign Individual:** someone on a rock above the fog, with a parliament and a temple sinking into it, and a net of equal points in the sky.
 - **Hacker Manifesto:** green binary that spells the manifesto of 1986, while its text types itself at the side of the page, or in a small box at the bottom where there is no room for that.
 - **Cypherpunk 1993:** a gray DOS screen on which someone makes a key with PGP.
@@ -816,10 +816,36 @@ The scenes:
 - **Night bazaar:** market stalls under lanterns that rise into the sky.
 - **Ring signatures:** rings of points, in which any one could be the signer.
 - **LocalMonero:** a city map with pins, in the colors of the site that closed in 2024.
+- **CryptoNote:** a paper that someone worked through with a pen. The formulas Monero uses stand in the margins, with a ring of keys on which a red pencil keeps guessing who signed. The sections of the homepage are numbered, and the text is set in a book font. A light theme.
+- **Solarpunk:** a collage of torn paper and print dots under a burning sun, where everything can be seen. Eyes in the sky open now and then and look at where you tapped, and blocks of black get wiped clear as glass. A light theme.
+- **Lunarpunk:** the same paper world at night, a forest that gives cover. The moon shows its real phase of tonight, worked out on the device, and the plants and small lights become more as it fills.
+- **Citizenfour:** the site as a leaked page, on top of a hotel room at night. The papers on the wall quote the public record, word for word: what courts, Congress, an oversight board and the Justice Department wrote about the collecting of phone records and about Snowden, for and against. Each names its source, and after a while another one is put up. Our own black bars slide over some of the words and lift when you tap them or point at them. Windows in the city go on and off, and someone types on a laptop under a red blanket. On a phone, which has no margins, the city is a pale print along the bottom. Set in typewriter letters. A light theme.
+- **Cats and Cats at night:** the page lies on packing paper in an open cardboard box, and cats have moved in, cut out of paper. They sleep on the cards, look around the edge, walk along a line and sit on the top bar with their tails hanging down. One pushes its cup off the box. The cursor is the dot of a laser pointer: eyes and ears follow it, and when it holds still, a cat ducks and jumps. Stroke the paper cat, and it purrs. Keep on, and it bites. Rarely, a giant one comes up behind the page. One is light, the other dark.
 - **Christmas night, Christmas tree and Snowy morning:** falling snow, and a wallpaper of snowy hills, a few trees and lights. The first two are dark, the last one is light.
 - **Halloween:** the moon, bats, webs and ghosts. The site is called XMRBoozaar then, in the logo and the page title, which you can turn off.
 
 Each has its own options, like how strong the picture is and whether it moves. Every terminal in a theme, in a corner or behind the page, has a switch.
+
+Solarpunk and Lunarpunk move like a film made of cut-outs, with another drawing of each thing seven times a second. They can also take turns: **Go dark at dusk**, off at first, shows Solarpunk by day and Lunarpunk from 19:00 to 7:00, by your own clock. Both times can be changed. The change comes with the next page you open, never while you read or write, and that first page opens through a torn hole. What you changed in each of the two stays with it.
+
+Both have a long list of options of their own. Solarpunk: the side, size and color of the sun (with orange or gold, buttons and links go along), how wild its flames are, the beams of light, how many eyes, and whether they follow you, how many blocks and how long their shadows are. Lunarpunk: tonight's moon, a full one or a crescent, its side and size, the stars, how many plants and how often new ones shoot up, the tree trunks, the small lights and their color, which the buttons and links wear too, and how often someone stands in the dark. Both: the clouds, the pace, a hole that tears open on every page, the print dots, the edges of the paper, specks and scratches, colors out of line, and the tone, from black and white to yellowed or blueprint.
+
+Citizenfour has its own: how many papers hang there and how restless their bars are, the blanket, the lights in the city, rain or fog outside, the light of the laptop, cars that pass, the red line at the top and bottom, how often the page was copied, and a black and white or a night camera tone. Marks like (TS) before the headings of the homepage are off at first.
+
+The cats too: how many there are and in which coats, the tails under the top bar, how many walk on the line, how restless the cup is, whether petting ends in a bite, how often the giant one comes, whether eyes follow you, the print on the boxes, and sleep from 23:00 to 7:00, which is off at first. On a phone the dot shows for a moment where you tap. In a narrow window there is no room beside the page, so only those on the page itself are there.
+
+<p align="center">
+<img src="docs/solarpunk.webp" width="49%" alt="Moving picture of Solarpunk: torn clouds, a burning paper sun and eyes that look around, on both sides of a homepage with made up listings">
+<img src="docs/lunarpunk.webp" width="49%" alt="Moving picture of Lunarpunk: a forest of printed plants that sway and shoot up under the moon, behind a homepage with made up listings">
+</p>
+
+<p align="center">
+<img src="docs/citizenfour.webp" width="75%" alt="Moving picture of Citizenfour: black bars slide over papers from the public record on a hotel wall, windows in the city go on and off, and someone types on a laptop under a red blanket">
+</p>
+
+<p align="center">
+<img src="docs/cats.webp" width="75%" alt="Moving picture of Cats: a homepage with made up listings in a cardboard box, a cat made of three letters asleep on a card, a paper cat that gets petted next to the hole it was cut from, a black cat that pushes a cup over the edge, and a red laser dot that they all watch">
+</p>
 
 <p align="center">
 <img src="docs/matrix.png" width="24%" alt="Homepage in Matrix, with code raining behind the page">
@@ -849,7 +875,7 @@ Each has its own options, like how strong the picture is and whether it moves. E
 - **Why:** The site only has one dark and one light mode, and sometimes forgets which one you chose.
 - **Asked for by:** SoulReaver in [post 2279](https://xmrbazaar.com/forum/topic/12/post/2279/#post_2279).
 - **How it works:** Reads the site's stylesheets and recolors them by role: page, card, text, link, border, accent. If you pick a color that cannot be read, the text adjusts. In the Christmas themes the snow falls as small uneven specks at a calm speed, settles as an even layer on cards and buttons, piles up at the bottom, gets deeper the longer a page stays open until it buries what is above it (posts and comments only get a thin layer), and can be pushed around and rolled into snowballs with a finger. It follows you from page to page, and a refresh clears it. It comes in five strengths: Mild, Mid, High, Blizzard with a fast wind that comes in gusts, and Tornado with a funnel that wanders over the page. A phone that cannot keep up gets fewer flakes. In your messages everything moves behind the text: the scene shows through the chat, while the bubbles, the names in the list and the field you type in stay solid. Orders and forms stay plain. The wallpaper is faint unless you make it stronger. Santa loses a present now and then: tap it, and it pops open with a little confetti and an XMR coin. A link or button under a falling present still gets the tap. The themes move even when Android's own animations are turned off, because that is what they are for. For a page that holds still, pick a color scheme.
-- **Tested:** All 68 that recolor the site were measured for readable text on three or four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. The Zone, Sovereign Individual, Hacker Manifesto, Cypherpunk 1993, Dandelion, Night bazaar, Ring signatures and LocalMonero only had automated tests: on an emulated Android 15 phone with the live site, and in Brave on a wide and a narrow window. Shaking the phone is not tested.
+- **Tested:** 68 of the 74 that recolor the site were measured for readable text on three or four kinds of pages. The theme settings, copies, the falling snow, Santa, the Christmas wallpaper, the Matrix rain and the Halloween scene work on an emulated Android 15 phone, Anonymous, Mr. Robot, Silk Road and Onion routing on an emulated Android 16 phone, all with Android's animations turned off. Picking another theme refreshes the open page. A new install that starts in Site dark, and an old one that keeps Amber terminal, were tested on an emulated Android 15 phone and in Brave. All five snow strengths ran on an emulated Android 15 phone. The camels were checked in Brave over a full step. Presents pop open in Brave and on a real phone. The scenes behind a chat were checked in Brave and on an emulated Android 15 phone with a made up chat, also while typing. The Zone, Sovereign Individual, Hacker Manifesto, Cypherpunk 1993, Dandelion, Night bazaar, Ring signatures and LocalMonero only had automated tests: on an emulated Android 15 phone with the live site, and in Brave on a wide and a narrow window. CryptoNote, Solarpunk, Lunarpunk and Citizenfour, and the three full size pictures of The Zone, were only looked at on made up pages that copy the site's homepage, search, forum and chat, in Chromium at the size of a phone and of two desktop windows. The hours of Go dark at dusk were tested with the code of the extension, and the phase of the moon against the dates of full and new moon. That nothing crosses text in those four was measured by script, with 14 sets of options, three sizes of window, at the top and scrolled. None of that was tried on a phone or the live site. Shaking the phone is not tested. Cats and Cats at night were only tried on made up pages in Chromium: nine sizes of window, three kinds of pages and three mixes of options, each at three places down the page, and no cat lay behind a word. Petting, jumping, the cup, the tap on a phone, sleeping and standing still were looked at one by one. Not yet on a phone or on the live site.
 - **Code:** [theme.js](app/src/main/assets/theme.js), [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt), [Look.kt](app/src/main/java/app/bazaarshell/Look.kt), [season.js](app/src/main/assets/season.js) and a file with the artwork of most scenes, like [art-sovereign.js](app/src/main/assets/art-sovereign.js)
 - **Artwork:** The pictures in these themes are the originals, or as close as a free license allows. Their use here does not mean that anyone behind them supports this app.
   - Anonymous: the [emblem](https://commons.wikimedia.org/wiki/File:Anonymous_emblem.svg) by Kephir and the [Guy Fawkes mask](https://commons.wikimedia.org/wiki/File:Anonymous.svg) by Clipart Guru, both public domain.
@@ -861,7 +887,11 @@ Each has its own options, like how strong the picture is and whether it moves. E
   - Hacker Manifesto: the text is "The Conscience of a Hacker" by The Mentor, 1986. We found no license for it, so it stands here with their name.
   - Cypherpunk 1993: what is typed there follows the manual of PGP 2.2 from March 1993 and "A Cypherpunk's Manifesto" by Eric Hughes from the same month. A few lines come from a later version of PGP or are our guess.
   - Sovereign Individual: drawn for this app, after the painting "Wanderer above the Sea of Fog" by Caspar David Friedrich from 1818. Nothing is taken from the book of that name.
-  - The Zone: three photos of the real place by Jorge Franganillo, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/): the [ferris wheel in Pripyat](https://commons.wikimedia.org/wiki/File:Pripyat_amusement_park_(26823649999).jpg), an [abandoned truck](https://commons.wikimedia.org/wiki/File:Chernobyl-2_(38870926601).jpg) and the [Duga radar](https://commons.wikimedia.org/wiki/File:Chernobyl_Duga_radar_(38155644344).jpg). They are cropped, darkened and recolored for this app.
+  - The Zone: three pieces of official art of [S.T.A.L.K.E.R. 2](https://www.stalker2.com/) by GSC Game World, in full size and otherwise unchanged. They belong to GSC Game World and are not under the license of this repository. Nobody there is involved.
+  - CryptoNote: drawn and written for this app, after the idea of the CryptoNote whitepaper from 2013 that Monero goes back to. Nothing is copied from it.
+  - Solarpunk and Lunarpunk: drawn for this app, after the ideas in "Lunarpunk and the Dark Side of the Cycle" by Rachel-Rose O'Leary and the film Rekt News made of it. Nothing is taken from either, and nobody from there is involved.
+  - Citizenfour: drawn and written for this app, after the film of that name by Laura Poitras from 2014 and what it tells. It shows nobody's face and no seal of an agency. The papers quote works of the US government, which have no copyright, and none of them is classified. Every sentence was read in the document itself, and [the drawing](app/src/main/assets/art-citizenfour.js) lists them with page and address. The black bars are ours: nothing was blacked out there. Nothing is taken from the film or from leaked papers, and nobody from there is involved.
+  - Cats and Cats at night: drawn for this app.
   - Dandelion, Night bazaar and Ring signatures: drawn for this app. So are all the [cursors](#cursors).
   - Lich Witch: drawn for this app and inspired by [Path of Exile 2](https://pathofexile2.com/) by Grinding Gear Games. No art of the game is in the app, because that is theirs to give away.
 
@@ -882,7 +912,7 @@ Any theme or color scheme takes a picture of yours as its background, another fo
   - Hacker: Code, Terminal, Tech, Mainframe, Space, Hardware and Cyberpunk.
   - Pixels: Pixels, Home computer, Arcade and Dot matrix. The last three are hard to read when they are small.
 - **Nothing breaks in another font:** Letters get the size at which a line of text is as long as in the site's own font, and lines stay as high. So buttons, cards and menus keep their place. Addresses, keys and codes keep the site's font, so that no letter can be taken for another.
-- **Themes with a font of their own:** Green terminal, Amber terminal, Matrix and Hacker Manifesto come in Terminal. Cypherpunk 1993 comes in Mainframe, and Ring signatures in Space. Cyberpunk, Neon noir and Replicant come in Cyberpunk, and The grid, Ghost and Black wall in Hardware. Mr. Robot, Anonymous and Darknet come in Tech, The Zone in Dossier, and Sovereign Individual in Book. If you picked a font yourself, yours stays, and **As on the site** is still in the list.
+- **Themes with a font of their own:** Green terminal, Amber terminal, Matrix and Hacker Manifesto come in Terminal. Cypherpunk 1993 comes in Mainframe, and Ring signatures in Space. Cyberpunk, Neon noir and Replicant come in Cyberpunk, and The grid, Ghost and Black wall in Hardware. Mr. Robot, Anonymous and Darknet come in Tech, The Zone in Dossier, Citizenfour in Typewriter, and Sovereign Individual and CryptoNote in Book. If you picked a font yourself, yours stays, and **As on the site** is still in the list.
 - **Where the fonts are from:** They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, Special Elite, Patrick Hand, Comic Neue, JetBrains Mono, VT323, Share Tech Mono, IBM Plex Mono, Space Mono, Tektur, Chakra Petch, Pixelify Sans, Sixtyfour, Silkscreen and Doto. Special Elite is under the Apache License 2.0 and the others under the SIL Open Font License, [see here](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once, up to 60 MB. It plays over and over while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
@@ -920,18 +950,18 @@ Both can fall in every color scheme and theme, the site's own light and dark mod
 
 ### App icons
 
-Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own logo, both in orange, black and white. XmrBazaar's logo belongs to XmrBazaar and does not make this app official. It starts with the full pirate logo in orange.
+Twelve icons drawn like the website's logo, but with our pirate hat on the coin, sixteen versions of the pirate parrot, and the full pirate logo in three colors. The hat is there so that nobody takes the app for the official one: XmrBazaar's logo belongs to XmrBazaar, and it did not make this app. It starts with the big coin. If you had picked another icon, or the pirate logo yourself, you keep it.
 
-![All fourteen app icons](docs/app-icons.png)
+![All 31 app icons](docs/app-icons.png)
 
 ![The same alert with four different icons](docs/alert-icons.png)
 
 - **Why:** Why not.
 - **How it works on the home screen:** One launcher entry per icon, of which one is on.
-- **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 14 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
+- **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 31 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
 - **What you notice:** The first time, Android asks you to allow the app to install, which is the same permission that updates need. All alerts disappear for about four seconds, because Android holds on to the old icon as long as any alert is there. They come back without a sound, though in one of our tests two of them did not. From the second change on, Android also closes the app for that, and then the alerts that were open are gone for good. A new alert tells you when it is done, with the new icon on it.
 - **You can turn it off** under App icon. Before Android 15 it is off until you turn it on, because those phones have little use for it. Before Android 12 it is not there, since Android would ask you each time.
-- **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, several icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. Opening the app over and over during a change did it no harm. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
+- **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, several icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. Opening the app over and over during a change did it no harm. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. The 17 icons that came with the big coin were only looked at as pictures, and the move to it after an update was not tested yet. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
 ### Backup
@@ -949,15 +979,15 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### The settings
 
-They are behind the parrot with a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages with one subject each, the same in the app and in the extension: Alerts, People, Listings, Trollbox, Forum, Chats and orders, Homepage and browsing, Themes, App icon (only in the app), Backup, Dev and About.
+They are behind the coin with a pirate hat and a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages with one subject each, the same in the app and in the extension: Alerts, People, Listings, Trollbox, Forum, Chats and orders, Homepage and browsing, Themes, App icon (only in the app), Backup, Dev and About.
 
 <p align="center">
-<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
+<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the coin button: app settings, themes, the forum, trollbox, forum search and more">
 <img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
 <img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
-- **Also in the parrot menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
+- **Also in the coin menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
 - **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there. It forgives typos, and finds themes by their name.
 - **Two looks:** The one it starts with has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. In the other, every setting explains itself with a full text. You switch it under Dev, and whoever picked one before keeps it. How faint the "?" is can be set there too, from 0 to 100.
 - **Four retro looks:** An office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989, in the same place. They only change how the settings look, not how you use them.
@@ -1015,14 +1045,14 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 
 <p align="center">
 <img src="docs/brave-search.png" width="48%" align="top" alt="The forum search in the browser, with two posts that contain the words notifications and email">
-<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
+<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the coin">
 </p>
 
 - **Why:** The site has the same gaps on a computer.
 - **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
 - **Alerts that say who and what:** As [in the app](#alerts-that-say-who-and-what). To find out who wrote, the site's own messenger opens for a few seconds in a frame nobody sees, on the list of chats, and the texts are decrypted in the browser. No chat is opened and nothing is marked as read. The script in there only runs in that one frame and answers only this extension. The messenger has to be set up in the browser once with your recovery code. Under Settings, Alerts, What alerts say you can leave out the text, the name, or the details of orders and reviews.
-- **Unread count:** The number on the parrot at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People whose messages you hide are not counted. It has its own switch.
-- **A click on the parrot:** Brings you to the site, in the tab that has it if there is one. If you are on the site already, it opens the parrot menu there, with the settings. The number is looked up again at the same time. To take a number away that is wrong or that you don't want to see, right click the parrot and pick **Clear the number**. It stays away until something new comes, and nothing changes on the site.
+- **Unread count:** The number on the coin at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People whose messages you hide are not counted. It has its own switch.
+- **A click on the coin:** Brings you to the site, in the tab that has it if there is one. If you are on the site already, it opens the coin menu there, with the settings. The number is looked up again at the same time. To take a number away that is wrong or that you don't want to see, right click the coin and pick **Clear the number**. It stays away until something new comes, and nothing changes on the site.
 - **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
 - **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
 - **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
@@ -1049,14 +1079,14 @@ The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick
 
 *Automated tests only*
 
-Each scene has a cursor that belongs to it, like a candy cane at Christmas or a USB stick in Mr. Robot. You can turn it off for a theme, or use a picture of yours. Only in the extension, since a phone has none.
+Each scene has a cursor that belongs to it, like an icicle at Christmas or a USB stick in Mr. Robot. Over everything that can be pressed there is a hand, in the colors of that theme. The cursor and the hand are two settings, for each theme on its own: as it comes, a picture of yours, or the normal one. Only in the extension, since a phone has none.
 
 <p align="center">
-<img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 18 scenes, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
+<img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 24 scenes, each with its hand, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
 </p>
 
-- **Where the browser keeps its own:** Over links and in boxes to write in, so you still see what can be pressed.
-- **Tested:** In Brave and Firefox: that the page gets them, your own one, and none when switched off.
+- **Where the browser keeps its own:** In boxes to write in, and where something is switched off or can be dragged.
+- **Tested:** In Brave and Firefox: that the page gets the cursor, your own one, and none when switched off. The hand on a made up page in Chromium: links, buttons, boxes to write in, things that are switched off or can be dragged, our own dialogs, and both settings off and on. Each hand's colors were measured against the page and the cards of its theme.
 - **Code:** [season.js](app/src/main/assets/season.js), [the drawings](app/src/main/assets/cursors)
 
 ### In Firefox

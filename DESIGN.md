@@ -157,7 +157,7 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 
 | Message | Meaning |
 |---|---|
-| `menu` | the parrot was pressed |
+| `menu` | the coin at the top right was pressed |
 | `replies` | the saved replies button in a chat |
 | `forum` | open the forum search |
 | `about:NAME` | this page, profile, listing or chat is about NAME. Empty when it is about nobody |
@@ -200,7 +200,7 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | File | What it does | Good to know |
 |---|---|---|
 | [theme.js](app/src/main/assets/theme.js) | gives the site other colors | section 10 |
-| [shell.js](app/src/main/assets/shell.js) | parrot button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
+| [shell.js](app/src/main/assets/shell.js) | the coin button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
 | [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. A connection can also die without a word, so it asks the server for a sign of life when you come back, and connects again after five seconds of silence. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
 | [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, listings without a photo, sellers who are gone, the height of boxes to write in, forum search button, the red dot, also for people you hide, votes and subscriptions without a reload, links on post numbers | hiding is only CSS, see section 11. Votes and the dot are explained below |
 | [layout.js](app/src/main/assets/layout.js) | parts of the homepage, headings that open their list, full width | only CSS and two links, nothing is asked of the site |
@@ -254,7 +254,7 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | `font.js` | 3 KB | **No.** The same way as the colors |
 | `photos.js` | 5 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
 | `tell.js` | 3 KB | **Yes.** It says nothing unless you turn it on |
-| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The parrot button, the button for your music, and the map when it stays blank |
+| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The coin button, the button for your music, and the map when it stays blank |
 | `season.js` and `art-*.js` | 127 KB and up to 58 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
 | `reconnect.js`, `quiet.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 36 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
 | the settings page | about 140 KB | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
@@ -274,7 +274,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 | File | What |
 |---|---|
-| [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt) | the site itself, the parrot menu, everything a page asks for |
+| [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt) | the site itself, the coin menu, everything a page asks for |
 | [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt) | going back without loading: opening a listing from a list gets a WebView of its own, and the list waits in memory |
 | [Screen.kt](app/src/main/java/app/bazaarshell/Screen.kt) | base of all other screens: rows, switches, tabs, questions, in the theme's colors |
 | [Sheet.kt](app/src/main/java/app/bazaarshell/Sheet.kt) | every window that opens over a page. Use this, never Android's own grey dialogs |
@@ -468,12 +468,23 @@ A theme that comes in a font of its own stands in `FONTS` in `ShellTheme.kt`, as
 
 A theme whose id begins with one of the names in `ShellTheme.season` gets a scene from [season.js](app/src/main/assets/season.js).
 
-There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonymous`, `robot`, `silkroad`, `onion`, `lich`) each have a function there. The newer ones (`dandelion`, `bazaar`, `rings`, `cypherpunk`, `localmonero`, `manifesto`, `sovereign`, `zone`) are one drawing each in their `art-*.js`: `ART = {strength, still, move, over, says}`. `season.js` gives them two canvases behind the page, draws `still` once per size and `move` about 30 times a second, and passes along where the page and its header are (`T`), so that a drawing can keep to the free space beside them. `says` is text for a small box at the bottom when there is no such space.
+There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonymous`, `robot`, `silkroad`, `onion`, `lich`) each have a function there. The newer ones (`dandelion`, `bazaar`, `rings`, `cypherpunk`, `localmonero`, `manifesto`, `sovereign`, `zone`, `cryptonote`, `solarpunk`, `lunarpunk`, `citizenfour`, `cats`) are one drawing each in their `art-*.js`: `ART = {strength, still, move, over, says, pace, solid, font, clear, dress}`. `season.js` gives them two canvases behind the page, draws `still` once per size and `move` about 30 times a second, or `pace` times, and passes along where the page and its header are (`T`), so that a drawing can keep to the free space beside them. `says` is text for a small box at the bottom when there is no such space, `solid` how strong the picture is at Normal, `font` a file in `fonts` to write with, `clear` whether the picture keeps off text, and `dress` a style for the page itself.
 
 - **Where:** everywhere, but toned down behind chats, and not on orders, forms, login and account pages (`calm`).
 - **Animations turned off in Android don't stop them.** Pages can see that switch as `prefers-reduced-motion`, and the scenes leave it unread on purpose. Many people turn it off to make a phone feel faster, and then wondered why no snow fell. Whoever picks a Christmas theme wants snow. Someone who can't stand movement has all the color schemes, and most scenes can be toned down.
 - **In the site's List view** the rows leave no gaps, so the scene shows at the sides and snow settles on the first row, or thinly on each (`Choice` for it in `Look.kt`).
-- **Cursors** are SVG files in [cursors](app/src/main/assets/cursors), one per scene, or a picture of yours. A CSS rule sets them for the page, and links and boxes to write in keep the browser's own.
+- **Solarpunk and Lunarpunk look made by hand**, after a film made of paper cut-outs, and that decides how they are drawn. Each thing exists as three to six drawings with other edges, made once (`T.stamp`), and `move` only copies the next one (`T.pick`), 7 times a second. Nothing glides: a piece holds its pose for two or three pictures and then jumps. Edges are torn (`T.torn`), lines are thick and thin (`T.ink`), pieces have a hard shadow and a light rim (`T.cut`), and grays go through a printer's screen (`T.press`). `T.press` reads every pixel, so what goes into it is a stamp with `raw`, which stays in memory. Without that, reading it back took seconds. Drawing everything once takes about 0.2 to 0.3 seconds on a computer, and a step about a thousandth of one.
+- **Nothing crosses text.** The four newest scenes have `clear`. `looseLines` in `season.js` looks up every 2.5 seconds which lines of text stand right on the picture, and not on a card or a button. Behind those, what moves is taken away with a soft edge, and what stands still is covered with the color of the page (`wipe`). Small pieces like a cloud, an eye or a plant go away altogether while text is in their place (`T.shy`), so that nothing looks cut off. It was measured by script: 14 sets of options, three sizes of window, at the top and scrolled.
+- **One color.** Solarpunk in orange or gold, and Lunarpunk with lights in another color, take the accent along (`TINTS` in `ShellTheme.kt`), unless someone picked an accent.
+- **Behind text it stays quiet.** With free space on both sides Solarpunk puts the page on a torn sheet and keeps black for the sides. In a narrow window everything is lighter.
+- **Their options** mostly change one number each: `T.torn`, `T.press` and `T.dust` read `edges`, `dots` and `specks` themselves, `pace` comes from `tempo`, `T.slipped` lays the red and blue edges under a print, and `tone` is a CSS filter on both canvases. What is added for Many lies where the site has no text. In the settings they stand under more than one heading (`MORE` in `settings.js`).
+- **Taking turns at dusk** (`Choice.DUSK`): `ShellTheme.turnsInto(hour)` says which of the two belongs to an hour, and `Prefs.theme` is the one you see, not always the one you picked. The switch counts for the theme you picked. The app looks at each full hour and when you come back to it (`MainActivity.turn`), and only swaps the scripts and the light or dark cookie, so the open page stays as it is. In the extension, `page.js` keeps the time a page was opened. The first page after the change opens through a hole torn in paper of the theme's own color (`iris`), behind the page, so all text can be read meanwhile.
+- **Citizenfour** keeps its black bars on the papers in the margins (`ART.bar`), never on anything of the site, so nobody takes one for a hidden price. The red line at the top and bottom is a `::before` and `::after` of `.main`, so it scrolls along with the page like a real one. Buttons are red and not black, because the site writes nearly black text on some of them. The blanket is closed: three pictures of the cloth, which differ a little over the hands, and one of the light that shines through it. The flicker is only how much of that one shows.
+- **What the papers say** is real (`ART.RECORD`), so it has rules. Only works of the US government that are officially public: no leaked papers, no press, no book. Word for word, read in the document itself, with the page, and the addresses at the top of the file. Three dots where a sentence was cut. What speaks for the program and the charges against Snowden stand beside what speaks against it. No private person is named, which is why one ruling goes by its number. A paper stays for 45 seconds, one is changed at a time, and never while a finger or the mouse is on it. All of them come up once before one comes again.
+- **Cats** stand in two places. Those beside the page are drawn on the canvas that moves, and stay where they are on the screen. Those on the page lie in small canvases of their own (`ART.pad`), which scroll along without being drawn again. `taken` measures every word, picture and field, `settle` looks for free places between them, and does it again when the page changes its size. A size that finds no place gets smaller, and then stays away. Only those who walk, and the giant one, go behind something, and there the canvas is cut out: under words with a little room around them, and under cards and buttons.
+- **The cats and the mouse:** `T.finger` is all they know. Petting counts while it moves inside the outline of the paper cat, 20 drawings in a row are too much, and nothing of this takes a click. A cat on the line ducks when the dot has held still for 0.3 seconds and jumps about half a second later. The light around the dot (`ART.shine`) is a small layer that follows the mouse, since a cursor can't flicker. It is off in boxes to write in and over links, where the hand has the dot on its fingertip.
+- **The moon** in `art-lunarpunk.js` is worked out from the date with the first terms of its path, good to about an hour. Nothing is asked for it.
+- **Cursors** are SVG files in [cursors](app/src/main/assets/cursors), one per scene, or a picture of yours. A CSS rule sets them for the page, and boxes to write in keep the browser's own. **The hand over links** is one drawing in `season.js` (`handOf`) with three colors per theme (`HANDS`), and a fourth puts a dot of light on the fingertip. A theme that isn't in that list gets its own accent. Which elements get it is what the page itself calls a `pointer`: `hand` asks when the mouse arrives and marks that one element with `data-bz-hand`, so switched off buttons, maps and things to drag keep theirs. Our closed boxes can't be marked from outside, so they write `cursor:var(--bz-hand,pointer)`.
 - **The camels** in `art-silkroad.js` are the original logo, cut into body, head, legs and shins. They walk in the pace, both legs of a side together, like real ones. The speed across the page comes from the length of a step (`--step`), so the feet don't slide.
 - **Clicks go through.** Nothing in a scene catches a tap, except presents.
 - **Nothing runs while the page is hidden**, and slow phones get fewer flakes.
@@ -483,7 +494,7 @@ There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonym
 - **Your own background** works with every theme and stays on the device. The app answers `/__bazaar-shell/picture_…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
 - **Codes to share a theme** hold its name, what it is based on, colors and options, as text. `themes.js` checks every value against the options there are and leaves out the rest, so a code can't bring in an address, a style or a script.
 
-Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared.
+Drawings that are not ours say where they are from and under which license, in their file and in [FEATURES.md](FEATURES.md). Don't add artwork that may not be shared. Three things in the app have no such license and are there anyway, FEATURES.md says so for each: the camel of Silk Road, the text of the Hacker Manifesto, and the game art of The Zone.
 
 ## 11. People: hide, follow, notes
 
@@ -563,9 +574,11 @@ The extension in Brave can't replace its own files. Its About page has three ste
 
 ### The app icon
 
-The icon on your home screen is easy: 14 `activity-alias` entries in the manifest, one of them on ([AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)).
+The icon on your home screen is easy: 31 `activity-alias` entries in the manifest, one of them on ([AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)).
 
-The icon on **alerts** is not. Up to about Android 15, alerts show an outline the app draws itself. Newer phones (seen on 16.1 and 17) show the icon of the installed app there, and an app can't change that while it is installed. But an app may add parts to itself, the way the Play Store delivers an app in pieces. So the app carries 14 tiny parts in `assets/icons`, each with one line in it, "app_icon is now this one", and installs the one you pick ([BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt)). They are made and signed during the build by [IconPieces.java](buildSrc/src/main/java/IconPieces.java) and contain no code.
+**The big coin took over an entry.** It is the icon a new install starts with, but its entry is still called `IconPirate`, because the pirate logo was the first one before it. An entry that goes away takes the icon off the home screen with it, so whoever never picked one keeps its place there and sees the new picture. The pirate logo in orange has an entry of its own now, and whoever had picked it themselves is moved there once after the update (`AppIcon.keepPicked`).
+
+The icon on **alerts** is not. Up to about Android 15, alerts show an outline the app draws itself. Newer phones (seen on 16.1 and 17) show the icon of the installed app there, and an app can't change that while it is installed. But an app may add parts to itself, the way the Play Store delivers an app in pieces. So the app carries 31 tiny parts in `assets/icons`, each with one line in it, "app_icon is now this one", and installs the one you pick ([BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt)). They are made and signed during the build by [IconPieces.java](buildSrc/src/main/java/IconPieces.java) and contain no code.
 
 ## 14. The browser extension
 
@@ -596,7 +609,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 
 **Who may talk to the hidden messenger.** `listen.js` answers in a frame, so another page must not be able to put the messenger in a frame and ask. In Chromium the extension's address is known in advance from the key in the manifest, so `listen.js` only runs under that parent. In Firefox each installation has another address, so `frame.js`, in the extension's own world, checks it.
 
-**The icon.** A click brings you to the site: to a tab that has it, or a new one, and if you are looking at the site already, it opens the parrot menu there (`openSite`). It also looks at the account again, because the number can be old, for example after you read a message on the phone. "Clear the number" in its right click menu hides what is counted now (`state_cleared`) until there is more. It says nothing to the site.
+**The icon.** A click brings you to the site: to a tab that has it, or a new one, and if you are looking at the site already, it opens the coin menu there (`openSite`). It also looks at the account again, because the number can be old, for example after you read a message on the phone. "Clear the number" in its right click menu hides what is counted now (`state_cleared`) until there is more. It says nothing to the site.
 
 **Typing a note** happens in a page of the extension (`note.html`) inside the site's page, so the site's code can't listen to the keys. It is the only file web pages may load.
 
@@ -638,6 +651,8 @@ Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off
 | `__bazaarShellDraft`, `__bazaarShellReload` | what you were typing when a dropped chat loads the page again, only for that tab |
 | `__bazaarShellSnow`, `__bazaarShellRain` | snow on the ground, for half an hour, and how wet the page is, for 20 minutes |
 | `bazaarShellListingSent` | that a listing was just sent, only for that tab |
+| `__bazaarShellGiant` | when the giant cat came last, because rarely means once an hour at most |
+| `__bazaarShellTurn` | which of Solarpunk and Lunarpunk was on last, while they take turns |
 | `__bazaarShellMode` | extension: that the page was loaded again to switch between light and dark, only for that tab |
 | IndexedDB `bazaar-shell` | photos of a listing you are writing |
 
@@ -672,7 +687,7 @@ Everything else is loading pages.
 
 **Can the site's code reach the app?** The line is deleted before the site's code runs, and only the top page may use it (`isMainFrame`). What comes in is compared with fixed words, and names with a pattern. What the site's code *can* see: that this app is in use, the storage names from section 15, who you hide, and which names have an icon.
 
-**Can other apps reach it?** Exported are the start screen and the 14 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported. `PushReceiver` is, but only for Google Play services: it asks for a permission that nothing else can get.
+**Can other apps reach it?** Exported are the start screen and the 31 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported. `PushReceiver` is, but only for Google Play services: it asks for a permission that nothing else can get.
 
 **What does Google learn?** Nothing, until you turn on native notifications. Then Google Play services on the phone, or the browser's push service, knows that this app gets push, and when something is sent. What is sent is encrypted for a key that never leaves your device.
 
@@ -789,7 +804,7 @@ Please keep it that way. If the site ever says no, respect it.
 
 **A color scheme:** one line in `ShellTheme.kt`. Check the contrast on the search page, a listing, the forum and a chat.
 
-**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name, and a cursor in `assets/cursors`. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
+**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name, a cursor in `assets/cursors`, and its hand in `HANDS` in `season.js`. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
 
 **A place to hide people in:** an entry in `Place.kt` and `PLACES` in `settings/prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11.
 

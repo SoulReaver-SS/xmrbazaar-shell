@@ -9,7 +9,7 @@
 // Expects app, theme, or null for the site's own colors, ART from the theme's own art file, and prefs = {season: 'christmas' |
 // 'halloween' | 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | 'lich' | 'zone', the name of a drawn scene (see drawn below)
 // or null, base: name of the theme, light: boolean, look: see Look.kt, false for off, paint: colors, picture: address of the background
-// someone picked, or null, cursor: the same for a cursor, trollboxPlace: where trollbox.js puts the trollbox}.
+// someone picked, or null, cursor and hand: the same for the arrow and for the hand over links, trollboxPlace: where trollbox.js puts the trollbox}.
 (function () {
   'use strict';
   var look = prefs.look || {};
@@ -1369,11 +1369,13 @@
   // ---- lich witch -----------------------------------------------------------------------------------------
   /** A file that comes along: for a browser app.file gets it, in the app it has an address on the site that never leaves the phone. */
   function ours(name) { return app && app.file ? app.file(name) : Promise.resolve('/__bazaar-shell/' + name); }
-  /** Places around Chernobyl, see FEATURES.md for the photos, or your own picture instead of one. */
+  /** Places in the Zone, see FEATURES.md for whose pictures they are, or your own picture instead of one. */
   function zone() {
     if (look.place === false) return;
-    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75;
-    (prefs.picture ? Promise.resolve(prefs.picture) : ours('zone/' + (look.wallpaper || 'truck') + '.webp')).then(function (address) { if (address) ownPicture(address, strong); });
+    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75, name = look.wallpaper || 'truck';
+    // A phone only shows a narrow strip of a wide picture, so this is where the wheel, the truck or the one in the forest is.
+    if (prefs.picture) ownPicture(prefs.picture, strong);
+    else ours('zone/' + name + '.avif').then(function (address) { if (address) ownPicture(address, strong, false, { wheel: '72%', truck: '41%', radar: '66%' }[name]); });
     overPicture(look.glass !== false);
   }
   /** Ruins and fog, or your own picture with the text over it kept readable. */
@@ -1394,8 +1396,8 @@
     addEventListener('load', function () { measure(); fit(); }); // the header can still change while the page loads
     return el;
   }
-  /** @param tile repeats a small picture */
-  function ownPicture(address, wanted, tile) { // any picture can be in here, so what counts is whether text stays readable on it
+  /** @param tile repeats a small picture. across: which part shows when it is wider than the window */
+  function ownPicture(address, wanted, tile, across) { // any picture can be in here, so what counts is whether text stays readable on it
     var img = new Image();
     img.onload = function () {
       var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
@@ -1414,7 +1416,7 @@
         return all[Math.floor(all.length / 14)];
       }
       while (strong > 0.1 && contrast() < least) strong -= 0.03;
-      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : '50% 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
+      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : (across || '50%') + ' 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
       el.animate([{ opacity: 0 }, { opacity: strong }], 350);
     };
     img.src = address;
@@ -1432,7 +1434,7 @@
   function overPicture(glass) {
     var see = 'rgba(' + rgb(colors.surface).join() + ',.8)', dark = colors.bg, sheet = new CSSStyleSheet(), rules = [];
     // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
-    rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title){text-shadow:none}');
+    rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title,.listings-product-label,.homepage-stats,.trollbox){text-shadow:none}');
     // Not a style element, for the same reason as in openChat.
     if (glass) rules.push(['.listings-product', '.search-page-searchbar', '.forum-category', '.listings-categories-sidebar', '.forum-post-user'].map(function (name) {
       return 'html body div' + name + name; }).join() + '{background-color:' + see + '!important}html body div.footer.footer{background-color:transparent!important}');
@@ -1479,7 +1481,9 @@
   // ---- drawn scenes -----------------------------------------------------------------------------------
   // Some themes have a whole picture behind the page. Each is an art file with ART = {strength: the option that says how
   // much it shows, still: draws what never moves, once, move: draws the rest, 30 times a second, over: draws what stands
-  // in front of the page, once, says: lines of a text that types itself}. They get a canvas and T, the tools below.
+  // in front of the page, once, says: lines of a text that types itself, pace: how often a second it moves, where less than
+  // 30 is enough, font: a file in the fonts folder to write with, as T.font once it is there, clear: whether the moving part keeps away from text, dress: a style for the page itself, or nothing}.
+  // They get a canvas and T, the tools below.
 
   /** Letters of an old PC screen, 8 wide: ten rows from the top of a capital down, then what hangs below the line. Two digits are one row. */
   var LETTERS = {
@@ -1524,7 +1528,9 @@
   }
   var TAU = Math.PI * 2, MONERO = (COIN.match(/<path[^>]* d="([^"]+)"/) || [])[1];
   var T = {
-    TAU: TAU, letter: letter, wrap: wrap, look: look,
+    TAU: TAU, letter: letter, wrap: wrap, look: look, light: light, paint: colors,
+    /** A canvas behind the page. css: where it is, and how */
+    layer: layer,
     /** Random numbers that are the same every time, so that a picture doesn't change when it is drawn again. */
     seeded: function (seed) {
       var a = seed >>> 0;
@@ -1567,6 +1573,131 @@
     stars: function (c, w, h, many, chance, bright) {
       for (var i = 0; i < many; i++) { c.fillStyle = 'rgba(225,232,255,' + chance() * bright + ')'; T.dot(c, chance() * w, chance() * h, chance() * 1.15 + 0.2); }
     },
+    /** A canvas of its own for something that gets drawn once and then only copied. draw: gets it with 0, 0 in the middle,
+     *  raw: it goes on to press, which reads every pixel */
+    stamp: function (w, h, ratio, draw, raw) {
+      var s = document.createElement('canvas'), g = s.getContext('2d', { willReadFrequently: !!raw });
+      s.width = Math.ceil(w * ratio); s.height = Math.ceil(h * ratio);
+      g.scale(ratio, ratio); g.translate(w / 2, h / 2);
+      draw(g);
+      return s;
+    },
+    /** Rows of print dots, like in an old newspaper. size: how large a dot is at a height, from 0 to 1 */
+    print: function (c, w, from, to, gap, color, size) {
+      c.fillStyle = color;
+      for (var y = from, row = 0; y < to; y += gap / 2, row++) {
+        var r = size(y) * gap * 0.62;
+        if (r < 0.25) continue;
+        c.beginPath();
+        for (var x = row % 2 * gap / 2; x < w + gap; x += gap) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); }
+        c.fill();
+      }
+    },
+    /** Soft spots that look like nothing in particular, from 0 to 1, for clouds, bark and the moon. */
+    mottle: function (x, y) {
+      var sum = 0, part = 0.5;
+      for (var i = 0; i < 3; i++, x *= 2.1, y *= 2.1, part /= 2) {
+        var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+        fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy);
+        var a = SPOTS[ix & 63 | (iy & 63) << 6], b = SPOTS[ix + 1 & 63 | (iy & 63) << 6], c = SPOTS[ix & 63 | (iy + 1 & 63) << 6], d = SPOTS[ix + 1 & 63 | (iy + 1 & 63) << 6];
+        sum += part * (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy);
+      }
+      return sum / 0.875;
+    },
+    /** Presses a stamp through a printer's screen, so that its grays turn into dots, with uneven ink, and gives back the print. gap: from dot to dot, hard: from 0 to 1 */
+    press: function (s, gap, hard, chance) {
+      gap *= { fine: 0.68, coarse: 1.7 }[look.dots] || 1;
+      var g = s.getContext('2d'), w = s.width, h = s.height, all = g.getImageData(0, 0, w, h), d = all.data, wave = [], from = Math.floor(chance() * 4096);
+      for (var i = 0; i < Math.max(w, h); i++) wave.push(Math.sin(i * Math.PI * Math.SQRT2 / gap)); // rows that run at an angle
+      for (var y = 0, at = 0; y < h; y++) for (var x = 0; x < w; x++, at += 4) {
+        if (!d[at + 3]) continue;
+        var light = (d[at] + d[at + 1] + d[at + 2]) / 765, ink = light + (SPOTS[at / 4 * 7 + from & 4095] - 0.5) * 0.2;
+        var out = (ink - (wave[x] * wave[y] + 1) / 2) * 2.6 + 0.5, more = ((out < 0 ? 0 : out > 1 ? 1 : out) - light) * hard * 255;
+        d[at] += more; d[at + 1] += more; d[at + 2] += more;
+      }
+      var print = document.createElement('canvas'), to = print.getContext('2d');
+      print.width = w; print.height = h;
+      to.putImageData(all, 0, 0);
+      to.setTransform(g.getTransform());
+      return print;
+    },
+    /** The edge through these corners as it gets torn by hand. rough: how far it strays, in pixels */
+    torn: function (points, rough, chance, open) {
+      rough *= { cut: 0, ragged: 2.3 }[look.edges] === undefined ? 1 : { cut: 0, ragged: 2.3 }[look.edges];
+      for (var i = 0; i < 6 && rough > 0.3; i++, rough *= 0.55) {
+        var next = [];
+        points.forEach(function (p, k) {
+          var q = points[(k + 1) % points.length], dx = q[0] - p[0], dy = q[1] - p[1], far = Math.sqrt(dx * dx + dy * dy);
+          next.push(p);
+          if (far < 3 || open && k === points.length - 1) return;
+          var out = (chance() - 0.5) * 2 * Math.min(rough, far * 0.3), where = 0.35 + chance() * 0.3;
+          next.push([p[0] + dx * where - dy / far * out, p[1] + dy * where + dx / far * out]);
+        });
+        points = next;
+      }
+      return points;
+    },
+    /** A line with a brush: never quite where it should be, and thick and thin. */
+    ink: function (c, points, wide, chance) {
+      var one = [], other = [], last = points.length - 1;
+      points.forEach(function (p, i) {
+        var a = points[Math.max(0, i - 1)], b = points[Math.min(last, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], far = Math.sqrt(dx * dx + dy * dy) || 1;
+        var half = wide / 2 * (0.55 + chance() * 0.75) * (i && i < last ? 1 : 0.5), off = (chance() - 0.5) * wide * 0.5, nx = -dy / far, ny = dx / far;
+        one.push([p[0] + nx * (off + half), p[1] + ny * (off + half)]); other.unshift([p[0] + nx * (off - half), p[1] + ny * (off - half)]);
+      });
+      T.shape(c, one.concat(other));
+      c.fill();
+    },
+    /** Lays a cut-out on the picture: a small hard shadow, the piece itself, and the light edge of the paper. */
+    cut: function (c, points, color, rim, dx, dy, dark) {
+      c.save(); c.translate(dx, dy); T.shape(c, points); c.fillStyle = dark || 'rgba(8,8,8,.8)'; c.fill(); c.restore();
+      T.shape(c, points); c.fillStyle = color; c.fill();
+      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.1; c.stroke(); }
+    },
+    /** The same print with red and blue a little out of line, or as it is without that option. */
+    slipped: function (art) {
+      if (!look.shift) return art;
+      return T.stamp(art.width, art.height, 1, function (g) {
+        [['#D8262E', -1], ['#1E7FC2', 1]].forEach(function (one) {
+          var ghost = T.stamp(art.width, art.height, 1, function (c) {
+            c.drawImage(art, -art.width / 2, -art.height / 2);
+            c.globalCompositeOperation = 'source-in';
+            c.fillStyle = one[0]; c.fillRect(-art.width, -art.height, art.width * 2, art.height * 2);
+          });
+          g.globalAlpha = 0.85; g.drawImage(ghost, -art.width / 2 + one[1] * 2.4, -art.height / 2 - one[1] * 0.8);
+        });
+        g.globalAlpha = 1; g.drawImage(art, -art.width / 2, -art.height / 2);
+      });
+    },
+    /** Which of some drawings of the same thing is up: another one at each step, never the same twice in a row. */
+    pick: function (step, many, own) { return (step + (own || 0) + Math.floor(step / many) % (many - 1 || 1)) % many; },
+    /** Specks and hairs that are on the film for a single picture. */
+    dust: function (c, w, h, step, color) {
+      if (look.specks === false) return;
+      var old = look.specks === 'old', chance = T.seeded(step * 31 + 7), many = (3 + chance() * w * h / 150000) * (old ? 5 : 1);
+      c.fillStyle = c.strokeStyle = color;
+      for (var i = 0; i < many; i++) T.dot(c, chance() * w, chance() * h, 0.4 + chance() * 1.3);
+      c.lineWidth = 0.9;
+      if (old) for (var k = 0; k < 2; k++) { // scratches that run down the film for a while
+        var from = T.seeded(Math.floor(step / 9) * 2 + k)() * w + chance() * 3;
+        c.globalAlpha = 0.5; c.beginPath(); c.moveTo(from, 0); c.lineTo(from + chance() * 4 - 2, h); c.stroke(); c.globalAlpha = 1;
+      }
+      if (chance() > (old ? 0.8 : 0.2)) return;
+      var x = chance() * w, y = chance() * h;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + chance() * 24 - 12, y + chance() * 20, x + chance() * 40 - 20, y + 14 + chance() * 30); c.stroke();
+    },
+    /** Whether a line of text that stands right on the picture is there. */
+    over: function (x, y, wide, high) {
+      return T.lines.some(function (l) { return l[0] < x + wide && l[0] + l[2] > x && l[1] < y + high && l[1] + l[3] > y; });
+    },
+    lines: [],
+    /** How much of a small piece shows: it goes away while text is in its place, in steps like everything else. */
+    shy: function (piece, x, y, wide, high) {
+      var to = T.over(x - wide / 2, y - high / 2, wide, high) ? 0 : 1;
+      return piece.seen = piece.seen === undefined || look.move === false ? to : Math.max(0, Math.min(1, piece.seen + (to ? 0.25 : -0.5)));
+    },
+    /** Where someone tapped last and when, or where the mouse is. */
+    finger: null,
     /** The Monero symbol. */
     coin: function (c, x, y, r, back, front) {
       c.save();
@@ -1576,6 +1707,7 @@
       c.restore();
     }
   };
+  var SPOTS = (function () { var chance = T.seeded(64), all = new Float32Array(4096); return all.map(chance); })();
   /** Pixels that stay free on each side of the page. The site is almost as wide as the window, so this is a lot only on big screens. */
   function freeSide(w) {
     var free = w;
@@ -1585,22 +1717,51 @@
     });
     return free < w ? Math.max(0, free) : 0;
   }
+  /** The lines of text with nothing but the scene behind them, as [x, y, width, height] on the page. */
+  function looseLines(filled) {
+    var main = document.querySelector('.main') || document.body, all = [], range = document.createRange(), walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      var node = walk.currentNode, on = node.parentElement;
+      if (!/\S/.test(node.data)) continue;
+      var b = on.getBoundingClientRect();
+      if (b.width < 2 || b.bottom < -innerHeight || b.top > innerHeight * 2) continue;
+      for (var el = on, hides = false; el && el !== main && !hides; el = el.parentElement) { // a card, a button or a bar
+        if (!filled.has(el)) filled.set(el, !/^(rgba\(.*, 0(\.[0-6]\d*)?\)|transparent)$/.test(getComputedStyle(el).backgroundColor));
+        hides = filled.get(el);
+      }
+      if (hides) continue;
+      range.selectNodeContents(node);
+      Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width > 3) all.push([r.left, r.top + scrollY, r.width, r.height]); });
+    }
+    return all;
+  }
   /** Puts up the scene of the theme's art file. */
   function drawn() {
-    var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
+    var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || ART.solid || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
     var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
     var state = {}, w, h, last = 0, box = null;
+    T.front = moving; // for art that puts canvases of its own on the page, behind this one
     if (strong) overPicture(look.glass !== false);
+    if (look.dusk || look.opening) iris();
+    still.style.filter = moving.style.filter = { sepia: prefs.light ? 'sepia(.42) brightness(.96)' : 'sepia(.62)', blue: 'sepia(1) hue-rotate(175deg) saturate(1.9)' }[look.tone] || '';
+    if (ART.dress && ART.dress(T)) {
+      var dress = new CSSStyleSheet();
+      dress.replaceSync(ART.dress(T));
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(dress);
+    }
     if (look.mono) {
       var sheet = new CSSStyleSheet();
       sheet.replaceSync('html body.body,html body,html body :is(input,textarea,select,button,h1,h2,h3,p,a,.button){font-family:ui-monospace,Consolas,"Droid Sans Mono",monospace!important;letter-spacing:-.02em}');
       document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
     }
-    function size() {
+    function size(loaded) {
+      var was = [T.w, T.h, T.top, T.floor, T.side].join();
       w = T.w = document.documentElement.clientWidth || innerWidth; h = T.h = innerHeight;
       measure();
       T.top = top; T.floor = floor; T.phone = w < 800; T.side = freeSide(w);
+      if (loaded && was === [w, h, top, floor, T.side].join()) return;
       state = {};
+      lines = null;
       [still, moving].forEach(function (c) {
         c.width = w * ratio; c.height = h * ratio;
         c.style.width = w + 'px'; c.style.height = h + 'px';
@@ -1610,32 +1771,55 @@
       state.ratio = ratio;
       ART.still(still.getContext('2d'), w, h, state, T);
       if (box) { box.remove(); box = null; }
-      var lines = strong && T.side < 150 && look.corner !== false && ART.says && ART.says(T); // no room beside the page
-      if (lines) box = typingBox(lines, ART.ink, state);
+      var says = strong && T.side < 150 && look.corner !== false && ART.says && ART.says(T); // no room beside the page
+      if (says) box = typingBox(says, ART.ink, state);
       figures.length = 0;
       if (box) figures.push(box);
       if (calmly) step(8);
     }
-    var figures = [], slow, calmly = look.move === false, g = moving.getContext('2d');
+    var lines = null, read = 0, filled = new WeakMap(), soft, figures = [], slow, calmly = look.move === false, g = moving.getContext('2d');
     size();
     stand(figures);
-    addEventListener('load', size); // the header can still change while the page loads
+    addEventListener('load', function () { size(true); }); // the header can still change while the page loads
+    if (strong && ART.font) ours('fonts/' + ART.font + '.woff2').then(function (from) { // as in font.js
+      return from && new FontFace('Bazaar pen', /^data:/.test(from) ? Uint8Array.from(atob(from.split(',')[1]), function (c) { return c.charCodeAt(0); }).buffer : 'url(' + from + ')').load();
+    }).then(function (face) { if (face) { document.fonts.add(face); T.font = '"Bazaar pen"'; } }).catch(function (e) { console.warn('Font: ' + e.message); }).then(function () { T.font = T.font || 'monospace'; size(); });
+    ['pointerdown', 'pointermove'].forEach(function (what) { addEventListener(what, function (e) { T.finger = [e.clientX, e.clientY, e.pointerType === 'mouse' ? Infinity : performance.now()]; }, { passive: true, capture: true }); });
     addEventListener('resize', function () {
       clearTimeout(slow);
       slow = setTimeout(function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) size(); }, 150);
     });
+    if (chat) addEventListener('scroll', function () { read = -9999; }, { passive: true, capture: true }); // it scrolls inside its own box
+    /** Takes the picture away behind a line of text, with a soft edge. */
+    function wipe(g, l) {
+      var e = 14, x = l[0] - e, y = l[1] - e + 5, wide = l[2] + 2 * e, high = l[3] + 2 * e - 10;
+      soft = soft || T.stamp(3 * e, 3 * e, 1, function (c) { c.filter = 'blur(5px)'; c.fillStyle = theme ? theme.bg : prefs.light ? '#fff' : '#000'; c.fillRect(-e * 0.95, -e * 0.95, e * 1.9, e * 1.9); });
+      g.save();
+      ['destination-out', 'source-over'].forEach(function (how) { // what moves goes, and what stands still is covered with the color of the page
+        g.globalCompositeOperation = how;
+        g.globalAlpha = how === 'source-over' ? 0.8 : 1;
+        [[0, x, e], [e, x + e, wide - 2 * e], [2 * e, x + wide - e, e]].forEach(function (p) { g.drawImage(soft, p[0], 0, e, 3 * e, p[1], y, p[2], high); });
+      });
+      g.restore();
+    }
+    if (strong && calmly && ART.clear) addEventListener('scroll', function () { cancelAnimationFrame(slow); slow = requestAnimationFrame(function () { step(8); }); }, { passive: true, capture: true }); // only the text moves
     var begun = performance.now();
     /** Draws the moving part as it is after so many seconds. */
     function step(seconds) {
       g.clearRect(0, 0, w, h);
       g.save();
+      if (ART.clear) {
+        if (!lines || performance.now() - read > 2500) { lines = looseLines(filled); read = performance.now(); }
+        T.lines = lines.map(function (l) { return [l[0], l[1] - scrollY, l[2], l[3]]; }).filter(function (l) { return l[1] > -l[3] && l[1] < h; });
+      }
       ART.move(g, w, h, seconds, state, T);
       g.restore();
+      if (ART.clear) T.lines.forEach(function (l) { wipe(g, l); });
     }
     function frame(t) {
       if (document.hidden) return;
       requestAnimationFrame(frame);
-      if (t - last < 30) return;
+      if (t - last < 1000 / (ART.pace || 30) - 4) return;
       last = t;
       step((t - begun) / 1000 + 8); // begins with something already there
     }
@@ -1643,6 +1827,26 @@
       requestAnimationFrame(frame);
       document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
     }
+  }
+  /** The first page after dusk or dawn, or every one, opens from the middle, like the iris of an old film. Behind the page, so nothing you read gets covered. */
+  function iris() {
+    var KEY = '__bazaarShellTurn', before;
+    try { before = localStorage.getItem(KEY); localStorage.setItem(KEY, prefs.season); } catch (e) { } // storage blocked
+    if (!look.opening && (!before || before === prefs.season) || look.move === false) return;
+    var cover = layer('left:0;top:0', 'bz-back'), g = cover.getContext('2d'), w = cover.width = innerWidth, h = cover.height = innerHeight, at = 0;
+    cover.style.width = w + 'px'; cover.style.height = h + 'px';
+    (function open() { // a hole torn in paper of the new theme's own color, so that what stands on it can be read all the while
+      if (at > 7) { cover.remove(); return; }
+      var far = Math.hypot(w, h) * 0.52 * Math.pow(at / 7, 1.6), chance = T.seeded(at + 3), edge = [];
+      for (var i = 0; i < 26; i++) edge.push([w / 2 + Math.cos(i / 26 * TAU) * far, h / 2 + Math.sin(i / 26 * TAU) * far]);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = theme && theme.bg || (prefs.light ? '#fff' : '#000'); g.fillRect(0, 0, w, h);
+      T.shape(g, T.torn(edge, far * 0.05, chance));
+      g.strokeStyle = prefs.light ? '#111' : '#DDE6EC'; g.lineWidth = 5; g.stroke();
+      g.globalCompositeOperation = 'destination-out'; g.fill();
+      at++;
+      setTimeout(open, 110);
+    })();
   }
   /** A small screen in the lower left corner, where a text types itself. It steps aside while you scroll. lines: see wrap,
    *  ink: its color, state.typed: how many letters are there, for a scene that goes along with it. */
@@ -1728,9 +1932,44 @@
       '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}');
     document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
   }
-  /** The arrow becomes something from the theme. Its tip is where you click. Links keep the hand, and fields the text cursor. */
+  /** The hand over links: [glove, outline, sleeve, and a dot of light at the fingertip for a theme that wants one]. The outline is as far from
+   *  the glove as light from dark, so that one of the two stands out on any picture. A theme that isn't here gets its own accent. */
+  var HANDS = {
+    matrix: ['#D6E6DC', '#020A05', '#FF2B35'], anonymous: ['#F6F0E2', '#161412', '#1E9E4A'], robot: ['#F1ECEA', '#120606', '#DF2D2F'], silkroad: ['#F0B93C', '#3D2604', '#2F8F0F'],
+    onion: ['#C98BE6', '#2C0F40', '#9BD45E'], lich: ['#B9F7FF', '#160A3C', '#8B6CF0'], zone: ['#EFE8D2', '#0A0804', '#F2E838'], sovereign: ['#FFF0BD', '#0A1220', '#F0B64E'],
+    manifesto: ['#8CF08C', '#0A1C0A', '#3F9E3F'], cypherpunk: ['#F4F4F4', '#1C1C1C', '#8D8D8D'], dandelion: ['#FFFFFF', '#0A1122', '#F3A75B'], bazaar: ['#FFC545', '#3A1B08', '#EF6A1E'],
+    rings: ['#D4D4DA', '#08080A', '#FF7A1A'], localmonero: ['#FFFFFF', '#08172B', '#FF6A00'], cryptonote: ['#F6E3A8', '#16202F', '#2F4E86'], solarpunk: ['#FDFDFC', '#0B0B0B', '#832829'],
+    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], cats: ['#FFF6E2', '#2B1D14', '#DB7B2E', '#FF1328'], 'cats-night': ['#F6DDB4', '#140D14', '#DB7B2E', '#FF1328'],
+    christmas: ['#A9D2F2', '#15304F', '#4479B0'], 'christmas-tree': ['#4CCC7A', '#07331B', '#FFCF4A'],
+    'christmas-snow': ['#E9F5FF', '#1F4F86', '#8FC3EE'], halloween: ['#FFB347', '#3D1602', '#6FAE45']
+  };
+  /** The same hand for every theme, as an address. It points with 10, 2. */
+  function handOf(paint) {
+    var line = 'stroke="' + paint[1] + '" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"', rim = bright(rgb(paint[1])) < 0.2 ? '#fff' : '#000';
+    var shape = 'M8.300 16.400V4a2.100 2.100 0 0 1 4.200 0v6.500a1.900 1.900 0 0 1 3.700.3v.6a1.850 1.850 0 0 1 3.600.4v.8a1.750 1.750 0 0 1 3.400.6V18c0 3-1.100 4.500-1.900 6.300H11.200c-1.200-2.300-3.800-5.200-5.900-7.800-1.300-1.800.8-3.700 2.400-2.400z';
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
+      '<path d="' + shape + 'M10.800 24.300h10.800v4H10.800z" fill="none" stroke="' + rim + '" stroke-opacity=".5" stroke-width="2.800" stroke-linejoin="round"/>' +
+      '<path d="M10.800 24.300h10.800v4H10.800z" fill="' + paint[2] + '" ' + line + '/><path d="' + shape + '" fill="' + paint[0] + '" ' + line + '/>' +
+      '<path d="M12.500 10.800v4M16.200 11.600v3.400M19.800 12.700v2.500" fill="none" ' + line + '/>' +
+      (paint[3] ? '<circle cx="10.400" cy="3" r="4.500" fill="' + paint[3] + '" opacity=".35"/><circle cx="10.400" cy="3" r="2.200" fill="' + paint[3] + '"/>' : '') + '</svg>');
+  }
+  /** Puts it over everything that had the browser's hand, and nothing else: what the page itself calls a pointer, asked when the mouse gets there. */
+  function hand() {
+    var own = look.hand === 'own' && prefs.hand, paint = HANDS[prefs.base] || HANDS[prefs.season] || [colors.accent, bright(rgb(colors.accent)) > 0.18 ? '#0B0B0B' : '#FFFFFF', colors.text];
+    var hands = 'url("' + (own || handOf(paint)) + '") ' + (own ? '0 0' : '10 2') + ',pointer', sheet = new CSSStyleSheet(), on = null;
+    sheet.replaceSync('html{--bz-hand:' + hands + '}[data-bz-hand][data-bz-hand]{cursor:var(--bz-hand)!important}'); // our own closed boxes take it from there by themselves
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+    addEventListener('pointerover', function (e) {
+      if (e.pointerType !== 'mouse' || e.target === on || !e.target.setAttribute) return;
+      if (on) on.removeAttribute('data-bz-hand');
+      on = getComputedStyle(e.target).cursor === 'pointer' ? e.target : null;
+      if (on) on.setAttribute('data-bz-hand', '');
+    }, { passive: true, capture: true });
+  }
+  /** The arrow becomes something from the theme. Its tip is where you click. Fields keep the text cursor, and links get a hand, see above.
+   *  The cats have a laser dot, which points with its middle. */
   function pointer() {
-    var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : 2;
+    var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : prefs.season === 'cats' ? 16 : 2;
     (own ? Promise.resolve(own) : ours('cursors/' + prefs.base + '.svg')).then(function (address) {
       if (!address) return;
       var sheet = new CSSStyleSheet();
@@ -1746,6 +1985,7 @@
   /** What runs once the page is there. Which scene it is comes with the theme, what shows of it from its options (see Look.kt). */
   function start() {
     if (look.cursor) pointer();
+    if (look.hand) hand();
     var style = document.createElement('style');
     style.textContent = CSS;
     if (chat) openChat();

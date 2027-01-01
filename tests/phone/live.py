@@ -221,8 +221,8 @@ if part('scenes'):
             settings('theme-'+t); shot(t+'4'); sh('input swipe 500 1900 500 300 400'); time.sleep(1); sh('input swipe 500 1900 500 300 400'); time.sleep(1); shot(t+'5'); say(texts('.')[-14:])
 def scene(name,path='/',wait=11):
     view(path,wait); shot(name); say(name,page("[document.documentElement.className.match(/(dark|light)-mode/)?.[0],document.querySelectorAll('.bz').length,document.querySelectorAll('canvas.bz').length]"),'frames a second',page(FPS))
-if part('new'): # the seven themes that came last
-    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero'):
+if part('new'): # the themes that came last
+    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-night'):
         @step(t)
         def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); settings('theme-'+t); shot(t+'3'); say(texts('.')[:16])
 if part('weather'):
@@ -309,7 +309,7 @@ if part('icons'):
     @step('as it comes')
     def _():
         put(S('theme','amber')+I('check_every',5)); view('/',12); settings('alerts'); tap('^Send a test alert$',7,2); looks(); shade(); shot('first'); sh('cmd statusbar collapse')
-    for k,name in enumerate(("Pirate parrot, Christmas","XmrBazaar's own logo, White","Pirate parrot, Black","Pirate logo, Black","Pirate logo, Orange")):
+    for k,name in enumerate(("Pirate parrot, Christmas","Like the website, with our hat, White","Like the website, with our hat, Neon","Pirate parrot, Black","Pirate logo, Black","Pirate logo, Orange")):
         @step(name)
         def _():
             sh('cmd uimode night '+('no' if k==2 else 'yes')); settings('icon'); tap('^'+name+'$',6,6); say('picked',texts('selected'),'the lasting one, before anything else happens:'); looks()
@@ -332,7 +332,7 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
         pick('Pirate parrot, Halloween',4); shot('soon'); say(texts()[:8]); say(tap('^(update|install)$',0,12)); say(state()); look('halloween')
     @step('white, after a while')
     def _():
-        time.sleep(33); pick("XmrBazaar's own logo, White",2); say(state()); time.sleep(10); say(state()); look('white'); shade(); say('opens',tap('Your icon is on',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
+        time.sleep(33); pick("Like the website, with our hat, White",2); say(state()); time.sleep(10); say(state()); look('white'); shade(); say('opens',tap('Your icon is on',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
     @step('switched off')
     def _(): time.sleep(20); settings('icon'); say(tap('^Use it on alerts too$',9,2)); say(tap('^Pirate parrot, Black$',0,4)); say(state()); tap('^Use it on alerts too$',9,0); shot('off')
     @step('switched on again')
@@ -347,7 +347,7 @@ if part('builtin'): # the icon Android has for the app, which newer phones put o
     @step('the app installed again by hand')
     def _(): say(adb('install','-r','app-release.apk').strip()); say(state()); time.sleep(62); say(state()); look('by_hand')
 if part('menus'): # every kind of window, in dark, light and black themes
-    @step('the parrot menu')
+    @step('the coin menu')
     def _():
         for t in ('site-dark','black','solarized-light','christmas'):
             put(S('theme',t)); view('/',14); tap('^App settings$',0,2); shot('menu_'+t); say(t,texts()); sh('input keyevent 4'); time.sleep(1)

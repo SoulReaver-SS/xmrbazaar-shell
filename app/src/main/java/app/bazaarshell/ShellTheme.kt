@@ -59,6 +59,13 @@ data class ShellTheme(
     /** What you picked for an option, or how it is without that. */
     fun chosen(choice: Choice): String = changes[choice.key] ?: usual(choice)
 
+    /** The theme that takes the place of this one at an hour of the day, or null while this one stays. See Choice.DUSK. */
+    fun turnsInto(hour: Int): String? {
+        if (Choice.DUSK !in choices || chosen(Choice.DUSK) == "off") return null
+        val day = hour >= chosen(Choice.LIGHT_FROM).toInt() && hour < chosen(Choice.DARK_FROM).toInt()
+        return (if (day) "solarpunk" else "lunarpunk").takeIf { it != season }
+    }
+
     /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
     private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
 
@@ -97,21 +104,33 @@ data class ShellTheme(
         const val CUSTOM = "custom"
 
         /** Every scene season.js can draw. The id of a theme with one starts with its name. */
-        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign")
+        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats")
 
         /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
         private val SHARED = mapOf(
-            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
-            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
+            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats"),
+            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats"),
             "typed" to listOf("cypherpunk", "manifesto"),
+            "turns" to listOf("solarpunk", "lunarpunk"),
+            "paper" to listOf("solarpunk", "lunarpunk", "cats"),
+            "filmed" to listOf("solarpunk", "lunarpunk", "citizenfour"),
         )
 
         /** Themes that come in a font of their own. Every other one keeps the site's. Only fonts that read well in long text. */
         private val FONTS = mapOf(
             "terminal" to "terminal", "amber" to "terminal", "matrix" to "terminal", "manifesto" to "terminal", "cypherpunk" to "mainframe",
             "cyberpunk" to "cyberpunk", "neon-noir" to "cyberpunk", "replicant" to "cyberpunk", "grid" to "hardware", "ghost" to "hardware", "blackwall" to "hardware",
-            "robot" to "tech", "anonymous" to "tech", "darknet" to "tech", "rings" to "space", "zone" to "dossier", "sovereign" to "literata",
+            "robot" to "tech", "anonymous" to "tech", "darknet" to "tech", "rings" to "space", "zone" to "dossier", "sovereign" to "literata", "cryptonote" to "literata", "citizenfour" to "courier",
         )
+
+        /** Options that recolor something large in the picture take the buttons and links along, unless you picked an accent yourself. */
+        private val TINTS = mapOf(
+            "sun_color" to mapOf("orange" to "#B5480F", "gold" to "#86620A"),
+            "glow_color" to mapOf("white" to "#6E7880", "ember" to "#AE5D27", "green" to "#45804F"),
+        )
+
+        /** The accent that goes with these changes, or null for the preset's own. */
+        fun tint(changes: Map<String, String>): Int? = TINTS.firstNotNullOfOrNull { (key, colors) -> colors[changes[key]] }?.let(Color::parseColor)
 
         /** For building your own from nothing. */
         val BLANK get() = EARLIER.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
@@ -187,6 +206,12 @@ data class ShellTheme(
             theme(Group.SCENE, "bazaar", "Night bazaar", "#140D1E", "#211629", "#F6EAD9", "#F0983A"),
             theme(Group.SCENE, "rings", "Ring signatures", "#0B0B0E", "#17171B", "#ECECEF", "#FF7A1A"),
             theme(Group.SCENE, "localmonero", "LocalMonero", "#0A182B", "#12243D", "#E6F1FC", "#4C97F0"),
+            theme(Group.SCENE, "cryptonote", "CryptoNote", "#F1EAD9", "#FBF8EF", "#231F1A", "#2F4E86"),
+            theme(Group.SCENE, "solarpunk", "Solarpunk", "#E3E3E3", "#F8F8F7", "#161616", "#832829"),
+            theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#527A95"),
+            theme(Group.SCENE, "citizenfour", "Citizenfour", "#F2EFE6", "#FBFAF5", "#1A1A1A", "#A3222A"),
+            theme(Group.SCENE, "cats", "Cats", "#F1E6D0", "#FFFBF2", "#2B1D14", "#B9501A"),
+            theme(Group.SCENE, "cats-night", "Cats at night", "#1D1826", "#2A2336", "#F1E7D8", "#B9561A"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),
@@ -218,7 +243,7 @@ data class ShellTheme(
                     JSONObject().put("group", it.group.name).put("id", it.id).put("name", it.name).put("bg", hex(it.bg)).put("surface", hex(it.surface)).put("text", hex(it.text)).put("accent", hex(it.accent))
                 }))
                 .put("groups", JSONObject().also { all -> Group.entries.forEach { all.put(it.name, it.title) } })
-                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("fonts", JSONObject(FONTS)).put("accents", JSONArray(ACCENTS.map(::hex)))
+                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("fonts", JSONObject(FONTS)).put("tints", JSONObject(TINTS)).put("accents", JSONArray(ACCENTS.map(::hex)))
                 .put("first", DEFAULT.id).put("earlier", EARLIER.id)
                 .put("shades", JSONArray(Shade.entries.map { JSONObject().put("key", it.key).put("title", it.title).put("detail", it.detail) }))
                 .put("picks", JSONObject().put("text", colors(Shade.TEXT)).put("surface", colors(Shade.SURFACE)).put("bg", colors(Shade.BG)))

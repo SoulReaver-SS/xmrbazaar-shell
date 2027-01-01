@@ -37,7 +37,7 @@
     return { el: el, root: root, get: function (s) { return query.call(root, s); } };
   }
   var STYLE = '<style>*{box-sizing:border-box}.row{display:flex;gap:8px;flex-wrap:wrap}button{font:600 14px/1.2 inherit;font-family:inherit;padding:11px 14px;border-radius:' + (paint.radius || 5) + 'px;' +
-    'border:1px solid ' + paint.fill + ';background:none;color:' + paint.text + ';flex:1 1 auto;min-width:96px;cursor:pointer}button.on{background:' + paint.fill + ';color:' + paint.onFill + '}' +
+    'border:1px solid ' + paint.fill + ';background:none;color:' + paint.text + ';flex:1 1 auto;min-width:96px;cursor:var(--bz-hand,pointer)}button.on{background:' + paint.fill + ';color:' + paint.onFill + '}' +
     '.note{display:block;width:100%;margin-top:8px;text-align:left;border-color:' + paint.border + ';font-weight:400}.head{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:' + paint.muted + '}' +
     '.head time{margin-left:auto;font-weight:400}.text{display:block;margin-top:5px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}.none{color:' + paint.muted + '}' +
     '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:' + (paint.radius || 5) + 'px;background:' + paint.surface + ';border:1px solid ' + paint.border + ';color:' + paint.text + ';font-size:15px}.bar span{flex:1 1 290px}.bar button{flex:none}' +
@@ -107,7 +107,7 @@
     root.querySelectorAll(NAMES).forEach(function (a) {
       var name = (a.pathname.match(/^\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1], kind = name && notes[name.toLowerCase()];
       if (!kind || a.nextElementSibling && a.nextElementSibling.classList.contains('bazaar-shell-noted')) return;
-      var spot = closed('span', 'display:inline-block;vertical-align:middle;margin:0 2px 0 4px;padding:3px;line-height:0;cursor:pointer', icon(kind));
+      var spot = closed('span', 'display:inline-block;vertical-align:middle;margin:0 2px 0 4px;padding:3px;line-height:0;cursor:var(--bz-hand,pointer)', icon(kind));
       spot.el.className = 'bazaar-shell-noted';
       spot.el.setAttribute('role', 'button');
       spot.el.setAttribute('aria-label', 'Your note on ' + name);

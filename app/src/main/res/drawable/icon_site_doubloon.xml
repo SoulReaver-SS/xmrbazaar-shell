@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#8A5A0C"
+        android:pathData="M21.5 55.4a32.5 32.5 0 1 0 65 0a32.5 32.5 0 1 0 -65 0Z" />
+    <path
+        android:fillColor="#F0B83A"
+        android:pathData="M21.5 54a32.5 32.5 0 1 0 65 0a32.5 32.5 0 1 0 -65 0Z" />
+    <path
+        android:fillColor="#DB9A1E"
+        android:pathData="M24 54a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z" />
+    <path
+        android:fillColor="#A66E10"
+        android:pathData="M84.45 54a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM84.13 58.45a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM83.18 62.8a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM81.63 66.98a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM79.49 70.9a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM76.82 74.46a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM73.66 77.62a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM70.1 80.29a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM66.18 82.43a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM62 83.98a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM57.65 84.93a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM53.2 85.25a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM48.75 84.93a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM44.4 83.98a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM40.22 82.43a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM36.3 80.29a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM32.74 77.62a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM29.58 74.46a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM26.91 70.9a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM24.77 66.98a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM23.22 62.8a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM22.27 58.45a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM21.95 54a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM22.27 49.55a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM23.22 45.2a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM24.77 41.02a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM26.91 37.1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM29.58 33.54a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM32.74 30.38a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM36.3 27.71a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM40.22 25.57a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM44.4 24.02a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM48.75 23.07a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM53.2 22.75a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM57.65 23.07a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM62 24.02a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM66.18 25.57a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM70.1 27.71a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM73.66 30.38a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM76.82 33.54a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM79.49 37.1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM81.63 41.02a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM83.18 45.2a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0ZM84.13 49.55a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.84"
+        android:scaleY="0.84"
+        android:translateX="0.8"
+        android:translateY="0.9">
+        <path
+            android:strokeColor="#8A5A0C"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_arrows" />
+        <path
+            android:strokeColor="#8A5A0C"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_rings" />
+        <path
+            android:strokeColor="#8A5A0C"
+            android:strokeWidth="1.35"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_letters" />
+        <path
+            android:fillColor="#8A5A0C"
+            android:pathData="@string/icon_site_dots" />
+        <path
+            android:fillColor="#8A5A0C"
+            android:pathData="@string/icon_site_coin" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.84"
+        android:scaleY="0.84">
+        <path
+            android:strokeColor="#FFE08A"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_arrows" />
+        <path
+            android:strokeColor="#FFE08A"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_rings" />
+        <path
+            android:strokeColor="#FFE08A"
+            android:strokeWidth="1.35"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_site_letters" />
+        <path
+            android:fillColor="#FFE08A"
+            android:pathData="@string/icon_site_dots" />
+        <path
+            android:fillColor="#FFE08A"
+            android:pathData="@string/icon_site_coin" />
+        <group>
+            <clip-path android:pathData="@string/icon_site_coin" />
+            <path
+                android:fillColor="#8A5A0C"
+                android:pathData="@string/icon_site_m" />
+        </group>
+        <group
+            android:pivotX="52.5"
+            android:pivotY="43.2"
+            android:rotation="-7"
+            android:scaleX="0.66"
+            android:scaleY="0.66"
+            android:translateX="1.6"
+            android:translateY="3.1">
+            <path
+                android:fillColor="#DB9A1E"
+                android:strokeColor="#DB9A1E"
+                android:strokeWidth="3"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="@string/icon_hat" />
+            <path
+                android:fillColor="#FFE08A"
+                android:pathData="@string/icon_hat" />
+            <path
+                android:fillColor="#8A5A0C"
+                android:fillType="evenOdd"
+                android:pathData="@string/icon_skull" />
+        </group>
+    </group>
+</vector>

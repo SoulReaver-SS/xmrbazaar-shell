@@ -1,4 +1,4 @@
-"""The parrot menu, the buttons on profiles, notes, hiding, themes and the switches, on the site's own pages."""
+"""The coin menu, the buttons on profiles, notes, hiding, themes and the switches, on the site's own pages."""
 import asyncio,json,os,browser,site_copy
 S=site_copy.S; ok=bad=0
 HALF=os.environ.get('HALF') # 1 or 2 runs only that half, so both can run at the same time on two ports
@@ -11,7 +11,7 @@ async def main():
     put=lambda v: w.js('Shell.save(%s)'%json.dumps(v)); get=lambda: w.js('chrome.storage.local.get(null)')
     S['account']={'items':[('Order 12 was funded','https://xmrbazaar.com/order/12/')],'messages':True}
     p=await b.tab('https://xmrbazaar.com/login-now/',.4)
-    # the parrot menu: closed shadow roots can only be driven by mouse and seen in pictures, or through the accessibility tree
+    # the coin menu: closed shadow roots can only be driven by mouse and seen in pictures, or through the accessibility tree
     async def ax():
         r=await p.cmd('Accessibility.getFullAXTree'); out=[]
         for n in r['nodes']:

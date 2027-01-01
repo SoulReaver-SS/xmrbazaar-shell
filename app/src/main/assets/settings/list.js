@@ -125,7 +125,7 @@ Shell.list = function (s, ui, host) {
           [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], detail, (v) => save({ message_detail: v }), { account: true, pic: () => ui.samples(detail, (v) => save({ message_detail: v })), words: 'text preview privacy sender' }),
         flag('full_alerts', 'Full details', 'For orders, reviews and forum posts', (s.on('simple_orders') ? 'Order alerts with the person, item, price and status. The payment and order note stay out while Simple order alerts is on under Dev.' : info.orderMarksRead ? 'Order alerts with the person, item, price and status. The site counts an order as read when its page is opened, so the payment and order note stay out.' : 'Who ordered what, the price, the status, the payment and the order note.') +
           ' The stars and text of a review, or what someone answered on the forum. Off, you get the one sentence the site shows behind the bell.', { untested: true, words: 'order review price' }),
-        !APP && flag('show_count', 'Unread count on the parrot', 'On the icon of your browser', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened. People whose messages you hide don\'t count. A click on the icon opens XmrBazaar and looks again. To take the number away until something new comes, right click the icon and pick Clear the number. That marks nothing as read.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : ''), { words: 'badge number icon toolbar' }),
+        !APP && flag('show_count', 'Unread count on the coin', 'On the icon of your browser', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened. People whose messages you hide don\'t count. A click on the icon opens XmrBazaar and looks again. To take the number away until something new comes, right click the icon and pick Clear the number. That marks nothing as read.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : ''), { words: 'badge number icon toolbar' }),
       ], note: APP ? 'Anyone who sees your phone can read them, also while it is locked. To change that, look for sensitive notifications on the lock screen in Android\'s settings.' : '' },
       s.alertsOn && { title: 'When alerts come', items: [
         pick('Remind me until I read it', speedName(remind), 'Repeats the alert for messages and orders you have not read yet.', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), remind, (v) => save({ remind_every: v }), { account: true, untested: true, words: 'repeat again reminder' }),
@@ -206,7 +206,7 @@ Shell.list = function (s, ui, host) {
       flag('look_alikes', 'Warn about look-alike names', '"Not JAnon" behind a fake', 'A red mark behind a name that is almost the same as one you can trust, like with an l in place of an I, and the real name in it. It compares with the admins, mediators and Top Sellers of the site, and with people you follow, noted or traded with. The list starts with the Top Sellers of November 30, 2026, and learns from the badges on pages you open. It stays ' + (APP ? 'on this phone' : 'in this browser') + '. No mark is not a promise that someone is real, and a badge means the admins checked someone, not a guarantee.', { untested: true, words: 'fake impersonate scam copy similar' }),
     ] },
     { title: 'On the pages', items: [
-      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the parrot menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
+      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the coin menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
       flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
     ] },
   ];
@@ -302,7 +302,7 @@ Shell.list = function (s, ui, host) {
     ] },
     { title: 'Search', items: [
       open('Search the forum', 'Every topic and post', APP ? 'Finds words in every topic and post. It downloads the forum once, about 8 MB, and asks before it starts.' : 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', 'Open', () => host.forum()),
-      flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the parrot menu.'),
+      flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the coin menu.'),
       flag('forum_daily', 'Update the forum search daily', APP ? 'On wifi' : 'While the browser runs', `Gets new posts once a day ${APP ? 'on wifi' : 'while the browser runs'}, so the search is ready when you open it. Off gets them when you open the search.`),
       open('Save the forum as a file', 'The copy that the search made', 'A text file with every topic and post that the forum search copied to this {device}. Open the search once before, so there is something to save.', 'Save', () => host.saveForum(), { words: 'export download archive' }),
     ] },
@@ -320,7 +320,7 @@ Shell.list = function (s, ui, host) {
   // ---- homepage and browsing ---------------------------------------------------------------------------
   /** The parts of the homepage, in the order they show on it. */
   const HOME = () => [
-    flag('hide_new_listing', 'New Listing button at the top', 'On every page', 'The button beside the bell, on every page. ' + (APP ? 'Only wide screens have it. The plus at the bottom stays.' : 'While it is hidden, the parrot menu has New listing.'), { part: 'new' }),
+    flag('hide_new_listing', 'New Listing button at the top', 'On every page', 'The button beside the bell, on every page. ' + (APP ? 'Only wide screens have it. The plus at the bottom stays.' : 'While it is hidden, the coin menu has New listing.'), { part: 'new' }),
     flag('hide_stats', 'Strip with users and orders', 'At the very top', 'The colored line at the very top with the number of users, listings and orders.', { part: 'stats' }),
     flag('hide_banner', 'Banner', 'Artwork and sponsor', 'The artwork and sponsor at the top.', { part: 'banner' }),
     flag('hide_categories', 'Shop with Monero and the category icons', '', 'The heading "Shop with Monero" and the rows of icons under it.', { part: 'icons' }),
@@ -464,9 +464,12 @@ Shell.list = function (s, ui, host) {
   const artwork = () => [
     { title: 'Themes' }, ...['Anonymous: the emblem by Kephir and the mask by Clipart Guru, both public domain.', 'Mr. Robot: the logo of the show, a trademark of USA Network.', 'Silk Road: the camel is the logo of the Silk Road marketplace, which closed in 2013.',
       'Onion routing: the Tor onion by The Tor Project, Inc., CC BY 3.0 US, a trademark of theirs.', 'Lich Witch: drawn for this project, inspired by Path of Exile 2 by Grinding Gear Games. No art of the game is included.',
-      'The Zone: three photos by Jorge Franganillo, CC BY 2.0, made darker: Pripyat amusement park, Chernobyl-2 and Chernobyl Duga radar.',
+      'The Zone: three pieces of official S.T.A.L.K.E.R. 2 art by GSC Game World. They belong to GSC Game World and are not under the license of this project.',
       'Hacker Manifesto: the text is by The Mentor, 1986.', 'Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk\'s Manifesto by Eric Hughes.',
-      'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
+      'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.',
+      'CryptoNote: drawn and written for this project, after the idea of the CryptoNote whitepaper. Nothing is copied from it.',
+      'Solarpunk and Lunarpunk: drawn for this project, after the ideas in "Lunarpunk and the Dark Side of the Cycle" by Rachel-Rose O\'Leary and the film Rekt News made of it. Nothing is taken from either.',
+      'Citizenfour: drawn and written for this project, after the film by Laura Poitras, 2014. The papers quote public rulings, a law, an oversight report and the Justice Department, word for word. The black bars on them are ours. Nothing is taken from the film or from leaked papers.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
     { title: 'Listings without a photo' }, { note: 'The cameras are by AilliA, who also had the idea. The other drawings were made for this project in the same spirit.' },
     { title: 'Fonts' }, { note: Shell.FONTS.filter((f) => f.id !== 'vt323').map((f) => `${f.from ? f.name + ' from ' + f.from : f.name} by ${f.by}`).join(', ') + '. All of them come with the ' + WORDS.it + ', and nothing is loaded from elsewhere. Special Elite is under the Apache License 2.0, the others under the SIL Open Font License. The ones with a name of their own here were changed: fewer letters, and some sit closer or are narrower.' },
   ];

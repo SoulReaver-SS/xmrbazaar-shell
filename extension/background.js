@@ -330,7 +330,7 @@ async function clearMessages() {
   await remember({ chats: null, quiet: null });
 }
 
-// ---- the number on the parrot ----------------------------------------------------------------------------
+// ---- the number on the coin ----------------------------------------------------------------------------
 // It comes from the last page of the site that this browser saw, yours or one from a check. So after you read something on your
 // phone it can be old for a while. A click on the icon looks again, and "Clear the number" takes it away until something new comes.
 /** @param header what a page of the site says, from a check or from one you have open */
@@ -736,7 +736,7 @@ async function openPage(file, page) {
 }
 /** A drawing for listings without a photo, as an address that a page can show. */
 async function ownFile(name) {
-  const type = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2' }[(/^(photos|fonts|cursors|zone)\/[A-Za-z0-9_-]{1,60}\.(\w+)$/.exec(name) || [])[2]];
+  const type = { svg: 'image/svg+xml', webp: 'image/webp', avif: 'image/avif', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2' }[(/^(photos|fonts|cursors|zone)\/[A-Za-z0-9_-]{1,60}\.(\w+)$/.exec(name) || [])[2]];
   if (!type) return null;
   const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL(name))).arrayBuffer());
   return `data:${type};base64,` + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
@@ -827,7 +827,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   if (await state('restarting')) { await remember({ restarting: false }); await openSettings('about'); }
 });
 chrome.runtime.onStartup.addListener(async () => { await remember({ updated: null, started: Date.now() }); await paintCount(); await plan(); await planForum(); await planVersion(); await goOn(); });
-/** To the site, in the tab that has it if there is one. When you are looking at it already, the parrot's menu opens there. */
+/** To the site, in the tab that has it if there is one. When you are looking at it already, the coin's menu opens there. */
 async function openSite(tab) {
   if (tab?.url?.startsWith(SITE + '/')) {
     if (!(await chrome.tabs.sendMessage(tab.id, { menu: true }).catch(() => false))) await openSettings(''); // a page from before an update

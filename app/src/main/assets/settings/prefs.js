@@ -59,7 +59,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
 
   // All settings as they were when loaded. Load again to see a change.
   class Settings {
-    constructor(raw) { this.raw = raw; }
+    constructor(raw) { this.raw = raw; this.time = Date.now(); }
     /** You want nothing here to touch your account. What you had turned on stays remembered for later, see picked. */
     get accountOff() { return this.raw.account_off === true; }
     on(key) { return !(this.accountOff && ACCOUNT.includes(key)) && this.picked(key); }
@@ -73,8 +73,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get themes() { return Shell.themes.all(this.copies, this.changes); }
     themeOf(id) { return Shell.themes.find(id, this.copies, this.changes); }
     get themeId() { return this.raw.theme || Shell.themes.DEFAULT; }
-    get theme() { return this.themeOf(this.themeId); }
-    /** Your own picture, cursor or music for a theme, or nothing. Up to version 0.1.98 only the Lich Witch had a picture. */
+    /** What you see right now. That is the theme you picked, unless it takes turns with another one over the day. */
+    get theme() { const picked = this.themeOf(this.themeId), other = picked.turnsInto(new Date(this.time).getHours()); return other ? this.themeOf(other) : picked; }
+    /** Your own picture, cursor, hand or music for a theme, or nothing. Up to version 0.1.98 only the Lich Witch had a picture. */
     pictureOf(theme) { return theme.slots.map((slot) => this.raw['picture_' + slot] || (slot === 'lich' && this.raw.picture)).find(Boolean) || null; }
     fileOf(kind, theme) { return this.raw[`${kind}_${theme.id}`] || this.raw[`${kind}_${theme.base}`] || null; }
 
@@ -241,7 +242,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     const s = await Shell.load(), changes = s.changes, copy = s.copies.find((c) => c.id === id);
     delete changes[id];
     await Shell.save({ theme_copies: JSON.stringify(s.copies.filter((c) => c.id !== id)), theme_changes: JSON.stringify(changes), ...(s.themeId === id && copy ? { theme: copy.base } : {}) });
-    const files = Object.keys(s.raw).filter((key) => /^(picture|cursor|music)_/.test(key) && (key.endsWith('_' + id) || key.includes(`_${id}-`)));
+    const files = Object.keys(s.raw).filter((key) => /^(picture|cursor|hand|music)_/.test(key) && (key.endsWith('_' + id) || key.includes(`_${id}-`)));
     for (const key of files) await (key.startsWith('picture_') ? Shell.removePicture(key.slice(8)) : key.startsWith('music_') ? Shell.host?.removeMusic(id) : Shell.save({ [key]: null }));
   };
 
@@ -256,13 +257,13 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     await chrome.storage.local.set({ ['picture_' + slot]: { data: canvas.toDataURL('image/jpeg', 0.88), at: Date.now() } });
   };
   Shell.removePicture = (slot) => chrome.storage.local.remove(slot === 'lich' ? ['picture_lich', 'picture'] : 'picture_' + slot);
-  /** A cursor of your own, as a picture that stands still. Larger ones get smaller, because browsers refuse them. */
-  Shell.saveCursor = async (slot, file) => {
+  /** A cursor of your own, as a picture that stands still. Larger ones get smaller, because browsers refuse them. kind: 'cursor', or 'hand' for the one over links */
+  Shell.saveCursor = async (slot, file, kind = 'cursor') => {
     const from = await createImageBitmap(file), scale = Math.min(1, 48 / Math.max(from.width, from.height)), canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(from.width * scale));
     canvas.height = Math.max(1, Math.round(from.height * scale));
     canvas.getContext('2d').drawImage(from, 0, 0, canvas.width, canvas.height);
-    await chrome.storage.local.set({ ['cursor_' + slot]: { data: canvas.toDataURL('image/png'), at: Date.now() } });
+    await chrome.storage.local.set({ [`${kind}_${slot}`]: { data: canvas.toDataURL('image/png'), at: Date.now() } });
   };
 
   // ---- backup ----------------------------------------------------------------------------------

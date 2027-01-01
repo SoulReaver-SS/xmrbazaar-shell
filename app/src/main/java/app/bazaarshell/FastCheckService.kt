@@ -155,6 +155,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alerts.createChannels(context)
         val replaced = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        if (replaced) AppIcon.keepPicked(context)
         if (replaced && Prefs(context).changingIcon) return BuiltInIcon.changed(context, this)
         Alerts.applyMode(context) // alarms do not survive a restart, and a new clock moves the hours
         if (!replaced) return
