@@ -2,7 +2,7 @@
 server of push.py. Nothing that says who, what or how to log in may end up in the log. Not for Firefox."""
 from push_server import *
 async def main():
-    b=browser.B(); await b.start(size=(1100,1700)); w=await b.worker(); await asyncio.sleep(1.5)
+    b=browser.B(); await b.start(size=(1100,1700)); w=await b.worker(); await asyncio.sleep(1.5); await pretend(w); await w.js("Shell.save({settings_look:'text'})")
     await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([a.title,a.message]);return o(id,a)}};0')
     s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')+'#alerts'"),1.2,size=(1100,1700))
     state=lambda k: w.js("state('%s')"%k); alarm=lambda k: w.js("chrome.alarms.get('%s').then(a=>a?Math.round((a.scheduledTime-Date.now())/6000)/10:null)"%k)

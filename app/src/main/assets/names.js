@@ -19,7 +19,7 @@
     'sebp888 VagantaEsperantisto FLOS S3_Digital TheRenegade untraceable aka_TheAC CaptainCanaryLLC FlyingCoyote nthpyrodev Detections JAnon cyrix126 ' +
     'shortwavesurfer2009 SlowBearDigger GhostXMR xaibott AshleyJones KambingGanteng sepia kyle404moore404 deavmi anonjpn dev Fierfek YuurinBee ' +
     'Isabellas_Coffee 1689Cigars MDS_2025 xmrxmrxmr HeliosJewelry wadejbeckett Mynymbox Radanne Cryptosteel monerokon OrangeFren SovereignSkincare ' +
-    'wardsace xmrcirculareconomy Cypherpunk_Store holysoulfood lnvpn MathNodes Neobees AilliA Douglas_Tuman MadHatter nihilist').split(' ');
+    'wardsace xmrcirculareconomy Cypherpunk_Store holysoulfood lnvpn MathNodes Neobees AilliA Douglas_Tuman MadHatter nihilist We_are_all_burning').split(' ');
   // The admins, who never drop off.
   var STAFF = ['AilliA', 'Douglas_Tuman'];
   var KEY = '__bazaarShellNames', MANY = 600, paint = prefs.paint || {};

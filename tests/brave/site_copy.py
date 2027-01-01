@@ -1,6 +1,9 @@
-"""Stands in for xmrbazaar.com: public pages that pages.py fetched, a made up account, and the site's own files, fetched once and kept."""
+"""Stands in for xmrbazaar.com: public pages that pages.py fetched, a made up account, and the site's own files, fetched once and kept.
+With PAGES=made_up in the environment the pages are those of site_pages.py, and nothing at all comes from the site."""
 import http.server,ssl,threading,os,re,json,urllib.request,hashlib
 H=os.path.dirname(os.path.abspath(__file__)); W=os.path.join(H,'cache','pages'); K=os.path.join(H,'cache','files'); os.makedirs(K,exist_ok=True)
+MADE_UP=os.environ.get('PAGES')=='made_up'
+if MADE_UP: import site_pages; W=os.path.join(H,'cache','made_up'); site_pages.write(W)
 PAGES={'/':'home.html','/user/SoulReaver/':'user.html','/listing/TEST/':'listing.html','/forum/topic/29/':'topic.html','/search/':'search.html','/forum/':'forum.html','/forum/discussion/':'section.html'}
 
 def certificate():
@@ -32,6 +35,11 @@ def account(html,light):
     return html
 def about():
     links,drop=header(); return f'<html class="dark-mode"><body><div class="header"><div class="header-nav">{links}<div class="header-notifications">{drop}</div></div></div><h1>About</h1></body></html>'
+KIND={'svg':'image/svg+xml','css':'text/css','js':'text/javascript','png':'image/png','jpg':'image/png','jpeg':'image/png'}
+def picture(path): # a small gray one for everything that is a picture
+    import base64
+    if path.endswith('.svg'): return '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140"><rect width="200" height="140" fill="#888"/></svg>'
+    return base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAAAAACMmsGiAAAADklEQVR4nGPoAAIGVAIAVRQIgd2i6LIAAAAASUVORK5CYII=') if KIND.get(path.rsplit('.')[-1],'').startswith('image') else ''
 class R(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(self,*a): pass
@@ -93,6 +101,7 @@ class R(http.server.BaseHTTPRequestHandler):
             return self.send(200,account(open(f,encoding='utf8').read(),'dark_mode=light' in c),more=[('Cache-Control','no-store')])
         if re.search(r'\.(css|js|png|svg|webp|jpg|jpeg|woff2?|ico)$',path):
             f=os.path.join(K,hashlib.md5(self.path.encode()).hexdigest())
+            if MADE_UP: return self.send(200,picture(path),KIND.get(path.rsplit('.')[-1],'text/plain'),more=[('Cache-Control','max-age=600')])
             if not os.path.exists(f):
                 try:
                     r=urllib.request.urlopen(urllib.request.Request('https://xmrbazaar.com'+self.path,headers={'User-Agent':'Mozilla/5.0'}),timeout=20); b=r.read(); t=r.headers.get('Content-Type','')

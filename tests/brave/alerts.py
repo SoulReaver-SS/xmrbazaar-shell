@@ -26,6 +26,7 @@ async def main():
     S['account']={'items':[('Order 12 was funded','https://xmrbazaar.com/order/12/')],'messages':False}
     # A messenger without the recovery code, so alerts can only say that something is new. details.py has one with it.
     S['pages']['/messenger/']=site_copy.account('<html class="dark-mode"><body><div class="header"></div><div class="main"><div id="login" style="display:block"></div></div></body></html>',False)
+    W="<html><body><h2>Me's wishlist</h2>%s</body></html>"; S['pages']['/wishlist/Me/']=W%''
     l,s=await chk(); t('first check only learns',(l,s),('nothing new',[])); t('cookie','session=yes' in S['log'][-1][1],True)
     S['account']['items']+= [('Bob replied to you in Topic','https://xmrbazaar.com/forum/topic/5/post/900/'),('Order 13 was shipped','https://xmrbazaar.com/order/13/')]
     l,s=await chk(); t('two new',(l,[x[:3] for x in s]),('2 new',[['https://xmrbazaar.com/forum/topic/5/post/900/|Bob replied to you in Topic','Forum','Bob replied to you in Topic'],['https://xmrbazaar.com/order/13/|Order 13 was shipped','Order update','Order 13 was shipped']]))
@@ -53,7 +54,7 @@ async def main():
     l,s=await chk(); t('listings',(l,[x[1:3] for x in s]),('nothing new, 2 new listings you watch for',[['knownseller posted a listing','Cheese, 0.1 XMR'],['ThinkPad X220','$120.00, by someone']]))
     l,s=await chk(); t('listings rhythm',l,'nothing new'); 
     # prices
-    await put({'watch_prices':True,'searches':None,'followed':None}); W="<html><body><h2>Me's wishlist</h2>%s</body></html>"
+    await put({'watch_prices':True,'searches':None,'followed':None}); await w.js('remember({wishlist:0})')
     S['pages']['/wishlist/Me/']=W%(card('a','Laptop','$1,240.00')+card('b','Mug','€5.00')); l,s=await chk(); t('prices learned',s,[])
     await w.js('remember({wishlist:0})'); S['pages']['/wishlist/Me/']=W%(card('a','Laptop','$999.99')+card('b','Mug','€6.00')); l,s=await chk(); t('price drop',(l,[x[1:3] for x in s]),('nothing new, 1 cheaper on your wishlist',[['Cheaper: Laptop','Now $999.99, was $1,240.00.']]))
     await put({'watch_prices':None})
@@ -64,7 +65,7 @@ async def main():
     t('forum read as a stranger',[x[1] for x in S['log'] if 'forum' in x[0]],[''])
     P['/forum/']=forum([('talk',14,'1m'),('help',4,'2h')]); P['/forum/talk/']=section([(60,'New topic',1),(50,'Coffee',23),(40,'Old',3)])
     P['/forum/topic/60/page/1/']=posts([(700,'alice','I started this')]); P['/forum/topic/50/page/2/']=posts([(690,'Alice','before'),(701,'Alice','second page'),(702,'Bob','hi')])
-    S['log'].clear(); l,s=await chk(); t('forum posts',(l,[x[:3] for x in s]),('nothing new, 2 new forum posts by people you follow',[['post:700','alice started a topic','New topic: I started this'],['post:701','Alice posted on the forum','Coffee: second page']]))
+    S['log'].clear(); l,s=await chk(); t('forum posts',(l,[x[:3] for x in s]),('nothing new, 2 new forum posts you watch for',[['post:700','alice started a topic','New topic: I started this'],['post:701','Alice posted on the forum','Coffee: second page']]))
     t('forum pages opened',[x[0] for x in S['log'] if 'forum' in x[0]],['/forum/','/forum/talk/','/forum/topic/60/page/1/','/forum/topic/50/page/2/'])
     # real saved pages
     W2=site_copy.W+'/'; 

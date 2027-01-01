@@ -18,11 +18,12 @@ async def main():
             v=(n.get('name') or {}).get('value','')
             if n.get('role',{}).get('value') in('button','heading','dialog','status','link','StaticText','Iframe') and v: out.append((n['role']['value'],v,n.get('backendDOMNodeId')))
         return out
-    async def press(name,role='button'):
+    async def press(name,role='button',last=False): # last: of several with that name, the one in an open question
         for _ in range(12):
             if any(r==role and v.startswith(name) for r,v,i in await ax()): break
             await asyncio.sleep(.25)
-        for r,v,i in await ax():
+        a=await ax()
+        for r,v,i in a[::-1] if last else a:
             if r==role and v.startswith(name):
                 q=(await p.cmd('DOM.getBoxModel',backendNodeId=i)).get('model')
                 if not q: continue
@@ -36,7 +37,7 @@ async def main():
         await p.click(*btn); await asyncio.sleep(.4); await p.shot('u2.png'); a=names(await ax()); t('menu',[x for x in a if x.startswith(('Settings','Themes','Clear','Check','Trollbox'))].__len__()>=4); print('menu',[x[:40] for x in a if x.startswith(('Settings','Themes','Clear','Check','Trollbox','Follow'))])
         await p.key('Escape'); await asyncio.sleep(.2)
         row=[x for x in names(await ax()) if x in('Follow','Hide','Message') or 'note' in x.lower()]; print('profile buttons',row)
-        t('follow press',await press('Follow')); await asyncio.sleep(.3); t('followed',(await get()).get('followed'),'SoulReaver'); a=await ax(); t('toast',any('Following SoulReaver' in v for r,v,i in a)); t('button says following',any(v.startswith('Following') for v in names(a)))
+        t('follow press',await press('Follow')); await asyncio.sleep(.3); t('asks what to follow',await press('Follow',last=True)); await asyncio.sleep(.3); t('followed',(await get()).get('followed'),'SoulReaver'); a=await ax(); t('toast',any('Following SoulReaver' in v for r,v,i in a)); t('button says following',any(v.startswith('Following') for v in names(a)))
         t('hide press',await press('Hide')); a=await ax(); t('asks first',any(v.startswith('Hide SoulReaver?') for r,v,i in a)); await p.shot('u3.png'); t('not yet hidden',(await get()).get('hidden','') or '','')
         d=[(r,v,i) for r,v,i in a if r=='button' and v=='Hide']; i=d[-1][2]; c=(await p.cmd('DOM.getBoxModel',backendNodeId=i))['model']['content']; await p.click((c[0]+c[2])/2,(c[1]+c[5])/2); await asyncio.sleep(1.2)
         g=await get(); t('hidden, no longer followed',(g.get('hidden'),g.get('followed')),('SoulReaver','')); await p.shot('u4.png'); a=await ax(); t('bar on top',any("You're hiding" in v or 'hiding' in v.lower() for r,v,i in a)); t('change',await press('Change')); await asyncio.sleep(.4); t('still hidden until you decide',(await get()).get('hidden'),'SoulReaver'); await press('Stop hiding'); await asyncio.sleep(.4); t('visible again',(await get()).get('hidden'),'')
@@ -52,7 +53,7 @@ async def main():
             await n.js("document.querySelector('input[value=good]').click();document.querySelector('.main').click()"); await asyncio.sleep(.7)
         g=await get(); note=json.loads(g.get('notes','{}')).get('soulreaver',{}); t('note saved',(note.get('text'),note.get('kind')),('Pays fast, <b>good</b> buyer','good')); await p.shot('u6.png')
         t('frame gone',[x['url'] for x in await b.targets() if 'note.html' in x['url']],[])
-        t('site cannot see the note or the lists',await p.js('JSON.stringify([typeof chrome!=="undefined"&&chrome.storage?1:0,Object.keys(window).filter(k=>/Shell/.test(k)),typeof Shell])'),'[0,["__bazaarShellReconnect"],"undefined"]')
+        t('site cannot see the note or the lists',await p.js('JSON.stringify([typeof chrome!=="undefined"&&chrome.storage?1:0,Object.keys(window).filter(k=>/Shell/.test(k)),typeof Shell])'),'[0,["__bazaarShellReconnect","__bazaarShellQuiet"],"undefined"]')
     async def rest():
         # a hidden person and links in the forum
         await p.go('https://xmrbazaar.com/forum/topic/29/',1.5); n0=await p.js("[...document.querySelectorAll('.forum-post[id^=post_]')].filter(e=>e.offsetHeight).length"); m=await p.js("document.querySelectorAll('.forum-post-message-content a[href*=\"/user/\"]').length"); print('posts',n0,'mention links',m); t('mentions',m>=30)

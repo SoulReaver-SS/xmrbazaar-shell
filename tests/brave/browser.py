@@ -114,12 +114,25 @@ class B:
 def row(title): return "[...document.querySelectorAll('#main .row')].find(r=>r.querySelector('b')?.textContent===%s)"%json.dumps(title)
 BUTTONS="[...document.querySelectorAll('#main .side button:not(.help)')].map(b=>b.textContent).filter(t=>t!=='Open')"
 if 'firefox' in sys.modules: firefox.row,firefox.BUTTONS=row,BUTTONS
+class Judge:
+    '''Passes on what a test prints, and remembers what went wrong, so a run of it ends like that for whoever started it.'''
+    def __init__(s,to): s.to,s.bad,s.line=to,[],''
+    def write(s,t):
+        s.to.write(t); s.line+=t
+        *whole,s.line=s.line.split('\n'); s.bad+=[l.strip()[:300] for l in whole if l.lstrip().startswith('FAIL')]
+    def flush(s): s.to.flush()
+    def __getattr__(s,k): return getattr(s.to,k)
 def run(main):
-    '''Whatever goes wrong, the browser started here gets closed.'''
-    keep=[]; first=B.__init__
+    '''Whatever goes wrong, the browser started here gets closed. A check that failed makes the exit code 1.'''
+    keep=[]; first=B.__init__; judge=sys.stdout=Judge(sys.stdout)
     def init(self): first(self); keep.append(self)
     B.__init__=init
     try: asyncio.run(main())
     finally:
         for b in keep:
             if hasattr(b,'p'): b.kill()
+        sys.stdout=judge.to
+    for b in keep: # an error of ours that nothing caught. b.provoked=True is for tests that cause some on purpose.
+        ours=[] if getattr(b,'provoked',False) else [e for e in b.errs if 'chrome-extension://' in e and not any(x in e for x in ('ServiceWorker','Extension context invalidated'))]
+        for e in ours[:3]: print('FAIL an error in the extension that nothing caught:',e.replace('\n',' ')[:300]); judge.bad.append(e)
+    if judge.bad: print(len(judge.bad),'FAILED'); sys.exit(1)
