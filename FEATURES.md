@@ -914,14 +914,14 @@ The site stops at 1600 pixels, so wide screens stay empty at the sides. You pick
 
 *Automated tests only*
 
-Each scene has a cursor that belongs to it, like a candy cane at Christmas or a USB stick in Mr. Robot. You can turn it off for a theme, or use a picture of yours. Only in the extension, since a phone has none.
+Each scene has a cursor that belongs to it, like a candy cane at Christmas or a USB stick in Mr. Robot. Over everything that can be pressed there is a hand, in the colors of that theme. The cursor and the hand are two settings, for each theme on its own: as it comes, a picture of yours, or the normal one. Only in the extension, since a phone has none.
 
 <p align="center">
-<img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 22 scenes, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
+<img src="docs/cursors.webp" width="90%" align="top" alt="The cursors of all 22 scenes, each with its hand, like a USB stick for Mr. Robot, an onion for Onion routing and a pumpkin for Halloween">
 </p>
 
-- **Where the browser keeps its own:** Over links and in boxes to write in, so you still see what can be pressed.
-- **Tested:** In Brave and Firefox: that the page gets them, your own one, and none when switched off.
+- **Where the browser keeps its own:** In boxes to write in, and where something is switched off or can be dragged.
+- **Tested:** In Brave and Firefox: that the page gets the cursor, your own one, and none when switched off. The hand on a made up page in Chromium: links, buttons, boxes to write in, things that are switched off or can be dragged, our own dialogs, and both settings off and on. Each hand's colors were measured against the page and the cards of its theme.
 - **Code:** [season.js](app/src/main/assets/season.js), [the drawings](app/src/main/assets/cursors)
 
 ### In Firefox

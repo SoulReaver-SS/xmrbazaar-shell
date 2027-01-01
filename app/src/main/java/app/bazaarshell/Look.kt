@@ -52,7 +52,9 @@ enum class Choice(
     PICTURE("picture", "How strong it is", "Behind the text it stays fainter, and orders and forms stay clear.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "off", "yours"),
     PICTURE_FIT("picture_fit", "How it fills the page", "A pattern repeats a small picture.", listOf("cover" to "One large picture", "tile" to "As a pattern"), "cover", "yours"),
-    CURSOR("cursor", "Cursor", "The arrow turns into something from this theme. Links keep the hand, and fields the text cursor.",
+    CURSOR("cursor", "Cursor", "The arrow turns into something from this theme. Boxes to write in keep the text cursor.",
+        listOf("on" to "Matches the theme", "own" to "Your own file", "off" to "The normal one"), ON, "pointer"),
+    HAND("hand", "Hand over links", "The hand over everything that can be pressed wears the colors of this theme.",
         listOf("on" to "Matches the theme", "own" to "Your own file", "off" to "The normal one"), ON, "pointer"),
 
     SANTA("santa", "Santa", "Flies by now and then, and loses a present. Tap it to see what is inside.", ON_OFF, ON, "christmas"),

@@ -9,7 +9,7 @@
 // Expects app, theme, or null for the site's own colors, ART from the theme's own art file, and prefs = {season: 'christmas' |
 // 'halloween' | 'matrix' | 'anonymous' | 'robot' | 'silkroad' | 'onion' | 'lich' | 'zone', the name of a drawn scene (see drawn below)
 // or null, base: name of the theme, light: boolean, look: see Look.kt, false for off, paint: colors, picture: address of the background
-// someone picked, or null, cursor: the same for a cursor, trollboxPlace: where trollbox.js puts the trollbox}.
+// someone picked, or null, cursor and hand: the same for the arrow and for the hand over links, trollboxPlace: where trollbox.js puts the trollbox}.
 (function () {
   'use strict';
   var look = prefs.look || {};
@@ -1929,7 +1929,40 @@
       '.bz-typing .bz-corner,.bz-typing .bz-fog{opacity:0!important}');
     document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
   }
-  /** The arrow becomes something from the theme. Its tip is where you click. Links keep the hand, and fields the text cursor. */
+  /** The hand over links: [glove, outline, sleeve, and a dot of light at the fingertip for a theme that wants one]. The outline is as far from
+   *  the glove as light from dark, so that one of the two stands out on any picture. A theme that isn't here gets its own accent. */
+  var HANDS = {
+    matrix: ['#D6E6DC', '#020A05', '#FF2B35'], anonymous: ['#F6F0E2', '#161412', '#1E9E4A'], robot: ['#F1ECEA', '#120606', '#DF2D2F'], silkroad: ['#F0B93C', '#3D2604', '#2F8F0F'],
+    onion: ['#C98BE6', '#2C0F40', '#9BD45E'], lich: ['#B9F7FF', '#160A3C', '#8B6CF0'], zone: ['#EFE8D2', '#0A0804', '#F2E838'], sovereign: ['#FFF0BD', '#0A1220', '#F0B64E'],
+    manifesto: ['#8CF08C', '#0A1C0A', '#3F9E3F'], cypherpunk: ['#F4F4F4', '#1C1C1C', '#8D8D8D'], dandelion: ['#FFFFFF', '#0A1122', '#F3A75B'], bazaar: ['#FFC545', '#3A1B08', '#EF6A1E'],
+    rings: ['#D4D4DA', '#08080A', '#FF7A1A'], localmonero: ['#FFFFFF', '#08172B', '#FF6A00'], cryptonote: ['#F6E3A8', '#16202F', '#2F4E86'], solarpunk: ['#FDFDFC', '#0B0B0B', '#832829'],
+    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], christmas: ['#FBF7F2', '#5D0F16', '#D3242F'], 'christmas-tree': ['#4CCC7A', '#07331B', '#FFCF4A'],
+    'christmas-snow': ['#E9F5FF', '#1F4F86', '#8FC3EE'], halloween: ['#FFB347', '#3D1602', '#6FAE45']
+  };
+  /** The same hand for every theme, as an address. It points with 10, 2. */
+  function handOf(paint) {
+    var line = 'stroke="' + paint[1] + '" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"', rim = bright(rgb(paint[1])) < 0.2 ? '#fff' : '#000';
+    var shape = 'M8.300 16.400V4a2.100 2.100 0 0 1 4.200 0v6.500a1.900 1.900 0 0 1 3.700.3v.6a1.850 1.850 0 0 1 3.600.4v.8a1.750 1.750 0 0 1 3.400.6V18c0 3-1.100 4.500-1.900 6.300H11.200c-1.200-2.300-3.800-5.200-5.900-7.800-1.300-1.800.8-3.700 2.400-2.400z';
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
+      '<path d="' + shape + 'M10.800 24.300h10.800v4H10.800z" fill="none" stroke="' + rim + '" stroke-opacity=".5" stroke-width="2.800" stroke-linejoin="round"/>' +
+      '<path d="M10.800 24.300h10.800v4H10.800z" fill="' + paint[2] + '" ' + line + '/><path d="' + shape + '" fill="' + paint[0] + '" ' + line + '/>' +
+      '<path d="M12.500 10.800v4M16.200 11.600v3.400M19.800 12.700v2.500" fill="none" ' + line + '/>' +
+      (paint[3] ? '<circle cx="10.400" cy="3" r="4.500" fill="' + paint[3] + '" opacity=".35"/><circle cx="10.400" cy="3" r="2.200" fill="' + paint[3] + '"/>' : '') + '</svg>');
+  }
+  /** Puts it over everything that had the browser's hand, and nothing else: what the page itself calls a pointer, asked when the mouse gets there. */
+  function hand() {
+    var own = look.hand === 'own' && prefs.hand, paint = HANDS[prefs.base] || HANDS[prefs.season] || [colors.accent, bright(rgb(colors.accent)) > 0.18 ? '#0B0B0B' : '#FFFFFF', colors.text];
+    var hands = 'url("' + (own || handOf(paint)) + '") ' + (own ? '0 0' : '10 2') + ',pointer', sheet = new CSSStyleSheet(), on = null;
+    sheet.replaceSync('html{--bz-hand:' + hands + '}[data-bz-hand][data-bz-hand]{cursor:var(--bz-hand)!important}'); // our own closed boxes take it from there by themselves
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+    addEventListener('pointerover', function (e) {
+      if (e.pointerType !== 'mouse' || e.target === on || !e.target.setAttribute) return;
+      if (on) on.removeAttribute('data-bz-hand');
+      on = getComputedStyle(e.target).cursor === 'pointer' ? e.target : null;
+      if (on) on.setAttribute('data-bz-hand', '');
+    }, { passive: true, capture: true });
+  }
+  /** The arrow becomes something from the theme. Its tip is where you click. Fields keep the text cursor, and links get a hand, see above. */
   function pointer() {
     var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : 2;
     (own ? Promise.resolve(own) : ours('cursors/' + prefs.base + '.svg')).then(function (address) {
@@ -1947,6 +1980,7 @@
   /** What runs once the page is there. Which scene it is comes with the theme, what shows of it from its options (see Look.kt). */
   function start() {
     if (look.cursor) pointer();
+    if (look.hand) hand();
     var style = document.createElement('style');
     style.textContent = CSS;
     if (chat) openChat();

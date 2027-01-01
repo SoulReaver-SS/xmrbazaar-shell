@@ -58,7 +58,7 @@
     tells: from.tells, noPhoto: from.noPhoto, bare: from.on('hide_no_photo'), newListing: from.on('hide_new_listing'), stats: from.on('hide_stats'), browse: from.on('hide_browse'), headings: from.on('heading_links'),
     wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait },
     forum: { icon: from.on('forum_icon'), link: from.on('forum_link'), dots: from.on('forum_dots'), follow: from.on('forum_follow') },
-    font: from.theme.font, cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
+    font: from.theme.font, cursor: from.fileOf('cursor', from.theme)?.at || 0, hand: from.fileOf('hand', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
     among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
     paint: from.theme.paint(), season: from.theme.season, base: from.theme.base, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
     picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
@@ -71,7 +71,7 @@
   const forumState = () => ({ sections: s.sections, news: s.raw.state_forum_new || [], opened: s.raw.state_forum_opened || [],
     newest: Math.max(s.raw.state_forum_from || 0, ...Object.keys(s.raw.state_forum?.topics || {}).map(Number)) });
   const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), screenReader: false, picture: now.picture ? s.pictureOf(theme).data : null,
-    forum: { ...now.forum, ...forumState() }, cursor: now.cursor ? s.fileOf('cursor', theme).data : null, music: now.hasMusic ? { on: !s.raw.state_music_off } : null };
+    forum: { ...now.forum, ...forumState() }, cursor: now.cursor ? s.fileOf('cursor', theme).data : null, hand: now.hand ? s.fileOf('hand', theme).data : null, music: now.hasMusic ? { on: !s.raw.state_music_off } : null };
 
   const ui = Shell.dialogs(prefs.paint), ears = [], files = {};
   let shown = '', about = '';
@@ -227,7 +227,7 @@
     bar = document.createElement('div');
     const root = bar.attachShadow({ mode: 'closed' }), line = document.createElement('button');
     line.style.cssText = `display:block;box-sizing:border-box;width:100%;margin:0 0 8px;padding:9px 14px;border:1px solid ${prefs.paint.border};border-radius:${prefs.paint.radius}px;` +
-      `background:${prefs.paint.surface};color:${prefs.paint.text};font:inherit;font-size:14px;text-align:left;cursor:pointer;overflow-wrap:anywhere`;
+      `background:${prefs.paint.surface};color:${prefs.paint.text};font:inherit;font-size:14px;text-align:left;cursor:var(--bz-hand,pointer);overflow-wrap:anywhere`;
     line.textContent = `Your note on ${note.name}: ${note.text}`;
     line.addEventListener('click', () => edit(note.name));
     root.append(line);

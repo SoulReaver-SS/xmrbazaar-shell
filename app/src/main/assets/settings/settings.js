@@ -238,8 +238,8 @@
       text: `Any picture from this ${it} behind the page${t.season === 'zone' ? ', in place of the wallpaper picked above' : ''}. A copy of it stays ${APP ? 'in this app' : 'in this browser'} and is not part of a backup.`,
       run: () => file('image/*', async (f) => { await Shell.savePicture(slot, f); if (c('picture') && !t.look().picture) await change('picture', 'normal'); toast('This is your background now'); }, 'That picture could not be opened') }, rich));
     if (there) out.push(option(c('picture')), option(c('picture_fit')));
-    if (!APP && c('cursor') && t.changes.cursor === 'own') out.push(setting({ kind: 'open', title: 'Your cursor', short: s.fileOf('cursor', t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
-      run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f); toast('This is your cursor now'); }, 'That file could not be opened') }, rich));
+    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
+      run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f, key); toast(done); }, 'That file could not be opened') }, rich));
     const music = s.fileOf('music', t);
     out.push(setting({ kind: 'open', title: 'Your own music', short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
       text: `A music file from this ${it}, on repeat while XmrBazaar is in front. A small speaker on the page stops and starts it. It stays ${APP ? 'in this app' : 'in this browser'}, and nothing is loaded from elsewhere.`,
