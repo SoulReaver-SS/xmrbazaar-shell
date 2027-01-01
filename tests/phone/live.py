@@ -222,7 +222,7 @@ if part('scenes'):
 def scene(name,path='/',wait=11):
     view(path,wait); shot(name); say(name,page("[document.documentElement.className.match(/(dark|light)-mode/)?.[0],document.querySelectorAll('.bz').length,document.querySelectorAll('canvas.bz').length]"),'frames a second',page(FPS))
 if part('new'): # the themes that came last
-    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-night'):
+    for t in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-day'):
         @step(t)
         def _(): put(S('theme',t)); scene(t+'1'); time.sleep(4); shot(t+'2'); settings('theme-'+t); shot(t+'3'); say(texts('.')[:16])
 if part('weather'):

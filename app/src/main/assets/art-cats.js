@@ -13,9 +13,6 @@ var ART = {
   strength: 'box',
   solid: 1,
   pace: 7,
-  /** A laser pointer's dot, the same as in cursors/cats.svg. */
-  DOT: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><radialGradient id="g"><stop offset=".25" stop-color="#ff2436" stop-opacity=".75"/><stop offset="1" stop-color="#ff2436" stop-opacity="0"/></radialGradient></defs>' +
-    '<circle cx="16" cy="16" r="13" fill="url(#g)"/><circle cx="16" cy="16" r="5.700" fill="#4d0008" opacity=".55"/><circle cx="16" cy="16" r="5" fill="#fff"/><circle cx="16" cy="16" r="4.300" fill="#ff1328"/><circle cx="16" cy="16" r="1.600" fill="#ffe9e4"/></svg>',
 
   // ---- paper
   /** Points to a smooth line. A third number makes that point a corner. */
@@ -67,7 +64,7 @@ var ART = {
 
   // ---- cats
   HEAD: [[-0.97, 0.12], [-1, -0.28], [-0.95, -0.58], [-0.84, -1.3, 1], [-0.36, -0.86], [0, -0.9], [0.36, -0.86], [0.84, -1.3, 1], [0.95, -0.58], [1, -0.28], [0.97, 0.12], [0.76, 0.55], [0.36, 0.78], [0, 0.82], [-0.36, 0.78], [-0.76, 0.55]],
-  /** The head without its face, which is drawn live. lean: where the ears turn, -1, 0 or 1 */
+  /** The head without its face, which is drawn live. lean: how far it turned to a side, from -1 to 1 */
   head(c, r, coat, s, T, chance, lean = 0) {
     const k = COATS[coat], ears = this.HEAD.map((p) => (p[1] < -1.2 ? [p[0] + lean * 0.17, p[1] + (p[0] * lean > 0 ? 0.1 : 0) * Math.abs(lean), p[2]] : p)), striped = !k.plain;
     this.piece(c, this.smooth(this.scale(ears, r)), k.fur, s, T, chance, {
@@ -76,20 +73,22 @@ var ART = {
         { g.fillStyle = striped ? k.nose : '#4b3a40'; [-1, 1].forEach((d) => { T.shape(g, [[(d * 0.79 + lean * 0.15) * r, -1.1 * r], [d * 0.86 * r, -0.62 * r], [d * 0.47 * r, -0.84 * r]]); g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1; }); }
         if (striped) {
           g.fillStyle = k.dark;
-          [[-0.26, -0.95, -0.2, -0.5], [0, -0.98, 0, -0.44], [0.26, -0.95, 0.2, -0.5]].forEach((m) => T.ink(g, this.smooth([[m[0] * r, m[1] * r], [(m[0] + m[2]) / 2 * r, (m[1] + m[3]) / 2 * r], [m[2] * r, m[3] * r]], true), r * 0.13, chance));
+          [[-0.26, -0.95, -0.2, -0.5], [0, -0.98, 0, -0.44], [0.26, -0.95, 0.2, -0.5]].forEach((m) => T.ink(g, this.smooth([[(m[0] + lean * 0.05) * r, m[1] * r], [((m[0] + m[2]) / 2 + lean * 0.09) * r, (m[1] + m[3]) / 2 * r], [(m[2] + lean * 0.12) * r, m[3] * r]], true), r * 0.13, chance));
           [-1, 1].forEach((d) => [[-0.02, 0.62], [0.24, 0.6]].forEach(([y, x]) => T.ink(g, this.smooth([[d * 1.05 * r, (y - 0.06) * r], [d * 0.85 * r, y * r], [d * x * r, (y + 0.05) * r]], true), r * 0.1, chance)));
         }
         if (coat !== 'black') { // the muzzle
-          g.fillStyle = k.pale; T.shape(g, this.smooth(this.scale(k.bib ? [[0, -0.6], [0.12, -0.1], [0.55, 0.2], [0.5, 0.7], [0, 1], [-0.5, 0.7], [-0.55, 0.2], [-0.12, -0.1]] : [[0, 0.02], [0.3, 0.1], [0.52, 0.36], [0.4, 0.72], [0, 0.95], [-0.4, 0.72], [-0.52, 0.36], [-0.3, 0.1]], r))); g.fill();
+          g.fillStyle = k.pale; T.shape(g, this.smooth(this.scale(k.bib ? [[0, -0.6], [0.12, -0.1], [0.55, 0.2], [0.5, 0.7], [0, 1], [-0.5, 0.7], [-0.55, 0.2], [-0.12, -0.1]] : [[0, 0.02], [0.3, 0.1], [0.52, 0.36], [0.4, 0.72], [0, 0.95], [-0.4, 0.72], [-0.52, 0.36], [-0.3, 0.1]], r, lean * 0.15 * r))); g.fill();
         }
       }
     });
   },
-  /** Eyes, nose, mouth and whiskers. mood: open, half or shut. look: where it looks, -1 to 1 each way. wide: something caught its eye */
+  /** Eyes, nose, mouth and whiskers. mood: open, half or shut. look: where it looks, -1 to 1 each way. wide: something caught its eye.
+   *  side: how far the head turned, as in head */
   face(c, r, coat, mood, look, T, seed, o = {}) {
-    const k = COATS[coat], chance = T.seeded(seed), line = coat === 'black' ? '#8d7f83' : '#2b1a12';
+    const k = COATS[coat], chance = T.seeded(seed), line = coat === 'black' ? '#8d7f83' : '#2b1a12', side = o.side || 0;
+    c.save(); c.translate(side * 0.15 * r, 0); // the eye on that side gets narrower, and the whiskers shorter
     [-1, 1].forEach((d) => {
-      const x = d * 0.44 * r, y = -0.1 * r, w = 0.24 * r, h = (mood === 'half' ? 0.11 : 0.22) * r;
+      const x = d * (0.44 - 0.05 * Math.max(0, side * d)) * r, y = -0.1 * r, w = (0.24 - 0.05 * Math.max(0, side * d)) * r, h = (mood === 'half' ? 0.11 : 0.22) * r;
       if (mood === 'shut') { c.fillStyle = k.plain ? k.eye : line; T.ink(c, this.smooth([[x - w, y - h * 0.1], [x, y + h * 0.55], [x + w, y - h * 0.1]], true), r * 0.085, chance); return; }
       const shape = this.smooth([[x - w, y, 1], [x - w * 0.2, y - h * (mood === 'half' ? 0.5 : 1)], [x + w, y - (mood === 'half' ? h * 0.2 : 0), 1], [x, y + h]]);
       T.shape(c, shape); c.fillStyle = k.eye; c.fill();
@@ -105,7 +104,8 @@ var ART = {
       c.fillStyle = '#fff'; [-1, 1].forEach((d) => { T.shape(c, [[d * 0.17 * r, 0.38 * r], [d * 0.08 * r, 0.37 * r], [d * 0.12 * r, 0.5 * r]]); c.fill(); });
     } else [-1, 1].forEach((d) => this.brush(c, [[0, 0.32], [d * 0.04, 0.44], [d * 0.2, 0.47]], r, 0.055, T, chance));
     c.fillStyle = k.plain ? '#d8cdc4' : '#5a4030';
-    [-1, 1].forEach((d) => [-0.16, 0, 0.16].forEach((a) => T.ink(c, [[d * 0.62 * r, (0.3 + a * 0.7) * r], [d * r, (0.28 + a * 1.5) * r], [d * 1.34 * r, (0.24 + a * 2.3) * r]], r * 0.04, chance)));
+    [-1, 1].forEach((d) => [-0.16, 0, 0.16].forEach((a) => T.ink(c, [[d * 0.62 * r, (0.3 + a * 0.7) * r], [d * r, (0.28 + a * 1.5) * r], [d * (1.34 - 0.2 * side * d) * r, (0.24 + a * 2.3) * r]], r * 0.04, chance)));
+    c.restore();
   },
   tail(c, line, wide, coat, s, T, chance) {
     const k = COATS[coat], l = this.smooth(line, true), n = l.length, half = wide(0.5);
@@ -121,8 +121,8 @@ var ART = {
   },
   stripes(g, k, list, r, T, chance) { g.fillStyle = k.dark; list.forEach((m) => this.brush(g, m, r, 0.11, T, chance)); },
 
-  // ---- a cat that walks, seen from its side, looking ahead to the right
-  walker(r, coat, seed, s, T, tag) {
+  // ---- a cat that walks, seen from its side, looking ahead to the right. Its head is drawn live, see march
+  walker(r, coat, seed, s, T) {
     const k = COATS[coat], striped = !k.plain, legs = (g, back, q, chance) => {
       (back ? [[-0.68, 0.5], [0.86, 0]] : [[-0.9, 0], [0.64, 0.5]]).forEach(([x, off]) => {
         const a = (q + off) * T.TAU, swing = Math.sin(a) * 0.34, lift = Math.max(0, Math.cos(a)) * 0.16, hind = x < 0;
@@ -141,10 +141,6 @@ var ART = {
         if (k.bib) { m.fillStyle = k.pale; T.shape(m, this.smooth(this.scale([[0.7, -0.42], [0.84, -0.8], [1.2, -0.95], [1.3, -0.5]], r))); m.fill(); }
       } });
       legs(g, false, q, chance);
-      g.translate(1.2 * r, (-1.34 + bob * 1.4) * r); g.rotate(0.05 + bob);
-      this.head(g, r * 0.47, coat, s, T, chance);
-      this.face(g, r * 0.47, coat, coat === 'black' ? 'half' : 'open', [0.5, 0], T, seed + 3 + i % 3);
-      if (tag) { T.coin(g, -0.02 * r, 0.52 * r, r * 0.16, '#F26822', '#fff'); g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.arc(-0.02 * r, 0.52 * r, r * 0.16, 0, 7); g.stroke(); } // a Monero coin for a tag
     }));
   },
 
@@ -226,10 +222,6 @@ var ART = {
       g.fillStyle = 'rgba(70,38,10,.13)';
       for (let i = 0; i < w; i += 7) g.fillRect(x + i, y, 1.2, h);
       if (o.twine) { g.strokeStyle = o.twine; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x + w * 0.3, y); g.lineTo(x + w * 0.3, y + h); g.moveTo(x, y + h * 0.42); g.lineTo(x + w, y + h * 0.42); g.stroke(); }
-      if (o.text && T.look.stamps !== false) {
-        g.save(); g.translate(x + w / 2 + (o.right || 0), y + h * 0.5); g.rotate(-0.03); g.fillStyle = 'rgba(48,24,6,.82)'; g.font = `700 ${o.size}px "Comic Sans MS","Arial Rounded MT Bold",Arial,sans-serif`; g.textAlign = 'center';
-        o.text.forEach((t, i) => g.fillText(t, 0, i * o.size * 1.15)); g.restore();
-      }
     } });
   },
   cup(c, x, y, r, turn, s, T) {
@@ -283,7 +275,7 @@ var ART = {
   },
   /** Draws a pad that is on the screen. Nothing of it may lie behind a word or a card. */
   show(pad, t, s, T) {
-    const g = pad.g, y = pad.y - window.scrollY;
+    const g = pad.g, y = pad.y - (pad.stays ? 0 : window.scrollY);
     if (T.look.move !== false && (y > T.h || y + pad.h < 0)) return; // without movement it is drawn only once
     g.setTransform(pad.ratio, 0, 0, pad.ratio, 0, 0); g.clearRect(0, 0, pad.w, pad.h);
     g.save(); pad.draw(g, t, s, T); g.restore();
@@ -302,7 +294,7 @@ var ART = {
       const chance = T.seeded(77), line = T.torn([[-20, high - 8], [w * 0.3, high - 9], [w * 0.7, high - 7], [w + 20, high - 8], [w + 20, high - 3.5], [-20, high - 3.5]], 1.2, chance);
       const coats = ['ginger', 'tuxedo', 'gray', 'black', 'cream', 'ginger'].slice(0, many);
       if (!s.walk || s.walk.r !== r) s.walk = Object.assign(coats.map((coat, i) => ({ tag: !i, coat: this.coat(coat, i, T), seed: 20 + i * 9, x: (phone ? 0.52 : 0.41) * w - i * r * 4.5, does: 'walk', since: 0, rest: 0, flip: 1 })), { r });
-      s.walk.forEach((one) => { one.art = one.art || this.walker(r, one.coat, one.seed, s, T, one.tag); });
+      s.walk.forEach((one) => { one.art = one.art || this.walker(r, one.coat, one.seed, s, T); });
       const pad = this.pad(0, top, w, high, s, T, (g, t) => {
         this.march(g, t, s, T, pad, high - 9);
         T.cut(g, line, s.night ? '#7A5D3E' : '#DDB87A', s.night ? 'rgba(255,240,215,.25)' : 'rgba(255,250,238,.8)', 0.5, 1.6, 'rgba(60,30,5,.3)');
@@ -351,9 +343,19 @@ var ART = {
           const a = Math.sin(t * (1.1 + i * 0.23) + i * 2), m = wide / 2;
           this.tail(g, [[m, -8], [m + a * 2, long * 0.4], [m + a * long * 0.26, long * 0.82], [m + a * long * 0.26 + (a > 0 ? 1 : -1) * long * 0.16 * Math.abs(a) + 2, long - 3]], (q) => (phone ? 3 : 6) * (1 - 0.25 * q), coat, s, T, T.seeded(140 + i * 3 + T.pick(Math.floor(t * 7), 3)));
         });
-        if (stays) { pad.el.style.position = 'fixed'; pad.el.style.left = x - wide / 2 + 'px'; pad.el.style.top = T.top - 1 + 'px'; }
+        if (stays) { pad.stays = true; pad.el.style.position = 'fixed'; pad.el.style.left = x - wide / 2 + 'px'; pad.el.style.top = T.top - 1 + 'px'; if (look.move !== false) pad.el.style.transition = 'transform .15s, visibility .15s'; }
       });
+      this.lift();
     }
+  },
+  /** A bar that stays takes its tails along while you scroll. Where a word or picture comes to one, the tail goes up behind the bar. */
+  lift() {
+    const s = this.now, Y = window.scrollY;
+    s.pads.forEach((p) => {
+      if (!p.stays) return;
+      const top = p.y + Y, up = s.all.some((a) => !a.solid && a.x < p.x + p.w + 2 && a.r > p.x - 2 && a.y < top + p.h + 10 && a.b > top);
+      p.el.style.transform = up ? 'translateY(-' + (p.h + 2) + 'px)' : ''; p.el.style.visibility = up ? 'hidden' : '';
+    });
   },
   /** A coat for one of them, unless you picked one for all. */
   coat: (name, i, T) => ({ orange: 'ginger', black: 'black', gray: 'gray', cream: 'cream', tuxedo: 'tuxedo' }[T.look.coats] || name),
@@ -367,14 +369,28 @@ var ART = {
   },
   /** Whether the dot moved just now. */
   lively: (s, t) => s.moved !== undefined && t - s.moved < 1.6,
-  /** A head with its face. The ears turn to the dot. o.at: where its 0, 0 is on the screen */
+  /** Whether there is a dot to turn to. A mouse that rested for 12 seconds is no longer interesting. */
+  sees(s, t, T) {
+    return !!T.finger && !this.away && !this.quiet && T.look.stare !== false && T.look.move !== false && !s.nap && s.moved !== undefined && t - s.moved < (T.finger[2] === Infinity ? 12 : 1.6);
+  },
+  /** How far a head turned, from -1 to 1 each way. It gets there in a few drawings, and back when the dot is gone. */
+  neck(s, id, look, t) {
+    const step = Math.floor(t * 7), all = s.necks || (s.necks = {}), n = all[id] || (all[id] = { x: 0, y: 0, step });
+    for (; n.step < step; n.step = step - n.step > 6 ? step - 6 : n.step + 1) { n.x += (look[0] - n.x) * 0.42; n.y += (look[1] - n.y) * 0.42; }
+    if (Math.abs(n.x) < 0.04 && !look[0]) n.x = 0;
+    return n;
+  },
+  /** A head with its face, which turns and tilts to the dot. It hangs on its chin, so it stays on its neck. at: where its 0, 0 is on the screen */
   peek(c, x, y, r, coat, turn, t, own, s, T, at, o = {}) {
-    const step = Math.floor(t * 7), near = o.scale || 1, X = at[0] + x * near, Y = at[1] + y * near, look = o.look || this.glance(T, X, Y), awake = this.lively(s, t) && T.look.stare !== false && !s.nap, close = awake && Math.hypot(T.finger[0] - X, T.finger[1] - Y) < 330;
-    const lean = awake && !o.look ? (look[0] > 0.35 ? 1 : look[0] < -0.35 ? -1 : 0) : 0, key = [coat, Math.round(r), lean].join();
-    const art = s.heads[key] || (s.heads[key] = this.three(s, T, r * 3.6, r * 3, key.length * 7 + r, (g, chance) => this.head(g, r, coat, s, T, chance, lean)));
-    this.put(c, art[T.pick(step, 3, own)], x, y, s, turn);
-    c.save(); c.translate(x, y); c.rotate(turn);
-    this.face(c, r, coat, o.mood || (s.nap || (step + own * 11) % 31 < 1 ? 'shut' : 'open'), look, T, 600 + own * 10 + T.pick(step, 3), { wide: close, yawn: o.yawn });
+    const step = Math.floor(t * 7), near = o.scale || 1, X = at[0] + x * near * (o.flip || 1), Y = at[1] + y * near, sees = this.sees(s, t, T) && !o.look, look = o.look || (o.rest && !sees ? o.rest : this.glance(T, X, Y));
+    if (o.flip === -1 && !o.look && look !== o.rest) look[0] = -look[0];
+    const close = sees && this.lively(s, t) && Math.hypot(T.finger[0] - X, T.finger[1] - Y) < 330 * (o.rest ? 0.5 : 1);
+    const n = this.neck(s, own, sees ? look : [0, 0], t), lean = Math.round(n.x * 2) / 2, key = [coat, Math.round(r), lean].join(), tilt = Math.max(-0.36, Math.min(0.36, turn + n.x * 0.24)) - turn;
+    const art = s.heads[key] || (s.heads[key] = this.three(s, T, r * 3.6, r * 3, coat.length * 7 + r, (g, chance) => this.head(g, r, coat, s, T, chance, lean)));
+    c.save(); c.translate(x + n.x * r * 0.06, y + n.y * r * 0.06); c.rotate(turn); c.translate(0, r * 0.7); c.rotate(tilt); c.translate(0, -r * 0.7);
+    this.put(c, art[T.pick(step, 3, own)], 0, 0, s);
+    this.face(c, r, coat, o.mood || (s.nap || (step + own * 11) % 31 < 1 ? 'shut' : 'open'), look, T, 600 + own * 10 + T.pick(step, 3), { wide: close, yawn: o.yawn, side: lean });
+    if (o.tag) { T.coin(c, -0.04 * r, 1.1 * r, r * 0.34, '#F26822', '#fff'); c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(-0.04 * r, 1.1 * r, r * 0.34, 0, 7); c.stroke(); } // a Monero coin for a tag
     c.restore();
   },
   /** Those on the tape. Where the dot holds still, the nearest one ducks for it, and jumps if it stays there. floor: where they walk */
@@ -407,7 +423,13 @@ var ART = {
       const ago = step - one.since;
       if (one.does === 'crouch') this.put(g, one.art2.crouch[step % 3], one.x, floor - r * 1.5, s, 0, 1, one.flip);
       else if (one.does === 'leap') this.put(g, one.art2.leap[step % 2], one.x, floor - r * 1.3 - Math.sin(Math.min(1, ago / 6) * Math.PI) * r * 0.5, s, 0, 1, one.flip);
-      else this.put(g, one.art[one.does === 'sit' ? 1 : (step + i * 3) % 8], one.x, floor - r * 1.44, s, 0, 1, one.flip);
+      else {
+        const k = one.does === 'sit' ? 1 : (step + i * 3) % 8, bob = Math.sin(k / 4 * T.TAU) * 0.035;
+        this.put(g, one.art[k], one.x, floor - r * 1.44, s, 0, 1, one.flip);
+        g.save(); g.translate(one.x, 0); g.scale(one.flip, 1);
+        this.peek(g, 1.1 * r, floor - (1.28 - bob * 1.4) * r, r * 0.47, one.coat, 0.05 + bob, t, 20 + i, s, T, [one.x - window.scrollX, pad.y - window.scrollY], { rest: [0.5, 0], flip: one.flip, tag: one.tag, mood: one.coat === 'black' ? 'half' : '' });
+        g.restore();
+      }
     });
   },
   /** The sleeping one made of letters. */
@@ -439,13 +461,15 @@ var ART = {
       if (hit) s.stroked = step;
       const on = step - s.stroked < 4; // a stroke goes past the edge now and then
       if (step !== s.petAt) { s.petAt = step; s.petted = on ? (s.petted || 0) + 1 : Math.max(0, (s.petted || 0) - 1); if (s.petted > 19 && T.look.petting !== 'purr') { s.bite = step + 8; s.petted = 0; } }
-      const bites = s.bite > step, purrs = on && !bites, shut = purrs || s.nap || (!bites && (step + 55) % 31 < 1), look = this.glance(T, ...at), turn = this.lively(s, t) && !purrs ? look[0] * 0.05 : 0;
+      const bites = s.bite > step, purrs = on && !bites, shut = purrs || s.nap || (!bites && (step + 55) % 31 < 1), look = this.glance(T, ...at), n = this.neck(s, 'paper', this.sees(s, t, T) && !on ? look : [0, 0], t), turn = n.x * 0.03;
       g.save(); g.translate(cx + (purrs ? (step % 2 ? 1 : -1) * r * 0.017 : 0), by); g.rotate(turn); g.scale(bites ? 1.05 : 1, purrs ? 0.97 : 1);
-      this.put(g, art[k], r * 0.45, -r * 1.18, s);
+      const neck = (head) => { g.beginPath(); g.rect(-r, -r * 2.6, r * 1.95, r * (head ? 1.7 : 1.66)); if (!head) g.rect(r * 3, -r * 3, -r * 6, r * 4); g.clip('evenodd'); this.put(g, art[k], r * 0.45, -r * 1.18, s); };
+      g.save(); neck(false); g.restore(); g.save(); g.translate(n.x * r * 0.03, -r * 0.94); g.rotate(n.x * 0.15); g.translate(0, r * 0.94); // its head hangs on a hinge
+      g.save(); neck(true); g.restore(); g.translate(n.x * r * 0.09, n.y * r * 0.03);
       g.fillStyle = '#241811';
       if (shut) [-1, 1].forEach((d) => this.brush(g, [[d * 0.28 - 0.13, -1.38], [d * 0.28, -1.47], [d * 0.28 + 0.13, -1.38]], r, 0.07, T, chance));
       else if (bites) [-1, 1].forEach((d) => { T.ink(g, this.scale([[d * 0.44, -1.56], [d * 0.28, -1.5], [d * 0.14, -1.42]], r), r * 0.09, chance); T.dot(g, (d * 0.29 + look[0] * 0.07) * r, -1.37 * r, r * 0.075); });
-      else [-1, 1].forEach((d) => T.dot(g, (d * 0.28 + look[0] * 0.07) * r, (-1.4 + look[1] * 0.05) * r, r * (turn ? 0.1 : 0.085)));
+      else [-1, 1].forEach((d) => T.dot(g, (d * 0.28 + look[0] * 0.07) * r, (-1.4 + look[1] * 0.05) * r, r * (n.x ? 0.1 : 0.085)));
       T.shape(g, this.scale([[-0.07, -1.27], [0.07, -1.27], [0, -1.19]], r)); g.fill();
       if (bites) {
         g.fillStyle = '#7A2A2A'; T.shape(g, this.smooth(this.scale([[-0.2, -1.14], [0.2, -1.14], [0.14, -0.98], [0, -0.94], [-0.14, -0.98]], r))); g.fill();
@@ -453,7 +477,7 @@ var ART = {
         g.fillStyle = '#241811';
       } else [-1, 1].forEach((d) => this.brush(g, [[0, -1.19], [d * 0.04, -1.1], [d * 0.16, -1.1]], r, 0.05, T, chance));
       [-1, 1].forEach((d) => [-0.1, 0, 0.1].forEach((a) => T.ink(g, this.scale([[d * 0.42, -1.2 + a * 0.6], [d * 0.7, -1.2 + a * 1.4], [d, -1.2 + a * 2.3]], r), r * 0.045, chance)));
-      g.restore();
+      g.restore(); g.restore();
       if (purrs) { g.fillStyle = s.ink; g.font = `italic 700 ${r * 0.27}px Georgia,serif`; ['prr', 'rrr'].forEach((p, i) => { const a = (step + i * 7) % 15 / 15; g.globalAlpha = Math.sin(a * Math.PI); g.fillText(p, cx + r * (0.8 + i * 0.12), by - r * (1.62 + a * 0.6)); }); }
     });
   },
@@ -479,37 +503,84 @@ var ART = {
     if (s.giant) return;
     const r = T.phone ? 100 : Math.min(330, T.h * 0.33, T.w * 0.2), wide = Math.min(T.w, r * 2.9), high = Math.min(r * 1.95, s.ledge - T.top - 6), X = (T.w - wide) / 2, coat = this.coat('ginger', 9, T);
     s.face = s.face || T.stamp(r * 2.9, r * 2.9, 1, (g) => this.head(g, r, coat, s, T, T.seeded(401)));
-    s.giant = this.pad(X, s.ledge - high, wide, high, s, T, (g) => {
-      const x = wide / 2, y = high + r * 1.35 - s.up * r * 1.5, k = T.pick(Math.floor(t * 7), 3);
+    s.giant = this.pad(X, s.ledge - high, wide, high, s, T, (g, t) => {
+      const x = wide / 2, y = high + r * 1.35 - s.up * r * 1.5, k = T.pick(Math.floor(t * 7), 3), look = this.glance(T, X + x, s.ledge - high + y - window.scrollY), n = this.neck(s, 'giant', this.sees(s, t, T) ? look : [0, 0], t);
       g.globalAlpha = s.night ? 0.5 : 0.62;
-      this.put(g, s.face, x, y, { ratio: 1 }); g.translate(x, y);
-      this.face(g, r, coat, 'open', this.glance(T, X + x, s.ledge - high + y - window.scrollY), T, 500 + k);
+      g.translate(x, y + r * 0.7); g.rotate(n.x * 0.1); g.translate(0, -r * 0.7); this.put(g, s.face, 0, 0, { ratio: 1 });
+      this.face(g, r, coat, 'open', look, T, 500 + k);
     }, 1);
     const first = s.pads[0];
     if (first && first !== s.giant) first.el.before(s.giant.el); // the small ones go past in front of it
   },
+  /** Laser light on a wall is full of grains, because every little bump sends it back a bit differently. Two rough waves add up here:
+   *  the grains lie on the page, so they change where the dot goes, and a slow turn of one wave makes them shimmer. Red only. */
+  GRAIN: 192,
+  grain() {
+    const n = this.GRAIN, chance = () => Math.random() + Math.random() + Math.random() - 1.5, wave = () => {
+      let a = Float32Array.from({ length: n * n }, chance);
+      for (let k = 0; k < 2; k++) a = a.map((_, i) => { const x = i % n, y = (i / n) | 0, l = (x + n - 1) % n, r = (x + 1) % n, u = ((y + n - 1) % n) * n, d = ((y + 1) % n) * n; return a[y * n + x] + a[y * n + l] + a[y * n + r] + a[u + x] + a[d + x]; });
+      const much = Math.sqrt(a.reduce((m, v) => m + v * v, 0) / a.length) * 2;
+      return a.map((v) => v / much);
+    };
+    return this.waves = [wave(), wave(), wave(), wave()];
+  },
+  /** How large the laser dot is. Normal is 48 pixels with all of its light. */
+  spotSize: (look) => ({ small: 0.7, large: 1.45 }[look.spot] || 1),
+  /** The cursor, if it isn't the one in cursors/cats.svg. It stays in a box of 32, since browsers hide larger ones at the edge of the window. */
+  cursor(look) {
+    const size = this.spotSize(look);
+    return size === 1 ? null : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><radialGradient id="g"><stop offset=".3" stop-color="#ff1023"/><stop offset=".46" stop-color="#ff1023" stop-opacity=".5"/><stop offset="1" stop-color="#ff1023" stop-opacity="0"/></radialGradient></defs><circle cx="16" cy="16" r="${10.5 * size}" fill="url(#g)"/></svg>`);
+  },
+  /** Draws the light around x, y of the page. core: with the dot itself, where there is no cursor */
+  beam(el, x, y, t, core) {
+    const [a, b, c, d] = this.waves || this.grain(), n = this.GRAIN, size = el.width, g = el.getContext('2d'), turn = t * 4 + Math.sin(t * 9.1) * 0.5, cos = Math.cos(turn), sin = Math.sin(turn);
+    let lit = el.lit;
+    if (!lit) { // how strong it is at each pixel, worked out once
+      lit = el.lit = { img: g.createImageData(size, size), at: [], near: [], core: [] };
+      for (let j = 0; j < size; j++) for (let k = 0; k < size; k++) {
+        const mid = (size - 1) / 2, r = Math.hypot(j - mid, k - mid) / size * 48;
+        if (r < 23) { lit.at.push(j * size + k); lit.near.push((Math.exp(-r * r / 52) * 0.95 + Math.exp(-r * r / 190) * 0.34) * Math.min(1, (23 - r) / 5)); lit.core.push(Math.max(0, Math.min(1, (4.5 - r) / 1.6))); }
+      }
+    }
+    const p = lit.img.data, ox = ((Math.round(x * 2) % n) + n) % n, oy = ((Math.round(y * 2) % n) + n) % n;
+    for (let m = 0; m < lit.at.length; m++) {
+      const i = lit.at[m], k = i % size, q = (((i - k) / size + oy) % n) * n + (k + ox) % n, u = a[q] + c[q] * cos - d[q] * sin, v = b[q] + c[q] * sin + d[q] * cos, light = u * u + v * v, bright = Math.min(1, light / 2.4), w = core ? lit.core[m] : 0, o = i * 4;
+      p[o] = (185 + 70 * bright) * (1 - w) + 255 * w; p[o + 1] = (6 + 30 * bright) * (1 - w) + 16 * w; p[o + 2] = (18 + 26 * bright) * (1 - w) + 35 * w; p[o + 3] = 255 * (Math.min(1, lit.near[m] * (0.34 + 0.84 * light)) * (1 - w) + w);
+    }
+    g.putImageData(lit.img, 0, 0);
+  },
+  /** A small canvas for it, with its middle at 0, 0 */
+  glow(T, css) { const wide = Math.round(48 * this.spotSize(T.look) / 2) * 2, el = T.layer(`left:${-wide / 2}px;top:${-wide / 2}px;width:${wide}px;height:${wide}px;` + css); el.width = el.height = wide * 2; return el; },
   /** A finger leaves the dot where it was, for a moment. */
   tapped(T) {
     if (this.taps || T.look.laser === false) return;
     this.taps = true;
     addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
-      const el = T.layer(`left:${e.clientX - 20}px;top:${e.clientY - 20}px;width:40px;height:40px;transition:opacity .5s .5s`), img = new Image();
-      el.width = el.height = 80;
-      img.onload = () => { el.getContext('2d').drawImage(img, 0, 0, 80, 80); el.style.opacity = 0; };
-      img.src = 'data:image/svg+xml,' + encodeURIComponent(this.DOT);
+      const el = this.glow(T, `transform:translate(${e.clientX}px,${e.clientY}px);transition:opacity .5s .5s`), x = e.clientX + scrollX, y = e.clientY + scrollY, from = performance.now();
+      const draw = (now) => { const t = Math.max(0, now - from) / 1000; this.beam(el, x, y, t, true); if (t < 1 && T.look.move !== false) requestAnimationFrame(draw); };
+      draw(from); requestAnimationFrame(() => { el.style.opacity = 0; });
       setTimeout(() => el.remove(), 1200);
     }, { passive: true, capture: true });
   },
 
-  /** The light around the dot, which flickers a little. Not in fields and over links, where the cursor is another one. */
+  /** The light around the cursor. Not in fields and over links, where the cursor is another one. It rests when the mouse did for 12 seconds. */
   shine(T) {
-    if (this.light || T.look.cursor !== 'on' || T.look.move === false) return;
-    const el = this.light = T.layer('left:-23px;top:-23px;width:46px;height:46px;opacity:0;background:radial-gradient(circle,rgba(255,36,54,.5) 12%,rgba(255,36,54,.16) 42%,transparent 68%)');
+    if (this.light || T.look.cursor !== 'on') return;
+    const el = this.light = this.glow(T, 'opacity:0'), still = T.look.move === false || this.quiet;
+    let x = 0, y = 0, moved = 0, last = 0, runs = 0;
+    const draw = (now) => {
+      runs = 0;
+      if (!this.lit || document.hidden) return;
+      if (now - last > 38 || moved > last) { last = now; this.beam(el, x + scrollX, y + scrollY, still ? 0 : now / 1000); }
+      if (!still && now - moved < 12000) runs = requestAnimationFrame(draw);
+    };
     addEventListener('pointermove', (e) => {
       this.lit = e.pointerType === 'mouse' && e.target.closest && !e.target.closest('a,button,.button,input,textarea,select,label,[role="button"],[data-bz-hand],[contenteditable]');
-      if (!this.lit) el.style.opacity = 0;
-      el.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+      el.style.opacity = this.lit ? 1 : 0;
+      x = e.clientX; y = e.clientY; moved = performance.now();
+      el.style.transform = `translate(${x}px,${y}px)`;
+      if (this.lit && !runs) runs = requestAnimationFrame(draw);
     }, { passive: true, capture: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lit = false; el.style.opacity = 0; });
   },
@@ -533,23 +604,13 @@ var ART = {
       for (let i = 0; i < w; i += 9) if (i < x + 10 || i > w - x - 10) c.fillRect(i, 0, 2.2, h);
       [0, 1].forEach((right) => { c.fillStyle = T.fade(c, right ? w : 0, 0, right ? w - x : x, 0, [[0, 'rgba(50,24,4,.42)'], [0.5, 'rgba(50,24,4,0)'], [1, 'rgba(50,24,4,.3)']]); c.fillRect(right ? w - x : 0, 0, x, h); });
       T.cut(c, T.torn([[-10, h * 0.196], [x + 30, h * 0.176], [x + 30, h * 0.176 + 48], [-10, h * 0.196 + 50]], 1, chance), night ? '#6A5037' : '#E2BF83', null, 1, 2, 'rgba(60,30,5,.25)');
-      if (look.stamps !== false && h > 760) { // what is printed on a box
-        c.fillStyle = c.strokeStyle = night ? 'rgba(20,10,4,.6)' : 'rgba(72,36,8,.62)';
-        c.save(); c.translate(x / 2, h * 0.545);
-        [-22, 22].forEach((d) => { T.shape(c, [[d - 15, 0], [d, -24], [d + 15, 0], [d + 6, 0], [d + 6, 34], [d - 6, 34], [d - 6, 0]]); c.fill(); });
-        c.fillRect(-42, 40, 84, 5); c.restore();
-        if (look.crowd !== 'many') { // or someone is in front of it
-          c.save(); c.translate(w - x / 2, h * 0.55); c.rotate(-0.06);
-          c.beginPath(); c.ellipse(0, 14, 21, 17, 0, 0, T.TAU); c.fill(); [[-25, -6, 8], [-10, -20, 9], [10, -20, 9], [25, -6, 8]].forEach((q) => T.dot(c, ...q)); c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, 46, 0, T.TAU); c.stroke(); c.restore();
-        }
-      }
       const sheet = s.sheet = T.torn([[x, -40], [w - x, -40], [w - x + 5, h * 0.4], [w - x - 4, h + 40], [x + 4, h + 40], [x - 5, h * 0.55]], 8, chance);
       c.save(); c.shadowColor = 'rgba(40,18,0,.45)'; c.shadowBlur = 10 * s.ratio;
       T.shape(c, sheet.map(([a, b]) => [a + (a < w / 2 ? -4 : 4) * (0.6 + chance() * 0.7), b])); c.fillStyle = night ? '#4A4058' : '#FFFBF1'; c.fill(); c.restore();
       c.save(); T.shape(c, sheet); c.fillStyle = s.paper; c.fill(); c.clip(); fibers(w * h / 2600); c.restore();
     } else fibers(w * h / 2600);
-    const bar = document.querySelector('.header');
     this.barAt = window.scrollY;
+    this.quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; // the shimmer and the heads go by this setting, the rest doesn't, see DESIGN.md
     if (s.k >= 0.6) this.beside(s, T);
     this.settle(s, T);
     this.tapped(T);
@@ -557,6 +618,9 @@ var ART = {
     if (!this.watch && window.ResizeObserver) { // more came onto the page, or something opened in it
       let soon, before = '';
       const again = () => { clearTimeout(soon); soon = setTimeout(() => { const now = this.now, all = this.taken(T), key = all.length + ' ' + all.reduce((n, a) => n + a.x + a.y * 3 + a.r + a.b, 0).toFixed(0); if (key === before) return; before = key; this.settle(now, T); this.page(this.last || 8, now, T); }, 300); };
+      addEventListener('scroll', () => this.lift(), { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { this.away = true; });
+      addEventListener('pointermove', () => { this.away = false; }, { passive: true, capture: true });
       this.watch = new ResizeObserver(again);
       this.watch.observe(document.querySelector('.main') || document.body);
       if (document.fonts) document.fonts.ready.then(again);
@@ -575,7 +639,6 @@ var ART = {
   move(c, w, h, t, s, T) {
     if (T.finger && String(T.finger) !== s.seen) { s.moved = t; s.seen = String(T.finger); }
     this.last = t;
-    if (this.lit) this.light.style.opacity = [0.85, 1, 0.7][T.pick(Math.floor(t * 7), 3)];
     this.giant(t, s, T);
     this.page(t, s, T);
     if (!(s.k >= 0.6)) return;
@@ -603,13 +666,13 @@ var ART = {
     const falls = cup && cup !== 'still' ? turn - this.PUSH.length * 2 : -1, gone = falls > 10 && turn < every - 8, push = pushes ? this.PUSH[turn >> 1] : falls >= 0 && !gone && turn < every - 8 ? 1 : 0, comes = falls > 10 && !gone ? (every - turn) * 6 : 0;
     const by = -130, cr = 18, cx = 176 + push * Math.min(34, s.clear / Z - 210), over = falls >= 0 && !gone && !comes ? falls : 0, r = 66, bx = 84, hx = bx + 0.28 * r, hy = by - 2.06 * r, busy = cup && !gone && !comes, fur = COATS[s.cat.cup];
     if (cup && comes) this.cup(c, cx, by + comes, cr, 0, s, T); // a new one comes up from behind the parcel
-    this.parcel(c, -14, by, 222, 150, s.night ? '#6B4D34' : '#B98548', s, T, T.seeded(800), { text: cup ? ['CONTENTS:', '1 cup, 1 cat'] : ['CONTENTS:', '1 cat'], size: 19, right: 22 });
+    this.parcel(c, -14, by, 222, 150, s.night ? '#6B4D34' : '#B98548', s, T, T.seeded(800));
     this.tail(c, [[bx - 46, by - 9], [bx - 70, by + 12], [bx - 60 + Math.sin(t * 1.4) * 6, by + 52], [bx - 42 + Math.sin(t * 1.4) * 13, by + 82]], (q) => 9 - 2.5 * q, s.cat.cup, s, T, T.seeded(810 + k));
     this.put(c, s.sitter[k], bx, by - 1.6 * r, s);
     const ax = busy ? cx - cr * 0.78 : bx + 32, ay = busy ? by - cr * 0.9 : by - 4, reach = busy ? 1 : 0;
     if (cup && !gone && !comes) this.cup(c, Math.min(cx + over * 2.4, Math.max(cx, s.clear / Z - 34)), by + 1 + over * over * 2.6, cr, push > 0.8 ? (push - 0.8) * 2 + over * 0.34 : 0, s, T);
     this.piece(c, this.strip(this.smooth([[bx + 20, by - 66], [bx + 34 + reach * 8, by - 40 - reach * 10], [(bx + ax) / 2 + 24 * reach + 8 * (1 - reach), ay - 8], [ax, ay]], true), (q) => 11 - 2.5 * q), fur.fur, s, T, T.seeded(820 + k), { rim: fur.rim, shade: 0, lift: 0.5 });
-    this.peek(c, hx, hy, r * 0.62, s.cat.cup, busy ? 0.07 : 0, t, 3, s, T, at, { scale: Z, mood: s.nap ? 'shut' : falls > 3 && turn < 110 ? 'half' : '', look: pushes && turn > 6 && !this.lively(s, t) ? [0.5, 0.5] : undefined });
+    this.peek(c, hx, hy, r * 0.62, s.cat.cup, busy ? 0.07 : 0, t, 3, s, T, at, { scale: Z, mood: s.nap ? 'shut' : falls > 3 && turn < 110 ? 'half' : '', look: pushes && turn > 6 && !this.sees(s, t, T) ? [0.5, 0.5] : undefined });
     c.restore();
 
     // on the right at the top: a shelf, and someone asleep on it
@@ -628,7 +691,7 @@ var ART = {
     const ox = -190, oy = -228, wide = 170, dives = s.nap || Math.sin(t * 0.55 - 3) > 0.62;
     this.piece(c, [[ox, oy], [ox + wide, oy], [ox + wide - 14, oy - 26], [ox + 14, oy - 26]], s.night ? '#33241a' : '#7E5426', s, T, T.seeded(860), { lift: 0, shade: 0, rim: 0 });
     c.save(); c.beginPath(); c.rect(-400, -700, 500, 704 + oy); c.clip(); this.peek(c, ox + wide / 2, oy - 40 + (dives ? 42 : 0), 52, s.cat.box, 0, t, 5, s, T, [w, h], { scale: Z }); c.restore();
-    this.parcel(c, ox, oy, wide, 130, s.night ? '#80603F' : '#D2A467', s, T, T.seeded(870), { text: ['NOT FOR', 'SALE'], size: 24 });
+    this.parcel(c, ox, oy, wide, 130, s.night ? '#80603F' : '#D2A467', s, T, T.seeded(870));
     [[ox - 34, ox + 6], [ox + wide + 34, ox + wide - 6]].forEach(([a, b], i) => this.piece(c, [[b, oy + 1], [a, oy - 8], [a + (i ? -4 : 4), oy + 22], [b, oy + 30]], s.night ? '#6B4D34' : '#BE8E50', s, T, T.seeded(880 + i), { shade: 0.5 }));
     c.restore();
   }

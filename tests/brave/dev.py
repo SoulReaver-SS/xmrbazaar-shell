@@ -43,8 +43,8 @@ async def main():
         print('said:',one,'|',two); t('says what it did',(bool(re.match(r'\d+ listings? without a photo got a picture',one)),bool(re.match(r'Hidden on this page: \d+ things? by people you hide',two)),who in one+two),(True,True,False)); await p.shot('tell.png')
     if 'themes' in ONLY:
         S['account']=None; p=await b.tab('about:blank',.1); await p.cmd('Page.bringToFront'); LOOK="({c:document.querySelectorAll('canvas.bz').length,n:document.querySelectorAll('.bz').length,mode:document.documentElement.className.match(/(dark|light)-mode/)?.[0]})"
-        for name in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-night'):
-            await put({'theme':name}); await p.go(SITE,.9); r=await p.js(LOOK); print(name,r); t(name,(r['n']>0,r['mode']),(True,'light-mode' if name in ('cryptonote','solarpunk','citizenfour','cats') else 'dark-mode'))
+        for name in ('manifesto','cypherpunk','sovereign','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-day'):
+            await put({'theme':name}); await p.go(SITE,.9); r=await p.js(LOOK); print(name,r); t(name,(r['n']>0,r['mode']),(True,'light-mode' if name in ('cryptonote','solarpunk','citizenfour','cats-day') else 'dark-mode'))
         for name in ('site-dark','site-light','amber','matrix'):
             r=[]
             for ch in ({},{'snow':'normal'},{'storm':'normal'}): await put({'theme':name,'theme_changes':json.dumps({name:ch})}); await p.go(SITE,.8); r.append((await p.js(LOOK))['c'])

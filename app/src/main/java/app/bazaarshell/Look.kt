@@ -187,10 +187,11 @@ enum class Choice(
     PETTING("petting", "Petting", "Stroke the paper cat, and it purrs. If you don't stop, it bites.",
         listOf("off" to "Off", "purr" to "It only purrs", "normal" to "It purrs, then it bites"), "normal", "cats"),
     GIANT("giant", "Giant cat", "Comes up behind the page.", listOf("off" to "Never", "normal" to "Rarely", "often" to "Often"), "normal", "cats"),
-    STARE("stare", "Eyes follow you", "They look at where you tapped last, or at the mouse.", ON_OFF, ON, "cats"),
+    STARE("stare", "They follow the laser", "With their eyes, ears and heads. On a phone that is where you tapped last.", ON_OFF, ON, "cats"),
     LASER("laser", "Laser dot where you tap", "For a moment, and all of them look at it.", ON_OFF, ON, "cats"),
+    SPOT("spot", "Laser dot size", "The cursor, and the dot where you tap.",
+        listOf("small" to "Smaller", "normal" to "Normal", "large" to "Larger"), "normal", "cats"),
     NAPS("naps", "Asleep at night", "From 23:00 to 7:00 by your own clock. They don't look, walk or push anything then.", ON_OFF, "off", "cats"),
-    STAMPS("stamps", "Print on the boxes", "", ON_OFF, ON, "cats"),
 
     CLOUDS("clouds", "Clouds", "", listOf("off" to "None", "few" to "Few", "normal" to "Normal", "many" to "Many"), "normal", "turns"),
     TEMPO("tempo", "Pace", "Everything is drawn a few times and takes turns, like in a film made of cut paper.",
