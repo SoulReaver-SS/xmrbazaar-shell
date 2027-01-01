@@ -1,0 +1,3 @@
+/* JavaScript-free mode: a page stays empty until its colors are there, but never longer than this. See dress() in background.js. */
+html { color-scheme: light; animation: bazaar-shell-wait .5s step-end }
+@keyframes bazaar-shell-wait { from { visibility: hidden } }

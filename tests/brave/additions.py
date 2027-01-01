@@ -12,6 +12,7 @@
   python additions.py fonts    what each font does to a page, and the font each theme comes in
   python additions.py rest     smaller things: the look of the settings, the Zone, the forum as a file, settings of the last release, a question before fast checks
   python additions.py loading  which scripts a page really gets, with a theme changed while it is open. The rest of that is in ../loading.mjs
+  python additions.py colors   JavaScript-free mode: the colors of a theme are the same as with our code, and no page shows in others first
   python additions.py jsfree   JavaScript-free mode: nothing of ours on a page, the way back to the settings, and alerts without a name
   python additions.py speed    the saved chat with 100,000 made up messages
 """
@@ -349,7 +350,7 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         ok('before: the button is there and Bob is not',await p.js(button) and await p.js(bob)=='none')
         ours="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"
         await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'js_free':True}); await asyncio.sleep(2.5)
-        r=await p.js(ours); ok('the open page loads again, with nothing of ours',r==[0,0,0],r); ok('not in our own world either',await mine()=='nothing',await mine()); ok('nothing is registered',await there()==0); ok('Bob shows again',await p.js(bob)!='none'); await p.shot('add_jsfree.png')
+        r=await p.js(ours); ok('the open page loads again, with nothing of ours',r==[0,0,0],r); ok('not in our own world either',await mine()=='nothing',await mine()); ok('no script is registered',await w.js("chrome.scripting.getRegisteredContentScripts().then(all=>all.filter(s=>s.js?.length).length)")==0); ok('Bob shows again',await p.js(bob)!='none'); await p.shot('add_jsfree.png')
         for path in ('/search/','/forum/','/messenger/','/map/','/about/'): S['pages'].setdefault(path,M.page('<p>x</p>')); await p.go(SITE+path,.8); r=await p.js(ours); ok('nothing on '+path,r==[0,0,0],r)
         await w.js("globalThis.opened=[];globalThis.openSettings=async(x)=>{opened.push(x)};0"); await p.go(SITE+'/',.8); await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>openSite(t[0])).then(()=>1)"); r=await w.js('opened'); ok('a click on the icon opens the settings',r==[''],r)
         # a message: that there is one, not from whom, and the messenger isn't asked
@@ -357,6 +358,30 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         r=await w.js('shown'); ok('a message gives an alert without a name',any(x[2]=='You have unread messages.' for x in r),r); ok('and the unseen messenger stays closed',not [x for x in S['log'][n:] if '/messenger' in x[0]],S['log'][n:])
         S['account']=None; await save({'js_free':None,'check_every':0}); await asyncio.sleep(.6); await p.go(SITE+'/',1.2); ok('off: everything is back',await p.js(button) and await p.js(bob)=='none' and await there()>3)
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html#dev')"),1); r=await q.js("document.getElementById('main').textContent"); ok('the settings say what stops',all(x in r for x in ('JavaScript-free mode','What stops','Nothing warns you anymore','What stays','The way back')),r[:300])
+        HELD="(()=>{const r=[...document.querySelectorAll('.row')],d=r.filter(e=>e.matches('.held'));return [d.length>0,d.every(e=>/JavaScript-free mode/.test(e.querySelector('.why').textContent)&&!e.querySelector('input:not(:disabled),.side button:not(:disabled):not(.help)')),r.some(e=>!e.matches('.held'))]})()"
+        await save({'js_free':True}); await asyncio.sleep(.5)
+        for at in ('people','alerts','messages'): await q.go('about:blank',.1); await q.go(await w.js("chrome.runtime.getURL('settings.html#%s')"%at),.8); r=await q.js(HELD); ok(at+': what stops is dimmed and says why, the rest is not',r==[True,True,True],r)
+        await save({'js_free':None}); await asyncio.sleep(1); r=await q.js("document.querySelectorAll('.held').length"); ok('nothing is dimmed once it is off',r==0,r)
+    if what=='colors':
+        # the same colors with our code on the page and, in JavaScript-free mode, from the browser alone
+        S['pages']['/css/style.css']=(200,M.CSS+'.try{background:#fff url(/img/x.png);color:#333}.try.off{background-image:none}.try::before{content:"x";color:#f26822}','text/css')
+        plain=lambda html: html.replace('<style>'+M.CSS+'</style>','<link rel="stylesheet" href="/css/style.css">').replace('<div class="main">','<div class="main"><p class="try">a</p><p class="try off">b</p>',1)
+        for path,html in (('/',M.home(*CARDS)),('/forum/',M.page('<p>x</p>')),('/listing/AAAA/',M.listing())): S['pages'][path]=plain(html)
+        LOOK="(()=>{const P=['color','backgroundColor','backgroundImage','borderBottomColor'];return JSON.stringify(['html','body','.header','.main','.try','.try.off','.listings-product','.view-listing-main'].flatMap(q=>{const e=document.querySelector(q);return e?['','::before'].map(x=>q+x+' '+P.map(k=>getComputedStyle(e,x||null)[k]).join(';')):[]}))})()"
+        clean="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"
+        for theme in ('amber','snow','cats'):
+            want={}; await save({'theme':theme}); await asyncio.sleep(.6)
+            for path in ('/','/forum/','/listing/AAAA/'): await p.go(SITE+path,1.2); want[path]=json.loads(await p.js(LOOK))
+            await save({'js_free':True}); await asyncio.sleep(1.5)
+            for path in want:
+                await p.go(SITE+path,1.2); got=json.loads(await p.js(LOOK)); ok(f'{theme} on {path}: the same colors without our code',got==want[path],[x for x in zip(got,want[path]) if x[0]!=x[1]][:3]); r=await p.js(clean); ok('and nothing of ours on it',r==[0,0,0],r)
+            await save({'js_free':None}); await asyncio.sleep(.6)
+        # how soon they are there: the page is never seen in the site's own
+        await save({'theme':'amber','js_free':True}); await asyncio.sleep(1.5); await p.go(SITE+'/',1); amber=json.loads(await p.js(LOOK)); S['pages']['/']=S['pages']['/'].replace('<body','<script>window.seen=[];(function f(){if(document.body){const s=getComputedStyle(document.body);seen.push([s.visibility,getComputedStyle(document.documentElement).backgroundColor])}if(performance.now()<900)requestAnimationFrame(f)})()</script><body',1)
+        await p.cmd('Page.bringToFront') if not browser.FF else None; await p.go(SITE+'/',1.5); r=await p.js("(()=>{const last=seen.at(-1)[1];return [seen.length,seen.filter(([v,c])=>v=='visible'&&c!=last).length,seen.filter(([v])=>v=='hidden').length,seen.at(-1)[0]]})()"); print('     frames, in the wrong colors, empty, at the end:',r); ok('no frame in the site\'s own colors',r[0]>0 and r[1]==0 and r[3]=='visible',r)
+        # another theme changes the open page, and the mode off takes them away
+        await save({'theme':'snow'}); await asyncio.sleep(1.5); ok('another theme changes the open page',json.loads(await p.js(LOOK))!=amber); await save({'theme':'site-dark'}); await asyncio.sleep(1.5); r=json.loads(await p.js(LOOK)); ok('a theme without colors leaves the site\'s','rgb(17, 17, 17)' in r[2],r[2])
+        ok('without the mode nothing is kept',await save({'js_free':None}) is not False and await w.js("new Promise(r=>setTimeout(r,800)).then(()=>chrome.storage.local.get(['state_colors','state_sheets'])).then(x=>!x.state_colors&&!x.state_sheets&&!chrome.tabs.onUpdated.hasListener(dress))"))
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));

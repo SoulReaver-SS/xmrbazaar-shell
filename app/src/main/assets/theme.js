@@ -162,7 +162,10 @@
             body += prop + ':transparent' + important;
             continue;
           }
-          if (value.indexOf('url(') !== -1) continue;
+          if (value.indexOf('url(') !== -1) {
+            if (prefs.sheets) body += prop + ':' + value + important; // see below, there every rule is made stronger
+            continue;
+          }
           // Unchanged values are emitted too: "background: none" still has to beat earlier rules.
           body += prop + ':' + recolor(value, kind, fromDark, separator) + important;
         }
@@ -203,6 +206,14 @@
     EXTRA += '.header.header,.secondary-header.secondary-header{background-color:' + css(fill) + '!important;border-color:' + css(fill) + '!important}' +
       '.header .header-nav-links,.header .header-nav-link>a,.header .header-title,.header .header-monero,.secondary-header a{color:' + css(onBar) + '!important}' +
       '.header .header-logo-img,.header .header-nav-link-img,.secondary-header img{filter:' + flat + '}';
+  }
+
+  // The extension also makes the same colors as a plain stylesheet, see colors.js. It hands in the site's own, and no page is touched.
+  if (prefs.sheets) {
+    var all = [];
+    prefs.sheets.forEach(function (s) { rewrite(s.cssRules, all); });
+    prefs.done(all.join('\n') + EXTRA);
+    return;
   }
 
   // Buttons the app adds to a page look like the site's own.

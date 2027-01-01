@@ -18,7 +18,31 @@ Shell.list = function (s, ui, host) {
 
   // ---- pieces ------------------------------------------------------------------------------------
   /** more: words (what else people may call it), untested, account, faded, pic (for the look with pictures), body (below the row in every look) */
-  const item = (kind, title, short, text, more) => ({ kind, title, short: say(short), text: say(text), ...more });
+  const item = (kind, title, short, text, more) => ({ kind, title, short: say(short), text: say(text), rests: rest(more?.key || title), ...more });
+  /**
+   * What JavaScript-free mode does to each setting, by its key, or by its title if it has none. STOPS: it does nothing then, so it is dimmed,
+   * and a text says what happens instead. PARTLY: it goes on, with less. STAYS: as always. tests/loading.mjs says when a setting is on none
+   * of these lists, and the text under the switch itself is jsFree() below.
+   */
+  const STOPS = {
+    'What message alerts say': 'They only say that there is a message.', ...(APP || FIREFOX ? {} : { 'Native notifications': 'Checks by the clock take over, at least once an hour.', 'Signed up': '', 'Signing up...': '', 'Backup check': '' }), 'Auto reply': '',
+    hide_flagged: '', show_notes: 'Your notes stay in the list below.', look_alikes: '', show_people: APP ? 'On a profile you find them in the menu of the line above the page.' : '', link_mentions: '',
+    'Pictures for listings without a photo': '', new_sellers: '', review_check: '', hide_gone: '', hide_old: '', 'Listings with words you pick': '', top_only: '', hide_no_photo: '', report_cards: '', report_black: '', report_page: '', 'Time to undo': '', keep_photos: '', fit_photos: '',
+    Trollbox: '', Position: '', Transparency: '', trollbox_full: '', hide_repeats: '', 'Messages with words you pick': '',
+    forum_icon: '', forum_dots: '', forum_follow: 'Under Alerts you can still follow sections.', forum_link: '', forum_search: '', quiet_votes: '', post_links: '', bb_buttons: '', tall_box: '', keep_drafts: '',
+    reconnect: '', quiet_socket: '', read_now: '', clear_button: '', partial_copy: '', access: '', chat_warnings: '', scam_report: '', show_replies: '',
+    'Parts of the homepage': '', hide_new_listing: '', hide_stats: '', hide_banner: '', hide_categories: '', hide_buttons: '', hide_ad: '', hide_featured: '', hide_subtitles: '', hide_browse: '', heading_links: '', 'Full width': '', pull_refresh: 'Reload page is in the menu.', map_fix: '',
+  };
+  const PARTLY = {
+    ...(APP && s.speeds.includes(Time.INSTANT) ? { 'How often to check': 'Instant messages become a check every 5 minutes.' } : {}), show_count: 'The number only changes with a check.',
+    'Hidden people': 'They show up on the pages again. The list stays, and alerts about listings and the forum go by it.', chat_plain: 'Only what checks find is saved, not what a page shows.',
+  };
+  const STAYS = ['How often to check', 'Different speeds by the hour', 'Native notifications', 'Signed up', 'Signing up...', 'Backup check', 'check_after', 'Add hours', 'full_alerts', 'Remind me until I read it', 'Quiet hours', 'watchdog', 'Allow background use', 'Words you watch for', 'watch_prices', 'Sections of the forum', 'thread_alerts',
+    'New listings', 'Forum', 'Wishlist prices', 'Check now', 'Send a test alert', 'When an alert does not come', 'Sounds and muting', 'Home screen widget', 'Follow someone', 'Your notes', 'Keep it for', 'Delete what is saved', 'Search the saved chat', 'Save the chat as a file', 'Search the forum', 'forum_daily', 'Save the forum as a file', 'Edit saved replies',
+    'keep_pages', 'Save a backup', 'Restore a backup', 'Look of the settings', 'Transparency of the question marks', 'Keep every feature that touches my account off', 'js_free', 'simple_orders', 'Keep a log', 'Copy the log', 'Share the log', 'Save the log as a file', 'Empty the log',
+    'Check for updates', 'New versions come by themselves', 'new_version', 'Check the code', 'Artwork and fonts', 'Add words', 'Add a reply', 'Hide someone', 'Write a note'];
+  /** As settings.js takes it: whether it stops, and what to say. Nothing for one that stays, null for one nobody thought of. */
+  const rest = (name) => (name in PARTLY ? { stops: false, text: PARTLY[name] } : name in STOPS ? { stops: true, text: STOPS[name] } : name.startsWith('tell_') ? { stops: true, text: '' } : STAYS.includes(name) ? undefined : null);
   /** A switch for one of the saved settings. */
   const flag = (key, title, short, text, more = {}) => item('switch', title, short, text, {
     key, on: s.picked(key), set: async (on) => { await save({ [key]: on }); await more.then?.(on); }, account: Shell.ACCOUNT.includes(key), ...more,
@@ -387,7 +411,7 @@ Shell.list = function (s, ui, host) {
   const jsFree = () => {
     const stops = [
       ['Safety', 'Nothing warns you anymore: no marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.'],
-      ['Look', 'Themes, colors, fonts, scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
+      ['Look', (APP ? 'Themes, colors, fonts,' : 'Fonts,') + ' scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
       ['People', 'People you hide show up again on every page, and so do their chats. Your notes and the buttons to follow, hide and note are not on the pages.'],
       ['Listings', 'Hiding old, dead and other listings, the mark for new sellers, report flags, and keeping and fitting your photos.'],
       ['Forum and writing', 'The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, the bigger box, drafts, and links on @names and post numbers.'],
@@ -396,6 +420,7 @@ Shell.list = function (s, ui, host) {
         ? ' Instant messages become a check every 5 minutes, and auto reply sends nothing.' : FIREFOX ? '' : ' Native notifications rest, and checks by the clock take over, at least once an hour.')],
       ['Also', (APP ? 'Saving the messenger\'s key backup, so turn this off for that. Pulling down to refresh, the' : 'The') + ' repaired map, Clear notifications and your own music.'],
     ], stays = [
+      ...(APP ? [] : [['Your colors', 'The colors of your theme are made in the background and put on the page as a plain stylesheet.']]),
       ['Still works', `Alerts for orders, reviews, the forum, prices, and the people and words you follow. The forum search, your lists and notes here in the settings, and backups.${APP ? ' Going back without loading, and the text size.' : ''}`],
       ['Still JavaScript', `The site\'s own, which its messenger, trollbox and map need. ${APP ? 'And these settings, which are a page inside the app.' : 'And the parts of this extension outside of the site: these settings and the alerts in the background. Browsers run nothing else there.'}`],
       ['The way back', APP ? 'The button at the top right of the site is gone. Tap the line above the page instead, or hold the app\'s icon and pick App settings.' : 'The button at the top right of the site is gone. Click the icon of this extension while you are on the site, and the settings open.'],

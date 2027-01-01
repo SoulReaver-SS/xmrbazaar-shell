@@ -258,7 +258,7 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 
 | Files | KB | When it loads | Needs a script? |
 |---|---|---|---|
-| `theme.js` | 14 | for themes that recolor, so not for the site's own two | **No.** It reads the site's stylesheets in the page and writes new rules. The same could be made when building, for a known version of the site's CSS. The extension can add that with `scripting.insertCSS`. A WebView has no such thing. The price: when the site changes its CSS, colors are wrong until a new version is out, while the script adjusts by itself |
+| `theme.js` | 14 | for themes that recolor, so not for the site's own two | **Not by itself.** In JavaScript-free mode the extension turns its work into a plain stylesheet, see [section 10](#colors). On other pages it stays. It has the colors there before the first thing shows, which a stylesheet put in from outside can't promise, and it adjusts to a changed site on the same page. Without it a page would get 5 percent less script |
 | `browse.js` | 39 | always | **Mostly.** Hiding people and the height of boxes is only CSS, with `:has()`. Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
 | `layout.js` | 5 | always | **No,** except for headings that link. The result is only CSS |
 | `people.js` | 11 | always | **Yes,** as long as notes have to stay out of the site's reach |
@@ -277,7 +277,7 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | the settings page | about 200 | in its own place, never on a page of the site | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
 | the extension's own files | about 140 on a page, the rest in the background | always | **Yes.** Browsers run nothing else in an extension |
 
-**JavaScript-free mode** (`js_free`) takes all of it off the site's pages, also off the unseen ones. In the extension nothing is registered then. In the app `pageScripts()` is empty, and the line to the app is taken away too: our code deletes `window.bazaarShell` before the site's code runs, so without our code the site would find it there. Everything that still wants to run something on a page goes through `inPage()`, which does nothing in this mode. Alerts can't ask the messenger who wrote, so `only_hidden` is cleared: nobody may miss a message because of something that can't be checked anymore.
+**JavaScript-free mode** (`js_free`) takes all of it off the site's pages, also off the unseen ones. In the extension no script is registered then, only a stylesheet that holds the page back until [its colors](#colors) are there. In the app `pageScripts()` is empty, and the line to the app is taken away too: our code deletes `window.bazaarShell` before the site's code runs, so without our code the site would find it there. Everything that still wants to run something on a page goes through `inPage()`, which does nothing in this mode. Alerts can't ask the messenger who wrote, so `only_hidden` is cleared: nobody may miss a message because of something that can't be checked anymore. What it does to each setting is in `STOPS`, `PARTLY` and `STAYS` in [list.js](app/src/main/assets/settings/list.js), and the page dims by it. A new setting has to go on one of these lists, or [loading.mjs](tests/loading.mjs) fails.
 
 **Less JavaScript is not the same as more private.** What the site's code can see is the page, whatever we changed it with. Section 16 is about that.
 
@@ -285,7 +285,7 @@ In the app everything outside the page is Kotlin, except the settings page: aler
 
 **With the site's own scripts blocked** ("Don't allow sites to use JavaScript" in Brave), the extension still works, because browsers run its scripts apart from the page. Checked: colors, scenes, parts of the homepage, hiding people, links on names and numbers, the box on profiles. A change of who you hide shows after loading the page again. The messenger, the trollbox and the alerts' texts of messages do not work then. The app's WebView can't tell the site's scripts from ours, so there it is all or nothing.
 
-If you start on this: colors first. They can be compared with `theme.js` page by page, and as CSS they would survive JavaScript-free mode.
+If you start on this: `layout.js` first. Its rules could go the way the colors go in JavaScript-free mode.
 
 ## 7. The Android app
 
@@ -471,6 +471,8 @@ The site has no variables for its colors, only hundreds of fixed values. Listing
 - **Fast from the second page on.** The result is kept in `localStorage` under `__bazaarShellCss` with a stamp. **Raise the number at the end of the stamp when you change how colors are worked out**, or people keep the old result.
 - **Light or dark** comes from the site's own `dark_mode` cookie, which the app sets to match, so icons match too.
 - **Site dark and Site light** leave the colors alone. Then `theme` is `null`, but a scene, a font or a picture of yours can still be on (`theme.busy`).
+- **Without a script, in the extension's JavaScript-free mode.** [colors.js](extension/colors.js) runs the same `theme.js` in the unseen page, on the site's stylesheets, and the background part puts the result on each page with `scripting.insertCSS`: `colors()` and `dress()` in `background.js`. So nothing of the site's CSS is kept in this project, and there is nothing to make again by hand when the site changes. The stylesheets are read once a day, as a guest, and the colors are made again from the new ones. To see it sooner, turn the mode off and on. Every rule gets `:not(#_)`, which makes it stronger than the site's, because a browser puts such a stylesheet before the page's own. Until it is there, `wait-dark.css` or `wait-light.css` keeps the page empty, for half a second at most. What it can't reach: colors written right on an element, in a `<style>` inside a page, or in a stylesheet that neither the homepage, the forum nor the messenger has.
+- **Not in the app.** A WebView has nothing like `insertCSS`. The app could hand out the site's stylesheet itself, with the colors added. But then every page would depend on the app answering for the site, and a mistake there means pages without any style.
 - Style elements added by us get recolored like the site's. Rules that already have the right colors belong in an adopted style sheet.
 
 [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt) lists all themes. [Look.kt](app/src/main/java/app/bazaarshell/Look.kt) has the options you get when you hold one. In the settings both kinds share one page, which opens on the half your theme is from. Whatever you pick, text is moved toward black or white until its contrast is at least 4.5. `build.py` reads both files with regular expressions, so keep the shape of these lines, and it stops with an error if one doesn't fit.
@@ -649,6 +651,8 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `copy.js`, `store.js` | unseen page | copies the forum into IndexedDB |
 | `page.js`, `dialogs.js` | site pages, own world | runs the page scripts, menus, windows |
 | `parts.js` | background and site pages | which page scripts a page needs |
+| `colors.js` | unseen page | the colors as a plain stylesheet, for JavaScript-free mode |
+| `wait-dark.css`, `wait-light.css` | site pages | in that mode a page waits for its colors |
 | `note.html`, `note.js` | frame in a site page | where you type a note |
 | `host.js` and the files in `app/src/main/assets/settings`, `forum.*` | their own tabs | settings and forum search |
 | `prefs.js`, `schedule.js`, `ui.js` (from the same folder), `news.js` | everywhere | shared rules |
@@ -694,6 +698,8 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
 
 **A backup** ([Backup.kt](app/src/main/java/app/bazaarshell/Backup.kt)) is a readable JSON file: `{app, format: 1, settings, icon}`. Never in it: your login, the messenger's keys, or what the checks remember. Reading one tries every value first and changes nothing if one is wrong.
+
+**Only in the extension, and only in JavaScript-free mode:** `state_sheets` holds the site's stylesheets and `state_colors` what was made of them. Both go when the mode is off.
 
 **On the site's address in the WebView or browser**, where the site's code could read it too:
 
@@ -754,7 +760,7 @@ Everything else is loading pages.
 | `storage` | your settings |
 | `alarms` | the next check |
 | `notifications` | alerts |
-| `scripting` | our scripts on the site's pages: only those your settings need, and none in JavaScript-free mode |
+| `scripting` | our scripts on the site's pages: only those your settings need, and none in JavaScript-free mode, where it only adds a stylesheet with your colors |
 | `offscreen` | reading pages (Chromium) |
 | `contextMenus` | the line in the right click menu on names, and "Clear the number" on the icon |
 
@@ -784,6 +790,7 @@ None of this is promised by the site. When something here breaks after a change 
 | `#trollbox_messages`, `.trollbox-message` with `data-msg-id`, `.trollbox-mine` | repeats, words and the saved chat |
 | sockets at `/ws/msg/` and `/ws/tb/`, commands `fetch_convos_list`, `fetch_messages`, `mark_as_read` | the same |
 | the cookie `dark_mode` | light or dark |
+| `/css/messenger.css`, and the stylesheets that the homepage and the forum link to | colors in JavaScript-free mode |
 | `pwa_globals` on `/about/`, `POST /api/push`, the key in `/service-worker.js` | native notifications. If the site gets a new key, `SITE_KEY` has to change in `NativePush.kt` and `push.js` |
 | `.forum-group`, `.forum-category-title a`, `.forum-topics`, topic numbers that only grow | Follow buttons, red dots, new threads |
 | `/report-listing/ID/`, its reasons and its form | reporting a listing |
@@ -804,6 +811,7 @@ It is a small site, and it is not ours.
 - The trollbox is asked for 30 messages every hour at first, in one short connection.
 - Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
 - With native notifications the account is looked at once an hour instead of every few minutes, and once after each visit.
+- In JavaScript-free mode, two pages and the site's stylesheets once a day, for the colors.
 - After an error it waits longer each time instead of trying again at once.
 - Pages that need no login are read as a guest.
 
@@ -963,6 +971,7 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 - **The first typo costs a moment.** The extension has to go through all words of the forum once for that.
 - **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`untested` in `settings/list.js`, FEATURES.md, README.md).
 - **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
+- **Colors in JavaScript-free mode** were only compared on made up pages, with a small part of the site's rules. On the real site look for spots that keep their old color, above all in the messenger, on orders and on the map.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
 - **Comments on listings by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments.
 - **The app's own connection to the trollbox** has been tried with a pretend server in unit tests, and not yet with the real one.

@@ -23,13 +23,13 @@ function ok(name, fine, more) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What outlasts the browser, and what it has open. */
-const computer = (stored = {}) => ({ stored, registered: new Map(), tabs: [], session: {}, injected: [] });
+const computer = (stored = {}) => ({ stored, registered: new Map(), tabs: [], session: {}, injected: [], styles: [], site: null });
 
 /** Starts the background part, as a browser does after every pause. */
 async function start(on, { browser = 'brave', wait = true } = {}) {
-  const dir = OUT[browser], event = () => { const all = []; return { all, addListener: (f) => all.push(f) }; };
+  const dir = OUT[browser], event = () => { const all = []; return { all, addListener: (f) => all.includes(f) || all.push(f), removeListener: (f) => all.includes(f) && all.splice(all.indexOf(f), 1) }; };
   const copy = (x) => JSON.parse(JSON.stringify(x)), changed = event(), installed = event(), started = event(), message = event();
-  const check = (script) => { for (const js of script.js) if (!fs.existsSync(path.join(dir, js))) throw new Error('Could not load ' + js); if (!script.js.length) throw new Error('no files for ' + script.id); };
+  const check = (script) => { const files = [...(script.js || []), ...(script.css || [])]; for (const f of files) if (!fs.existsSync(path.join(dir, f))) throw new Error('Could not load ' + f); if (!files.length) throw new Error('no files for ' + script.id); };
   const local = {
     get: async (k) => copy(k == null ? on.stored : Object.fromEntries([].concat(k).filter((x) => x in on.stored).map((x) => [x, on.stored[x]]))),
     set: async (o) => { Object.assign(on.stored, copy(o)); const c = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { newValue: v }])); for (const f of changed.all) await f(c, 'local'); },
@@ -48,6 +48,8 @@ async function start(on, { browser = 'brave', wait = true } = {}) {
       on.injected.push([tab.id, files]);
       return [{}];
     },
+    insertCSS: async ({ target, css }) => { on.styles.push([target.tabId, css]); },
+    removeCSS: async ({ target, css }) => { const at = on.styles.findIndex(([id, there]) => id === target.tabId && there === css); if (at >= 0) on.styles.splice(at, 1); },
   };
   // Everything else of the browser takes any call and answers with nothing.
   const any = (over = {}) => new Proxy(over, { get: (t, k) => (k in t ? t[k] : k === 'then' ? undefined : /^on[A-Z]/.test(String(k)) ? (t[k] = event()) : async () => undefined) });
@@ -57,23 +59,31 @@ async function start(on, { browser = 'brave', wait = true } = {}) {
     tabs: any({ query: async () => on.tabs.map(({ id }) => ({ id, url: 'https://xmrbazaar.com/' })) }), alarms: any({ getAll: async () => [] }), notifications: any({ getAll: async () => ({}) }), contextMenus: any(), action: any(), windows: any(), offscreen: any(), permissions: any(), idle: any(),
   };
   const errors = [], world = { chrome, console: { ...console, error: (...x) => errors.push(x.join(' ')) }, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, AbortController, setTimeout: (f, t, ...x) => setTimeout(f, t, ...x).unref(), clearTimeout, setInterval: () => 0, clearInterval() {}, atob, btoa, structuredClone,
-    fetch: async () => { throw new TypeError('no network in this test'); }, WebSocket: class { close() {} send() {} }, crypto: globalThis.crypto, indexedDB: undefined, navigator: { onLine: true, userAgent: '' }, performance, addEventListener() {}, removeEventListener() {}, registration: {}, location: { origin: 'chrome-extension://x', href: 'chrome-extension://x/background.js', pathname: '/background.js' } };
+    fetch: async (url) => {
+      const page = on.site?.[url.replace('https://xmrbazaar.com', '')];
+      if (page === undefined) throw new TypeError('no network in this test');
+      return { ok: true, status: 200, url, headers: { get: () => (url.includes('.css') ? 'text/css' : 'text/html') }, text: async () => page };
+    }, WebSocket: class { close() {} send() {} }, crypto: globalThis.crypto, indexedDB: undefined, navigator: { onLine: true, userAgent: '' }, performance, addEventListener() {}, removeEventListener() {}, registration: {}, location: { origin: 'chrome-extension://x', href: 'chrome-extension://x/background.js', pathname: '/background.js' } };
   world.self = world; vm.createContext(world);
   const run = (f) => vm.runInContext(read(path.join(dir, f)), world, { filename: f });
   if (browser === 'brave') world.importScripts = (...files) => files.forEach(run);
   else { JSON.parse(read(path.join(dir, 'manifest.json'))).background.scripts.filter((f) => !/^(parser|store|copy|messenger|music|sound|background)\.js$/.test(f)).forEach(run); }
   run('background.js');
+  // The colors are worked out in a page, which only a browser has. tests/brave/additions.py colors looks at the result.
+  const paint = ({ colors: { theme, sheets } }) => ({ css: `${theme.id} on ${sheets.map((s) => s.text).join('+')}` });
+  if (browser === 'brave') chrome.runtime.sendMessage = async (m) => (m.colors ? paint(m) : undefined); else { world.paint = paint; vm.runInContext('Shell.work={...Shell.work,colors:paint}', world); }
+  const visit = async (id, url = 'https://xmrbazaar.com/') => { on.styles = on.styles.filter(([tab]) => tab !== id); for (const f of chrome.tabs.onUpdated.all) await f(id, { status: 'loading' }, { id, url }); };
   const js = (code) => vm.runInContext(code, world);
   const settled = async () => { for (let i = 0; i < 20; i++) { await new Promise((r) => setImmediate(r)); await js('registering'); } };
   if (wait) await settled();
-  return { js, settled, errors, install: async (reason, previousVersion) => { for (const f of installed.all) await f({ reason, previousVersion }); await settled(); }, startup: async () => { for (const f of started.all) await f(); await settled(); },
+  return { js, settled, errors, visit, listens: () => chrome.tabs.onUpdated.all.length > 0, install: async (reason, previousVersion) => { for (const f of installed.all) await f({ reason, previousVersion }); await settled(); }, startup: async () => { for (const f of started.all) await f(); await settled(); },
     ask: (m, tabId = 1) => new Promise((done) => { if (!message.all.some((f) => f(m, { tab: { id: tabId }, frameId: 0 }, done) === true)) done(undefined); }), save: async (o) => { await js(`Shell.save(${JSON.stringify(o)})`); await settled(); } };
 }
 /** What a page with this address gets: our own world, and the site's. */
 function gets(on, address) {
   const fits = (pattern) => new RegExp('^' + pattern.replace(/[.?+^$()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test('https://xmrbazaar.com' + address);
   const all = [...on.registered.values()].filter((s) => s.matches.some(fits));
-  return all.flatMap((s) => s.js);
+  return all.flatMap((s) => s.js || []);
 }
 const ours = (on, address) => gets(on, address).filter((f) => f.startsWith('page/')).map((f) => f.slice(5));
 const size = (files, dir = OUT.brave) => files.reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0) / 1024;
@@ -150,8 +160,27 @@ for (const browser of ['brave', 'firefox']) {
   ok(`${browser}: and hands nothing to a page that asks`, (await b.ask({ parts: ['browse.js'] })) === false && !on.injected.length);
   on.session = {}; const after = await start(on, { browser }); await after.startup(); await after.install('update', '0.0.1');
   ok(`${browser}: not after a restart or an update either`, on.registered.size === 0 && !on.injected.length, on.injected);
-  await after.save({ theme: 'cats', hide_repeats: true }); ok(`${browser}: and not when another setting changes`, on.registered.size === 0);
+  await after.save({ theme: 'cats', hide_repeats: true }); ok(`${browser}: and not when another setting changes`, same([...on.registered.values()].map((s) => [s.js, s.css]), [[[], ['wait-dark.css']]]), [...on.registered.values()]);
   await after.save({ js_free: null, theme: null, hide_repeats: null }); ok(`${browser}: off again brings everything back`, PAGES.every((a) => same(real(on, a), expected(comes, a))), real(on, '/'));
+
+  // the colors stay in that mode, as a stylesheet that the browser puts in
+  {
+    const c = computer({ theme: 'site-dark' }), x = await start(c, { browser }); await x.install('install'); c.tabs = [{ id: 1, has: 'ours' }];
+    const css = (id) => c.styles.filter(([tab]) => tab === id).map(([, text]) => text);
+    ok(`${browser}: without the mode no page wakes the background part`, !x.listens() && !c.stored.state_sheets && !c.stored.state_colors);
+    c.site = { '/': '<link rel="icon" href="/x.png"><link href="/css/a.css?v=1" rel=stylesheet>', '/forum/': '<link rel="stylesheet" href="/css/a.css?v=1"><link rel="stylesheet" href="https://elsewhere.example/b.css">', '/css/a.css?v=1': 'A', '/css/messenger.css': 'M' };
+    await x.save({ js_free: true, theme: 'matrix' }); await x.visit(1); await x.visit(2, 'https://elsewhere.example/');
+    ok(`${browser}: a page gets its colors without a script`, same(css(1), ['matrix on A+M']) && same([...c.registered.values()].map((s) => [s.js, s.css]), [[[], ['wait-dark.css']]]), [c.styles, [...c.registered.values()]]);
+    ok(`${browser}: and no other site does`, !css(2).length);
+    await x.save({ theme: 'snow' }); ok(`${browser}: another theme changes the open page, and the old one goes`, same(css(1), ['snow on A+M']) && same(c.registered.get('wait')?.css, ['wait-light.css']), [c.styles, c.registered.get('wait')]);
+    const again = await start(c, { browser }); c.site = null; await again.visit(3); ok(`${browser}: after a pause, and with the site's stylesheets kept`, again.listens() && same(css(3), ['snow on A+M']), c.styles);
+    c.stored.state_sheets.at -= 25 * 3600000; c.site = { '/': '<link rel=stylesheet href=/css/new.css>', '/forum/': '', '/css/new.css': 'B', '/css/messenger.css': 'M' }; await again.visit(4); await again.settled(); await again.visit(5);
+    ok(`${browser}: a day later the next page has the colors for the new stylesheets, and the open ones too`, same(css(5), ['snow on B+M']) && same(css(1), ['snow on B+M']), c.styles);
+    c.stored.state_sheets.at -= 25 * 3600000; c.site = null; await again.visit(6); await again.settled(); ok(`${browser}: and the old ones do when the site can't be read`, same(css(6), ['snow on B+M']), c.styles);
+    await again.save({ theme: 'site-dark' }); ok(`${browser}: a theme without colors leaves the site's`, !css(1).length && !c.registered.size, [c.styles, [...c.registered.keys()]]);
+    await again.save({ theme: 'matrix' }); await again.save({ js_free: null }); ok(`${browser}: off again leaves nothing behind`, !again.listens() && !css(1).length && !c.stored.state_sheets && !c.stored.state_colors, [again.listens(), c.styles, Object.keys(c.stored)]);
+    const none = computer({ theme: 'matrix', js_free: true }), y = await start(none, { browser }); none.site = null; await y.visit(1); ok(`${browser}: without the site's stylesheets a page stays as the site made it`, !none.styles.length, none.styles);
+  }
 
   // Nobody may be left without the page code.
   const from = (stored, registered) => { const c = computer(stored); (registered || []).forEach((s) => c.registered.set(s.id, s)); return c; };
@@ -172,6 +201,35 @@ for (const browser of ['brave', 'firefox']) {
   { const c = computer(); const x = await start(c, { browser }); await x.install('install'); c.stored.theme = 'cats'; c.tabs = [{ id: 1 }]; c.injected = []; const r = await x.ask({ parts: ['theme.js', 'art-cats.js', 'season.js'] }); await x.settled();
     ok(`${browser}: a page that was quicker than the registration gets what it misses`, r === true && same(c.injected, [[1, ['page/theme.js', 'page/art-cats.js', 'page/season.js']]]), c.injected); ok(`${browser}: and the next page has it`, ours(c, '/').includes('art-cats.js'));
     c.injected = []; await x.ask({ parts: ['../background.js', 'art-nothing.js', 'toString'] }); ok(`${browser}: only files for pages`, !c.injected.length, c.injected); }
+}
+
+// ---- the settings say what JavaScript-free mode does to each of them --------------------------------------------------------
+{
+  // Everything there is, in the app and in both browsers, with something in every list, so that no row is missing.
+  const FULL = { js_free: true, keep_log: true, state_log: ['x'], followed: 'Ann', hidden: 'Bob', searches: 'x', trollbox_words: 'y', listing_words: 'z', check_every: 15, remind_every: 60, quiet_from: 0, quiet_to: 60, chat_plain: true, native_push: true, auto_reply: true, by_schedule: true, schedule: '[{"days":"EVERY","from":0,"to":60,"speed":15}]',
+    replies: '["hi"]', notes: '{"ann":{"name":"Ann","text":"x","kind":"plain","changed":1}}', state_push: { who: 'x', at: 1 } };
+  const any = () => new Proxy(() => 0, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : any()), apply: () => any() });
+  const list = async (kind, stored) => {
+    const world = { chrome: { storage: { local: { get: async () => stored } } }, URL, location: { hash: '' }, document: { documentElement: {} } };
+    vm.createContext(world); world.any = any();
+    if (kind === 'app') vm.runInContext('globalThis.Shell={app:true}', world);
+    const run = (f) => vm.runInContext(read(path.join(kind === 'firefox' ? OUT.firefox : OUT.brave, f)), world, { filename: f });
+    ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'parts.js'].forEach(run);
+    vm.runInContext('Shell.el=(what,a,...kids)=>({text:kids.flat(9).map(k=>typeof k==="string"?k:k?.text||"").join("")});Shell.icon=()=>0;', world); run('list.js');
+    const pages = await vm.runInContext('Shell.load().then((s)=>Shell.list(s,any,any).pages.filter((p)=>p.groups).map((p)=>[p.id,p.groups().filter(Boolean)]))', world);
+    const rows = pages.flatMap(([page, groups]) => groups.flatMap((g) => (g.items || []).filter(Boolean).flatMap((i) => (i.kind === 'set' && page !== 'alerts' ? [i, ...i.items] : [i])).map((i) => ({ page, name: i.key || i.title, title: i.title, rests: i.rests, unlisted: i.unlisted, body: i.body }))));
+    return { rows, made: vm.runInContext(`Shell.load().then((s)=>{const seen=new Set(),on=s.on.bind(s);s.on=(k)=>(seen.add(k),on(k));Shell.made(s);return [...seen]})`, world) };
+  };
+  for (const kind of ['app', 'brave', 'firefox']) {
+    const { rows, made } = await list(kind, FULL), by = Object.fromEntries(rows.map((r) => [r.name, r])), nobody = rows.filter((r) => r.rests === null && !r.unlisted).map((r) => `${r.page}: ${r.name}`);
+    ok(`${kind}: every setting says whether JavaScript-free mode stops it`, rows.length > 90 && !nobody.length, nobody);
+    // What a page is made from can only work with our code on it. So each of those stops, or says what is left of it.
+    const page = (await made).filter((k) => !['js_free', 'keep_log'].includes(k) && by[k]), wrong = page.filter((k) => !by[k].rests);
+    ok(`${kind}: and every setting for the pages does`, page.length > 45 && !wrong.length, wrong);
+    const text = by.js_free.body().text; ok(`${kind}: and it is right about the colors`, text.includes('Your colors') === (kind !== 'app') && text.includes('Themes, colors') === (kind === 'app'));
+    const MUST = { look_alikes: 'look-alike names', chat_warnings: 'warnings above chats', review_check: 'count of reviews', scam_report: 'scam report', hide_gone: 'old, dead', report_cards: 'report flags', keep_photos: 'your photos', new_sellers: 'new sellers', forum_icon: 'forum icon', forum_dots: 'red dots', forum_follow: 'Follow buttons', quiet_votes: 'voting in place', bb_buttons: 'BBCode', tall_box: 'bigger box', keep_drafts: 'drafts', link_mentions: '@names', post_links: 'post numbers', reconnect: 'Reconnecting', show_replies: 'saved replies', read_now: 'as read', access: 'screen readers', hide_repeats: 'repeats', trollbox_full: 'fullscreen', map_fix: 'repaired map', clear_button: 'Clear notifications', hide_stats: 'parts of the homepage', show_notes: 'Your notes', 'Auto reply': 'auto reply', pull_refresh: 'Pulling down', 'Full width': 'full width' };
+    const unsaid = Object.entries(MUST).filter(([k, words]) => by[k]?.rests?.stops && !text.includes(words)).map(([k]) => k); ok(`${kind}: the text under the switch names what stops`, text.length > 800 && !unsaid.length, unsaid);
+  }
 }
 
 // ---- how big -----------------------------------------------------------------------------------------------------------

@@ -1023,19 +1023,21 @@ One switch for anyone who would rather not have an unofficial app do anything wi
 
 *Automated tests only*
 
-For everyone who wants as little JavaScript as possible. One switch takes our own off every page of the site, and the pages come as the site made them. Off at first.
+For everyone who wants as little JavaScript as possible. One switch takes our own off every page of the site. In a browser your theme still brings its colors, as a plain stylesheet. Apart from that the pages come as the site made them. Off at first.
 
 It does not touch the site's own JavaScript. The messenger, the trollbox and the map are made of it. And it does not make the whole app or extension free of it: the settings are a page, and a browser extension runs nothing else in the background.
 
 - **Safety goes too:** No marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.
-- **What else stops:** Themes, colors, fonts, scenes, cursors, full width, drawings for listings, hidden parts of the homepage. People you hide show up again, also in the messenger. Filters for listings, report flags, keeping and fitting photos, new seller marks. The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, drafts, linked names. Reconnecting, saved replies, reporting messages as read, names for screen readers, everything about the trollbox. Notes and buttons on profiles, the repaired map, Clear notifications, your music.
+- **What else stops:** Fonts, scenes, cursors, and in the app colors too. Full width, drawings for listings, hidden parts of the homepage. People you hide show up again, also in the messenger. Filters for listings, report flags, keeping and fitting photos, new seller marks. The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, drafts, linked names. Reconnecting, saved replies, reporting messages as read, names for screen readers, everything about the trollbox. Notes and buttons on profiles, the repaired map, Clear notifications, your music.
 - **Alerts:** They still come. For a message they only say that there is one, not who wrote or what, because that is read in the site's messenger with a script of ours. So they also come for people whose messages you hide. In the app, Instant messages become a check every 5 minutes and auto reply sends nothing. In Brave and Chrome, native notifications rest, and checks by the clock take over.
+- **Colors in a browser:** The extension reads the site's stylesheets once a day and makes yours from them, outside of the page. A page waits for them for half a second at most, so that it doesn't show in the wrong colors first. A color that the site writes right on an element stays. Android has no way to do this, so in the app the pages only take light or dark.
 - **What stays:** Alerts for orders, reviews, the forum, prices, and the people and words you follow, the forum search, your lists and notes in the settings, and backups. In the app also going back without loading, and the text size.
 - **The key backup of the messenger** can't be saved in the app while this is on. Turn it off for that.
 - **The way back:** The coin button is a script too, so it is gone. The app shows a line above the page that opens its menu, and you can hold its icon and pick App settings. In a browser, click the icon of the extension while you are on the site.
+- **In the settings:** Everything that stops is dimmed and says why, like with the switch for your account. What only goes on in part, like Instant messages, says what is left. The switches come back the way you had them.
 - **Everything you set up stays saved.** Open pages change when they load again.
-- **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
-- **Code:** `scripts()` in [background.js](extension/background.js), `installScripts()`, `connect()` and `inPage()` in [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), `jsFree` in [list.js](app/src/main/assets/settings/list.js), [loading.mjs](tests/loading.mjs)
+- **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. Also that every setting either says that it stops or is known to stay. The colors were compared with those of the script for every theme on made up pages, and no difference was left. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
+- **Code:** `scripts()` in [background.js](extension/background.js), `installScripts()`, `connect()` and `inPage()` in [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), `jsFree` in [list.js](app/src/main/assets/settings/list.js), [colors.js](extension/colors.js), [loading.mjs](tests/loading.mjs)
 
 ### See what the app does
 
