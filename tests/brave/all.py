@@ -12,6 +12,8 @@ import asyncio,os,re,sys,time
 H=os.path.dirname(os.path.abspath(__file__)); LOG=os.path.join(H,'out','log')
 # a file, what stands behind it, and for some an environment. The ones that take longest come first.
 TESTS='''
+switches.py
+reconnect.py
 themes.py scenes 1/2
 themes.py scenes 2/2
 themes.py schemes 1/2
@@ -73,6 +75,8 @@ everyday.py old
 # These need the messenger scripts of the site itself, which standin.py fetches once and keeps: python ../standin.py fetch
 MESSENGER='''
 details.py
+messenger.py
+read.py
 who.py ONLY=people
 who.py ONLY=number
 '''.split('\n')[1:-1]

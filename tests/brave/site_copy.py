@@ -101,6 +101,7 @@ class R(http.server.BaseHTTPRequestHandler):
             return self.send(200,account(open(f,encoding='utf8').read(),'dark_mode=light' in c),more=[('Cache-Control','no-store')])
         if re.search(r'\.(css|js|png|svg|webp|jpg|jpeg|woff2?|ico)$',path):
             f=os.path.join(K,hashlib.md5(self.path.encode()).hexdigest())
+            if MADE_UP and path.startswith('/js/') and os.path.exists(kept:=os.path.join(H,'..','cache',hashlib.md5(path.encode()).hexdigest())): return self.send(200,open(kept,'rb').read(),KIND['js']) # the messenger's own, see standin.py
             if MADE_UP: return self.send(200,picture(path),KIND.get(path.rsplit('.')[-1],'text/plain'),more=[('Cache-Control','max-age=600')])
             if not os.path.exists(f):
                 try:

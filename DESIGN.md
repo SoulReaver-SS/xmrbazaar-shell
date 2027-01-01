@@ -109,7 +109,7 @@ app/src/test/                unit tests for everything that reads the site or de
 buildSrc/                    IconPieces.java: makes the small parts that change the app's icon (section 13)
 extension/                   the browser extension, and build.py which puts it together (section 14)
 tests/                       tests in Brave, Firefox and on emulated phones, and a pretend site
-tools/                       compare.py: is this the same build? fonts.py: makes the fonts. signed.py: gets a file Mozilla signed
+tools/                       compare.py: is this the same build? fonts.py: makes the fonts. signed.py: gets a file Mozilla signed. top_sellers.py: refreshes the list for look-alike names
 docs/                        pictures for the GitHub pages
 .github/workflows/           build, sign for Firefox, verify a release, phone tests
 ```
@@ -554,13 +554,15 @@ The site is not told about any of this. Its code on the page could work out who 
 
 Not looked up: about 2,100 names that the archive saved on only one or two days, and 111 reviewers from a sample of profiles. The site has no list of members and no sitemap, so nobody can prove the list complete from outside.
 
-**With each release** bring it up to date:
+**With each release** bring it up to date, on your own computer:
 
-1. Log out, or use a private window. Nothing here needs an account.
-2. Go through all pages of live listings and write down every name with the image `badge_verified_seller` or `badge_verified.png`. Wait a few seconds between the pages, and stop when the site gets slow or refuses one.
-3. Open the profile of each name on the old list that did not come up. Take it off only when the profile shows no badge or is gone.
-4. Look up forum authors that are new since the last time. The archive only needs to be asked again when a year or so has passed.
-5. Put the names into `SELLERS` with the date above it, and the names, the number and the date into [FEATURES.md](FEATURES.md#look-alike-names). `python tests/same.py` says when the two differ.
+1. `python tools/top_sellers.py`. It reads the public listing pages and then the profiles in question, as a guest, one at a time with pauses, so it takes several minutes. When the site is slow or says no it stops and never tries to get around that. The same command goes on from there within a day.
+2. Read `build/top-sellers/summary.md`. It says who is new, who dropped off and who could not be looked up. A name only drops off when its profile opened and showed no badge.
+3. Put `build/top-sellers/sellers.txt` in place of `SELLERS` in `names.js`, and the names, their number and the date into [FEATURES.md](FEATURES.md#look-alike-names). `python tests/same.py` says when the two differ.
+
+Top Sellers without a live listing who are not on the list yet only turn up when you name them: `python tools/top_sellers.py MORE.txt`, with a name on each line, for example the forum authors that are new since the last time.
+
+The script came after the list of January 1, 2027. So far it has only run on made up pages, in [its test](tests/top_sellers_test.py).
 
 ### Notes
 

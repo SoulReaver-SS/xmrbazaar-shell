@@ -159,6 +159,7 @@ async def main():
         bell(); await save({'forum_sections':'*'}); forum(); await full(); await shown(); forum(t8=[(6,'Bob','nick_me, look')]); await full(); r=await shown(); ok('person, word and section on one post: one alert, with the person',len(r)==1 and r[0][1].startswith('Bob started a topic'),r)
         forum(t9=[(7,'Ann','nick_me, look')]); await full(); r=await shown(); ok('word and section: one alert, for the word',[x[1:] for x in r]==[['Ann in Topic 9','nick_me, look']],r)
         forum(t10=[(8,'Ann','hello')]); await full(); r=await shown(); ok('section alone',len(r)==1 and r[0][1].startswith('New in '),r); await full(); r=await shown(); ok('nothing comes twice',r==[],r)
+        await save({'thread_alerts':False}); forum(t11=[(9,'Ann','hello again')]); await full(); r=await shown(); n=await w.js("state('forum_new',[]).then(l=>l.some(x=>x.topic===11))"); ok('alerts for new threads off: a red dot, no alert',r==[] and n is True,(r,n)); await save({'thread_alerts':None})
         ok('nothing behind the bell was marked as read',not any('/notifications/' in x[0] or '/post/' in x[0] and 'session' in x[1] for x in S['log']) and not S['posts'],[S['log'][-8:],S['posts']])
     if what=='unplug':
         await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')

@@ -10,14 +10,17 @@ SITE='https://xmrbazaar.com'; S=site_copy.S; KINDS={'home':'/','search':'/search
 ALL='amber site-dark site-light paper matrix'.split() # where the options that every theme has get tried
 def ok(name,good,more=''): print(('ok   ' if good else 'FAIL ')+name,'' if good else str(more)[:500],flush=True)
 LOOK="""(()=>{const s=(e)=>e&&getComputedStyle(e),r=document.documentElement,m=document.querySelector('.main');
-return {mode:(r.className.match(/(dark|light)-mode/)||[])[1],wide:r.scrollWidth-innerWidth,font:s(document.querySelector('h2,p,a')||document.body).fontFamily.split(',')[0].replace(/"/g,''),scene:document.querySelectorAll('.bz').length,main:!!m&&m.getClientRects().length>0,button:!!document.getElementById('bazaar-shell-button')}})()"""
+return {mode:(r.className.match(/(dark|light)-mode/)||[])[1],wide:r.scrollWidth-innerWidth,font:s(document.querySelector('h2,p,a')||document.body).fontFamily.split(',')[0].replace(/"/g,''),scene:document.querySelectorAll('.bz').length,bg:s(document.body).backgroundColor,ink:s(document.body).color,main:!!m&&m.getClientRects().length>0,button:!!document.getElementById('bazaar-shell-button')}})()"""
+def rgb(c): return [int(c[i:i+2],16) for i in (1,3,5)] if c[0]=='#' else [float(x) for x in re.findall(r'[\d.]+',c)][:3]
+def apart(a,b): # how well one color reads on the other, from 1 to 21. The rules for the web ask for 4.5
+    l=sorted(sum(w*(v/12.92 if v<=.03928 else ((v+.055)/1.055)**2.4) for w,v in zip((.2126,.7152,.0722),(x/255 for x in rgb(c)))) for c in (a,b)); return (l[1]+.05)/(l[0]+.05)
 async def main():
     what=sys.argv[1]; n,of=map(int,(sys.argv[2] if len(sys.argv)>2 else '1/1').split('/')); b=browser.B(); await b.start(size=(1400,900)); w=await b.worker(); await asyncio.sleep(.6)
     save=lambda o: w.js('Shell.save(%s)'%json.dumps(o)); await save({'check_every':0,'keep_log':True,'theme':'amber'}); S['account']={'items':[],'messages':False}
     CHAT='<div id="messenger" class="msg-page"><div id="messenger_main"><div class="msg-box"><h2 class="msg-title-username text-username">Alice</h2><div class="msg-chatbox"><div id="messages_container"><div class="msg-message msg-partner"><div class="msg-message-body"><div class="msg-message-content">Hello</div></div></div></div></div><textarea class="msg-enter-message"></textarea></div></div></div>'
     S['pages'].update({'/messenger/':M.page(CHAT),'/order/AbCd/':M.page('<div class="order-page-header"><h2>Order #AbCd from Alice</h2></div><div class="order-page-info-mini">Laptop</div>'),'/settings/':M.page('<h2>Settings</h2><form method="post"><input type="text" name="a"><textarea class="input"></textarea><button>Save</button></form>')})
     q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1)
-    T=await q.js("Shell.load().then(s=>Shell.data.themes.map(t=>{const x=s.themeOf(t.id);return {id:t.id,group:t.group,dark:x.dark,choices:x.choices.map(c=>[c.key,c.options?c.options.map(o=>o[0]):['on','off'],x.chosen(c)])}}))")
+    T=await q.js("Shell.load().then(s=>Shell.data.themes.map(t=>{const x=s.themeOf(t.id);return {id:t.id,group:t.group,dark:x.dark,colors:x.values()&&[x.values().bg,x.values().surface],choices:x.choices.map(c=>[c.key,c.options?c.options.map(o=>o[0]):['on','off'],x.chosen(c)])}}))")
     p=await b.tab(SITE+'/login-now/',.4); await p.cmd('Page.bringToFront'); seen=[0]
     async def size(wide): await p.cmd('Emulation.setDeviceMetricsOverride',width=1400 if wide else 390,height=900 if wide else 820,deviceScaleFactor=1,mobile=False)
     async def wrong(): # new lines of the log that say something went wrong
@@ -43,6 +46,8 @@ async def main():
                     if r['mode']!=('dark' if t['dark'] else 'light'): bad.append((kind,'mode',r['mode']))
                     if r['wide']>0 and wide: bad.append((kind,'wider than the window by',r['wide']))
                     if not r['main']: bad.append((kind,'nothing to see'))
+                    if what=='schemes' and t['colors'] and rgb(r['bg']) not in [rgb(c) for c in t['colors']]: bad.append((kind,'not its colors',r['bg'],t['colors']))
+                    if what=='schemes' and apart(r['bg'],r['ink'])<4.5: bad.append((kind,'hard to read',r['bg'],r['ink'],round(apart(r['bg'],r['ink']),1)))
                     if what=='scenes' and wide and kind=='home' and not r['scene']: bad.append((kind,'no scene'))
             bad+=await wrong(); ok(t['id']+', on each kind of page',not bad,bad)
     if what=='options':

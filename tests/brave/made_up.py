@@ -1,7 +1,7 @@
 """Pages that look like the site's to the code here, with made up people and listings. For tests that need something on a page that
 the fetched ones don't always have, and for when the site can't be reached. The class names are the site's, the styles only the few that matter."""
 I='https://xmrbazaar.com/img/icons/'
-CSS='''body{margin:0;font:16px/1.4 sans-serif}.dark-mode body{background:#111;color:#eee}.header{position:fixed;top:0;left:0;right:0;height:43px;border-bottom:1px solid #aaa;display:grid;grid-template-columns:1fr auto;background:#222;z-index:50}
+CSS='''body{margin:0;font:16px/1.4 sans-serif}.dark-mode body{background:#111;color:#eee}.light-mode body{background:#fff;color:#222}.header{position:fixed;top:0;left:0;right:0;height:43px;border-bottom:1px solid #aaa;display:grid;grid-template-columns:1fr auto;background:#222;z-index:50}
 .header-nav-links{display:flex;list-style:none;margin:0;padding:8px}.header-nav-link{margin-right:12px}.header-nav-link-img{width:22px;height:22px}.main{padding-top:45px}.search-page-searchbar{border-top:1px solid #ccc;height:60px}
 .homepage-stats{height:20px;background:#f60}.home-banner{height:90px;background:#345}.listings-gallery-listings{display:flex;flex-wrap:wrap;gap:12px;padding:12px}.listings-product{position:relative;width:240px;height:300px;border:1px solid #888;border-radius:8px;padding:8px;box-sizing:border-box}
 .listings-product-photo img{width:200px;height:140px}.listing-badge{position:absolute;right:10px;top:10px;width:16px;height:16px;display:block}.trollbox{position:fixed;right:0;bottom:0;width:300px;height:340px;background:#333;border:1px solid #f60;z-index:100}

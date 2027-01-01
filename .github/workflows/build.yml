@@ -55,6 +55,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: App and extension say and do the same
         run: python3 tests/same.py
+      - name: The refresh of the Top Sellers, on a made up site
+        run: python3 tests/top_sellers_test.py
       - run: python3 extension/build.py "0.1.${{ github.run_number }}"
       - run: for f in build/extension/*.js build/firefox/*.js; do node --check "$f"; done
       - name: What Mozilla checks before signing
