@@ -12,7 +12,7 @@ CHAT=M.page('''<div id="messenger" class="msg-page"><div id="messenger_main"><di
 <form id="send_message_form"><textarea id="message_content"></textarea><input type="submit" id="send_button" value=""></form></div></div>''')
 NOTE=M.page('<div class="order-page-attribute"><pre class="pgp-message" id="note" style="user-select:all">Please ship to 12 Example Street</pre><pre id="code" style="user-select:all">84Abc</pre></div>')
 WRITE=M.page('<form method="post" action="https://xmrbazaar.com/forum/topic/5/"><textarea class="input" id="content" name="content"></textarea><button type="submit">Reply</button></form>')
-LISTING=M.page('<form class="new-listing-form" method="post" action="https://xmrbazaar.com/new-listing/"><input type="text" name="title"><textarea name="description"></textarea><input type="file" name="main_photo"><button type="submit">Publish</button></form>')
+LISTING=M.page('<form method="post"><input type="text" name="title"><textarea name="description"></textarea><label for="photo">Photo</label><input type="file" id="photo" name="photo"><input type="submit" value="Publish"></form>')
 ACCOUNT={'items':[('Someone wrote',SITE+'/forum/topic/29/')],'messages':False}
 NOW=time.strftime('%b %Y'); TODAY=int(time.time()//86400)
 AGES='localStorage.setItem("__bazaarShellAges",JSON.stringify({days:{OLDA:%d,OLDC:%d},old:{OLDB:1},next:9,last:%d,complete:Date.now(),fed:Date.now()}))'%(TODAY,TODAY,TODAY-40)
@@ -42,7 +42,7 @@ ON_PAGES=[
   ('review_check','/user/SoulReaver/',has('#bazaar-shell-reviews')),
   ('report_page','/listing/TEST/',has('.bazaar-shell-report')),
   ('report_cards','/search/',has('.bazaar-shell-flag')),
-  ('new_sellers','/search/old/',has('.bazaar-shell-new')),
+  ('new_sellers','/search/old/',has('.listings-product .bazaar-shell-new')),
   ('forum_link','/head/',has('.listings-search-sub a[href$="/forum/"]')),
   # what we take away
   ('hide_no_photo','/search/old/','!'+shows('OLDA')+'&&'+shows('OLDB')),
@@ -75,6 +75,15 @@ async def main():
                 await asyncio.sleep(.2)
             got.append(r)
         await save({key:None}); ok(f'{key}: there, gone, and there again',got==[True,False,True],got)
+    # a listing you write: your draft, its photo, and a photo in a format the site refuses
+    S['account']=ACCOUNT; FILL='''(async()=>{const t=document.querySelector('textarea');t.value='Half a listing';t.dispatchEvent(new Event('input',{bubbles:true}));
+        const c=new OffscreenCanvas(300,200);c.getContext('2d').fillRect(0,0,300,200);const f=document.getElementById('photo'),d=new DataTransfer();d.items.add(new File([await c.convertToBlob({type:'image/webp'})],'a.webp',{type:'image/webp'}));
+        f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(y=>setTimeout(y,1500));return f.files[0].type})()'''
+    for off,want in ((None,['image/jpeg','Half a listing',1]),('fit_photos',['image/webp','Half a listing',1]),('keep_drafts',['image/jpeg','',0]),('keep_photos',['image/jpeg','Half a listing',0])):
+        if off: await save({off:False})
+        await p.go(SITE+'/about/',.3); await p.js("localStorage.clear();sessionStorage.clear();0"); await p.go(SITE+'/new-listing/',.6); r=[await p.js(FILL)]; await p.go(SITE+'/new-listing/',1); r+=await p.js("[document.querySelector('textarea').value,document.getElementById('photo').files.length]")
+        ok(f'{off} off: only that is missing' if off else 'a photo is made to fit, and it and the text are back when the page loads again',r==want,r)
+        if off: await save({off:None})
     # your own music: a button on the page, from a file of yours
     q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1); MUSIC='#bazaar-shell-music'
     await p.go(SITE+'/',.6); ok('no button for music without a file',not await p.js(has(MUSIC)))

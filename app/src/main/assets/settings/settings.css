@@ -80,7 +80,7 @@ p.end { text-align: right; max-width: none; margin: 12px 0 0 }
 @keyframes here { 0%, 40% { background: var(--fill); color: var(--onFill) } }
 .go { border: 0; background: none; padding: 7px 0 7px 7px; color: var(--muted) }
 .go svg { width: 18px; height: 18px }
-.help { opacity: calc(1 - var(--faint, 60) / 100); width: 25px; height: 25px; padding: 0; border-radius: 50%; background: none; border: 1.5px solid var(--muted); color: var(--muted); font-size: 13px; line-height: 1; font-weight: 600; flex: none }
+.help { opacity: calc(1 - var(--faint, 70) / 100); width: 25px; height: 25px; padding: 0; border-radius: 50%; background: none; border: 1.5px solid var(--muted); color: var(--muted); font-size: 13px; line-height: 1; font-weight: 600; flex: none }
 .help::after { content: ""; position: absolute; width: 44px; height: 44px; margin: -29px 0 0 -26px } /* easier to hit than it looks */
 .help:hover, .help:focus-visible, .help[aria-expanded=true] { opacity: 1 }
 .help[aria-expanded=true] { background: var(--fill); border-color: var(--fill); color: var(--onFill) }

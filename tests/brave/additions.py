@@ -294,7 +294,7 @@ async def main():
         look=lambda: q.js("document.documentElement.className.match(/look-(\\w+)/)?.[1]||document.body.className")
         r=await w.js('Shell.load().then(s=>s.look)'); ok('the settings come with pictures',r=='pictures',r); await save({'settings_look':'text'}); r=await w.js('Shell.load().then(s=>s.look)'); ok('who picked a look keeps it',r=='text',r); await save({'settings_look':None})
         await q.js("location.hash='alerts'"); await asyncio.sleep(.4); faint="+getComputedStyle(document.querySelector('.help')).opacity"
-        r=await q.js(faint); ok('question marks are faint at first',abs(r-.4)<.01,r)
+        r=await q.js(faint); ok('question marks are faint at first',abs(r-.3)<.01,r)
         for v,want in ((0,1),(100,0)): await save({'help_clear':v}); await asyncio.sleep(.4); r=await q.js(faint); ok(f'question marks with {v} %',abs(r-want)<.01,r)
         await save({'help_clear':None}); ok('no battery above how often to check',await q.js("!document.querySelector('.battery')"))
         await q.js("location.hash='dev'"); await asyncio.sleep(.4); r=await q.js("(()=>{const r=[...document.querySelectorAll('#main .row')].find(x=>/Transparency of the question marks/.test(x.textContent));return [r.querySelectorAll('input[type=range]').length,r.querySelectorAll('input[type=number]').length]})()"); ok('a slider for them, and a box to type the number',r==[1,1],r)

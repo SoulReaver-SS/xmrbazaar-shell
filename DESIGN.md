@@ -563,7 +563,7 @@ Not looked up: about 2,100 names that the archive saved on only one or two days,
 
 Top Sellers without a live listing who are not on the list yet only turn up when you name them: `python tools/top_sellers.py MORE.txt`, with a name on each line, for example the forum authors that are new since the last time.
 
-The script came after the list of January 1, 2027. So far it has only run on made up pages, in [its test](tests/top_sellers_test.py).
+Tested on made up pages in [its test](tests/top_sellers_test.py), which runs in every build, and once on the real site, from Windows on January 1, 2027: 93 pages with all 9,265 listings and two profiles in one go, with the same result as the look by hand.
 
 ### Notes
 
