@@ -1397,11 +1397,101 @@
   /** Places in the Zone, see FEATURES.md for whose pictures they are, or your own picture instead of one. */
   function zone() {
     if (look.place === false) return;
-    var strong = { light: 0.4, heavy: 1 }[look.place] || 0.75, name = look.wallpaper || 'truck';
+    var strong = { light: 0.4, heavy: 0.9 }[look.place] || 0.75, name = look.wallpaper || 'all', shown;
+    overPicture(look.glass !== false, prefs.picture ? 0.8 : 0.62);
+    if (prefs.picture) return ownPicture(prefs.picture, strong);
+    function show() { // turning a phone swaps the picture, and only then the other one loads
+      var next = name !== 'all' ? name : innerHeight >= innerWidth * 1.25 ? 'all' : visit(['wheel', 'truck', 'radar']);
+      if (shown && shown.name === next) return;
+      if (shown) shown.remove();
+      shown = place(next, strong);
+      shown.name = next;
+    }
+    show();
+    if (name === 'all') addEventListener('resize', show);
+  }
+  /** One of them at random for each visit: opening the site or loading a page again picks another one, going from page to page keeps it. */
+  function visit(names) {
+    var KEY = 'bazaar-shell-visit', again = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload', was = null, now = null;
+    try {
+      was = localStorage.getItem(KEY);
+      // The app opens each page in a web view of its own, and a browser can open one in a new tab. They still come from a page of the site.
+      if (!visit.now && !again) now = sessionStorage.getItem(KEY) || (document.referrer.indexOf(location.origin + '/') === 0 ? was : null);
+    } catch (e) { /* no storage, then each page gets its own */ }
+    now = visit.now = visit.now || (names.indexOf(now) >= 0 ? now : pick(names.filter(function (n) { return n !== was; })));
+    try { sessionStorage.setItem(KEY, now); localStorage.setItem(KEY, now); } catch (e) { /* the same */ }
+    return now;
+  }
+  // The same pictures, 32 pixels wide. They are there at once, so nobody looks at an empty page until the real one is.
+  var SMALL = {
+    wheel: 'UklGRo4AAABXRUJQVlA4IIIAAADwBACdASogABIAPrVOn0snJCKhsBgIAOAWiWcAAIj8Tqu0WIT9H+z4nFj7RCyZ7AAA/tyYRhWd7YLlo3L+mTogfNYi8DmYCM0KDKLa2eI5/KYvoPGwIH1hOCim7JbDuXoC+9nqowGQEzo2qR8YqNtzZjMY7bwbr8Di5nyCE2WscAAA',
+    truck: 'UklGRpYAAABXRUJQVlA4IIoAAAAwBQCdASogABIAPrVMn0mnJCKhMAgA4BaJZwDCgB4Ti5xPUtd2uFqbgYUX9J24dJ2MAAD+8yVygsGyFWNNOrQKe/EnZFCWGrFR/FiUFOx5o5ZYo4c3ZUQTDDaFnofR/XMUjBvCiZVI6XHtWLD8LVe+MVWXOqGtrw80KibBQYIQizhAPkEOurvOQAA=',
+    radar: 'UklGRsoAAABXRUJQVlA4IL4AAADQBACdASogABIAPrVKoEunI6MhsBgIAOAWiWcAygA1dOM7D9igOrvluSNCwNbIAAD++evoih+UT55F9x53jeel/ajw5kUJ0uf76MGxc90fKT9yNM8jEIyC1nJhrHT7I0tPHB8oULPPnFfYIFfbX5t/xismGv5RmyMSzUjWzLHBRnN8GFjMsyhJRaVIezo/ITIR/8rkw+ehvCgUxfIHXVNH+zt/5+GO/dHM/YAl/W2l0sS9b+HM+XQP/4SeIAAA',
+    all: 'UklGRq4AAABXRUJQVlA4IKIAAABwBACdASoQACEAPqVCmkmmI6KhNUgAwBSJZQC7AYyzIDEfKlC4+h6gLlzLAAD2o1WMQE7slc4OxetYzqaWOKgnWsEBB9FfPHkw+7oOLUhh15KfliwbMO7aGGYcNMHZOQh2h22+2hpS+uIDku+EzGHKkozZN4VhPdSRbjW1kD/C/FZyQo3yJuRitGMmrbcH+P/3SC92Efkb14RJFEZIjINFgAA='
+  };
+  /** One of our pictures behind the page. @returns {{remove: function()}} */
+  function place(name, wanted) {
+    var el = fill('overflow:hidden'), blurred = document.createElement('div'), real = null, gone = false, tiny = new Image(), big = new Image();
     // A phone only shows a narrow strip of a wide picture, so this is where the wheel, the truck or the one in the forest is.
-    if (prefs.picture) ownPicture(prefs.picture, strong);
-    else ours('zone/' + name + '.avif').then(function (address) { if (address) ownPicture(address, strong, false, { wheel: '72%', truck: '41%', radar: '66%' }[name]); });
-    overPicture(look.glass !== false);
+    var at = ({ wheel: '72%', truck: '41%', radar: '66%' }[name] || '50%') + ' 35%/cover no-repeat';
+    el.appendChild(blurred);
+    tiny.onload = function () {
+      // Measured for these pictures: the dark edge around text on them (overPicture) is enough at any strength. Only where there is a lot to read they stay back.
+      el.style.opacity = reading() ? readable(tiny, wanted).toFixed(2) : wanted;
+      blurred.style.cssText = 'position:absolute;inset:-30px;filter:blur(12px);background:url("' + tiny.src + '") ' + at;
+    };
+    tiny.src = 'data:image/webp;base64,' + SMALL[name];
+    ours('zone/' + name + '.avif').then(function (address) {
+      if (!address || gone) return;
+      big.src = address;
+      return big.decode().then(function () {
+        if (gone) return;
+        real = document.createElement(name === 'all' ? 'canvas' : 'div');
+        real.style.cssText = 'position:absolute;inset:0;width:100%;height:100%' + (name === 'all' ? '' : ';background:url("' + address + '") ' + at);
+        el.appendChild(real);
+        draw();
+        real.animate([{ opacity: 0 }, { opacity: 1 }], 300).onfinish = function () { blurred.remove(); };
+      });
+    }).catch(function (e) { console.warn('Picture: ' + e.message); }); // the small one stays
+    function draw() { if (real && name === 'all') stacked(real, big); }
+    addEventListener('resize', draw);
+    addEventListener('load', draw);
+    return { remove: function () { gone = true; removeEventListener('resize', draw); removeEventListener('load', draw); el.remove(); } };
+  }
+  /** All three on an upright screen, below each other as zone/all.avif has them: the wheel, the truck, the forest, and a thin passage of fog
+   *  in between. They are as wide as the screen and fill it from the top bar to the bottom one. A short screen cuts some of their height,
+   *  but never the wheel, the two people or the radar, and a very tall one some of their sides. */
+  function stacked(c, img) {
+    var w = innerWidth, h = innerHeight - top, room = Math.max(floor - top, h / 2), ratio = Math.min(devicePixelRatio || 1, img.naturalWidth / w);
+    if (w < 1 || h < 1 || c.w === w && c.h === h && c.room === room) return;
+    c.w = w; c.h = h; c.room = room;
+    c.width = Math.round(w * ratio); c.height = Math.round(h * ratio);
+    var g = c.getContext('2d'), mist = w * 0.055, parts = [235, 215, 235], keep = [0.06, 0.3, 0.92], sum = 685, from = 0, y = 0;
+    var tall = (room + 2 * mist) / sum, big = Math.max(w / 330, tall), cut = tall / big; // how high a part is, and how much of it shows
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.fillStyle = '#2a2e26';
+    g.fillRect(0, 0, w, room + 1);
+    parts.forEach(function (part, i) {
+      var high = part * tall, full = img.naturalHeight * part / sum, sheet = document.createElement('canvas'), s = sheet.getContext('2d'), side = (1 - w / (330 * big)) / 2;
+      sheet.width = c.width; sheet.height = Math.round(high * ratio);
+      s.imageSmoothingQuality = 'high';
+      s.drawImage(img, img.naturalWidth * side, from + full * (1 - cut) * keep[i], img.naturalWidth * (1 - 2 * side), full * cut, 0, 0, sheet.width, sheet.height);
+      s.globalCompositeOperation = 'destination-in';
+      s.drawImage(edges(w, high, mist, i > 0, i < 2, i * 9), 0, 0, sheet.width, sheet.height);
+      g.drawImage(sheet, 0, y, w, high);
+      from += full; y += high - mist;
+    });
+  }
+  /** A mask that lets the upper and lower edge of a picture fade, not along a line but in uneven wisps. The same each time. */
+  function edges(w, h, soft, above, below, seed) {
+    var c = document.createElement('canvas'), W = c.width = 110, H = c.height = Math.max(2, Math.round(h * 110 / w)), g = c.getContext('2d'), data = g.createImageData(W, H), k = W / w;
+    function fade(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var wave = (Math.sin(x * 0.11 + seed) + Math.sin(x * 0.27 + y * 0.21 + seed * 2) * 0.6 + Math.sin(x * 0.61 - y * 0.34 + seed) * 0.35) * 0.22 * soft, at = y / k;
+      data.data[(y * W + x) * 4 + 3] = 255 * Math.min(above ? fade((at + Math.min(wave, at)) / soft) : 1, below ? fade((h - at + Math.min(wave, h - at)) / soft) : 1);
+    }
+    g.putImageData(data, 0, 0);
+    return c;
   }
   /** Ruins and fog, or your own picture with the text over it kept readable. */
   function lich() {
@@ -1421,27 +1511,31 @@
     addEventListener('load', function () { measure(); fit(); }); // the header can still change while the page loads
     return el;
   }
-  /** @param tile repeats a small picture. across: which part shows when it is wider than the window */
-  function ownPicture(address, wanted, tile, across) { // any picture can be in here, so what counts is whether text stays readable on it
+  /** How strong a picture may be at most, so that text stays readable on it. Any picture can be in here. */
+  function readable(img, wanted) {
+    var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
+    c.width = c.height = 24;
+    g.drawImage(img, 0, 0, 24, 24);
+    var data = g.getImageData(0, 0, 24, 24).data;
+    for (var i = 0; i < data.length; i += 4) spots.push([data[i], data[i + 1], data[i + 2]]);
+    // Measured with the gray of dates and side notes, the weakest text there is.
+    var bg = rgb(colors.bg), text = bright(rgb((prefs.paint || {}).muted || colors.text)), least = reading() ? 4 : 2.7, strong = wanted;
+    // All but the brightest spots. A few of those are fine.
+    function contrast() {
+      var all = spots.map(function (s) {
+        var l = bright(s.map(function (v, k) { return v * strong + bg[k] * (1 - strong); }));
+        return (Math.max(l, text) + 0.05) / (Math.min(l, text) + 0.05);
+      }).sort(function (a, b) { return a - b; });
+      return all[Math.floor(all.length / 14)];
+    }
+    while (strong > 0.1 && contrast() < least) strong -= 0.03;
+    return strong;
+  }
+  /** @param tile repeats a small picture */
+  function ownPicture(address, wanted, tile) {
     var img = new Image();
     img.onload = function () {
-      var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spots = [];
-      c.width = c.height = 24;
-      g.drawImage(img, 0, 0, 24, 24);
-      var data = g.getImageData(0, 0, 24, 24).data;
-      for (var i = 0; i < data.length; i += 4) spots.push([data[i], data[i + 1], data[i + 2]]);
-      // Measured with the gray of dates and side notes, the weakest text there is.
-      var bg = rgb(colors.bg), text = bright(rgb((prefs.paint || {}).muted || colors.text)), least = reading() ? 4 : 2.7, strong = wanted;
-      // All but the brightest spots. A few of those are fine.
-      function contrast() {
-        var all = spots.map(function (s) {
-          var l = bright(s.map(function (v, k) { return v * strong + bg[k] * (1 - strong); }));
-          return (Math.max(l, text) + 0.05) / (Math.min(l, text) + 0.05);
-        }).sort(function (a, b) { return a - b; });
-        return all[Math.floor(all.length / 14)];
-      }
-      while (strong > 0.1 && contrast() < least) strong -= 0.03;
-      var el = fill('background:url("' + address + '") ' + (tile ? '0 0' : (across || '50%') + ' 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
+      var strong = readable(img, wanted), el = fill('background:url("' + address + '") ' + (tile ? '0 0' : '50% 35%/cover no-repeat') + ';opacity:' + strong.toFixed(2));
       el.animate([{ opacity: 0 }, { opacity: strong }], 350);
     };
     img.src = address;
@@ -1455,9 +1549,9 @@
   function bright(c) {
     return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (sum, v, i) { return sum + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
   }
-  /** Darkens the parts of the page that lie right on the picture. @param glass lets the picture show through the cards a little */
-  function overPicture(glass) {
-    var see = 'rgba(' + rgb(colors.surface).join() + ',.8)', dark = colors.bg, sheet = new CSSStyleSheet(), rules = [];
+  /** Darkens the parts of the page that lie right on the picture. @param glass lets the picture show through the cards a little, and solid is how much of them stays */
+  function overPicture(glass, solid) {
+    var see = 'rgba(' + rgb(colors.surface).join() + ',' + (solid || 0.8) + ')', dark = colors.bg, sheet = new CSSStyleSheet(), rules = [];
     // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
     rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title,.listings-product-label,.homepage-stats,.trollbox){text-shadow:none}');
     // Not a style element, for the same reason as in openChat.

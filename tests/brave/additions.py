@@ -301,10 +301,21 @@ async def main():
         for v,want in ((0,1),(100,0)): await save({'help_clear':v}); await asyncio.sleep(.4); r=await q.js(faint); ok(f'question marks with {v} %',abs(r-want)<.01,r)
         await save({'help_clear':None}); ok('no battery above how often to check',await q.js("!document.querySelector('.battery')"))
         await q.js("location.hash='dev'"); await asyncio.sleep(.4); r=await q.js("(()=>{const r=[...document.querySelectorAll('#main .row')].find(x=>/Transparency of the question marks/.test(x.textContent));return [r.querySelectorAll('input[type=range]').length,r.querySelectorAll('input[type=number]').length]})()"); ok('a slider for them, and a box to type the number',r==[1,1],r)
-        # the pictures Kain picked for the Zone, whole
-        for place in ('wheel','radar','truck'):
-            await save({'theme':'zone','theme_changes':json.dumps({'zone':{'place':place}})}); S['pages']['/']=M.home(*CARDS); await asyncio.sleep(.5); await p.go(SITE+'/',2)
-            r=await p.js("(async()=>{const e=[...document.querySelectorAll('.bz')].map(x=>getComputedStyle(x).backgroundImage).find(x=>/^url/.test(x));if(!e)return null;const i=new Image();await new Promise(y=>{i.onload=i.onerror=y;i.src=e.slice(5,-2);setTimeout(y,9000)});return [i.naturalWidth,i.naturalHeight]})()"); ok('the Zone shows its picture whole: '+place,isinstance(r,list) and r[0]>=3200,r)
+        # the Zone: one picture, whole, and All three, which is one of them at random on a wide screen and all below each other on an upright one
+        behind="""(async()=>{for(let n=0;n<60;n++){const c=document.querySelector('.bz-back canvas'),e=[...document.querySelectorAll('.bz-back div')].map(x=>getComputedStyle(x).backgroundImage).filter(x=>/^url."data:image.avif/.test(x))[0];
+          if(c){const g=c.getContext('2d'),at=(y)=>[...g.getImageData(c.width*.5,c.height*y,1,1).data];return ['all',c.width,c.height,document.querySelectorAll('.bz-back div').length,[.1,.5,.8].every(y=>at(y)[3]===255)]}
+          if(e){const i=new Image();await new Promise(y=>{i.onload=i.onerror=y;i.src=e.slice(5,-2)});return [({'3840':e.length>1300000?'radar':'wheel','3200':'truck'})[i.naturalWidth]||'?',i.naturalWidth,i.naturalHeight]}
+          await new Promise(y=>setTimeout(y,100))}return [null]})()"""
+        S['pages']['/']=M.home(*CARDS); S['pages']['/search/']=M.search(*CARDS)
+        for name in ('wheel','radar','truck'):
+            await save({'theme':'zone','theme_changes':json.dumps({'zone':{'wallpaper':name}})}); await asyncio.sleep(.5); await p.go(SITE+'/',1); r=await p.js(behind); ok('the Zone shows its picture whole: '+name,r[0]==name and r[1]>=3200,r)
+        await save({'theme_changes':None}); await asyncio.sleep(.5); await p.go(SITE+'/',1); seen=[(await p.js(behind))[0]]
+        for _ in range(4): await p.js("location.reload();0"); await asyncio.sleep(1.5); seen.append((await p.js(behind))[0])
+        ok('All three on a wide screen: another one each time the page loads again',all(x in ('wheel','truck','radar') for x in seen) and all(x!=y for x,y in zip(seen,seen[1:])),seen)
+        await p.js("location.href='/search/';0"); await asyncio.sleep(1.5); r=await p.js(behind); ok('and the same one while you go from page to page',r[0]==seen[-1],(seen[-1],r))
+        await p.cmd('Emulation.setDeviceMetricsOverride',width=412,height=915,deviceScaleFactor=2,mobile=True); await asyncio.sleep(1.5); r=await p.js(behind); ok('turned upright it shows all three, sharp, and nothing else stays behind them',r[0]=='all' and r[1]==824 and r[3]==0 and r[4],r)
+        await p.cmd('Emulation.clearDeviceMetricsOverride')
+        r=await w.js("Shell.load().then(s=>s.theme.slot)"); ok('a picture of your own from before stays where it was',isinstance(r,str) and r=='zone-truck',r)
         await save({'theme':'site-dark','theme_changes':None})
         # a copy of the forum as a file
         await q.js("globalThis.files=[];const o=URL.createObjectURL;URL.createObjectURL=(f)=>{f.text().then(t=>files.push(t));return o.call(URL,f)};0")

@@ -150,7 +150,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Drafts](../FEATURES.md#drafts) | `drafts.py`, `switches.py` |  |  |
 | [Bigger writing box](../FEATURES.md#bigger-writing-box) | `parts.py`, `switches.py` |  |  |
 | [Buttons for BBCode](../FEATURES.md#buttons-for-bbcode) | `everyday.py write` |  |  |
-| [Themes](../FEATURES.md#themes) | `themes.py`: every theme on ten kinds of page, and every option | `features looks`. Real site: `live new`, `live scenes` | whether it looks good |
+| [Themes](../FEATURES.md#themes) | `themes.py`: every theme on ten kinds of page, and every option. `additions.py rest`: the pictures of The Zone | `features looks`. Real site: `live new`, `live scenes` | whether it looks good |
 | [Your own picture, fonts and music](../FEATURES.md#your-own-picture-fonts-and-music) | `picture.py`, `additions.py fonts`, `switches.py` | real site: `live picture`, `live added`, `fonts` | the sound |
 | [Share a theme](../FEATURES.md#share-a-theme) | `everyday.py look` |  |  |
 | [Snow and rain](../FEATURES.md#snow-and-rain) | `dev.py` | real site: `live snow`, `live weather` | whether it runs smoothly on your phone |
