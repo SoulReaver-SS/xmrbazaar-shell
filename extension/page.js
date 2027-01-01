@@ -64,13 +64,14 @@
     picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), listingWords: from.lines('listing_words'), chat: from.chat, old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),
     featured: from.on('hide_featured'), categories: from.on('hide_categories'), buttons: from.on('hide_buttons'), ad: from.on('hide_ad'), subtitles: from.on('hide_subtitles'), replies: from.on('show_replies'), reconnects: from.on('reconnect'), mentions: from.on('link_mentions'), partialCopy: from.on('partial_copy'),
     clearButton: from.on('clear_button'), keepPhotos: from.on('keep_photos'), drafts: from.on('keep_drafts'), trollboxFull: from.on('trollbox_full'), forumSearch: from.on('forum_search'), access: from.on('access'),
+    newSellers: from.on('new_sellers'), topOnly: from.on('top_only'), lookAlikes: from.on('look_alikes'), chatWarnings: from.on('chat_warnings'), reviewCheck: from.on('review_check'), scamReport: from.on('scam_report'), fitPhotos: from.on('fit_photos'),
     readNow: from.on('read_now'), log: from.raw.keep_log === true, quietVotes: from.on('quiet_votes'), postLinks: from.on('post_links'), tallBox: from.on('tall_box'),
   });
   const now = made(s), stamp = JSON.stringify(now);
   /** What is new on the forum, for forum.js. */
   const forumState = () => ({ sections: s.sections, news: s.raw.state_forum_new || [], opened: s.raw.state_forum_opened || [],
     newest: Math.max(s.raw.state_forum_from || 0, ...Object.keys(s.raw.state_forum?.topics || {}).map(Number)) });
-  const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), screenReader: false, picture: now.picture ? s.pictureOf(theme).data : null,
+  const prefs = { ...now, hidden: s.hiddenByPlace, onlyHidden: !!s.raw.state_quiet?.on, notes: marks(), friends: [...s.followed, ...Object.keys(s.notes)], screenReader: false, picture: now.picture ? s.pictureOf(theme).data : null,
     forum: { ...now.forum, ...forumState() }, cursor: now.cursor ? s.fileOf('cursor', theme).data : null, music: now.hasMusic ? { on: !s.raw.state_music_off } : null };
 
   const ui = Shell.dialogs(prefs.paint), ears = [], files = {};
@@ -96,6 +97,7 @@
     if (!chrome.runtime?.id) return ui.toast(GONE);
     const at = text.indexOf(':'), what = at < 0 ? text : text.slice(0, at), rest = at < 0 ? '' : text.slice(at + 1);
     if (what === 'menu') return showMenu();
+    if (what === 'safety') return Shell.log(rest.startsWith('ERROR ') ? rest : 'page: ' + rest);
     if (what === 'missing') return Shell.log(`ERROR on a page (${Shell.pageOf(location.href)}): a part of the site's page is not there, ${rest}`);
     if (what === 'forum') return ask({ forum: 'open' });
     if (what === 'replies') return pickReply();
@@ -264,6 +266,7 @@
       if (onlyHidden) window.__bazaarShellDot?.(false);
       else if (typeof dot === 'boolean') { if (s.on('read_now')) window.__bazaarShellDot?.(dot); } else if (before && wasUnread) window.__bazaarShellDot?.(true); // someone else wrote as well
     }
+    if (changes.state_tell?.newValue && !document.hidden) window.__bazaarShellTell?.(changes.state_tell.newValue.kind, changes.state_tell.newValue.text);
     if (changes.state_line && !document.hidden) window.__bazaarShellTell?.('checks', 'Checked at ' + changes.state_line.newValue);
     if (changes.state_music_off) window.__bazaarShellMusic?.(!changes.state_music_off.newValue);
     if (['state_forum', 'state_forum_new', 'state_forum_opened', 'state_forum_from'].some((key) => changes[key])) Shell.load().then((fresh) => { s = fresh; window.__bazaarShellForum?.(forumState()); }, () => {});

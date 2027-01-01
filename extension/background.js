@@ -171,7 +171,14 @@ async function look(by) {
   return line;
 }
 /** Says in the log why something new got no alert. @param why {reason: how many} */
-const held = (what, why) => { const all = Object.entries(why).filter(([, n]) => n > 0); return all.length ? Shell.log(`no alert, ${what}: ${all.map(([reason, n]) => `${n} ${reason}`).join(', ')}`) : null; };
+async function held(what, why) {
+  const all = Object.entries(why).filter(([, n]) => n > 0).map(([reason, n]) => `${n} ${reason}`), said = `${what}: ${all.join(', ')}`;
+  if (!all.length) return;
+  await Shell.log('no alert, ' + said);
+  await tell('held', `No alert ${said}.`);
+}
+/** One of the short lines that show what the extension is doing, from a part that has no page. The page in front shows it, see page.js. */
+async function tell(kind, text) { if ((await Shell.load()).tells[kind]) await remember({ tell: { kind, text, at: Date.now() } }); }
 /** How many of each kind, like "2 about /order/". */
 function kinds(items) {
   const count = {};
@@ -615,6 +622,7 @@ async function copyForum() {
 }
 /** News from the reader about its copy of the forum. busy: false means it is done or was stopped. */
 async function copied(news) {
+  if (news.done && !news.busy) await tell('search', 'The forum search is up to date.');
   await remember({ copy: { ...(await state('copy', {})), ...news } });
   if (news.busy !== false) return;
   await planForum();

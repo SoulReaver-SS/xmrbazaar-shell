@@ -6,9 +6,9 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 
 - **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [The log](#the-log), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Words you watch for](#words-you-watch-for), [Follow people](#follow-people), [New forum threads](#new-forum-threads), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Trollbox where you want it](#trollbox-where-you-want-it), [Hide repeats and words in the trollbox](#hide-repeats-and-words-in-the-trollbox), [The saved trollbox chat](#the-saved-trollbox-chat), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
-- **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Hide comments from flagged people](#hide-comments-from-flagged-people)
-- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Hide listings by words](#hide-listings-by-words), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
-- **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box), [Buttons for BBCode](#buttons-for-bbcode)
+- **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Look-alike names](#look-alike-names), [Warnings in chats](#warnings-in-chats), [Count the reviews](#count-the-reviews), [Report a scam](#report-a-scam), [Hide comments from flagged people](#hide-comments-from-flagged-people)
+- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Hide listings by words](#hide-listings-by-words), [New sellers](#new-sellers), [Only Top Sellers](#only-top-sellers), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
+- **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Photos that fit](#photos-that-fit), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box), [Buttons for BBCode](#buttons-for-bbcode)
 - **On a PC:** [Browser extension](#browser-extension), [Full width](#full-width), [Cursors](#cursors), [In Firefox](#in-firefox)
 - **Looks:** [Themes](#themes), [Your own picture, fonts and music](#your-own-picture-fonts-and-music), [Share a theme](#share-a-theme), [Snow and rain](#snow-and-rain), [App icons](#app-icons), [Backup](#backup), [The settings](#the-settings)
 - **Dev:** [Keep every feature that touches my account off](#keep-every-feature-that-touches-my-account-off), [See what the app does](#see-what-the-app-does), [The log](#the-log)
@@ -405,6 +405,62 @@ Follow, Hide and your private note, right on the profile and beside the seller o
 - **Tested:** Writing one, labeling it careful and then AI account, and seeing it on the profile works on an emulated Android 15 phone, and the page's own code could not read it. The icons beside names and the bar above chats were only tested on copies of the site's pages.
 - **Code:** [Notes.kt](app/src/main/java/app/bazaarshell/Notes.kt), [people.js](app/src/main/assets/people.js), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
+### Look-alike names
+
+*Automated tests only*
+
+"Not JAnon", in red, behind a name that is almost the same as one you can trust. A press on it says why. It shows on listings, profiles, in the forum, in reviews and comments, in the trollbox and in chats.
+
+- **Why:** Scammers copy the name of someone with a good reputation and change one letter, like an l in place of an I.
+- **Who it compares with:** The site's admins and mediators, its Top Sellers, and people you follow, wrote a note about or traded with. For those you traded with it reads the names on your pages of sales and purchases when you open them.
+- **How it works:** Everything happens on your device. Two names look alike when they are the same after l, I, j and 1 count as one letter, and so do o and 0, rn and m, vv and w and a few more. They also do when only one letter is different, or two in names of 12 letters or more, and when someone put "official", "support" or a number behind it. Names of up to 5 letters only count when they look the same.
+- **The list:** It comes with the app and learns as you browse. When a page shows someone with the badge of a Top Seller, mediator or admin, the name goes on your list. When a page shows someone from the list without the badge, it goes off. It looks at the picture of the badge, not at its name. The app asks the site for nothing for this and sends nothing.
+- **The list it starts with:** The 115 Top Sellers and mediators who had a live listing on November 30, 2026, collected by SoulReaver in [this topic](https://xmrbazaar.com/forum/topic/458/). Each new version brings a fresh one.
+
+<details><summary>The 115 names</summary>
+
+`1689Cigars`, `abitofcoin`, `AgoristShop`, `AilliA`, `aka_TheAC`, `alastor`, `Ammortel`, `AnonCats`, `anonjpn`, `AshleyJones`, `AuroraGeneralStore`, `Bunki`, `Camylopez`, `CaptainCanaryLLC`, `ChadXMR`, `coffee`, `CryptoForYou`, `CryptoIsCash`, `Cryptosteel`, `cypherpink`, `Cypherpunk_Store`, `cyrix126`, `deavmi`, `Denis_the_Guy`, `Detections`, `dev`, `DoctorPepper`, `Douglas_Tuman`, `drukknoopje`, `DumpSurveillance`, `eatfatchips`, `edisondotme`, `EvianX`, `FiatDemise`, `Fierfek`, `FiroSpark`, `FLOS`, `FlyingCoyote`, `GhostXMR`, `GiftcardxXMR`, `glamorous_oak`, `Hanze`, `harlequins`, `HeliosJewelry`, `hiddenbb`, `holysoulfood`, `HydratedBaguette`, `iDrive`, `Isabellas_Coffee`, `ItaliaShop`, `Jahsoldier`, `Janoher`, `JAnon`, `jumanji`, `kafi`, `KambingGanteng`, `knitmachine`, `kyle404moore404`, `lnvpn`, `MadHatter`, `Mapletrade`, `MathNodes`, `MAVMCQ`, `MDS_2025`, `Mek`, `MGold`, `MiCocco`, `MoneroChud`, `monerokon`, `MoneroMAGO`, `MoneroMaster`, `MoneroModel`, `moneromonday`, `Mynymbox`, `Neobees`, `nihilist`, `nobswebdev`, `nthpyrodev`, `OrangeFren`, `Parrotoftwaine`, `Plattelandsbewoner`, `Proteus`, `quadriocellata`, `Radanne`, `rovingtrader`, `S3_Digital`, `SalTheAgorist`, `sct`, `sebp888`, `sepia`, `shortwavesurfer2009`, `SimplifiedPrivacy`, `SlowBearDigger`, `SoulReaver`, `SovereignSkincare`, `SpotifyForXMR`, `TheDutchCheeseBoy`, `TheRenegade`, `UlyssesXYZ`, `untraceable`, `USAGI`, `VagantaEsperantisto`, `VegasDreams`, `virtualp2p`, `wadejbeckett`, `wardsace`, `Willowes`, `xaibott`, `xenu`, `xmrcirculareconomy`, `XMRisCash`, `xmrRedux`, `XmrStreet`, `xmrxmrxmr`, `YuurinBee`
+
+</details>
+
+- **What a badge means:** The site's admins checked someone before they gave it out. That is no guarantee, and no mark behind a name does not mean that someone is real.
+- **Tested:** In Chromium on made up pages: fakes of each kind, real names, learning and forgetting a badge, the trollbox, a profile, and that the site's code can't read which name on your lists it was. Compared with the 535 names in a part of the forum, one was marked by mistake, Monerodon, for monerokon.
+- **Code:** [names.js](app/src/main/assets/names.js)
+
+### Warnings in chats
+
+*Automated tests only*
+
+A bar above an open chat when the other person sent a link that leaves XmrBazaar, when the chat is about money for a trip, or when the site put its warning badge on them. OK takes it away until you load the page again.
+
+- **Why:** Fake login pages are sent in chats, and people on the forum reported that they paid for someone's trip and nobody came.
+- **How it works:** The page looks at the messages that are open, on your device. Your own messages don't count. It knows a link that only starts like the site's address, such as `xmrbazaar.com.login.top`. For trips it looks for English words close to each other, so it misses some and is wrong about others. Nothing is blocked or hidden.
+- **Tested:** In Chromium on a made up chat. Never with a real one.
+- **Code:** [safety.js](app/src/main/assets/safety.js)
+
+### Count the reviews
+
+*Automated tests only*
+
+A button on profiles that reads the newest 200 reviews and counts them: the most on one day, how many are from accounts that had just joined, how many from accounts with the site's warning badge, and the average with and without those.
+
+- **Why:** Many reviews in one day from new accounts are easier to see as a number.
+- **No verdict:** Only numbers. An honest seller can get several reviews in one day, and new people leave real ones. "Just joined" means the month of the review or the one before, because the site only shows the month.
+- **How it works:** Only when you press it. It turns the pages of the reviews with the site's own form, one after the other, at most ten.
+- **Tested:** In Chromium on a made up profile with two pages of reviews. The real form was only looked at.
+- **Code:** [safety.js](app/src/main/assets/safety.js)
+
+### Report a scam
+
+*Automated tests only*
+
+A button on the page of an order that opens the forum's [topic for scam reports](https://xmrbazaar.com/forum/topic/51/) with the form that the admins ask for: the name, the order and its date are filled in. You write what happened and post it yourself.
+
+- **Why:** A report without the order number helps nobody, and looking everything up is work at a bad moment.
+- **How it works:** The three lines wait in the tab until the topic is open, then they go into the box. Nothing is ever posted by itself.
+- **Tested:** In Chromium on a made up order and topic.
+- **Code:** [safety.js](app/src/main/assets/safety.js)
+
 ### Hide comments from flagged people
 
 Comments by accounts that carry the site's warning badge disappear. Off until you turn it on.
@@ -459,6 +515,28 @@ Your own list of words, and listings that have them in their title don't show on
 - **How it works:** The app reads the titles on the page and hides the cards. A line above the list says how many, and one press shows them. Your own listings stay, and so do the pages of sellers and your wishlist.
 - **Tested:** In Chromium on a made up page.
 - **Code:** [browse.js](app/src/main/assets/browse.js), [words.js](app/src/main/assets/words.js)
+
+### New sellers
+
+*Automated tests only*
+
+A small green sprout behind the name of a seller who joined this month or last month, on the homepage, in lists and in searches. A press says which month.
+
+- **Why:** New is not bad, but it is good to know before you send money first.
+- **How it works:** The site only says the month someone joined, so the sprout can't be exact to the day. The app reads the public profile, as a guest and at most four at a time, when a listing comes near the screen, and remembers the month for good. It shares that look with the switch for sellers who are gone. Top Sellers and mediators are skipped.
+- **Tested:** In Chromium on made up pages: this month, last month and older, one look for each seller, and none for Top Sellers.
+- **Code:** [browse.js](app/src/main/assets/browse.js)
+
+### Only Top Sellers
+
+*Automated tests only*
+
+Hides every listing whose seller doesn't have the site's Top Seller badge. Off at first. It is under Listings in the settings.
+
+- **How it works:** The app looks at the badge on the card. A line above the list says how many are hidden, and one press shows them. Your own listings stay, and so do the pages of sellers and your wishlist.
+- **Good to know:** The admins check someone before they give out the badge, but it is no guarantee.
+- **Tested:** In Chromium on a made up page.
+- **Code:** [browse.js](app/src/main/assets/browse.js)
 
 ### Forum icon and red dots
 
@@ -665,6 +743,17 @@ Says what is missing before you publish, and puts your photos back if the site r
 - **Asked for by:** dreamingofelectric in [Cant upload pictures on listings](https://xmrbazaar.com/forum/topic/340/); cause explained by SoulReaver in [post 1895](https://xmrbazaar.com/forum/topic/340/post/1895/#post_1895); SoulReaver in [post 1308](https://xmrbazaar.com/forum/topic/12/post/1308/#post_1308).
 - **How it works:** Checks the form before it is sent, also for photos over the site's limit of 2 MB or in another format than PNG or JPEG. Pressing the button again sends it anyway, since the site's own rules decide. The photos wait in the phone's storage for the page until the listing is through.
 - **Tested:** On a copy of the form that loses photos the way the real one does. Never with a real listing.
+- **Code:** [listing.js](app/src/main/assets/listing.js)
+
+### Photos that fit
+
+*Automated tests only*
+
+When you pick a photo for a listing that the site would refuse, because it is WEBP or AVIF or over 2 MB, it becomes a JPEG that fits. A line under it says so.
+
+- **Why:** The site only takes JPEG and PNG up to 2 MB, and most phones take bigger ones.
+- **How it works:** Right on your device. It is at most 2400 pixels on the longer side. If it is still too big, the quality goes down in steps, and after that the size. That also takes out where and when the photo was taken. Photos that fit already stay as they are, with everything in them.
+- **Tested:** In Chromium on a made up form: a WEBP, and a PNG of 11 MB, which took a quarter of a second. AVIF was not tried.
 - **Code:** [listing.js](app/src/main/assets/listing.js)
 
 ### Drafts
@@ -894,14 +983,21 @@ One switch for anyone who would rather not have an unofficial app do anything wi
 
 *Automated tests only*
 
-Much of what the app does goes unnoticed when it works. These switches put a short line at the bottom left of the page when something happens. Seven of them, each off at first: chats that got reconnected, messages reported as read, what is hidden on a page, votes and subscriptions, drafts that came back, listings without a photo, and checks.
+Much of what the app does goes unnoticed when it works. These switches put a short line at the bottom left of the page when something happens. There is one for each thing the app does by itself, all off at first:
+
+- **In the background:** checks and what they found, alerts that were held back and why, native notifications that arrive, auto replies, updates of the forum search.
+- **In chats and the trollbox:** chats that got reconnected, messages reported as read, warnings about closed connections that were held back, warnings above chats, saved trollbox messages, names for screen readers.
+- **On pages:** what is hidden, with its own count for people you hide, flagged people, listings and trollbox messages, parts left out, look-alike names, your notes beside names, linked @names, red dots in the forum, votes and subscriptions, a repaired map, and going back without loading.
+- **Listings and writing:** drawings for listings, new sellers, public pages that were read for you, photos made to fit or put back, drafts that came back.
+
+What you press yourself, and what you can see anyway, like a theme, has none.
 
 <p align="center">
 <img src="docs/says.webp" width="62%" align="top" alt="The homepage with a small text at the bottom: 17 listings without a photo got a picture">
 </p>
 
 - **What they say:** How many and what, like "Hidden on this page: 3 things by people you hide". Never a name or a text.
-- **Tested:** In Brave, in Firefox and on an emulated Android 15 phone: off at first, and the lines about hidden things and drawings. Not each of the others.
+- **Tested:** In Brave, in Firefox and on an emulated Android 15 phone: off at first, and the lines about hidden things and drawings. In Chromium on made up pages also those about parts left out, profiles that were read, look-alike names, links, notes, flagged people and alerts held back. Not each of the others.
 - **Code:** [tell.js](app/src/main/assets/tell.js)
 
 ## On a PC

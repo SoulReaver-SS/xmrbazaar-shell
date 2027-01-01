@@ -79,6 +79,9 @@ object Alerts {
     /** Hears what each check found, while the app is on the screen. */
     var onChecked: ((String) -> Unit)? = null
 
+    /** Shows what the app is doing in the background, see Prefs.tell(). Any thread may call it. Only there while the app is on the screen. */
+    @Volatile var onTell: ((String, String) -> Unit)? = null
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         // Separate channels, so Android's own settings can mute one kind and keep the others.

@@ -3,7 +3,8 @@
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
 // Expects app, the channel to the app, and prefs = {hidden: names by place, onlyHidden: whether what is unread is all from
-// people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, listingWords: lines of words, whose listings go, mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
+// people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, listingWords: lines of words, whose listings go, topOnly: true leaves only Top Sellers, newSellers,
+// mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
 // on unless false}.
 (function () {
   'use strict';
@@ -451,6 +452,7 @@
     // Away for so long that the feed no longer reaches back: read the pages again.
     if (state.complete && !known) { state.complete = 0; state.next = 1; state.last = today(); }
     state.fed = Date.now();
+    if (window.__bazaarShellTell) window.__bazaarShellTell('looked', 'Read the list of the newest listings, without your login.');
     sortOut(state);
   }
   /** One page of the newest first search: {ids, boosted, end: the day its last listing was posted}. Null after the last page. */
@@ -486,6 +488,7 @@
       });
       sortOut(state);
     }
+    if (window.__bazaarShellTell) window.__bazaarShellTell('looked', 'Read the search to learn how old listings are, without your login.');
   }
   /**
    * Hides the old ones on this page. A listing nobody knows is almost always old, so it goes at once,
@@ -540,38 +543,87 @@
     });
   }
 
+  // Only the ones with the Top Seller badge. It goes by the image, because the words on it can change. Your own stay here as well.
+  function hideOthers() {
+    var own = me();
+    cards().forEach(function (card) {
+      var a = card.querySelector('.listings-product-user a[href*="/user/"]');
+      if (own && a && a.pathname.toLowerCase().indexOf('/user/' + own + '/') === 0) return;
+      if (!card.querySelector('.user-badge[src*="badge_verified_seller"]')) hide(card);
+    });
+  }
+
+  // Two things need a look at a seller's profile: whether they were online in the last 30 days, and when they joined.
+  // So both share their looks and what is known already.
+  //
   // Sellers who have not been online for 30 days. Cards show a badge for today and this week, so only
   // the rest need a look at their profile, a few at a time, before their listing comes on the screen.
-  var SEEN = '__bazaarShellGone', LOOKUPS = 4;
+  //
+  // New sellers get a small sprout behind their name. The site only says the month they joined, so new is this month and
+  // the last one. That never changes, so each seller is looked up once. Top Sellers and mediators need none.
+  var SEEN = '__bazaarShellGone', LOOKUPS = 4, MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   /** See above for how few profiles this needs. */
-  function hideGone() {
-    var seen = read(SEEN) || {}, asked = {}, queue = [], running = 0;
+  function lookAtSellers() {
+    var seen = read(SEEN) || {}, asked = {}, queue = [], running = 0, looked = 0;
     function nameOf(card) {
       var a = card.querySelector('.listings-product-user a[href*="/user/"]');
       return a ? (a.pathname.match(/\/user\/(\w+)/) || [])[1] : null;
     }
-    // seen: {name: [gone, day looked up]}. An older answer still counts until the new one is there.
-    function due(name) { var a = seen[name]; return !a || today() - a[1] >= (a[0] ? 14 : 5); }
-    function apply(name) { cards().forEach(function (c) { if (nameOf(c) === name && !online(c)) hide(c); }); }
+    // seen: {name: [gone, day looked up, month joined: 2026 * 12 + 11 for December 2026, 0 if the site does not say]}. An older answer still counts until the new one is there.
+    function due(name, card) {
+      var a = seen[name];
+      return prefs.gone && !online(card) && (!a || today() - a[1] >= (a[0] ? 14 : 5)) || prefs.newSellers !== false && !vetted(card) && (!a || a.length < 3);
+    }
+    function vetted(card) { return !!card.querySelector('.user-badge[src*="badge_verified"]'); }
+    var date = new Date(), thisMonth = date.getFullYear() * 12 + date.getMonth();
+    /** The sprout. A press says when they joined. */
+    function greet(card) {
+      var a = card.querySelector('.listings-product-user a[href*="/user/"]'), joined = a && (seen[nameOf(card)] || [])[2];
+      if (prefs.newSellers === false || !joined || thisMonth - joined > 1 || vetted(card) || card.querySelector('.bazaar-shell-new')) return false;
+      var said = 'Joined ' + MONTHS[joined % 12].slice(0, 3) + ' ' + Math.floor(joined / 12), sprout = document.createElement('span'), tone = (prefs.paint || {}).good || '#4caf50';
+      sprout.className = 'bazaar-shell-new';
+      sprout.title = said;
+      sprout.tabIndex = 0;
+      sprout.setAttribute('role', 'button');
+      sprout.setAttribute('aria-label', 'New seller. ' + said);
+      sprout.style.cssText = 'display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin:0 2px 0 4px;cursor:pointer;font-size:12px;white-space:nowrap;color:' + tone;
+      sprout.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M11 22v-8.300C10.700 9.800 7.600 7 2.500 7c0 5 3 8 8.500 8zM13 22v-9.800c0-5 3.300-8.200 8.500-8.200 0 5.300-3 8.700-8.500 8.700z"/></svg><b style="font-weight:600"></b>';
+      var toggle = function (e) { e.preventDefault(); e.stopPropagation(); var b = sprout.querySelector('b'); b.textContent = b.textContent ? '' : said; };
+      sprout.addEventListener('click', toggle);
+      sprout.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') toggle(e); });
+      a.after(sprout);
+      return true;
+    }
+    function greetAll(name) {
+      var n = cards().filter(function (c) { return (!name || nameOf(c) === name) && greet(c); }).length;
+      if (n && window.__bazaarShellTell) window.__bazaarShellTell('sellers', n + (n === 1 ? ' listing is' : ' listings are') + ' by a new seller.');
+    }
+    function apply(name) { if (prefs.gone) cards().forEach(function (c) { if (nameOf(c) === name && !online(c)) hide(c); }); }
     function online(card) { return !!card.querySelector('.user-badge[alt^="Online"]'); }
     /** One look at a public profile, as a guest. */
     async function lookUp(name) {
       var text = '';
+      looked++;
       try { text = (await page('/user/' + name + '/')).replace(/\s+/g, ' '); } catch (e) { if (e.message !== '404') throw e; }
       // Some people don't show when they were online. They stay, and are not looked up each time.
       var last = (text.match(/Last online: ([^<]{1,60})/) || [])[1] || '';
       seen = Object.assign(read(SEEN) || {}, seen); // other tabs look people up too
-      seen[name] = [/over 1 month|months ago|year/i.test(last) ? 1 : 0, today()];
+      var since = /Member since ([A-Z][a-z]+) (\d{4})/.exec(text), joined = since ? MONTHS.findIndex(function (m) { return m.slice(0, 3) === since[1].slice(0, 3); }) : -1;
+      seen[name] = [/over 1 month|months ago|year/i.test(last) ? 1 : 0, today(), joined < 0 ? 0 : since[2] * 12 + joined];
       write(SEEN, seen);
       if (seen[name][0]) apply(name);
+      greetAll(name);
     }
     /** One of a few that work through the queue side by side. */
     async function work() {
       running++;
       while (queue.length && !document.hidden) {
-        try { await lookUp(queue.shift()); } catch (e) { queue = []; } // the site has enough for now
+        try { await lookUp(queue.shift()); } catch (e) { queue = []; if (app && prefs.log) app.postMessage('safety:ERROR looking at a seller: ' + e.message); } // the site has enough for now
       }
-      running--;
+      if (--running || !looked) return;
+      if (app && prefs.log) app.postMessage('safety:looked at ' + looked + ' sellers, ' + Object.keys(seen).length + ' known');
+      if (window.__bazaarShellTell) window.__bazaarShellTell('looked', 'Looked at ' + looked + (looked === 1 ? ' profile' : ' profiles') + ' of sellers, without your login.');
+      looked = 0;
     }
     function start() { for (var n = Math.min(LOOKUPS - running, queue.length); n > 0; n--) work(); }
     var near = new IntersectionObserver(function (entries) {
@@ -582,13 +634,13 @@
         if (name && !asked[name]) { asked[name] = 1; queue.push(name); }
       });
       start();
-    }, { rootMargin: '3000px 0px' });
+    }, { rootMargin: prefs.gone ? '3000px 0px' : '400px 0px' });
     cards().forEach(function (card) {
-      if (online(card)) return;
       var name = nameOf(card);
-      if (seen[name] && seen[name][0]) hide(card);
-      if (due(name)) near.observe(card);
+      if (prefs.gone && !online(card) && seen[name] && seen[name][0]) hide(card);
+      if (name && due(name, card)) near.observe(card);
     });
+    greetAll();
     document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
   }
 
@@ -600,11 +652,11 @@
     if (prefs.forumSearch !== false) addForumSearch();
     watchPerson();
     if (!browsing) return;
-    [prefs.bare && hideBare, (prefs.listingWords || []).length > 0 && hideWords].filter(Boolean).forEach(function (run) {
+    [prefs.bare && hideBare, (prefs.listingWords || []).length > 0 && hideWords, prefs.topOnly && hideOthers].filter(Boolean).forEach(function (run) {
       run();
       new MutationObserver(run).observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
     });
     if (prefs.old) hideOldListings().catch(function (e) { console.warn('Listing ages: ' + e.message); });
-    if (prefs.gone) hideGone();
+    if (prefs.gone || prefs.newSellers !== false) lookAtSellers();
   });
 })();

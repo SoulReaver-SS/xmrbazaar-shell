@@ -117,7 +117,10 @@ class InstantListener(private val context: Context, private val brief: Boolean =
                 data.startsWith("answer:") -> JSONObject(data.removePrefix("answer:")).let { waiting[it.optInt("id")]?.complete(it) }
                 brief -> Unit
                 data.startsWith("message:") -> arrived(JSONObject(data.removePrefix("message:")))
-                data.startsWith("replied:") -> Prefs(context).lastAutoReply = System.currentTimeMillis()
+                data.startsWith("replied:") -> Prefs(context).run {
+                    lastAutoReply = System.currentTimeMillis()
+                    tell("reply", "Sent your auto reply to someone.")
+                }
                 // Nothing was sent, so the next message may try again.
                 data.startsWith("notreplied:") -> Prefs(context).run { autoReplied = autoReplied - data.removePrefix("notreplied:") }
             }

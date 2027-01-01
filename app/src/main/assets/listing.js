@@ -2,12 +2,14 @@
 // the "my listing complies" box is not ticked. This names what is missing before you submit, and
 // puts the photos back if the form returns anyway.
 //
-// Expects prefs = {keepPhotos: boolean, on unless false}.
+// A photo that the site would refuse, because it is WEBP or AVIF or over 2 MB, becomes a JPEG that fits the moment you pick it.
+//
+// Expects prefs = {keepPhotos, fitPhotos: booleans, on unless false}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellListing) return;
   window.__bazaarShellListing = true;
-  if (prefs.keepPhotos === false) return;
+  if (prefs.keepPhotos === false && prefs.fitPhotos === false) return;
   var SENT = 'bazaarShellListingSent', MAX_PHOTO = 2 * 1024 * 1024;
 
   // Photos wait in the page's storage on this phone, until the listing is through or a new one starts.
@@ -59,6 +61,51 @@
       back++;
     }
     if (back) say(form, [back === 1 ? 'Your photo is back.' : 'Your ' + back + ' photos are back.'], refused ? 'The site refused the listing. Check its message, then publish again.' : 'They were kept with your draft.');
+    if (back && window.__bazaarShellTell) window.__bazaarShellTell('kept', 'Put ' + back + (back === 1 ? ' photo' : ' photos') + ' back into the form.');
+  }
+
+  // ---- photos that fit ----------------------------------------------------------------------------
+  var ROOM = MAX_PHOTO - 20000, WIDEST = 2400;
+  function fine(file) { return /^image\/(jpe?g|png)$/.test(file.type) && file.size <= MAX_PHOTO; }
+  function size(bytes) { return bytes < 1e6 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB'; }
+  /** The same picture as a JPEG under 2 MB: first with less quality, then smaller. Null if the browser can't read it. */
+  async function fitted(file) {
+    var picture;
+    try { picture = await createImageBitmap(file); } catch (e) { return null; }
+    var scale = Math.min(1, WIDEST / Math.max(picture.width, picture.height)), canvas = document.createElement('canvas'), blob = null;
+    for (var tries = 0; tries < 8; tries++, scale *= 0.8) {
+      canvas.width = Math.max(1, Math.round(picture.width * scale));
+      canvas.height = Math.max(1, Math.round(picture.height * scale));
+      var c = canvas.getContext('2d');
+      c.fillStyle = '#fff'; // a JPEG has nothing see-through
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      for (var quality of [0.9, 0.8, 0.7]) {
+        blob = await new Promise(function (done) { canvas.toBlob(done, 'image/jpeg', quality); });
+        if (blob && blob.size <= ROOM) { picture.close(); return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }); }
+      }
+    }
+    picture.close();
+    return null;
+  }
+  /** Swaps the photo in a field for one that fits. Says so under the field. */
+  async function fit(input) {
+    var file = input.files[0], note = input.nextElementSibling;
+    if (note && note.className === 'bazaar-shell-fitted') note.remove();
+    if (!file || prefs.fitPhotos === false || fine(file) || !/^image\//.test(file.type)) return;
+    var from = Date.now(), better = await fitted(file);
+    if (app && prefs.log) app.postMessage('safety:' + (better ? '' : 'ERROR ') + 'a photo, ' + file.type.slice(0, 20) + ' ' + size(file.size) + (better ? ' became a JPEG of ' + size(better.size) : ' could not be read or made small enough') + ', ' + (Date.now() - from) + ' ms');
+    if (!better || input.files[0] !== file) return; // you may have picked another meanwhile
+    var transfer = new DataTransfer();
+    transfer.items.add(better);
+    input.files = transfer.files;
+    note = document.createElement('p');
+    note.className = 'bazaar-shell-fitted';
+    note.setAttribute('role', 'status');
+    note.style.cssText = 'margin:4px 0;font-size:14px';
+    note.textContent = 'The site takes JPEG and PNG up to 2 MB, so this is now a JPEG of ' + size(better.size) + '.';
+    input.after(note);
+    if (window.__bazaarShellTell) window.__bazaarShellTell('fitted', 'A photo was made to fit: ' + size(better.size) + '.');
   }
 
   function labelOf(field) {
@@ -119,13 +166,23 @@
     }
     var form = input.form, warned = '';
     var draft = prefs.drafts !== false && localStorage.getItem('__bazaarShellDraft:' + location.pathname);
-    quietly(sent === location.pathname || draft ? restore(form, sent === location.pathname) : forget());
+    if (prefs.keepPhotos !== false) quietly(sent === location.pathname || draft ? restore(form, sent === location.pathname) : forget());
     sessionStorage.removeItem(SENT);
 
+    var fitting = 0;
     form.addEventListener('change', function (e) {
-      if (e.target.type === 'file') quietly(keep(e.target));
+      if (e.target.type !== 'file') return;
+      fitting++;
+      quietly(fit(e.target).catch(function (x) { console.warn('Listing photos: ' + x.message); }).then(function () { fitting--; if (prefs.keepPhotos !== false) return keep(e.target); }));
     });
     form.addEventListener('submit', function (e) {
+      if (fitting) { // a big photo takes a moment
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        say(form, ['One moment, a photo is still being made smaller.'], 'Then press the button again.');
+        return;
+      }
+      if (prefs.keepPhotos === false) return;
       var list = missing(form);
       // A draft may be unfinished, only its photos matter.
       if (e.submitter && e.submitter.name === 'save_as_draft') list = list.filter(function (x) { return x[0].type === 'file'; });

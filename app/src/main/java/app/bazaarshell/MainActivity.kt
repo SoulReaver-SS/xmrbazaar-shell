@@ -189,6 +189,7 @@ class MainActivity : AppCompatActivity() {
         val name = data.substringAfter(':').takeIf { it.matches(NAME) }.orEmpty()
         when (data.substringBefore(':')) {
             "menu" -> showMenu()
+            "safety" -> data.removePrefix("safety:").let { if (it.startsWith("ERROR ")) Logbook.wrong(this, Faults.words(it.removePrefix("ERROR "))) else Logbook.add(this, "page: ${Faults.words(it)}") }
             "problem" -> pageProblem(tab, data.removePrefix("problem:"))
             "missing" -> Logbook.wrong(this, "on a page (${Logbook.page(tab.web?.url.orEmpty())}): a part of the site's page is not there, ${data.removePrefix("missing:").filter { it.isLetterOrDigit() || it in ".#-_ " }.take(300)}")
             "replies" -> Replies(this, prefs).pick(::insertReply)
@@ -314,8 +315,11 @@ class MainActivity : AppCompatActivity() {
             web.reload()
         }
         resumed = true
+        Alerts.onTell = { kind, text ->
+            runOnUiThread { web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('$kind', ${JSONObject.quote(text)})", null) }
+        }
         Alerts.onChecked = { found ->
-            web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('checks', ${JSONObject.quote("Checked at $found")})", null)
+            prefs.tell("checks", "Checked at $found")
             forumChanged()
         }
         music.play(prefs, true)
@@ -355,6 +359,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         resumed = false
         Alerts.onChecked = null
+        Alerts.onTell = null
         music.play(prefs, false)
         trackMessenger(web.url)
         web.onPause()
@@ -468,6 +473,14 @@ class MainActivity : AppCompatActivity() {
             .put("partialCopy", prefs.partialCopy)
             .put("clearButton", prefs.clearButton)
             .put("readNow", prefs.readNow)
+            .put("newSellers", prefs.newSellers)
+            .put("topOnly", prefs.topOnly)
+            .put("lookAlikes", prefs.lookAlikes)
+            .put("chatWarnings", prefs.chatWarnings)
+            .put("reviewCheck", prefs.reviewCheck)
+            .put("scamReport", prefs.scamReport)
+            .put("fitPhotos", prefs.fitPhotos)
+            .also { if (live) it.put("friends", JSONArray(prefs.followed + prefs.notes.keys)) }
             .put("log", prefs.keepLog)
             .put("quietVotes", prefs.quietVotes)
             .put("postLinks", prefs.postLinks)
@@ -487,7 +500,7 @@ class MainActivity : AppCompatActivity() {
             .put("font", theme.chosen(Choice.FONT))
             .put("music", JSONObject().put("on", !prefs.musicOff).takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } })
         val files = listOfNotNull(
-            "problems.js", "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
+            "problems.js", "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "names.js", "safety.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
             "photos.js", "access.js", "player.js",
             theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
         )

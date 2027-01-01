@@ -170,6 +170,7 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 | `section:NAME,1,NUMBER`, `section:NAME,0,NUMBER` | a Follow button on the forum was pressed. NAME is a section as in its address, or `*` for the whole forum. Topics up to NUMBER count as known |
 | `topic:NUMBER,POST` | a forum topic is open, with this as its newest post on the page. So its red dot can go, and nothing up to there alerts |
 | `problem:{...}`, `missing:PARTS` | an error in our code on a page, and parts of the site's page that aren't there. Only while you keep a log |
+| `safety:TEXT` | a line for the log from `names.js`, `safety.js`, `listing.js` or the looks at sellers. Only while you keep a log |
 | `threads:[...]` | threads on this page of the forum that no check has seen yet. It comes from a page, so `ForumNew.fromPage` only takes what fits |
 | `forumclear:NUMBER` | Clear was pressed in the list of what is new. Topics up to NUMBER count as known |
 | `music:1`, `music:0` | the button for your own music |
@@ -212,14 +213,16 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | [player.js](app/src/main/assets/player.js) | the button for your own music | the sound is not in the page, so it goes on from page to page: `Music.kt`, or `sound.js` in the unseen page |
 | [read.js](app/src/main/assets/read.js) | tells the site which messages you have read | only on messenger pages. Uses the site's own functions and variables, like `reconnect.js` |
 | [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
+| [names.js](app/src/main/assets/names.js) | the warning behind look-alike names | the list it starts with is at the top, see section 11. The real name sits in a closed shadow root, because it can be from your own lists |
+| [safety.js](app/src/main/assets/safety.js) | the bar above chats, the count of reviews, the scam report | they only tell, and never hide, block or post |
 | [trollbox.js](app/src/main/assets/trollbox.js) | trollbox over the whole screen, on which side it is, how see-through, an X that a finger can hit, and opening it for an alert | the address of such an alert ends in `#trollbox` |
 | [repeats.js](app/src/main/assets/repeats.js) | repeats and words in the trollbox, and what goes to the saved chat and to the alerts | only looks at the page, never at the socket. See section 11 |
 | [problems.js](app/src/main/assets/problems.js) | tells the log about errors on a page | runs first. Does nothing unless you keep a log |
 | [words.js](app/src/main/assets/words.js) | the rules for lists of words, and the fingerprint of a message | comes before the rest, because `browse.js` and `repeats.js` use it. The extension's background part uses the same file |
 | [drafts.js](app/src/main/assets/drafts.js) | keeps what you type in forum posts and listings for 14 days | never hidden fields, passwords, chats or orders |
-| [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form | photos wait in IndexedDB on the site's address |
+| [listing.js](app/src/main/assets/listing.js) | keeps the photos of a new listing when the site refuses the form, and makes them fit | photos wait in IndexedDB on the site's address. The form waits until a photo is ready |
 | [photos.js](app/src/main/assets/photos.js) | drawings for listings without a photo | goes by the label on the card, and draws lots every time a page loads. In the app the pictures have an address on the site that `shouldInterceptRequest` answers, so no request leaves the phone. In the extension the background part hands them over, because a page can't open the extension's files |
-| [tell.js](app/src/main/assets/tell.js) | the short lines about what the app just did | off at first, a switch for each kind (`Prefs.TELLS`). Only how many and what, never a name or a text, because the site can read them |
+| [tell.js](app/src/main/assets/tell.js) | the short lines about what the app just did | off at first, a switch for each kind (`Prefs.TELLS`). Parts without a page say theirs through `prefs.tell()`, or `tell()` in `background.js`, and the page in front shows it. Code that runs among the site's own scripts sends an event instead. Only how many and what, never a name or a text, because the site can read them |
 | [access.js](app/src/main/assets/access.js) | names for screen readers on buttons that have none | |
 | [season.js](app/src/main/assets/season.js) | snow, rain, bats, Matrix rain and the other scenes | section 10. Only loaded for a theme that has a scene, or with snow or rain on |
 | `art-*.js` | drawings some scenes need, with source and license at the top | loaded only for that theme |
@@ -513,6 +516,14 @@ The site is not told about any of this. Its code on the page could work out who 
 
 **The page waits for the answer.** New messages stay invisible until it is there, 0.8 seconds at most, or a repeat would flash up. If no answer comes they show.
 
+### Look-alike names
+
+[names.js](app/src/main/assets/names.js) has the list of Top Sellers and mediators from a day that is written there, and two admins who never drop off. What a page shows comes on top: `learned` are names that had a badge, `gone` are those from the list that showed without one, `met` are people from your lists of sales and purchases. It goes by the image of the badge (`badge_verified_seller.png`, `badge_verified.png`, `badge_admin…`), since the admins said that its name will change. How the admin's badge is called was guessed, which is why the two are in the code.
+
+`bones()` turns a name into what the eye sees, `apart()` counts the letters that differ, and `like()` decides. Both the list and its limits were tried against 535 names from the forum, and one real name was marked. Before you loosen a limit, try that again.
+
+**With each release** put a fresh list into `SELLERS` and into [FEATURES.md](FEATURES.md#look-alike-names), with its date.
+
 ### Notes
 
 Stored by the name in lower case: the text, a kind (just a note, good, careful, avoid, AI account) and the date. The kind is also an icon beside the name. The shapes differ, not only the colors, so they can be told apart without seeing color.
@@ -594,10 +605,11 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Alerts | `message_detail` (0 that, 1 who, 2 what), `full_alerts`, `watchdog`, `follow_forum`, `thread_alerts`, `watch_prices`, `new_version`, `icon_on_alerts`, `show_count` (extension) |
 | People | `hidden`, `trollbox_shown`, `forum_shown`, `comments_shown`, `listings_shown`, `messages_shown`, `followed`, `follow_not_listings`, `follow_not_forum`, `notes` |
 | Watching | `searches`, `words_not_listings`, `words_forum`, `words_trollbox`, `forum_sections` |
+| Safety | `look_alikes`, `chat_warnings`, `review_check`, `scam_report` |
 | Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
-| Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
+| Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `top_only`, `new_sellers`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `fit_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, `tell_reconnect`, `tell_read`, `tell_hidden`, `tell_votes`, `tell_drafts`, `tell_photos`, `tell_checks`, and `keep_log` from above |
+| Dev | `account_off`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
 | What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `forum_read`, `unplugged`, `chats_since`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
@@ -609,7 +621,9 @@ Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off
 | Name | What |
 |---|---|
 | `__bazaarShellCss` | the finished theme colors |
-| `__bazaarShellAges`, `__bazaarShellGone` | which listings are old, which sellers were not online |
+| `__bazaarShellAges`, `__bazaarShellGone` | which listings are old, which sellers were not online and the month each one joined |
+| `__bazaarShellNames` | who had a badge, who has none anymore, and the names on your lists of sales and purchases, which the site knows anyway |
+| `__bazaarShellScam` | the first lines of a scam report, only for that tab and only until the topic is open |
 | `__bazaarShellDraft:PATH`, `__bazaarShellDraftSent` | drafts |
 | `__bazaarShellDraft`, `__bazaarShellReload` | what you were typing when a dropped chat loads the page again, only for that tab |
 | `__bazaarShellSnow`, `__bazaarShellRain` | snow on the ground, for half an hour, and how wet the page is, for 20 minutes |
@@ -638,6 +652,7 @@ The app opens your account, so here is the short way to check the claims.
 | an auto reply | only if you wrote one and turned it on | `__bazaarShellAutoReply` |
 | `mark_as_read` for a chat | when you press Mark as read, and when a new message is on your screen in the open chat, unless `read_now` is off | `__bazaarShellMarkRead`, `read.js` |
 | your vote or subscription | when you press the site's button for it | `press` in `browse.js` |
+| turning the pages of someone's reviews | only when you press Count the reviews. It is the site's own form, so it goes out with your login | `turn` in `safety.js` |
 | a report of a listing | only when you press the flag or the button for it, and after the seconds to undo. Both are off at first | `send` in `report.js` |
 | the site's own "mark as read" form | only when you press Clear | `clearNotifications` in `browse.js` |
 | your sign-up for its push notifications | only while native notifications are on: once, then with every backup check, or every 3 hours without one, and when you turn them off | `NativePush`, `signup.js` |
@@ -676,7 +691,11 @@ None of this is promised by the site. When something here breaks after a change 
 | the site's sentences in the notifications, like `New order #… for …` | the words of alerts (`News.kt`). An unknown sentence is shown as it is |
 | `.order-page-…`, `.view-order-status-…`, `/my-sales/`, `/my-purchases/`, `.review` | full details in alerts |
 | `/rss`, `/wishlist/NAME/`, `.listings-product`, `.listings-boosted` | watching listings and prices |
-| `/search/?action=search_listings&sort_by_form=new…`, `Published on:`, `Last online:` | old listings, sellers who are gone |
+| `/search/?action=search_listings&sort_by_form=new…`, `Published on:`, `Last online:`, `Member since` | old listings, sellers who are gone, new sellers |
+| the images `badge_verified_seller`, `badge_verified`, `badge_warning` | look-alike names, only Top Sellers, flagged people |
+| `.review-header`, `(Member since …)` in `.review-date`, the form with the page numbers under the reviews | counting reviews |
+| `#messages_container`, `.msg-mine`, `#messages_convo_username`, `#messages_convo_badges` | warnings in chats |
+| `.order-page-header`, `/forum/topic/51/` and its `#content` | the scam report |
 | `/forum/`, `.forum-category`, `.forum-topic`, `.forum-post[id^=post_]`, `.forum-mention` | forum search, followed people, links on names |
 | `.trollbox-…`, `.comment`, `.msg-convo`, links to `/user/NAME/` | hiding, notes |
 | `.forum-post-rating`, `.forum-post-id`, `.view-listing-upvotes`, forms with an `action` field | votes, subscriptions, links on post numbers |
@@ -699,7 +718,8 @@ It is a small site, and it is not ours.
 
 - No check more often than every 5 minutes. Watching things starts at 15, wishlists at 60, and following is set to once a day at first.
 - Forum pages one at a time with a pause of 350 ms. The full copy is loaded once, and only if you ask for it.
-- Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days.
+- Sellers are looked up at most four at a time, only for listings close to the screen, and the answer counts for 5 to 14 days. The month someone joined is asked once.
+- Reviews are read one page after the other with a pause, at most ten, and only when you press the button.
 - The trollbox is asked for 30 messages every hour at first, in one short connection.
 - Listing ages take a few search pages once. After that the RSS feed is enough, at most once a minute.
 - With native notifications the account is looked at once an hour instead of every few minutes, and once after each visit.

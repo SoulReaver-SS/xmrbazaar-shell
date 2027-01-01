@@ -12,6 +12,7 @@
   /** Shows it later, unless the connection is back by then. Time in which you don't look at the page does not count. */
   function hold(id, show) {
     if (held[id]) { held[id].show = show; return; }
+    document.dispatchEvent(new Event('bazaarshell-quiet')); // for the line on the screen, see tell.js
     var one = held[id] = { show: show, seconds: 0 };
     one.timer = setInterval(function () {
       if (document.hidden || !navigator.onLine || (one.seconds += 1000) < WAIT) return;

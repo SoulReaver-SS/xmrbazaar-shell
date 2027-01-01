@@ -12,7 +12,11 @@
       for (var i = 0; i < document.scripts.length; i++) {
         var code = document.scripts[i].textContent, from = code.indexOf(open), to = code.indexOf("')", from);
         if (from === -1 || to === -1) continue;
-        try { return parse(code.slice(from + open.length, to)); } catch (again) { /* not this one */ }
+        try {
+          var places = parse(code.slice(from + open.length, to));
+          document.dispatchEvent(new Event('bazaarshell-map')); // for the line on the screen, see tell.js
+          return places;
+        } catch (again) { /* not this one */ }
       }
       throw e;
     }

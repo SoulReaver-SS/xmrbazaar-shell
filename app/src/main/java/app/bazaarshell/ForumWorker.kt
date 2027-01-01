@@ -41,6 +41,7 @@ class ForumWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 setProgress(workDataOf(LINE to line))
                 if (!quiet) notifications.notify(ID, notification(line))
             }
+            Prefs(applicationContext).tell("search", "The forum search is up to date.")
             Result.success()
         } catch (e: IOException) {
             Logbook.wrong(applicationContext, "when copying the forum, try ${runAttemptCount + 1}", e)

@@ -235,6 +235,7 @@ object NativePush {
         // About no page in particular, right after a sign-up.
         val greeting = !other && now - greetedAt < GREETING && now - prefs.pushes.testAt > GREETING && link.removePrefix(Alerts.SITE) in setOf("", "/")
         if (!greeting) prefs.pushes = prefs.pushes.run { copy(came = came + 1, last = now) }
+        prefs.tell("push", "The site sent a native notification.")
         Logbook.add(
             context, "push: for ${if (to.isEmpty()) "nobody in particular" else if (other) "ANOTHER account than the one signed up (${to.length} characters, yours has ${push.who?.length})" else "this account"}, " +
                 "about ${if (link.isEmpty()) "no page" else Logbook.page(link)}, ${said.optString("title").length} and ${said.optString("body").length} characters of text, fields: ${(said.keys().asSequence() + data.keys().asSequence().map { "data.$it" }).joinToString(" ")}"

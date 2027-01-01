@@ -187,12 +187,16 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Hide people](FEATURES.md#hide-people), everywhere or only in the places you pick
 - [Follow, Hide and your note on profiles](FEATURES.md#buttons-on-profiles), like LocalMonero had
 - [Private notes](FEATURES.md#private-notes)
+- [A warning behind look-alike names](FEATURES.md#look-alike-names), with the real name in it, automated tests only
+- [Warnings in chats](FEATURES.md#warnings-in-chats) about links that leave the site and money for trips, automated tests only
+- [Counts someone's reviews](FEATURES.md#count-the-reviews), and [starts a scam report](FEATURES.md#report-a-scam) for the forum, automated tests only
 - [Hide comments from flagged people](FEATURES.md#hide-comments-from-flagged-people)
 
 **Browsing and selling**
 - [Hide sellers gone for 30 days](FEATURES.md#hide-sellers-gone-for-30-days)
 - [Hide listings older than 30 days](FEATURES.md#hide-listings-older-than-30-days)
-- [Hide listings without a photo](FEATURES.md#hide-listings-without-a-photo), or [with words you pick](FEATURES.md#hide-listings-by-words), automated tests only
+- [Hide listings without a photo](FEATURES.md#hide-listings-without-a-photo), or [with words you pick](FEATURES.md#hide-listings-by-words), or all but [Top Sellers](FEATURES.md#only-top-sellers), automated tests only
+- [A sprout behind new sellers](FEATURES.md#new-sellers), automated tests only
 - [Forum search](FEATURES.md#forum-search), best match or newest first
 - [Forum icon and red dots](FEATURES.md#forum-icon-and-red-dots) for new threads and posts you follow, automated tests only
 - [Buttons for BBCode](FEATURES.md#buttons-for-bbcode) with a preview, automated tests only
@@ -201,7 +205,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Hide parts of the homepage](FEATURES.md#hide-parts-of-the-homepage), each with its own switch
 - [Drawings for listings without a photo](FEATURES.md#drawings-for-listings-without-a-photo) in place of the gray picture
 - [A bigger box to write in](FEATURES.md#bigger-writing-box) for forum posts and listings, that grows with the text
-- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
+- [Keeps the photos of a new listing](FEATURES.md#keep-listing-photos) when the form comes back with an error, and [makes photos fit](FEATURES.md#photos-that-fit), automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/340/)</sup>
 - [Clear all notifications](FEATURES.md#clear-notifications) at once
 - [Copy part of an order note](FEATURES.md#copy-part-of-an-order-note), automated tests only <sup>[forum](https://xmrbazaar.com/forum/topic/360/)</sup>
 - [Report a listing](FEATURES.md#report-a-listing-with-one-click) with one click and a few seconds to undo it, off at first, automated tests only

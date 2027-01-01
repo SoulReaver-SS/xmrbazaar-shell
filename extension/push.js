@@ -117,6 +117,7 @@ Shell.push = {
     // About no page in particular, right after a sign-up.
     const greeting = !other && now - this.greeted < GREETING && now - (await state('push_test', 0)) > GREETING && ['', '/'].includes(link.replace(SITE, ''));
     if (!greeting) await count({ came: ((await state('pushes', NO_PUSHES)).came || 0) + 1, last: now });
+    await tell('push', 'The site sent a native notification.');
     await Shell.log(`push: arrived for ${!to ? 'nobody in particular' : other ? `ANOTHER account than the one signed up (${to.length} characters, yours has ${who.length})` : 'this account'}, about ${link ? Shell.pageOf(link) : 'no page'}, ` +
       `${title.length} and ${body.length} characters of text, fields: ${[...Object.keys(said), ...Object.keys(said.data || {}).map((k) => 'data.' + k)].join(' ')}`);
     if (greeting) {

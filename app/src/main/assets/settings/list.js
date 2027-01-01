@@ -202,6 +202,9 @@ Shell.list = function (s, ui, host) {
       flag('show_notes', 'Private notes on people', 'A small icon next to the name', 'A memo about someone that only you can read, like "paid late". A small icon next to their name reminds you: a check for good, an exclamation mark for careful, a cross for avoid, a robot for AI accounts. {Tap} the icon to read the note.', { words: 'memo label' }),
       open('Your notes', notes.length ? many(notes.length, 'note', 'notes') : 'None yet', 'Everything you wrote about people, to read, change or delete.', 'Open', page('notes'), { words: 'delete all notes clear' }),
     ] },
+    { title: 'Look-alike names', items: [
+      flag('look_alikes', 'Warn about look-alike names', '"Not JAnon" behind a fake', 'A red mark behind a name that is almost the same as one you can trust, like with an l in place of an I, and the real name in it. It compares with the admins, mediators and Top Sellers of the site, and with people you follow, noted or traded with. The list starts with the Top Sellers of November 30, 2026, and learns from the badges on pages you open. It stays ' + (APP ? 'on this phone' : 'in this browser') + '. No mark is not a promise that someone is real, and a badge means the admins checked someone, not a guarantee.', { untested: true, words: 'fake impersonate scam copy similar' }),
+    ] },
     { title: 'On the pages', items: [
       flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the parrot menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
       flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
@@ -237,11 +240,16 @@ Shell.list = function (s, ui, host) {
       pick('Pictures for listings without a photo', s.on('hide_no_photo') ? 'Nothing to show, those listings are hidden' : 'In place of the gray picture', 'A drawing for each kind of listing, another one every time a page loads. It has its own setting, so it does not change with your theme. An offer you open stays as it is. The cameras are artwork by AilliA, whose placeholder images inspired all of this. The other drawings are our own.',
         PHOTOS, s.noPhoto, (v) => save({ no_photo: v }), { faded: s.on('hide_no_photo'), previews: ui.photos, pic: (choose) => ui.photoBox(s.noPhoto, PHOTOS, choose), body: () => ui.photoStrip(s.noPhoto), words: 'placeholder image camera minimalist black static' }),
     ] },
+    { title: 'Know the seller', items: [
+      flag('new_sellers', 'Mark new sellers', 'A green sprout behind the name', 'In lists and search: a small sprout behind sellers who joined this month or last. The site only says the month. {Tap} it to see which. Looks up each seller once while you scroll' + (APP ? ', which uses a little data.' : '.') + ' Top Sellers and mediators are skipped.', { untested: true, words: 'sprout account age joined fresh' }),
+      flag('review_check', 'Count the reviews', 'A button on profiles', 'A button on a profile that reads the newest 200 public reviews and counts them: how many came on one day, how many are from accounts that had just joined or have a warning badge, and the average without those flagged. Only numbers, what they mean is up to you.', { untested: true, words: 'fake rating stars average' }),
+    ] },
     { title: 'Hide listings', items: [
       flag('hide_gone', 'Dead listings', 'Sellers gone for 30 days', 'In lists and search: listings of sellers who have not been online for 30 days. Looks up each seller once while you scroll' + (APP ? ', which uses a little data.' : '.'), { words: 'stale ghost offline seller' }),
       flag('hide_old', 'Old listings', 'Posted over 30 days ago', 'In lists and search, by the date they were posted. Reads those dates once' + (APP ? ', under 1 MB.' : '.') + ' Boosted listings stay.', { words: 'stale age date' }),
       open('Listings with words you pick', s.lines('listing_words').join(', ') || 'None yet', 'In lists and search: listings with words in their title that you don\'t want to read. A line above the list shows them again. Your own listings stay.', 'Change',
         () => ui.lines('Hide listings by words', 'listing_words', 'One per line. All words of a line must be in the title, and a word with - in front must not.', 'gift card\nphone case -leather'), { words: 'filter keyword block' }),
+      flag('top_only', 'Show only Top Sellers', 'The ones with the yellow badge', 'In lists and search: hides everyone without that badge. A line above the list shows them again. Your own listings stay. The admins check someone before they give it out, but it is no guarantee.', { untested: true, words: 'verified badge vetted trusted' }),
       flag('hide_no_photo', 'Listings without a photo', 'Jobs and services too', 'If they can\'t be bothered to add a photo, why should you be bothered to look? This hides jobs, services and wanted ads without one too. Your own listings stay.', { words: 'no image picture' }),
     ] },
     { title: 'Report', items: [
@@ -252,6 +260,7 @@ Shell.list = function (s, ui, host) {
     ] },
     { title: 'Selling', items: [
       flag('keep_photos', 'Keep listing photos', 'If the site refuses your listing', 'When you create a listing: tells you what is missing before you publish, and puts your photos back if the site refuses the listing.', { untested: true }),
+      flag('fit_photos', 'Make photos fit', 'WEBP, AVIF or over 2 MB', 'The site only takes JPEG and PNG up to 2 MB. Any other photo you pick for a listing becomes a JPEG that fits, right ' + (APP ? 'on this phone' : 'in this browser') + '. That also takes out where and when it was taken. Photos that fit already stay as they are.', { untested: true, words: 'convert shrink jpeg upload size' }),
     ] },
   ];
 
@@ -348,6 +357,10 @@ Shell.list = function (s, ui, host) {
       flag('partial_copy', 'Copy part of an order note', APP ? 'Hold a word to pick it' : 'Select only what you need', `When someone leaves a note on an order, the website always copies all of it. With this on, ${APP ? 'hold a word, like a tracking number, and copy only that' : 'select only the part you need, like a tracking number'}. Addresses and codes that stand alone, and encrypted messages, are still copied whole.`, { untested: true }),
       flag('access', 'Names for screen readers', APP ? 'For TalkBack' : 'For the messenger', 'Reads out the messenger\'s buttons, chats and messages by name. You notice nothing otherwise.', { untested: true, words: 'accessibility blind' }),
     ] },
+    { title: 'Stay safe', items: [
+      flag('chat_warnings', 'Warnings in chats', 'Links, trip money, flagged people', 'A bar above an open chat when the other person sent a link that leaves XmrBazaar, when it is about money for a trip, or when the site put a warning badge on them. Read ' + (APP ? 'on this phone' : 'in this browser') + ' only, and nothing is blocked. OK takes it away.', { untested: true, words: 'phishing scam travel flight badge' }),
+      flag('scam_report', 'Scam report button on orders', 'Starts the form for you', 'A button on the page of an order that opens the forum\'s topic for scam reports, with the name, order and date in the form the admins ask for. You write what happened and post it yourself.', { untested: true, words: 'fraud admin forum' }),
+    ] },
     { title: 'Replies', items: [
       flag('show_replies', 'Saved replies button', 'Above the message box', 'Above the message box in a chat. {Tap} it to fill in a message you wrote before. You still press send yourself.', { words: 'template quick' }),
       open('Edit saved replies', replies.length ? replies.length + ' saved' : 'None yet', 'The messages you send often, for example: Yes, still available. Ships within 2 days.', 'Open', page('replies')),
@@ -384,14 +397,39 @@ Shell.list = function (s, ui, host) {
       { title: 'To try out', items: [
         flag('simple_orders', 'Simple order alerts', 'From your lists, no order is opened', `For order alerts the {it} opens the page of the order, and the first time it looks whether that took the notification off the bell. With this on it never opens an order by itself. The person, item, price and status then come from your lists of sales and purchases, and the payment and order note stay out. The log says which way each alert took.`, { account: true, faded: !s.on('full_alerts'), untested: true, words: 'bell read notification page' }),
       ] },
-      { title: say('Show what the {it} is doing'), note: 'Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text.', items: [
+      { title: say('Show what the {it} is doing'), note: 'Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text. What you press yourself, and what you can see anyway, like a theme, has none.', items: [
+        tell('checks', 'Checks', 'When one ran and what it found', 'When a check for news ran, and what it found.'),
+        tell('held', 'Alerts that were held back', 'How many, and why', 'When a check found something and gave no alert for it, for example because the bell of the site already says it.'),
+        !FIREFOX && tell('push', 'Native notifications', 'When one arrives', 'When one arrives from the site.'),
+        APP && tell('reply', 'Auto replies', 'When one was sent', 'When your auto reply was sent.'),
+      ] },
+      { title: 'In chats and the trollbox', items: [
         tell('reconnect', 'Chats that got reconnected', 'When one came back', 'When the site closed the connection of the messenger or the trollbox, and the {it} opened it again.'),
         tell('read', 'Messages reported as read', 'When the red dot can go', 'When the {it} told the site that you read a chat, so the red dot can go.'),
-        tell('hidden', 'What is hidden on a page', 'How many, never who', 'How many things by people you hide, and how many stale listings.'),
+        tell('quiet', 'Warnings held back', 'About closed connections', 'When the site wanted to warn you about a closed connection, and the {it} waits first whether it comes back.'),
+        tell('warnings', 'Warnings above chats', 'When one shows', 'When a warning was put above a chat.'),
+        tell('saved', 'Saved trollbox messages', 'How many', 'How many messages were saved on your device.'),
+        tell('access', 'Names for screen readers', 'How many', 'How many parts of the messenger got a name.'),
+      ] },
+      { title: 'On pages', items: [
+        tell('hidden', 'What is hidden on a page', 'How many, never who', 'How many things by people you hide, comments by flagged people, listings, and trollbox messages that repeat or have your words.'),
+        tell('parts', 'Parts left out', 'Of the homepage and the header', 'How many parts you turned off are left out of the page.'),
+        tell('names', 'Look-alike names', 'How many on a page', 'How many names were marked because they look like one you can trust.'),
+        tell('notes', 'Your notes beside names', 'How many on a page', 'How many names got the sign of your private note.'),
+        tell('links', 'Linked @names', 'How many on a page', 'How many @names became links.'),
+        tell('dots', 'Red dots in the forum', 'How many on a page', 'How many topics got a red dot.'),
         tell('votes', 'Votes and subscriptions', 'Sent without loading again', 'When one was sent without loading the page again.'),
-        tell('drafts', 'Drafts that came back', 'When a form was filled in', 'When a form you left half written was filled in again.'),
+        tell('map', 'Repaired map', 'When it was needed', 'When the Monero Map had to be repaired to show its places.'),
+        APP && tell('back', 'Instant back', 'When nothing was loaded', 'When you went back and the page was still there.'),
+      ] },
+      { title: 'Listings and writing', items: [
         tell('photos', 'Listings that got a drawing', 'How many on a page', 'How many listings without a photo got a drawing.'),
-        tell('checks', 'Checks', 'When one ran and what it found', 'When a check for news ran, and what it found.'),
+        tell('sellers', 'New sellers', 'How many on a page', 'How many listings are by someone who just joined.'),
+        tell('looked', 'Pages read for you', 'Profiles, search and newest listings', 'When the {it} read public pages to find out who is new or gone and how old listings are. It does that without your login.'),
+        tell('fitted', 'Photos made to fit', 'And how big they are now', 'When a photo was too big or in a format the site does not take.'),
+        tell('kept', 'Photos put back', 'How many', 'When the photos of your listing were put back into the form.'),
+        tell('drafts', 'Drafts that came back', 'When a form was filled in', 'When a form you left half written was filled in again.'),
+        tell('search', 'Forum search updates', 'When one is done', 'When the copy of the forum for the search was brought up to date.'),
       ] },
       { title: 'Log, for when something doesn\'t work', items: [
         toggle('Keep a log', 'For when something does not work', `Writes down every check, everything that arrives from XmrBazaar, what its server answers, what the {it} does with it, alerts it held back and why, and everything that goes wrong, with the word ERROR. Never who wrote, what they wrote, your name or your login. It stays ${APP ? 'on this phone' : 'in this browser'} until you take it out.`, logs, (v) => host.keepLog(v), { words: 'debug report' }),
@@ -441,7 +479,7 @@ Shell.list = function (s, ui, host) {
     pages: [
       { id: 'alerts', block: 1, title: 'Alerts', groups: alerts, state: !s.alertsOn ? 'Off' : pushWorks ? 'Native notifications' : s.on('by_schedule') ? 'By the hour. Now: ' + speedName(s.speedAt(Date.now())).toLowerCase() : speedName(s.allDay) },
       { id: 'people', block: 1, title: 'People', groups: people, state: [s.followed.length && s.followed.length + ' followed', s.hidden.length && s.hidden.length + ' hidden', count(notes.length, 'note', 'notes')].filter(Boolean).join(', ') || 'Follow or hide people, private notes' },
-      { id: 'listings', block: 2, title: 'Listings', groups: listings, state: [s.on('hide_gone') && 'dead', s.on('hide_old') && 'old', s.on('hide_no_photo') && 'without a photo', s.lines('listing_words').length > 0 && 'with your words'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => 'Hidden: ' + a + b) || 'Drawings, hide old ones, report' },
+      { id: 'listings', block: 2, title: 'Listings', groups: listings, state: [s.on('hide_gone') && 'dead', s.on('hide_old') && 'old', s.on('hide_no_photo') && 'without a photo', s.on('top_only') && 'all but Top Sellers', s.lines('listing_words').length > 0 && 'with your words'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => 'Hidden: ' + a + b) || 'Drawings, hide old ones, report' },
       { id: 'trollbox', block: 2, title: 'Trollbox', groups: trollbox, state: [s.on('hide_repeats') && 'repeats', s.lines('trollbox_words').length > 0 && 'your words'].filter(Boolean).join(', ').replace(/^(.)(.*)$/, (_, a, b) => 'Hidden: ' + a + b) || 'Where it sits, hide repeats, search' },
       { id: 'forum', block: 2, title: 'Forum', groups: forum, state: 'Icon, search, writing' },
       { id: 'messages', block: 2, title: 'Chats and orders', groups: messages, state: raw.auto_reply ? 'Auto reply is on' : 'Saved replies, reconnect' },

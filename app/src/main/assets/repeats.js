@@ -87,6 +87,7 @@
     if (fresh.length > 8) app.postMessage('said:' + JSON.stringify({ have: fresh.map(function (m) { return m.id; }) })); else save(fresh);
   }
   function save(messages) {
+    if (window.__bazaarShellTell) window.__bazaarShellTell('saved', 'Saved ' + messages.length + (messages.length === 1 ? ' trollbox message.' : ' trollbox messages.'));
     app.postMessage('said:' + JSON.stringify({ save: messages.map(function (m) { return [m.id, when(m.el), m.name, m.text]; }) }));
   }
   app.addEventListener('message', function (e) {

@@ -23,7 +23,7 @@ BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmr
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
 # In the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
-PAGE = ['problems.js', 'words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
+PAGE = ['problems.js', 'words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'names.js', 'safety.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
 
 # Where the app's wording speaks of a phone.
 WORDS = {

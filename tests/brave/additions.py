@@ -6,6 +6,9 @@
   python additions.py bell     one post gives one alert: the bell, a person, a word and a section on the same one
   python additions.py unplug   alerts off and on again, and what our push sign-up takes along when it goes
   python additions.py log      things broken on purpose, and whether the log says what went wrong, and nothing about you
+  python additions.py sellers  the new seller mark, Top Sellers only, look-alike names, and counting reviews
+  python additions.py deals    warnings in chats, the scam report, and photos that fit
+  python additions.py tells    the short lines that show what the extension is doing
   python additions.py speed    the saved chat with 100,000 made up messages
 """
 import asyncio,sys,json,browser,site_copy,made_up as M
@@ -195,6 +198,72 @@ async def main():
         await save({'followed':'FollowedAnn','hide_gone':True}); await asyncio.sleep(.3); await has('a switch','setting: hide_gone true'); await has('a list','setting: followed changed')
         x=await w.js('Shell.exportLog()'); ok('counted on top','went wrong: ' in x and 'different things' in x,x[:400]); l=x.lower(); ok('nothing about you in it',not any(t in l for t in('secretword','hiddenbob','followedann','nick_me')),[k for k in l.split('\n') if 'secretword' in k or 'bob' in k or 'ann' in k][:5]); print(x[-2600:])
         b.errs.clear()
+    if what=='sellers':
+        from datetime import date; T=date.today(); last=date(T.year-(T.month==1),(T.month-2)%12+1,1).strftime('%B %Y'); this=T.strftime('%B %Y')
+        V='verified_seller'; top=[('Zed','July 2024'),('Newbie',this),('Recent',last),('Older','March 2025'),('Hidden1','')]
+        for n,since in top: S['pages'][f'/user/{n}/']=M.profile(n,since=since) if since else M.page('<p>no date</p>')
+        looked=lambda: [x[0] for x in S['log'] if x[0].startswith('/user/')]; real=lambda n,*b: M.card('c'+n,'Thing '+n,n,*b)
+        S['pages']['/']=M.home(real('Newbie'),real('Recent','online_today'),real('Older'),real('Hidden1'),real('TopOne',V),real('Me')); S['account']={'items':[],'messages':False}
+        await p.go(SITE+'/',1.8); marks=lambda: p.js("[...document.querySelectorAll('.bazaar-shell-new')].map(s=>[s.closest('.listings-product').querySelector('a[href*=\"/user/\"]').textContent,s.title])")
+        r=await marks(); ok('a sprout for this month and last',[x[0] for x in r]==['Newbie','Recent'] and r[1][1]=='Joined '+last[:3]+last[-5:],r); ok('looked up once each, without the Top Seller',sorted(looked())==['/user/Hidden1/','/user/Me/','/user/Newbie/','/user/Older/','/user/Recent/'],looked()); ok('as a guest',all('session' not in x[1] for x in S['log'] if x[0].startswith('/user/')))
+        r=await p.js("(()=>{const s=document.querySelector('.bazaar-shell-new');s.click();const a=s.textContent,at=location.pathname;s.click();return [a,at,s.textContent]})()"); ok('a press says when, another puts it away',r[0].startswith('Joined ') and r[1]=='/' and r[2]=='',r); await p.shot('add_sellers.png')
+        S['log'].clear(); await p.go(SITE+'/',1.2); ok('nobody is looked up again',looked()==[],looked()); ok('and the sprouts are there at once',len(await marks())==2)
+        await save({'new_sellers':False}); await p.go(SITE+'/',.8); ok('off',await marks()==[])
+        await save({'top_only':True}); await p.go(SITE+'/',.8); seen=lambda: p.js("[...document.querySelectorAll('.listings-product')].filter(c=>getComputedStyle(c).display!=='none').map(c=>c.querySelector('a[href*=\"/user/\"]').textContent)"); r=await seen(); ok('only Top Sellers, and your own',r==['TopOne','Me'],r); ok('the line brings them back',await p.js("document.getElementById('bazaar-shell-note').textContent")=='4 listings hidden. Show'); await save({'top_only':None,'new_sellers':None})
+        # names
+        like=lambda: p.js("[...document.querySelectorAll('.bazaar-shell-alike')].map(s=>s.parentElement.querySelector('a[href*=\"/user/\"]').textContent)")
+        post=lambda i,n,*b: f'<div class="forum-post" id="post_{i}"><div class="forum-post-user"><div class="forum-post-username">{M.user(n,*b)}</div></div><div class="forum-post-message-content">hi</div></div>'
+        await save({'followed':'BestFriend','notes':json.dumps({'PaidLateGuy':{'text':'x','kind':'careful'}})}); S['pages']['/forum/topic/9/']=M.page(post(1,'JAnon',V)+post(2,'JAn0n')+post(3,'cypherplnk')+post(4,'SomeoneElse')+post(5,'Me')+post(6,'BestFr1end')+post(7,'PaidLateGuys')+post(8,'BrandNewTop',V)+post(9,'BrandNevvTop')+post(10,'constructor'),troll=M.TROLL); await p.go(SITE+'/forum/topic/9/',1)
+        r=await like(); ok('look-alikes are marked, real ones and strangers not',r==['JAn0n','cypherplnk','BestFr1end','PaidLateGuys','BrandNevvTop'],r); ok('the site cannot read who is on your lists',await p.js("document.querySelector('.bazaar-shell-alike').shadowRoot===null&&!document.body.innerHTML.includes('Not JAnon')"))
+        await p.js("document.querySelector('.trollbox-messages').insertAdjacentHTML('beforeend',%s);0"%json.dumps(M.said(50,'SouIReaver','selling'))); await asyncio.sleep(.7); ok('in the trollbox too, as it comes in',(await like())[-1]=='SouIReaver'); await p.js("document.querySelector('.bazaar-shell-alike').click();0"); await asyncio.sleep(.2); ok('a press says why',await p.js("!!document.getElementById('bazaar-shell-alike-why')")); await p.shot('add_names.png')
+        S['pages']['/forum/topic/9/']=M.page(post(1,'AnonCats')+post(2,'AnonCatz')+post(3,'AilliA')+post(4,'AiliA')); await p.go(SITE+'/forum/topic/9/',1); r=await like(); ok('someone without the badge drops off the list, an admin never',r==['AiliA'],r)
+        S['pages']['/forum/topic/9/']=M.page(post(1,'AnonCats',V)+post(2,'AnonCatz')); await p.go(SITE+'/forum/topic/9/',1); r=await like(); ok('and comes back with it',r==['AnonCatz'],r)
+        S['pages']['/my-sales/']=M.page('<div class="my-sales-publisher-username"> TradedWithMe </div>'); await p.go(SITE+'/my-sales/',.6); S['pages']['/user/TradedWithMe_/']=M.profile('TradedWithMe_'); await p.go(SITE+'/user/TradedWithMe_/',.8); ok('people you traded with, on a profile',await p.js("!!document.querySelector('.view-profile-username .bazaar-shell-alike')")); await save({'look_alikes':False}); await p.go(SITE+'/forum/topic/9/',.8); ok('off',await like()==[]); await save({'look_alikes':None})
+        # reviews
+        rev=lambda n,day,since,stars,flag=False: f'<div class="review"><div class="review-header"><div class="review-username">{M.user(n,*(["warning"] if flag else []))}</div><div class="review-date"> {day} <span class="review-registration">(Member since {since})</span></div><div class="review-stars"><span> {stars} </span></div></div><div class="review-content">ok</div><div class="review-reply"><div class="review-stars"><span>5</span></div></div></div>'
+        turner=lambda now: '<form method="post" action="/user/Seller1/"><input type="hidden" name="validation" value="abc"><select name="reviews_page">'+''.join(f'<option value="{i}"{" selected" if i==now else ""}>{i}</option>' for i in (1,2))+'</select><button name="go" value="1">Go</button></form>'
+        one=[rev('A','Nov 20, 2026','Nov 2026',5),rev('B','Nov 20, 2026','Oct 2026',5),rev('C','Nov 20, 2026','May 2025',5),rev('D','Nov 19, 2026','Jan 2026',4)]; two=[rev('E','Oct 2, 2026','Jan 2024',1,True),rev('F','Jan 3, 2026','Dec 2025',5)]
+        body=lambda r,n: '<div class="view-profile-sidebar">4.17 (6 reviews)</div><div class="reviews-container">'+''.join(r)+turner(n)+'</div>'
+        S['pages']['/user/Seller1/']=M.profile('Seller1',body=body(one,1)); S['answer']=lambda path,sent: (M.profile('Seller1',body=body(two if 'reviews_page=2' in sent else one,2)))
+        await p.go(SITE+'/user/Seller1/',.8); S['log'].clear(); await p.js("document.querySelector('#bazaar-shell-reviews button').click();0"); await asyncio.sleep(1.2); r=await p.js("[...document.querySelectorAll('#bazaar-shell-reviews p')].map(x=>x.textContent)")
+        ok('the numbers of both pages',r[:6]==['6 reviews','Most on one day: 3, on Nov 20, 2026','From accounts that had just joined, that month or the month before: 3','From accounts with a warning badge: 1','Average: 4.17','Average without those with a warning badge: 4.8'],r); await p.shot('add_reviews.png')
+    if what=='deals':
+        chat=lambda who,msgs,*badges: M.page('<div id="convos_container"></div><div id="messenger_main"><a id="messages_convo_profile_link" href="/user/'+who+'/"><h2 id="messages_convo_username">'+who+'</h2><span id="messages_convo_badges">'+''.join(map(M.badge,badges))+'</span></a><div id="messages_container">'+''.join(f'<div class="msg-message {"msg-mine" if mine else "msg-partner"}"><p class="msg-message-content">{t}</p></div>' for mine,t in msgs)+'</div></div>')
+        for name,msgs,badges,want in (('nothing odd',[(0,'hi, is it still there? see https://xmrbazaar.com/listing/abcd/ and v1.2/3, e.g. 5/10'),(1,'look at https://else.com/x')],(),False),('a link away',[(0,'pay here: https://evil.example.com/login')],(),True),('without https',[(0,'write me on t.me/someone')],(),True),('one that only starts like the site',[(0,'https://xmrbazaar.com@evil.io/login')],(),True),('one that looks like the site',[(0,'https://xmrbazaar.com.login.top/')],(),True),
+            ('money for a trip',[(0,'I can come tomorrow but you need to pay my bus ticket first')],(),True),('a trip without money',[(0,'the train was late, sorry')],(),False),('the warning badge',[(0,'hello')],('warning',),True)):
+            S['pages']['/messenger/']=chat('Alice',msgs,*badges); await p.go(SITE+'/messenger/',.8); r=await p.js("!!document.getElementById('bazaar-shell-care')"); ok('chat: '+name,r==want,r)
+        S['pages']['/messenger/']=chat('Alice',[(0,'https://xmrbazaar.com.login.top/ and please send money for my flight')],'warning'); await p.go(SITE+'/messenger/',.8); await p.shot('add_chat.png'); await p.js("document.getElementById('messages_container').insertAdjacentHTML('beforeend','<div class=\"msg-message msg-partner\"><p class=\"msg-message-content\">x</p></div>');0"); await asyncio.sleep(.4); ok('one bar, above the messages',await p.js("document.querySelectorAll('#bazaar-shell-care').length===1&&document.getElementById('messages_container').previousElementSibling.id==='bazaar-shell-care'"))
+        await save({'chat_warnings':False}); await p.go(SITE+'/messenger/',.8); ok('off',not await p.js("!!document.getElementById('bazaar-shell-care')"))
+        # the report
+        S['pages']['/order/AbCd/']=M.page('<div class="order-page-header"><h2> Order #AbCd from Alice </h2></div><div class="order-page-attribute"><div class="order-page-attribute-name"> Order date </div><div class="order-page-attribute-value"> Sep 5, 2026 </div></div>'); S['pages']['/forum/topic/51/']=M.page('<div class="forum-post" id="post_1"></div><form method="post"><textarea id="content" name="content" class="input"></textarea></form>')
+        await p.go(SITE+'/order/AbCd/',.6); S['log'].clear(); await p.js("document.getElementById('bazaar-shell-scam').click();0"); await asyncio.sleep(1.2); r=await p.js("[location.pathname,document.getElementById('content').value]"); ok('the form is started in the right topic',r==['/forum/topic/51/','Reported User: Alice\nOrder # and Date: #AbCd on 2026-09-05\nDetails: '],r); ok('nothing is posted',not S['posts'],S['posts']); await p.shot('add_scam.png')
+        await p.go(SITE+'/forum/topic/51/',.6); ok('only once',await p.js("sessionStorage.getItem('__bazaarShellScam')===null&&!document.getElementById('bazaar-shell-scam-note')")); await save({'scam_report':False}); await p.go(SITE+'/order/AbCd/',.6); ok('off',not await p.js("!!document.getElementById('bazaar-shell-scam')"))
+        # photos
+        S['pages']['/new-listing/']=M.page('<form method="post"><label for="photo">Photo</label><input type="file" id="photo" name="photo"><label for="p1">More</label><input type="file" id="p1" name="additional_photo_1"><input type="submit" value="Publish"></form>'); await p.go(SITE+'/new-listing/',.8)
+        pick='''(async(type,w,h,noise,field)=>{const c=new OffscreenCanvas(w,h),x=c.getContext('2d');if(noise){const d=x.createImageData(w,h);for(let i=0;i<d.data.length;i+=65536)crypto.getRandomValues(d.data.subarray(i,i+65536));for(let i=3;i<d.data.length;i+=4)d.data[i]=255;x.putImageData(d,0,0)}else{x.fillStyle='#f60';x.fillRect(0,0,w,h)}
+            const b=await c.convertToBlob({type}),t=new DataTransfer(),f=document.getElementById(field);t.items.add(new File([b],'my photo.'+type.split('/')[1],{type}));f.files=t.files;f.dispatchEvent(new Event('change',{bubbles:true}));const from=Date.now();for(;;){await new Promise(r=>setTimeout(r,50));if(f.files[0]!==t.files[0]||Date.now()-from>6000)break;}const g=f.files[0],m=await createImageBitmap(g);return [b.size,g.name,g.type,g.size,m.width,m.height,Date.now()-from]})'''
+        r=await p.js(pick+"('image/webp',800,600,0,'photo')"); ok('WEBP becomes a JPEG',r[1:3]==['my photo.jpg','image/jpeg'] and r[4:6]==[800,600],r); r=await p.js(pick+"('image/png',2200,1600,1,'p1')"); ok('a PNG over 2 MB becomes a JPEG under it',r[0]>2097152 and r[2]=='image/jpeg' and r[3]<=2097152,r); print('    a',round(r[0]/1048576,1),'MB photo of pure noise took',r[6],'ms,',r[4],'x',r[5]); ok('and says so',await p.js("document.querySelectorAll('.bazaar-shell-fitted').length")==2)
+        r=await p.js(pick.replace('>6000','>700')+"('image/png',300,200,0,'photo')"); ok('one that fits stays as it is',r[1:3]==['my photo.png','image/png'],r); await p.shot('add_photos.png')
+    if what=='tells':
+        keys=await w.js('Shell.load().then(s=>Object.keys(s.tells))')
+        LINE="document.getElementById('bazaar-shell-tell')?.textContent||''"
+        async def lines(seconds):
+            got=[]
+            for _ in range(int(seconds*5)):
+                x=await p.js(LINE)
+                if x and x not in got: got.append(x)
+                await asyncio.sleep(.2)
+            return got
+        post=lambda i,n,text,*b: f'<div class="forum-post" id="post_{i}"><div class="forum-post-user"><div class="forum-post-username">{M.user(n,*b)}</div></div><div class="forum-post-message-content">{text}</div></div>'
+        for n in ('Alice','Bob','Carl'): S['pages'][f'/user/{n}/']=M.profile(n,since='July 2024')
+        S['pages']['/']=M.home(M.card('a1','Thing one','Alice'),M.card('a2','Lamp','Bob')); S['pages']['/forum/topic/9/']=M.page(post(1,'JAn0n','hi @Alice and @Bob')+post(2,'Noted1','x')+'<div class="comment"><div class="comment-header">'+M.user('Bad','warning')+'</div>x</div><div class="comment"><div class="comment-header">'+M.user('Foe')+'</div>x</div>')
+        settings={'notes':json.dumps({'noted1':{'name':'Noted1','text':'x','kind':'careful'}}),'hidden':'Foe','hide_flagged':True,'hide_ad':True,'hide_stats':True,'new_sellers':True}
+        await save(settings); await p.go(SITE+'/',.5); ok('nothing is said at first',await lines(2)==[])
+        await save({'tell_'+k:True for k in keys}); await p.js('localStorage.clear()'); await p.go(SITE+'/',.4); r=await lines(11); ok('on the homepage',set(r)>={'Left out 2 parts of this page.','Looked at 2 profiles of sellers, without your login.'},r)
+        await p.go(SITE+'/forum/topic/9/',.4); r=await lines(21); ok('in a topic',set(r)>={'1 name looks almost like one you can trust.','Made 2 @names into links.','Put your note beside 1 name.','Hidden on this page: 1 thing by people you hide, 1 comment by flagged people.'},r)
+        ok('never a name',not any(n in x for x in r for n in ('JAn','Foe','Bad','Noted1','Alice')))
+        await w.js("held('behind the bell',{'there before':2}).then(()=>0)"); r=await lines(2); ok('from the background',r==['No alert behind the bell: 2 there before.'],r); await p.shot('add_tells.png')
+        await save({'tell_held':False}); await asyncio.sleep(4); await w.js("held('behind the bell',{'there before':3}).then(()=>0)"); r=await lines(1.5); ok('each by itself',not any('bell' in x for x in r),r)
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));

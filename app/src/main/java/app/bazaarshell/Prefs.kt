@@ -37,7 +37,15 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** Says in the log why something new got no alert. */
     fun held(what: String, vararg why: Pair<String, Int>) {
         val all = why.filter { it.second > 0 }
-        if (all.isNotEmpty()) log("no alert, $what: ${all.joinToString { "${it.second} ${it.first}" }}")
+        if (all.isEmpty()) return
+        val said = "$what: ${all.joinToString { "${it.second} ${it.first}" }}"
+        log("no alert, $said")
+        tell("held", "No alert $said.")
+    }
+
+    /** One of the short lines that show what the app is doing, from a part that has no page. It shows on the page in front, if there is one. */
+    fun tell(kind: String, text: String) {
+        if (tells(kind)) Alerts.onTell?.invoke(kind, text)
     }
 
     var themeId: String
@@ -524,6 +532,15 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** The same person posting the same text again, see ChatStore. */
     var hideRepeats by flag("hide_repeats", usual = false)
 
+    // What helps to judge a deal, see names.js, safety.js, browse.js and listing.js. Only topOnly hides something.
+    var lookAlikes by flag("look_alikes")
+    var chatWarnings by flag("chat_warnings")
+    var reviewCheck by flag("review_check")
+    var scamReport by flag("scam_report")
+    var newSellers by flag("new_sellers")
+    var fitPhotos by flag("fit_photos")
+    var topOnly by flag("top_only", usual = false)
+
     /** Messages with these words don't show, in the trollbox and in lists of listings. */
     val trollboxWords: List<String> get() = lines("trollbox_words")
     val listingWords: List<String> get() = lines("listing_words")
@@ -980,18 +997,21 @@ class Prefs private constructor(private val store: SharedPreferences) {
         val CHAT_DAYS = listOf(3, 7, 14, 30, 90, 0)
 
         /** For tells(). */
-        val TELLS = listOf("reconnect", "read", "hidden", "votes", "drafts", "photos", "checks")
+        val TELLS = listOf(
+            "reconnect", "read", "quiet", "warnings", "access", "saved", "reply", "push", "hidden", "names", "notes", "links", "looked",
+            "sellers", "photos", "fitted", "kept", "votes", "drafts", "dots", "search", "parts", "map", "back", "checks", "held"
+        )
 
         /** On until turned off, see flag(). */
         private val FLAGS = setOf(
             "show_replies", "reconnect", "link_mentions", "partial_copy", "clear_button", "keep_photos", "access", "forum_search", "show_notes",
             "show_people", "keep_drafts", "keep_pages", "pull_refresh", "watchdog", "follow_forum", "full_alerts", "new_version", "read_now", "quiet_votes",
             "post_links", "tall_box", "check_after", "forum_icon", "forum_dots", "forum_follow", "thread_alerts", "heading_links", "bb_buttons", "map_fix",
-            "watch_prices", "quiet_socket", "report_black",
+            "watch_prices", "quiet_socket", "report_black", "look_alikes", "chat_warnings", "review_check", "scam_report", "new_sellers", "fit_photos",
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")

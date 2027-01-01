@@ -133,6 +133,7 @@ class Tabs(
             kept.onResume()
             // Prices, badges and the like should not get too old, and a page from before you logged in is wrong.
             if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) kept.reload()
+            else kept.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('back', 'This page was still there, nothing was loaded.')", null)
         }
         sleep(left)
         tab.web?.requestFocus()
