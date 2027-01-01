@@ -95,14 +95,15 @@ def options():
 
 
 # The scripts that run on the site are the app's own files, each in a function that gets what the app would have given it. That
-# begins on the file's first line, so that the log names the right one.
+# begins on the file's first line, so that the log names the right one. A browser may start one that is registered by itself, like
+# write.js, before those that come with page.js, so none relies on what is there already.
 def page_code():
     made, left = {}, dict(PAGE_WORDS)
     for name in PAGE + ARTS:
         code = read(ASSETS / name)
         for phone in [phone for phone in left if phone in code]:
             code = code.replace(phone, left.pop(phone))
-        made['page/' + name] = f'Shell.page[{json.dumps(name)}] = function (app, prefs, theme, ART) {{ {code}\n{"return ART;" if name in ARTS else ""}}};\n'
+        made['page/' + name] = f'var Shell = globalThis.Shell || (globalThis.Shell = {{}}); (Shell.page ||= {{}})[{json.dumps(name)}] = function (app, prefs, theme, ART) {{ {code}\n{"return ART;" if name in ARTS else ""}}};\n'
     assert not left, f'no longer in the app: {list(left)}'
     return made
 
