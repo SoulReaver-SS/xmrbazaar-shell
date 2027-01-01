@@ -2,7 +2,7 @@
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
-  const { themes, seasons, shared, choices, shades, first, earlier } = Shell.data;
+  const { themes, seasons, shared, fonts, choices, shades, first, earlier } = Shell.data;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -56,8 +56,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
         : c.season === 'yours' ? !this.places : c.season === 'pointer' ? !Shell.app && this.season : c.season === this.season || shared[c.season]?.includes(this.season)));
     }
-    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and some come in a font that fits them. */
     usual(choice) {
+      if (choice.key === 'font') return fonts[this.base] || choice.usual;
       if ((choice.key === 'snow' && this.season === 'christmas') || (choice.key === 'storm' && this.season === 'lich')) return 'normal';
       return choice.key === 'corner' && this.changes.words === 'off' ? 'off' : choice.usual; // that switch was for both, up to 0.1.98
     }
@@ -68,6 +69,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     /** A copy shows the picture, cursor and music of the theme it came from until it has its own. */
     get slots() { return [this.slot, this.slot.replace(this.id, this.base)]; }
     chosen(choice) { return this.changes[choice.key] ?? this.usual(choice); }
+    get font() { return this.chosen(choices.find((c) => c.key === 'font')); }
     /** Whether season.js has something to do. */
     get busy() { const { snow, storm, picture } = this.look(); return !!(this.season || snow || storm || picture); }
     color(key) { return hex(key === 'link' ? this.link || this.accent : this[key]); }
@@ -110,24 +112,43 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   };
 
   // ---- fonts --------------------------------------------------------------------------------------
-  /** They come along, see the fonts folder. The last two are only for the retro looks of the settings. */
+  /** They come along, see the fonts folder. The last two are only for the retro looks of the settings. group: see fontGroup(). */
   const FONTS = Shell.FONTS = [
-    { id: 'inter', name: 'Inter', by: 'Rasmus Andersson', like: 'system-ui, sans-serif', weights: [400, 700] },
-    { id: 'literata', name: 'Literata', by: 'TypeTogether', like: 'Georgia, serif', weights: [400, 700] },
-    { id: 'courier', file: 'courier-prime', name: 'Courier Prime', by: 'Alan Dague-Greene', like: '"Courier New", monospace', weights: [400, 700] },
-    { id: 'jetbrains', file: 'jetbrains-mono', name: 'JetBrains Mono', by: 'JetBrains', like: 'Consolas, monospace', weights: [400, 700] },
-    { id: 'patrick', file: 'patrick-hand', name: 'Patrick Hand', by: 'Patrick Wagesreiter', like: 'cursive', weights: [400] },
-    { id: 'comic', file: 'comic-neue', name: 'Comic Neue', by: 'Craig Rozynski', like: '"Comic Sans MS", cursive', weights: [400, 700] },
-    { id: 'pixel', file: 'pixelify-sans', name: 'Pixelify Sans', by: 'Stefie Justprince', like: 'monospace', weights: [400, 700] },
+    { id: 'inter', group: 'Plain', name: 'Inter', by: 'Rasmus Andersson', like: 'system-ui, sans-serif', weights: [400, 700] },
+    { id: 'literata', group: 'Plain', name: 'Literata', by: 'TypeTogether', like: 'Georgia, serif', weights: [400, 700] },
+    { id: 'courier', group: 'Writing', file: 'courier-prime', name: 'Courier Prime', by: 'Alan Dague-Greene', like: '"Courier New", monospace', weights: [400, 700] },
+    { id: 'dossier', group: 'Writing', name: 'Dossier', from: 'Special Elite', by: 'Astigmatic', like: '"Courier New", monospace', weights: [400] },
+    { id: 'patrick', group: 'Writing', file: 'patrick-hand', name: 'Patrick Hand', by: 'Patrick Wagesreiter', like: 'cursive', weights: [400] },
+    { id: 'comic', group: 'Writing', file: 'comic-neue', name: 'Comic Neue', by: 'Craig Rozynski', like: '"Comic Sans MS", cursive', weights: [400, 700] },
+    { id: 'jetbrains', group: 'Hacker', file: 'jetbrains-mono', name: 'JetBrains Mono', by: 'JetBrains', like: 'Consolas, monospace', weights: [400, 700] },
+    { id: 'terminal', group: 'Hacker', name: 'Terminal', from: 'VT323', by: 'Peter Hull', like: 'monospace', weights: [400] },
+    { id: 'tech', group: 'Hacker', name: 'Tech', from: 'Share Tech Mono', by: 'Carrois Type Design', like: 'monospace', weights: [400] },
+    { id: 'mainframe', group: 'Hacker', name: 'Mainframe', from: 'IBM Plex Mono', by: 'IBM', like: 'Consolas, monospace', weights: [400, 700] },
+    { id: 'space', group: 'Hacker', name: 'Space', from: 'Space Mono', by: 'Colophon Foundry', like: 'Consolas, monospace', weights: [400, 700] },
+    { id: 'hardware', group: 'Hacker', name: 'Hardware', from: 'Tektur', by: 'Adam Jagosz', like: 'sans-serif', weights: [400, 700] },
+    { id: 'cyberpunk', group: 'Hacker', name: 'Cyberpunk', from: 'Chakra Petch', by: 'Cadson Demak', like: 'sans-serif', weights: [400, 700] },
+    { id: 'pixel', group: 'Pixels', file: 'pixelify-sans', name: 'Pixelify Sans', by: 'Stefie Justprince', like: 'monospace', weights: [400, 700] },
+    { id: 'computer', group: 'Pixels', file: 'home-computer', name: 'Home computer', from: 'Sixtyfour', by: 'Jens Kutilek', like: 'monospace', weights: [400] },
+    { id: 'arcade', group: 'Pixels', name: 'Arcade', from: 'Silkscreen', by: 'Jason Kottke', like: 'monospace', weights: [400, 700] },
+    { id: 'dots', group: 'Pixels', file: 'dot-matrix', name: 'Dot matrix', from: 'Doto', by: 'Oliver Lalan', like: 'monospace', weights: [400] },
     { id: 'vt323', name: 'VT323', by: 'Peter Hull', like: 'monospace', weights: [400] },
     { id: 'start', file: 'press-start-2p', name: 'Press Start 2P', by: 'CodeMan38', like: 'monospace', weights: [400] },
-  ].map((f) => ({ ...f, family: 'Bazaar ' + f.name, files: f.weights.map((w) => [w, `fonts/${f.file || f.id}-${w}.woff2`]) }));
-  /** For a style, or nothing for the page's own. A letter the font lacks comes from the ones behind it. */
-  Shell.fontOf = (id) => { const f = FONTS.find((x) => x.id === id); return f ? `"${f.family}", ${f.like}` : ''; };
+  ].map((f) => ({ ...f, file: f.file || f.id, family: 'Bazaar ' + f.name, files: f.weights.map((w) => [w, `fonts/${f.file || f.id}-${w}.woff2`]) }));
+  // How wide the letters are on average, the same line as in font.js.
+  const WIDE = {'arcade': [0.5322, 0.6152], 'comic-neue': [0.4337, 0.4388], 'courier-prime': [0.5498, 0.5498], 'cyberpunk': [0.4539, 0.4793], 'dossier': [0.4912], 'dot-matrix': [0.502], 'hardware': [0.4899, 0.4941], 'home-computer': [0.6201], 'inter': [0.4797, 0.4937], 'jetbrains-mono': [0.55, 0.55], 'literata': [0.4741, 0.5032], 'mainframe': [0.55, 0.55], 'patrick-hand': [0.3605], 'pixelify-sans': [0.4865, 0.5016], 'space': [0.562, 0.562], 'tech': [0.51], 'terminal': [0.4]};
+  /** For a style, or nothing for the page's own. It takes as much room as it does on the site. A letter the font lacks comes from the ones behind it. */
+  Shell.fontOf = (id) => { const f = FONTS.find((x) => x.id === id); return f ? `"${f.family} fit", ${f.like}` : ''; };
+  /** Under which heading a font stands in the list. */
+  Shell.fontGroup = (id) => FONTS.find((f) => f.id === id)?.group || 'Plain';
   /** Makes them all known to one of our own pages. The browser only loads the ones in use. */
   Shell.useFonts = () => {
-    const style = document.createElement('style');
-    style.textContent = FONTS.flatMap((f) => f.files.map(([w, file]) => `@font-face{font-family:"${f.family}";font-weight:${w};font-display:swap;src:url(${file}) format("woff2")}`)).join('') +
+    const style = document.createElement('style'), face = (name, w, file, more = '') => `@font-face{font-family:"${name}";font-weight:${w};font-display:swap;src:url(${file}) format("woff2")${more}}`;
+    /** The same rules as fit() in font.js, with Arial for the site's font. */
+    const fit = (f, w) => {
+      const own = WIDE[f.file], size = Math.min(1.15, (w > 400 ? 0.492 : 0.46) / (own[w > 400 ? 1 : 0] || own[0])), part = (x) => (x / size * 100).toFixed(2) + '%';
+      return `;size-adjust:${(size * 100).toFixed(2)}%;ascent-override:${part(0.905)};descent-override:${part(0.212)};line-gap-override:${part(0.033)}`;
+    };
+    style.textContent = FONTS.flatMap((f) => f.files.flatMap(([w, file]) => [face(f.family, w, file), f.group ? face(f.family + ' fit', w, file, fit(f, w)) : ''])).join('') +
       // Pixelify Sans has a 5 that looks like an 8, so the pixel look takes its digits from VT323.
       '@font-face{font-family:"Bazaar digits";unicode-range:U+30-39;size-adjust:125%;src:url(fonts/vt323-400.woff2) format("woff2")}';
     document.head.append(style);

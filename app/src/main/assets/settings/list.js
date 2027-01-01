@@ -468,7 +468,7 @@ Shell.list = function (s, ui, host) {
       'Hacker Manifesto: the text is by The Mentor, 1986.', 'Cypherpunk 1993: drawn after the screens of PGP 2 by Philip Zimmermann, with a line from A Cypherpunk\'s Manifesto by Eric Hughes.',
       'Sovereign Individual: drawn after Wanderer above the Sea of Fog by Caspar David Friedrich, 1818.', 'LocalMonero: a tribute to the site that closed in 2024, its logo drawn again.', 'None of them is involved in this project or endorses it.'].map((note) => ({ note })),
     { title: 'Listings without a photo' }, { note: 'The cameras are by AilliA, who also had the idea. The other drawings were made for this project in the same spirit.' },
-    { title: 'Fonts' }, { note: Shell.FONTS.filter((f) => f.by).map((f) => `${f.name} by ${f.by}`).join(', ') + '. All of them come with the ' + WORDS.it + ' under the SIL Open Font License, and nothing is loaded from elsewhere.' },
+    { title: 'Fonts' }, { note: Shell.FONTS.filter((f) => f.id !== 'vt323').map((f) => `${f.from ? f.name + ' from ' + f.from : f.name} by ${f.by}`).join(', ') + '. All of them come with the ' + WORDS.it + ', and nothing is loaded from elsewhere. Special Elite is under the Apache License 2.0, the others under the SIL Open Font License. The ones with a name of their own here were changed: fewer letters, and some sit closer or are narrower.' },
   ];
 
   // ---- the pages -------------------------------------------------------------------------------------------------

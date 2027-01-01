@@ -32,7 +32,11 @@ enum class Choice(
     val key: String, val title: String, val detail: String, val options: List<Pair<String, String>>, val usual: String, val season: String? = null
 ) {
     FONT("font", "Font", "Comes along, so nothing is loaded from elsewhere. Addresses, codes and keys keep the site's font.",
-        listOf("site" to "As on the site", "inter" to "Plain", "literata" to "Book", "courier" to "Typewriter", "jetbrains" to "Code", "patrick" to "Handwriting", "comic" to "Comic", "pixel" to "Pixels"), "site"),
+        listOf(
+            "site" to "As on the site", "inter" to "Plain", "literata" to "Book", "courier" to "Typewriter", "dossier" to "Dossier", "patrick" to "Handwriting", "comic" to "Comic",
+            "jetbrains" to "Code", "terminal" to "Terminal", "tech" to "Tech", "mainframe" to "Mainframe", "space" to "Space", "hardware" to "Hardware", "cyberpunk" to "Cyberpunk",
+            "pixel" to "Pixels", "computer" to "Home computer", "arcade" to "Arcade", "dots" to "Dot matrix"
+        ), "site"),
     STRENGTH("strength", "Text brightness", "Softer is easier on the eyes at night, stronger reads better in the sun.",
         listOf("soft" to "Soft", "normal" to "Normal", "strong" to "Strong"), "normal"),
     SIZE("size", "Text size", "For the whole site, on top of the text size of your phone.",

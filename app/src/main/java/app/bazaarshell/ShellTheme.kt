@@ -48,8 +48,9 @@ data class ShellTheme(
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE || it == Choice.FONT } }
 
-    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and some come in a font that fits them. */
     fun usual(choice: Choice): String = when {
+        choice == Choice.FONT -> FONTS[base] ?: choice.usual
         choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich" -> "normal"
         choice == Choice.CORNER && chosen(Choice.WORDS) == "off" -> "off" // whoever turned the text off, before there was a switch for each
         else -> choice.usual
@@ -103,6 +104,13 @@ data class ShellTheme(
             "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
             "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
             "typed" to listOf("cypherpunk", "manifesto"),
+        )
+
+        /** Themes that come in a font of their own. Every other one keeps the site's. Only fonts that read well in long text. */
+        private val FONTS = mapOf(
+            "terminal" to "terminal", "amber" to "terminal", "matrix" to "terminal", "manifesto" to "terminal", "cypherpunk" to "mainframe",
+            "cyberpunk" to "cyberpunk", "neon-noir" to "cyberpunk", "replicant" to "cyberpunk", "grid" to "hardware", "ghost" to "hardware", "blackwall" to "hardware",
+            "robot" to "tech", "anonymous" to "tech", "darknet" to "tech", "rings" to "space", "zone" to "dossier", "sovereign" to "literata",
         )
 
         /** For building your own from nothing. */
@@ -210,7 +218,7 @@ data class ShellTheme(
                     JSONObject().put("group", it.group.name).put("id", it.id).put("name", it.name).put("bg", hex(it.bg)).put("surface", hex(it.surface)).put("text", hex(it.text)).put("accent", hex(it.accent))
                 }))
                 .put("groups", JSONObject().also { all -> Group.entries.forEach { all.put(it.name, it.title) } })
-                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("accents", JSONArray(ACCENTS.map(::hex)))
+                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("fonts", JSONObject(FONTS)).put("accents", JSONArray(ACCENTS.map(::hex)))
                 .put("first", DEFAULT.id).put("earlier", EARLIER.id)
                 .put("shades", JSONArray(Shade.entries.map { JSONObject().put("key", it.key).put("title", it.title).put("detail", it.detail) }))
                 .put("picks", JSONObject().put("text", colors(Shade.TEXT)).put("surface", colors(Shade.SURFACE)).put("bg", colors(Shade.BG)))

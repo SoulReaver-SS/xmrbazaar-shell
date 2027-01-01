@@ -54,12 +54,14 @@ def themes():
     keys = ['group', 'id', 'name', 'bg', 'surface', 'text', 'accent']
     groups = pairs(re.sub(r'(\w+)\("([^"]+)"\)', r'"\1" to "\2"', re.search(r'enum class Group.*?\{(.*?)\n\}', source, re.S)[1]))
     shared = {kind: re.findall(r'"(\w+)"', names) for kind, names in re.findall(r'"(\w+)" to listOf\((.*?)\)', re.search(r'SHARED = mapOf\((.*?)\n        \)', source, re.S)[1])}
+    fonts = dict(re.findall(r'"([\w-]+)" to "(\w+)"', re.search(r'FONTS = mapOf\((.*?)\n        \)', source, re.S)[1]))
     seasons = re.findall(r'"(\w+)"', re.search(r'SEASONS = listOf\((.*?)\)', source)[1])
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
     first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
     assert {first, earlier} <= {t[1] for t in found}
     assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 3 and all(set(s) <= set(seasons) for s in shared.values())
-    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'accents': accents, 'first': first, 'earlier': earlier}
+    assert set(fonts) <= {t[1] for t in found} and len(fonts) > 10
+    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'fonts': fonts, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
 # The same for the options that each scene has.
@@ -171,6 +173,8 @@ def build(version, browser):
     manifest['version'] = version
     if browser is FIREFOX:
         firefox(manifest)
+    wide = [re.search(r'(?:var|const) WIDE = (.*?);\n', read(ASSETS / name))[1] for name in ('font.js', 'settings/themes.js')]
+    assert wide[0] == wide[1], 'run tools/fonts.py'
     data = json.dumps(themes() | options(), ensure_ascii=False, indent=1)
     made = {
         'manifest.json': json.dumps(manifest, indent=2) + ('' if browser is FIREFOX else '\n'), # Mozilla writes it anew, without the last line break

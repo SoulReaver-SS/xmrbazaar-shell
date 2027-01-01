@@ -58,7 +58,7 @@
     tells: from.tells, noPhoto: from.noPhoto, bare: from.on('hide_no_photo'), newListing: from.on('hide_new_listing'), stats: from.on('hide_stats'), browse: from.on('hide_browse'), headings: from.on('heading_links'),
     wide: from.wide, trollboxPlace: from.trollboxPlace, trollboxClear: from.trollboxClear, bbButtons: from.on('bb_buttons'), report: { cards: from.on('report_cards'), page: from.on('report_page'), wait: from.reportWait, black: from.on('report_black') },
     forum: { icon: from.on('forum_icon'), link: from.on('forum_link'), dots: from.on('forum_dots'), follow: from.on('forum_follow') },
-    font: from.theme.changes.font || 'site', cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
+    font: from.theme.font, cursor: from.fileOf('cursor', from.theme)?.at || 0, hasMusic: from.fileOf('music', from.theme)?.at || 0,
     among: ['quiet_socket', 'map_fix'].map((key) => from.on(key)),
     paint: from.theme.paint(), season: from.theme.season, base: from.theme.base, busy: from.theme.busy, look: from.theme.look(), light: !from.theme.dark, theme: from.theme.values(),
     picture: from.pictureOf(from.theme)?.at || 0, people: from.on('show_people'), gone: from.on('hide_gone'), listingWords: from.lines('listing_words'), chat: from.chat, old: from.on('hide_old'), flagged: from.on('hide_flagged'), banner: from.on('hide_banner'),

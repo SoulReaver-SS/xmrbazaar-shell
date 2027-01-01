@@ -25,9 +25,11 @@
   }
   const ask = (title, text, label, run, more = []) => dialog(title, text.filter(Boolean).map((t) => el('p', {}, t)), [...more, ['Cancel'], [label, run, true]]);
   /** One out of a list. options: [[value, name]] */
-  function choose(title, options, now, set, pictures) {
-    const box = dialog(title, el('div.options', { role: 'radiogroup', 'aria-label': title }, options.map(([value, name]) =>
-      el('button.option', { type: 'button', role: 'radio', 'aria-checked': String(value === now), onclick: () => { box.close(); if (value !== now) set(value); } }, el('i.dot'), el('span', {}, name), pictures?.(value)))), [['Cancel']]);
+  /** @param look for a long list: {group: under which heading a value stands, style: how its name looks} */
+  function choose(title, options, now, set, pictures, look) {
+    const part = (i) => look?.group(options[i][0]), heading = (i) => (look && part(i) !== (i ? part(i - 1) : '') ? el('h4.part-of', { role: 'presentation' }, part(i)) : null);
+    const box = dialog(title, el('div.options', { role: 'radiogroup', 'aria-label': title }, options.flatMap(([value, name], i) =>
+      [heading(i), el('button.option', { type: 'button', role: 'radio', 'aria-checked': String(value === now), onclick: () => { box.close(); if (value !== now) set(value); } }, el('i.dot'), el('span', { style: look?.style(value) }, name), pictures?.(value))])), [['Cancel']]);
     box.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest' });
   }
   const field = (props) => el('input', { type: 'text', spellcheck: false, autocapitalize: 'off', ...props });
@@ -178,7 +180,7 @@
     const name = i.kind === 'choice' && !i.faded ? i.options.find(([v]) => v === i.now)?.[1] || i.short : i.short;
     const text = i.text || (rich ? '' : i.short), short = rich ? (i.kind === 'choice' && !i.pic && !i.faded ? name : i.short || i.text) : '', opened = spread.has(id);
     const full = (hidden) => (text || tag) && el('small.full', { id: 'd-' + id, hidden }, tag && el('b.trial', {}, tag + '. '), text);
-    const act = off ? null : { switch: () => i.set(!i.on), choice: () => choose(i.title, i.options, i.now, i.set, i.previews), open: i.run, set: null, slider: null }[i.kind];
+    const act = off ? null : { switch: () => i.set(!i.on), choice: () => choose(i.title, i.options, i.now, i.set, i.previews, i.look), open: i.run, set: null, slider: null }[i.kind];
     const more = rich && (tag || (i.text && i.text !== short)); // nothing to read behind it, no question mark
     const words = el('div.words', {}, title, rich ? short && el('small', {}, short) : full(false), held && el('small.why', {}, 'Off, because you keep your account out of this. ', el('a', { href: '#dev' }, 'The switch is under Dev')));
     const box = el('input.switch', { type: 'checkbox', role: 'switch', checked: !!i.on && !held, disabled: !!off, 'aria-labelledby': 't-' + id, onchange: (e) => i.set(e.target.checked) });
@@ -246,7 +248,7 @@
     const box = el('div.preview' + (t.changes.bar === 'accent' ? '.bar' : ''), { 'aria-label': 'Preview' }, el('div.top', {}, el('em', {}, 'xmr'), 'bazaar', el('span', {}, t.name)),
       el('div.piece', {}, el('div', {}, el('b', {}, 'ThinkPad X220, coreboot'), el('small', {}, '0.35 XMR, by ', el('u', {}, '@seller'))), el('span.buy', {}, 'Buy')));
     Shell.dress(t, box);
-    box.style.fontFamily = Shell.fontOf(t.changes.font);
+    box.style.fontFamily = Shell.fontOf(t.font);
     return box;
   };
   function pasteTheme() {
@@ -299,7 +301,7 @@
     };
     const option = (c) => c && setting(c.options
       ? { kind: 'choice', title: c.title, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
-        previews: c.key === 'font' ? (v) => el('span.sample', { style: `font-family:${Shell.fontOf(v)}`, 'aria-hidden': true }, 'Aa Xmr') : undefined }
+        look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => Shell.fontOf(v) && `font-family:${Shell.fontOf(v)}` } : undefined }
       : { kind: 'switch', title: c.title, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
     const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && test(c)).map(option), shows = part((c) => c.season && c.season !== 'weather' && c.season !== 'yours'), text = part((c) => !c.season);
     const name = field({ maxLength: 24, value: ('My ' + t.name).slice(0, 24), 'aria-label': 'Name' });

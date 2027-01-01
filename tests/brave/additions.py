@@ -9,9 +9,10 @@
   python additions.py sellers  the new seller mark, Top Sellers only, look-alike names, and counting reviews
   python additions.py deals    warnings in chats, the scam report, and photos that fit
   python additions.py tells    the short lines that show what the extension is doing
+  python additions.py fonts    what each font does to a page, and the font each theme comes in
   python additions.py speed    the saved chat with 100,000 made up messages
 """
-import asyncio,sys,json,browser,site_copy,made_up as M
+import asyncio,base64,os,sys,json,browser,site_copy,made_up as M
 S=site_copy.S; SITE='https://xmrbazaar.com'
 def ok(name,good,more=''): print(('ok   ' if good else 'FAIL ')+name,'' if good else str(more)[:600],flush=True); ok.bad+=not good
 ok.bad=0
@@ -265,6 +266,21 @@ async def main():
         ok('never a name',not any(n in x for x in r for n in ('JAn','Foe','Bad','Noted1','Alice')))
         await w.js("held('behind the bell',{'there before':2}).then(()=>0)"); r=await lines(2); ok('from the background',r==['No alert behind the bell: 2 there before.'],r); await p.shot('add_tells.png')
         await save({'tell_held':False}); await asyncio.sleep(4); await w.js("held('behind the bell',{'there before':3}).then(()=>0)"); r=await lines(1.5); ok('each by itself',not any('bell' in x for x in r),r)
+    if what=='fonts':
+        here=os.path.dirname(os.path.abspath(__file__)); text=lambda f: open(os.path.join(here,'..',f),encoding='utf8').read(); ids=await w.js("Shell.FONTS?Shell.FONTS.filter(f=>f.group).map(f=>f.id):Shell.data.choices.find(c=>c.key==='font').options.map(o=>o[0]).slice(1)"); print('   ',len(ids),'fonts')
+        long='The app reads the titles on the page and hides the cards. '*6; post=lambda i,n: f'<div class="forum-post" id="post_{i}"><div class="forum-post-user"><div class="forum-post-username">{M.user(n,"verified_seller")}</div></div><div class="forum-post-message-content">{long}</div></div>'
+        S['pages']['/']=M.home(*[M.card(f'c{i}',t,n,'online_today') for i,(t,n) in enumerate((('ThinkPad X220, coreboot','Alice'),('Radio','Bob'),('Honey from the village, 500 g','Carl'),('Lamp','Dora')))]); S['pages']['/forum/topic/9/']=M.page(post(1,'JAn0n')+post(2,'Bob'),troll=M.TROLL); S['pages']['/user/Alice/']=M.profile('Alice')
+        await save({'theme':'matrix','theme_changes':json.dumps({'matrix':{'font':'site'}})})
+        for wide in (1300,390):
+            await p.cmd('Emulation.setDeviceMetricsOverride',width=wide,height=900,deviceScaleFactor=1,mobile=False)
+            for at in ('/','/forum/topic/9/','/user/Alice/'):
+                await p.go(SITE+at,1); await p.js('window.fontjs=function(app,prefs){'+text('../app/src/main/assets/font.js')+'};0'); await p.js(text('layout.js')+';0')
+                await p.js("window.files=%s;window.fakeapp={file:(n)=>Promise.resolve(files[n])};0"%json.dumps({f'fonts/{f}':'data:font/woff2;base64,'+base64.b64encode(open(os.path.join(here,'../../app/src/main/assets/fonts',f),'rb').read()).decode() for f in os.listdir(os.path.join(here,'../../app/src/main/assets/fonts')) if f.endswith('.woff2')}))
+                bad={}
+                for id in ids:
+                    r=await p.js("(async()=>{await layout.font('site');const was=layout.look();const s=await layout.font(%r,fakeapp);const r=layout.compare(was,layout.look());r.state=s.join();return r})()"%id)
+                    if 'loaded' not in r.pop('state') or abs(r.get('height',0))>4 or len(r)>1: bad[id]=r
+                print('   ',wide,at,json.dumps(bad)[:1500])
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));
