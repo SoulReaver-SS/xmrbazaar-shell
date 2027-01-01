@@ -56,8 +56,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
         : c.season === 'yours' ? !this.places : c.season === 'pointer' ? !Shell.app && this.season : c.season === this.season || shared[c.season]?.includes(this.season)));
     }
-    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and a paper is set in a book font. */
     usual(choice) {
+      if (choice.key === 'font' && this.season === 'cryptonote') return 'literata';
       if ((choice.key === 'snow' && this.season === 'christmas') || (choice.key === 'storm' && this.season === 'lich')) return 'normal';
       return choice.key === 'corner' && this.changes.words === 'off' ? 'off' : choice.usual; // that switch was for both, up to 0.1.98
     }
@@ -68,6 +69,14 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     /** A copy shows the picture, cursor and music of the theme it came from until it has its own. */
     get slots() { return [this.slot, this.slot.replace(this.id, this.base)]; }
     chosen(choice) { return this.changes[choice.key] ?? this.usual(choice); }
+    get font() { return this.chosen(choices.find((c) => c.key === 'font')); }
+    /** The theme that takes the place of this one at an hour of the day, or null while this one stays. */
+    turnsInto(hour) {
+      const [dusk, light, dark] = ['dusk', 'light_from', 'dark_from'].map((key) => this.choices.find((c) => c.key === key)).map((c) => c && this.chosen(c));
+      if (!dusk || dusk === 'off') return null;
+      const now = hour >= Number(light) && hour < Number(dark) ? 'solarpunk' : 'lunarpunk';
+      return now === this.season ? null : now;
+    }
     /** Whether season.js has something to do. */
     get busy() { const { snow, storm, picture } = this.look(); return !!(this.season || snow || storm || picture); }
     color(key) { return hex(key === 'link' ? this.link || this.accent : this[key]); }

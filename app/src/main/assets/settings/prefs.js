@@ -49,7 +49,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
 
   // All settings as they were when loaded. Load again to see a change.
   class Settings {
-    constructor(raw) { this.raw = raw; }
+    constructor(raw) { this.raw = raw; this.time = Date.now(); }
     /** You want nothing here to touch your account. What you had turned on stays remembered for later, see picked. */
     get accountOff() { return this.raw.account_off === true; }
     on(key) { return !(this.accountOff && ACCOUNT.includes(key)) && this.picked(key); }
@@ -63,7 +63,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get themes() { return Shell.themes.all(this.copies, this.changes); }
     themeOf(id) { return Shell.themes.find(id, this.copies, this.changes); }
     get themeId() { return this.raw.theme || Shell.themes.DEFAULT; }
-    get theme() { return this.themeOf(this.themeId); }
+    /** What you see right now. That is the theme you picked, unless it takes turns with another one over the day. */
+    get theme() { const picked = this.themeOf(this.themeId), other = picked.turnsInto(new Date(this.time).getHours()); return other ? this.themeOf(other) : picked; }
     /** Your own picture, cursor or music for a theme, or nothing. Up to version 0.1.98 only the Lich Witch had a picture. */
     pictureOf(theme) { return theme.slots.map((slot) => this.raw['picture_' + slot] || (slot === 'lich' && this.raw.picture)).find(Boolean) || null; }
     fileOf(kind, theme) { return this.raw[`${kind}_${theme.id}`] || this.raw[`${kind}_${theme.base}`] || null; }

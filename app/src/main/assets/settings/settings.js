@@ -206,7 +206,7 @@
     const box = el('div.preview' + (t.changes.bar === 'accent' ? '.bar' : ''), { 'aria-label': 'Preview' }, el('div.top', {}, el('em', {}, 'xmr'), 'bazaar', el('span', {}, t.name)),
       el('div.piece', {}, el('div', {}, el('b', {}, 'ThinkPad X220, coreboot'), el('small', {}, '0.35 XMR, by ', el('u', {}, '@seller'))), el('span.buy', {}, 'Buy')));
     Shell.dress(t, box);
-    box.style.fontFamily = Shell.fontOf(t.changes.font);
+    box.style.fontFamily = Shell.fontOf(t.font);
     return box;
   };
   function pasteTheme() {

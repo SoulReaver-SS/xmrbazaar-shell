@@ -48,15 +48,23 @@ data class ShellTheme(
     /** The settings that make sense for this theme. The site's own colors stay the way the site made them. */
     val choices: List<Choice> get() = kinds.let { kinds -> Choice.entries.filter { it.season in kinds || it == Choice.SIZE || it == Choice.FONT } }
 
-    /** How an option is before you change it. It snows at Christmas, and it rains around the Lich Witch. */
+    /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, and a paper is set in a book font. */
     fun usual(choice: Choice): String = when {
         choice == Choice.SNOW && season == "christmas" || choice == Choice.STORM && season == "lich" -> "normal"
+        choice == Choice.FONT && season == "cryptonote" -> "literata"
         choice == Choice.CORNER && chosen(Choice.WORDS) == "off" -> "off" // whoever turned the text off, before there was a switch for each
         else -> choice.usual
     }
 
     /** What you picked for an option, or how it is without that. */
     fun chosen(choice: Choice): String = changes[choice.key] ?: usual(choice)
+
+    /** The theme that takes the place of this one at an hour of the day, or null while this one stays. See Choice.DUSK. */
+    fun turnsInto(hour: Int): String? {
+        if (Choice.DUSK !in choices || chosen(Choice.DUSK) == "off") return null
+        val day = hour >= chosen(Choice.LIGHT_FROM).toInt() && hour < chosen(Choice.DARK_FROM).toInt()
+        return (if (day) "solarpunk" else "lunarpunk").takeIf { it != season }
+    }
 
     /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
     private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
@@ -96,13 +104,14 @@ data class ShellTheme(
         const val CUSTOM = "custom"
 
         /** Every scene season.js can draw. The id of a theme with one starts with its name. */
-        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign")
+        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk")
 
         /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
         private val SHARED = mapOf(
-            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
-            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign"),
+            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk"),
+            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk"),
             "typed" to listOf("cypherpunk", "manifesto"),
+            "turns" to listOf("solarpunk", "lunarpunk"),
         )
 
         /** For building your own from nothing. */
@@ -179,6 +188,9 @@ data class ShellTheme(
             theme(Group.SCENE, "bazaar", "Night bazaar", "#140D1E", "#211629", "#F6EAD9", "#F0983A"),
             theme(Group.SCENE, "rings", "Ring signatures", "#0B0B0E", "#17171B", "#ECECEF", "#FF7A1A"),
             theme(Group.SCENE, "localmonero", "LocalMonero", "#0A182B", "#12243D", "#E6F1FC", "#4C97F0"),
+            theme(Group.SCENE, "cryptonote", "CryptoNote", "#F1EAD9", "#FBF8EF", "#231F1A", "#2F4E86"),
+            theme(Group.SCENE, "solarpunk", "Solarpunk", "#E3E3E3", "#F8F8F7", "#161616", "#832829"),
+            theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#7EA2B9"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

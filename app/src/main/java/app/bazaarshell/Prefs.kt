@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalTime
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -99,7 +100,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
     fun themeOf(id: String): ShellTheme = (ShellTheme.PRESETS + ShellTheme.BLANK).firstOrNull { it.id == id }.let { it ?: copies.firstOrNull { c -> c.id == id } ?: ShellTheme.DEFAULT }
         .let { it.withChanges(changesTo(it.id)) }
 
-    val theme: ShellTheme get() = themeOf(themeId)
+    /** What you see right now. That is the theme you picked, unless it takes turns with another one over the day. */
+    val theme: ShellTheme get() = themeOf(themeId).let { picked -> picked.turnsInto(LocalTime.now().hour)?.let(::themeOf) ?: picked }
+
+    /** Whether only the time of day lies between this theme and the one of now. */
+    fun tookTurns(before: String): Boolean = before != theme.id && themeOf(themeId).let { picked -> (0..23).any { (picked.turnsInto(it) ?: picked.id) == before } }
 
     init {
         // The default is written down on the first start. Settings without a theme are from an app that came with another one.

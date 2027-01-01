@@ -50,6 +50,7 @@ import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /**
@@ -297,8 +298,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
-        val scripts = pageScripts()
-        if (tabs.current.installed != null && tabs.current.installed != scripts || textZoom() != web.settings.textZoom) {
+        val turned = prefs.tookTurns(worn)
+        val theme = if (turned) prefs.themeOf(worn) else prefs.theme
+        if (tabs.current.installed != null && tabs.current.installed != pageScripts(theme = theme) || textZoom(theme) != web.settings.textZoom) {
             colorScreen()
             tabs.dropKept()
             installScripts(tabs.current, web)
@@ -306,7 +308,8 @@ class MainActivity : AppCompatActivity() {
             pages.foreground = prefs.theme.bg.toDrawable()
             pull.isRefreshing = true
             web.reload()
-        }
+        } else if (turned) turn()
+        root.postDelayed(hourly, untilNextHour())
         resumed = true
         Alerts.onChecked = { found ->
             web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('checks', ${JSONObject.quote("Checked at $found")})", null)
@@ -347,6 +350,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        root.removeCallbacks(hourly)
         resumed = false
         Alerts.onChecked = null
         music.play(prefs, false)
@@ -377,9 +381,33 @@ class MainActivity : AppCompatActivity() {
         ) tabs.dropKept()
     }
 
+    /** The theme this screen has on. */
+    private var worn = ""
+
+    /** Dusk or dawn, for a theme that changes then. The open page stays as it is, and the next one comes in the other theme. */
+    private fun turn() {
+        tabs.dropKept()
+        pickMode()
+        installScripts(tabs.current, web)
+    }
+
+    private val hourly: Runnable = object : Runnable {
+        override fun run() {
+            if (prefs.tookTurns(worn)) turn()
+            root.postDelayed(this, untilNextHour())
+        }
+    }
+
+    private fun untilNextHour() = LocalTime.now().let { now -> 3_600_000L - (now.minute * 60 + now.second) * 1000L }
+
+    /** The site picks its light or dark stylesheet, and matching icons, from this cookie. */
+    private fun pickMode() =
+        CookieManager.getInstance().setCookie(Alerts.SITE, "dark_mode=${if (prefs.theme.isDark) "dark" else "light"}; path=/; max-age=31536000; secure")
+
     /** Everything around the page follows the theme too. */
     private fun colorScreen() {
         val theme = prefs.theme
+        worn = theme.id
         root.setBackgroundColor(theme.bg)
         noteBar.setBackgroundColor(theme.surface)
         noteBar.setTextColor(theme.text)
@@ -390,13 +418,11 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !theme.isDark
             isAppearanceLightNavigationBars = !theme.isDark
         }
-        // The site picks its light or dark stylesheet, and matching icons, from this cookie.
-        val mode = if (theme.isDark) "dark" else "light"
-        CookieManager.getInstance().setCookie(Alerts.SITE, "dark_mode=$mode; path=/; max-age=31536000; secure")
+        pickMode()
     }
 
     /** Your phone's own text size counts, and what you picked for the theme comes on top. */
-    private fun textZoom() = (100 * resources.configuration.fontScale * prefs.theme.textSize / 100).roundToInt()
+    private fun textZoom(theme: ShellTheme = prefs.theme) = (100 * resources.configuration.fontScale * theme.textSize / 100).roundToInt()
 
     /** Puts the app's code into a page. Takes effect from its next load. */
     private fun installScripts(tab: Tab, web: WebView) {
@@ -413,8 +439,7 @@ class MainActivity : AppCompatActivity() {
      * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
      * @param live with what is new on the forum, too. Without it this only changes with your settings, which is when a page loads again.
      */
-    private fun pageScripts(live: Boolean = false): String {
-        val theme = prefs.theme
+    private fun pageScripts(live: Boolean = false, theme: ShellTheme = prefs.theme): String {
         val values = JSONObject()
             .put("hidden", hiddenByPlace())
             .put("notes", marks())
@@ -818,6 +843,7 @@ class MainActivity : AppCompatActivity() {
         /** There is something to see, so the page before it can go. */
         private fun visible() {
             tabs.arrived(tab)
+            if (prefs.tookTurns(worn)) colorScreen()
             if (!tabs.isEmpty && tab === tabs.current) uncover()
         }
 

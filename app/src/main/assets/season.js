@@ -1434,7 +1434,7 @@
   function overPicture(glass) {
     var see = 'rgba(' + rgb(colors.surface).join() + ',.8)', dark = colors.bg, sheet = new CSSStyleSheet(), rules = [];
     // Text right on the picture gets a soft dark edge, so it reads well over the bright parts too.
-    rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title){text-shadow:none}');
+    rules.push('html body .main{text-shadow:0 0 2px ' + dark + ',0 0 4px ' + dark + ',0 1px 7px ' + dark + '}html body .main :is(.button,button,input,select,textarea,.listings-boosted-title,.listings-product-label,.homepage-stats,.trollbox){text-shadow:none}');
     // Not a style element, for the same reason as in openChat.
     if (glass) rules.push(['.listings-product', '.search-page-searchbar', '.forum-category', '.listings-categories-sidebar', '.forum-post-user'].map(function (name) {
       return 'html body div' + name + name; }).join() + '{background-color:' + see + '!important}html body div.footer.footer{background-color:transparent!important}');
@@ -1481,7 +1481,9 @@
   // ---- drawn scenes -----------------------------------------------------------------------------------
   // Some themes have a whole picture behind the page. Each is an art file with ART = {strength: the option that says how
   // much it shows, still: draws what never moves, once, move: draws the rest, 30 times a second, over: draws what stands
-  // in front of the page, once, says: lines of a text that types itself}. They get a canvas and T, the tools below.
+  // in front of the page, once, says: lines of a text that types itself, pace: how often a second it moves, where less than
+  // 30 is enough, font: a file in the fonts folder to write with, as T.font, dress: a style for the page itself, or nothing}.
+  // They get a canvas and T, the tools below.
 
   /** Letters of an old PC screen, 8 wide: ten rows from the top of a capital down, then what hangs below the line. Two digits are one row. */
   var LETTERS = {
@@ -1569,6 +1571,99 @@
     stars: function (c, w, h, many, chance, bright) {
       for (var i = 0; i < many; i++) { c.fillStyle = 'rgba(225,232,255,' + chance() * bright + ')'; T.dot(c, chance() * w, chance() * h, chance() * 1.15 + 0.2); }
     },
+    /** A canvas of its own for something that gets drawn once and then only copied. draw: gets it with 0, 0 in the middle,
+     *  raw: it goes on to press, which reads every pixel */
+    stamp: function (w, h, ratio, draw, raw) {
+      var s = document.createElement('canvas'), g = s.getContext('2d', { willReadFrequently: !!raw });
+      s.width = Math.ceil(w * ratio); s.height = Math.ceil(h * ratio);
+      g.scale(ratio, ratio); g.translate(w / 2, h / 2);
+      draw(g);
+      return s;
+    },
+    /** Rows of print dots, like in an old newspaper. size: how large a dot is at a height, from 0 to 1 */
+    print: function (c, w, from, to, gap, color, size) {
+      c.fillStyle = color;
+      for (var y = from, row = 0; y < to; y += gap / 2, row++) {
+        var r = size(y) * gap * 0.62;
+        if (r < 0.25) continue;
+        c.beginPath();
+        for (var x = row % 2 * gap / 2; x < w + gap; x += gap) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); }
+        c.fill();
+      }
+    },
+    /** Soft spots that look like nothing in particular, from 0 to 1, for clouds, bark and the moon. */
+    mottle: function (x, y) {
+      var sum = 0, part = 0.5;
+      for (var i = 0; i < 3; i++, x *= 2.1, y *= 2.1, part /= 2) {
+        var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+        fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy);
+        var a = SPOTS[ix & 63 | (iy & 63) << 6], b = SPOTS[ix + 1 & 63 | (iy & 63) << 6], c = SPOTS[ix & 63 | (iy + 1 & 63) << 6], d = SPOTS[ix + 1 & 63 | (iy + 1 & 63) << 6];
+        sum += part * (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy);
+      }
+      return sum / 0.875;
+    },
+    /** Presses a stamp through a printer's screen, so that its grays turn into dots, with uneven ink, and gives back the print. gap: from dot to dot, hard: from 0 to 1 */
+    press: function (s, gap, hard, chance) {
+      var g = s.getContext('2d'), w = s.width, h = s.height, all = g.getImageData(0, 0, w, h), d = all.data, wave = [], from = Math.floor(chance() * 4096);
+      for (var i = 0; i < Math.max(w, h); i++) wave.push(Math.sin(i * Math.PI * Math.SQRT2 / gap)); // rows that run at an angle
+      for (var y = 0, at = 0; y < h; y++) for (var x = 0; x < w; x++, at += 4) {
+        if (!d[at + 3]) continue;
+        var light = (d[at] + d[at + 1] + d[at + 2]) / 765, ink = light + (SPOTS[at / 4 * 7 + from & 4095] - 0.5) * 0.2;
+        var out = (ink - (wave[x] * wave[y] + 1) / 2) * 2.6 + 0.5, more = ((out < 0 ? 0 : out > 1 ? 1 : out) - light) * hard * 255;
+        d[at] += more; d[at + 1] += more; d[at + 2] += more;
+      }
+      var print = document.createElement('canvas'), to = print.getContext('2d');
+      print.width = w; print.height = h;
+      to.putImageData(all, 0, 0);
+      to.setTransform(g.getTransform());
+      return print;
+    },
+    /** The edge through these corners as it gets torn by hand. rough: how far it strays, in pixels */
+    torn: function (points, rough, chance, open) {
+      for (var i = 0; i < 6 && rough > 0.3; i++, rough *= 0.55) {
+        var next = [];
+        points.forEach(function (p, k) {
+          var q = points[(k + 1) % points.length], dx = q[0] - p[0], dy = q[1] - p[1], far = Math.sqrt(dx * dx + dy * dy);
+          next.push(p);
+          if (far < 3 || open && k === points.length - 1) return;
+          var out = (chance() - 0.5) * 2 * Math.min(rough, far * 0.3), where = 0.35 + chance() * 0.3;
+          next.push([p[0] + dx * where - dy / far * out, p[1] + dy * where + dx / far * out]);
+        });
+        points = next;
+      }
+      return points;
+    },
+    /** A line with a brush: never quite where it should be, and thick and thin. */
+    ink: function (c, points, wide, chance) {
+      var one = [], other = [], last = points.length - 1;
+      points.forEach(function (p, i) {
+        var a = points[Math.max(0, i - 1)], b = points[Math.min(last, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], far = Math.sqrt(dx * dx + dy * dy) || 1;
+        var half = wide / 2 * (0.55 + chance() * 0.75) * (i && i < last ? 1 : 0.5), off = (chance() - 0.5) * wide * 0.5, nx = -dy / far, ny = dx / far;
+        one.push([p[0] + nx * (off + half), p[1] + ny * (off + half)]); other.unshift([p[0] + nx * (off - half), p[1] + ny * (off - half)]);
+      });
+      T.shape(c, one.concat(other));
+      c.fill();
+    },
+    /** Lays a cut-out on the picture: a small hard shadow, the piece itself, and the light edge of the paper. */
+    cut: function (c, points, color, rim, dx, dy, dark) {
+      c.save(); c.translate(dx, dy); T.shape(c, points); c.fillStyle = dark || 'rgba(8,8,8,.8)'; c.fill(); c.restore();
+      T.shape(c, points); c.fillStyle = color; c.fill();
+      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.1; c.stroke(); }
+    },
+    /** Which of some drawings of the same thing is up: another one at each step, never the same twice in a row. */
+    pick: function (step, many, own) { return (step + (own || 0) + Math.floor(step / many) % (many - 1 || 1)) % many; },
+    /** Specks and hairs that are on the film for a single picture. */
+    dust: function (c, w, h, step, color) {
+      var chance = T.seeded(step * 31 + 7), many = 3 + chance() * w * h / 150000;
+      c.fillStyle = c.strokeStyle = color;
+      for (var i = 0; i < many; i++) T.dot(c, chance() * w, chance() * h, 0.4 + chance() * 1.3);
+      if (chance() > 0.2) return;
+      var x = chance() * w, y = chance() * h;
+      c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + chance() * 24 - 12, y + chance() * 20, x + chance() * 40 - 20, y + 14 + chance() * 30); c.stroke();
+    },
+    /** Where someone tapped last, or where the mouse is. */
+    finger: null,
     /** The Monero symbol. */
     coin: function (c, x, y, r, back, front) {
       c.save();
@@ -1578,6 +1673,7 @@
       c.restore();
     }
   };
+  var SPOTS = (function () { var chance = T.seeded(64), all = new Float32Array(4096); return all.map(chance); })();
   /** Pixels that stay free on each side of the page. The site is almost as wide as the window, so this is a lot only on big screens. */
   function freeSide(w) {
     var free = w;
@@ -1589,19 +1685,27 @@
   }
   /** Puts up the scene of the theme's art file. */
   function drawn() {
-    var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
+    var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || ART.solid || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
     var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
     var state = {}, w, h, last = 0, box = null;
     if (strong) overPicture(look.glass !== false);
+    if (look.dusk) iris();
+    if (ART.dress && ART.dress(T)) {
+      var dress = new CSSStyleSheet();
+      dress.replaceSync(ART.dress(T));
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(dress);
+    }
     if (look.mono) {
       var sheet = new CSSStyleSheet();
       sheet.replaceSync('html body.body,html body,html body :is(input,textarea,select,button,h1,h2,h3,p,a,.button){font-family:ui-monospace,Consolas,"Droid Sans Mono",monospace!important;letter-spacing:-.02em}');
       document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
     }
-    function size() {
+    function size(loaded) {
+      var was = [T.w, T.h, T.top, T.floor, T.side].join();
       w = T.w = document.documentElement.clientWidth || innerWidth; h = T.h = innerHeight;
       measure();
       T.top = top; T.floor = floor; T.phone = w < 800; T.side = freeSide(w);
+      if (loaded && was === [w, h, top, floor, T.side].join()) return;
       state = {};
       [still, moving].forEach(function (c) {
         c.width = w * ratio; c.height = h * ratio;
@@ -1621,7 +1725,11 @@
     var figures = [], slow, calmly = look.move === false, g = moving.getContext('2d');
     size();
     stand(figures);
-    addEventListener('load', size); // the header can still change while the page loads
+    addEventListener('load', function () { size(true); }); // the header can still change while the page loads
+    if (strong && ART.font) ours('fonts/' + ART.font + '.woff2').then(function (from) { // as in font.js
+      return from && new FontFace('Bazaar pen', /^data:/.test(from) ? Uint8Array.from(atob(from.split(',')[1]), function (c) { return c.charCodeAt(0); }).buffer : 'url(' + from + ')').load();
+    }).then(function (face) { if (face) { document.fonts.add(face); T.font = '"Bazaar pen"'; size(); } }).catch(function (e) { console.warn('Font: ' + e.message); });
+    ['pointerdown', 'pointermove'].forEach(function (what) { addEventListener(what, function (e) { T.finger = [e.clientX, e.clientY]; }, { passive: true, capture: true }); });
     addEventListener('resize', function () {
       clearTimeout(slow);
       slow = setTimeout(function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) size(); }, 150);
@@ -1637,7 +1745,7 @@
     function frame(t) {
       if (document.hidden) return;
       requestAnimationFrame(frame);
-      if (t - last < 30) return;
+      if (t - last < 1000 / (ART.pace || 30) - 4) return;
       last = t;
       step((t - begun) / 1000 + 8); // begins with something already there
     }
@@ -1645,6 +1753,26 @@
       requestAnimationFrame(frame);
       document.addEventListener('visibilitychange', function () { if (!document.hidden) requestAnimationFrame(frame); });
     }
+  }
+  /** The first page after dusk or dawn opens from the middle, like the iris of an old film. Behind the page, so nothing you read gets covered. */
+  function iris() {
+    var KEY = '__bazaarShellTurn', before;
+    try { before = localStorage.getItem(KEY); localStorage.setItem(KEY, prefs.season); } catch (e) { return; } // storage blocked
+    if (!before || before === prefs.season || look.move === false) return;
+    var cover = layer('left:0;top:0', 'bz-back'), g = cover.getContext('2d'), w = cover.width = innerWidth, h = cover.height = innerHeight, at = 0;
+    cover.style.width = w + 'px'; cover.style.height = h + 'px';
+    (function open() { // a hole torn in paper of the new theme's own color, so that what stands on it can be read all the while
+      if (at > 7) { cover.remove(); return; }
+      var far = Math.hypot(w, h) * 0.52 * Math.pow(at / 7, 1.6), chance = T.seeded(at + 3), edge = [];
+      for (var i = 0; i < 26; i++) edge.push([w / 2 + Math.cos(i / 26 * TAU) * far, h / 2 + Math.sin(i / 26 * TAU) * far]);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = theme && theme.bg || (prefs.light ? '#fff' : '#000'); g.fillRect(0, 0, w, h);
+      T.shape(g, T.torn(edge, far * 0.05, chance));
+      g.strokeStyle = prefs.light ? '#111' : '#DDE6EC'; g.lineWidth = 5; g.stroke();
+      g.globalCompositeOperation = 'destination-out'; g.fill();
+      at++;
+      setTimeout(open, 110);
+    })();
   }
   /** A small screen in the lower left corner, where a text types itself. It steps aside while you scroll. lines: see wrap,
    *  ink: its color, state.typed: how many letters are there, for a scene that goes along with it. */
