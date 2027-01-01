@@ -54,12 +54,13 @@ def themes():
     keys = ['group', 'id', 'name', 'bg', 'surface', 'text', 'accent']
     groups = pairs(re.sub(r'(\w+)\("([^"]+)"\)', r'"\1" to "\2"', re.search(r'enum class Group.*?\{(.*?)\n\}', source, re.S)[1]))
     shared = {kind: re.findall(r'"(\w+)"', names) for kind, names in re.findall(r'"(\w+)" to listOf\((.*?)\)', re.search(r'SHARED = mapOf\((.*?)\n        \)', source, re.S)[1])}
+    tints = {key: dict(re.findall(r'"(\w+)" to "(#[0-9A-F]{6})"', colors)) for key, colors in re.findall(r'"(\w+)" to mapOf\((.*?)\)', re.search(r'TINTS = mapOf\((.*?)\n        \)', source, re.S)[1])}
     seasons = re.findall(r'"(\w+)"', re.search(r'SEASONS = listOf\((.*?)\)', source)[1])
     accents = re.findall(color, re.search(r'val ACCENTS = listOf\((.*?)\)', source, re.S)[1])
     first, earlier = (re.search(rf'val {name} = PRESETS\.first {{ it\.id == "([^"]+)" }}', source)[1] for name in ('DEFAULT', 'EARLIER'))
     assert {first, earlier} <= {t[1] for t in found}
-    assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 5 and all(set(s) <= set(seasons) for s in shared.values())
-    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'accents': accents, 'first': first, 'earlier': earlier}
+    assert len(groups) == 6 and len(seasons) > 14 and len(accents) > 9 and len(shared) == 5 and len(tints) == 2 and all(tints.values()) and all(set(s) <= set(seasons) for s in shared.values())
+    return {'themes': [dict(zip(keys, t)) for t in found], 'groups': dict(groups), 'seasons': seasons, 'shared': shared, 'tints': tints, 'accents': accents, 'first': first, 'earlier': earlier}
 
 
 # The same for the options that each scene has.

@@ -3,6 +3,7 @@
 // It moves like a film made of cut-outs: a few drawings of each thing, made once, and another one goes up seven times a second.
 var ART = {
   strength: 'collage',
+  clear: true,
   pace: 7,
   solid: 1, // black has to be black here, so what lies behind text is drawn lighter instead
 
@@ -13,7 +14,7 @@ var ART = {
     s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
     const chance = T.seeded(740), phone = T.phone, wide = s.wide = T.side >= 150, z = s.z = phone ? 0.66 : Math.min(1.25, Math.max(0.8, h / 900)), low = s.low = h * (phone ? 0.8 : 0.76), dots = T.look.dots !== false;
     const left = wide && look.sun_side === 'left', flip = (x) => (left ? 1 - x : x);
-    s.sun = wide ? [flip(1 - T.side * 0.52 / w) * w, T.top + h * 0.15, 43 * z * big] : phone ? [w * (big > 1 ? 0.93 : 0.86), h * (big > 1 ? 0.188 : 0.215), 18 * Math.min(big, 1.22)] : [w - 92 + (big - 1) * 40, T.top + 148 - (big - 1) * 30, 27 * big];
+    s.sun = wide ? [flip(1 - T.side * (big > 1 || left ? 0.3 : 0.52) / w) * w, T.top + h * 0.15, 43 * z * big] : phone ? [w * (big > 1 ? 0.93 : 0.86), Math.max(h * (big > 1 ? 0.188 : 0.215), T.top + 32), 18 * Math.min(big, 1.22)] : [w - 92 + (big - 1) * 40, T.top + 148 - (big - 1) * 30, 27 * big];
     const sky = (stops, hard) => { // a strip of it, printed once and laid side by side
       const strip = T.stamp(256, h, s.ratio, (g) => {
         g.translate(-128, -h / 2);
@@ -27,7 +28,7 @@ var ART = {
       c.restore();
     };
     const land = () => T.cut(c, T.torn([[-20, low], [w * 0.3, low - 5], [w * 0.64, low + 4], [w + 20, low - 3], [w + 20, h + 20], [-20, h + 20]], 7, chance), 'rgba(226,226,225,.9)', '#FFFFFF', 0, -1.6, 'rgba(20,20,20,.5)');
-    const paper = [[0, '#C9C9C8'], [0.3, '#DADAD9'], [low / h, '#F1F1F0'], [Math.min(1, low / h + 0.01), '#EDEDEC'], [1, '#CFCFCE']];
+    const paper = [[0, '#DCDCDB'], [0.3, '#E2E2E1'], [low / h, '#F1F1F0'], [Math.min(1, low / h + 0.01), '#EDEDEC'], [1, '#CFCFCE']];
     if (wide) { // black sky with bands of light on both sides, and the page lies on it as a torn sheet
       sky([[0, '#060606'], [0.3, '#0E0E0E'], [0.44, '#3A3A3A'], [0.475, '#FAFAFA'], [0.49, '#8A8A8A'], [0.5, '#141414'], [0.6, '#3C3C3C'], [0.66, '#F4F4F4'], [low / h, '#FFFFFF'], [low / h + 0.005, '#4A4A4A'], [1, '#141414']], 0.75);
       const x = T.side - 26, sheet = T.torn([[x, -40], [w - x, -40], [w - x + 5, h * 0.4], [w - x - 3, h + 40], [x + 4, h + 40], [x - 5, h * 0.55]], 9, chance);
@@ -252,8 +253,10 @@ var ART = {
     const put = (art, px, py, pw, ph, turn) => { c.save(); c.translate(px, py); c.rotate(turn || 0); c.drawImage(art, -pw / 2, -ph / 2, pw, ph); c.restore(); };
     s.clouds.forEach((p) => { // each holds its pose for a moment, then it slides and tilts
       const hold = Math.floor((step + p.i * 2) / 3), wide = p.size;
+      if (!(c.globalAlpha = T.shy(p, p.x, p.y - wide * 0.1, wide * 0.8, wide * 0.3))) return;
       put(p.art[T.pick(Math.floor((step + p.i) / 2), 3)], p.x + Math.sin(hold * 0.05 + p.i * 2) * wide * 0.16, p.y + Math.sin(hold * 0.11 + p.i) * 3 * s.wild, wide * 1.16, wide, Math.sin(hold * 0.37 + p.i * 3) * 0.022 * s.wild);
     });
+    c.globalAlpha = 1;
     put(s.flames[T.pick(step, 6)], x, y, r * 7, r * 7);
 
     // Each eye opens in its turn, for some seconds, and looks at you.
@@ -262,6 +265,7 @@ var ART = {
       const ex = e.x + Math.sin(hold * 0.03 + e.i * 2) * 7, ey = e.y + Math.sin(hold * 0.06 + e.i) * 4, to = T.look.gaze && T.finger || (T.look.gaze ? [w / 2, h / 2] : [ex + 200 * Math.sin(Math.floor(t / 2.2) * 2.4 + e.i), ey + 60 * Math.cos(Math.floor(t / 2.2) * 1.7)]), far = Math.hypot(to[0] - ex, to[1] - ey) || 1, near = Math.min(1, far / 120);
       e.look = e.look.map((v, k) => v + ((to[k] - [ex, ey][k]) / far * near - v) * 0.5); // in two or three jumps
       c.save();
+      c.globalAlpha = T.shy(e, e.x, e.y, e.r * 2.4, e.r * 1.4);
       c.translate(ex, ey);
       c.rotate(Math.sin(hold * 0.21 + e.i) * 0.02 * s.wild);
       if (up) {
@@ -282,6 +286,7 @@ var ART = {
     s.cubes.forEach((b) => {
       const was = turn % many === b.i, will = (turn + 1) % many === b.i && many > 1, black = was ? 1 - wipe : will ? wipe : 0, half = b.box / 2, hold = Math.floor((step + b.i) / 2), up = Math.round(Math.sin(hold * 0.16 + b.i * 2) * 3) + b.size * 0.18;
       c.save();
+      c.globalAlpha = T.shy(b, b.x, b.y - b.size * 0.6, b.size * 1.3, b.size * 1.4);
       c.translate(b.x, b.y);
       T.shape(c, b.shadow);
       c.fillStyle = `rgba(10,10,10,${0.3 + 0.35 * black})`;

@@ -129,7 +129,7 @@ enum class Choice(
     SUN_SIDE("sun_side", "Side of the sun", "Where there is room beside the page. In a narrow window it stays on the right, where no text is.",
         listOf("left" to "Left", "right" to "Right"), "right", "solarpunk"),
     SUN_SIZE("sun_size", "Size of the sun", "", listOf("small" to "Small", "normal" to "Normal", "large" to "Large"), "normal", "solarpunk"),
-    SUN_COLOR("sun_color", "Color of the sun", "", listOf("white" to "White paper", "red" to "Dark red", "orange" to "Orange", "gold" to "Gold"), "white", "solarpunk"),
+    SUN_COLOR("sun_color", "Color of the sun", "Orange and gold go for buttons and links too.", listOf("white" to "White paper", "red" to "Dark red", "orange" to "Orange", "gold" to "Gold"), "white", "solarpunk"),
     FLAMES("flames", "Flames", "", listOf("calm" to "Calm", "normal" to "Normal", "wild" to "Wild"), "normal", "solarpunk"),
     BEAMS("beams", "Beams of light", "", listOf("off" to "None", "still" to "Standing still", "turn" to "Turning"), "turn", "solarpunk"),
     EYES("eyes", "Eyes in the sky", "They open now and then.", listOf("off" to "None", "few" to "One", "normal" to "A few", "many" to "Many"), "normal", "solarpunk"),
@@ -150,16 +150,16 @@ enum class Choice(
     SPROUT("sprout", "New plants", "One goes down and another shoots up.", listOf("off" to "Never", "normal" to "Now and then", "often" to "All the time"), "normal", "lunarpunk"),
     TRUNKS("trunks", "Tree trunks", "At both edges.", ON_OFF, ON, "lunarpunk"),
     GLOWS("glows", "Small lights", "Drift between the plants.", listOf("off" to "None", "few" to "A few", "normal" to "Grow with the moon", "many" to "Many"), "normal", "lunarpunk"),
-    GLOW_COLOR("glow_color", "Color of the lights", "Some of the plants wear it too.", listOf("blue" to "Cold blue", "white" to "White", "ember" to "Ember", "green" to "Green"), "blue", "lunarpunk"),
+    GLOW_COLOR("glow_color", "Color of the lights", "Some plants, the buttons and the links wear it too.", listOf("blue" to "Cold blue", "white" to "White", "ember" to "Ember", "green" to "Green"), "blue", "lunarpunk"),
     WATCHERS("watchers", "Someone in the dark", "Two eyes between the trees. They never look at you.", listOf("off" to "Never", "normal" to "Rarely", "often" to "Often"), "normal", "lunarpunk"),
 
     HOTEL("hotel", "Picture", "A hotel room at night, behind a page that was not meant for you.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "citizenfour"),
-    MEMOS("memos", "Secret papers", "Made up ones, on the wall. Where there is room beside the page.", listOf("off" to "None", "few" to "One", "normal" to "All"), "normal", "citizenfour"),
-    CLOTH("cloth", "Blanket", "Someone types under it.", listOf("off" to "Nobody there", "red" to "Red", "blue" to "Blue", "gray" to "Gray"), "red", "citizenfour"),
+    MEMOS("memos", "Papers on the wall", "Real sentences from rulings and public reports, in turn, where there is room beside the page. The black bars are ours.", listOf("off" to "None", "few" to "One", "normal" to "All"), "normal", "citizenfour"),
+    CLOTH("cloth", "Blanket", "Someone sits under it and types.", listOf("off" to "Nobody there", "red" to "Red", "blue" to "Blue", "gray" to "Gray"), "red", "citizenfour"),
     WINDOWS("windows", "Lights in the city", "They go on and off.", listOf("few" to "Few", "normal" to "Normal", "many" to "Many"), "normal", "citizenfour"),
     PANE("pane", "Weather outside", "", listOf("clear" to "Clear", "rain" to "Rain on the window", "fog" to "Fog"), "clear", "citizenfour"),
-    MARKING("marking", "Line at the top and bottom", "In red, as on a secret paper, only that this one is made up.", ON_OFF, ON, "citizenfour"),
+    MARKING("marking", "Line at the top and bottom", "In red, where a secret paper says that it is one. This one says that it is public.", ON_OFF, ON, "citizenfour"),
     MARKS("marks", "Marks before headings", "(TS), (S) and (C), the way secret papers label their parts.", ON_OFF, "off", "citizenfour"),
     BARS("bars", "Black bars", "They slide over the lines of the papers. Tap one, or point at it, and it lifts.",
         listOf("off" to "None", "still" to "Stay where they are", "normal" to "Now and then", "often" to "All the time"), "normal", "citizenfour"),
@@ -211,7 +211,7 @@ fun ShellTheme.withChanges(changes: Map<String, String>): ShellTheme {
         step += 0.05f
         text = ColorUtils.blendARGB(picked, far, minOf(step, 1f))
     }
-    return copy(bg = bg, surface = surface, text = text, accent = color(Shade.ACCENT) ?: accent, link = color(Shade.LINK), changes = changes)
+    return copy(bg = bg, surface = surface, text = text, accent = color(Shade.ACCENT) ?: ShellTheme.tint(changes) ?: accent, link = color(Shade.LINK), changes = changes)
 }
 
 /** Colors for what the app itself puts into a page. theme.js replaces most of them with the ones it worked out for the site. */

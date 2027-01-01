@@ -4,6 +4,7 @@
 // connects them is watching.
 var ART = {
   strength: 'thicket',
+  clear: true,
   pace: 7,
   solid: 0.94,
 
@@ -23,7 +24,7 @@ var ART = {
     s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
     s.light = { white: ['232,236,240', '#FFFFFF', '#D5DADD'], ember: ['240,122,40', '#FFE9CF', '#E58A45'], green: ['96,214,120', '#E6FFE9', '#79C98A'] }[look.glow_color] || ['146,196,226', '#F4FAFD', '#8FB6CE'];
     const low = s.low = T.floor, z = s.z = phone ? 0.72 : Math.min(1.3, Math.max(0.85, h / 900));
-    const mx = wide ? flip(1 - T.side * 0.66 / w) * w : phone ? w * (big > 1 ? 0.91 : 0.87) : w - 96, my = wide ? T.top + h * 0.17 : phone ? h * (big > 1 ? 0.2 : 0.218) : T.top + 150 - (big - 1) * 20, r = (wide ? 62 * z : phone ? 24 : 40) * big;
+    const mx = wide ? flip(1 - T.side * (big > 1 || left ? 0.4 : 0.66) / w) * w : phone ? w * (big > 1 ? 0.91 : 0.87) : w - 96, my = wide ? T.top + h * 0.17 : phone ? Math.max(h * (big > 1 ? 0.2 : 0.218), T.top + 36) : T.top + 150 - (big - 1) * 20, r = (wide ? 62 * z : phone ? 24 : 40) * big;
     s.moon = [mx, my, r];
     s.grain = (art, gap, hard, own) => (dots ? T.press(art, gap * s.ratio, hard, own) : art);
     const strip = s.grain(T.stamp(256, h, s.ratio, (g) => { // the sky, printed once and laid side by side
@@ -81,7 +82,7 @@ var ART = {
     const full = phone ? 12 : Math.round(w / 48), thick = { few: 0.28, many: 1 }[look.plants] || 0.34 + 0.66 * now.lit, many = look.plants === false ? 0 : Math.round(full * thick), other = T.seeded(9), size = s.size = (phone ? 118 : 178) * z;
     s.cuts = Array.from({ length: phone ? 7 : 10 }, (_, i) => [0, 1, 2].map((k) => this.plant(size, i, k, s, T)));
     s.plants = Array.from({ length: full }, (_, i) => {
-      const near = other() ** 1.5 * (wide ? 0.13 : 0.24), x = (phone || i % 6 === 0 ? other() : other() < 0.5 ? near : 1 - near) * w;
+      const near = other() ** 1.5 * (wide ? 0.13 : 0.24), x = (phone || !wide && i % 6 === 0 ? other() : other() < 0.5 ? near : 1 - near) * w;
       return { x, i, cut: i % s.cuts.length, big: (0.5 + other() * 0.62) * (0.66 + 0.34 * thick), flip: other() < 0.5 ? -1 : 1, rank: other(), turn: other() * T.TAU, every: look.sprout === 'often' ? 5 + other() * 8 : 26 + other() * 30, lean: (other() - 0.5) * 0.24 };
     }).sort((a, b) => a.rank - b.rank).slice(0, many).sort((a, b) => b.big - a.big).map((p) => ({ ...p, y: this.ground(p.x, w, low, z) + 6 + (1 - p.big) * 16 * z }));
     s.glow = [0, 1, 2].map((k) => T.stamp(56, 56, s.ratio, (g) => { // a light that flew on while the picture was taken
@@ -233,8 +234,11 @@ var ART = {
     put(s.disc[T.pick(Math.floor(step / 2), 3)], mx + shake() * 0.8, my + shake() * 0.8, r * 2.2, r * 2.2);
     s.clouds.forEach((p) => { // pushed along by hand
       const hold = Math.floor((step + p.i) / 2);
+      if (!(c.globalAlpha = T.shy(p, p.x, p.y, p.long * 0.8, p.long * 0.1))) return;
       put(p.art[T.pick(hold, 2)], p.x + Math.sin(hold * 0.018 + p.i * 2) * p.long * 0.14, p.y, p.long, p.long * 0.17);
     });
+
+    c.globalAlpha = 1;
 
     // Rarely someone is there. They never look at you.
     const often = T.look.watchers === 'often', turn = Math.floor(t / (often ? 11 : 41)), at = often ? t % 11 - 3 : t % 41 - 24, open = at < 0 || at > 5 ? 0 : at < 0.3 || at > 4.7 || at > 2.6 && at < 2.9 ? 0.4 : 1;
@@ -247,18 +251,19 @@ var ART = {
     const SPROUT = [0.12, 0.45, 0.82, 1.14, 0.94, 1.03], SINK = [0.92, 0.66, 0.34, 0.1];
     s.plants.forEach((p) => { // stiff pieces of paper: a pose stands for three pictures. Now and then one goes down and another shoots up.
       const hold = Math.floor((step + p.i) / 3), left = (t + p.turn * 9) % p.every, since = Math.floor(left * this.pace), until = Math.ceil((p.every - left) * this.pace), grown = T.look.sprout === false ? 1 : since < SPROUT.length ? SPROUT[since] : until <= SINK.length ? SINK[SINK.length - until] : 1;
-      const wide = s.size * 1.3, high = s.size * 2.32;
+      const wide = s.size * 1.3, high = s.size * 2.32, tall = s.size * p.big, up = T.shy(p, p.x, p.y - tall * 0.5, tall * 0.7, tall * 0.9) * grown; // and it ducks where you read
+      if (!up) return;
       c.save();
       c.translate(p.x, p.y);
       c.rotate(p.lean + (Math.sin(hold * 0.42 + p.turn) * 0.045 + Math.sin(hold * 0.13 + p.x / 300) * 0.03) * s.wild);
-      c.scale(p.big * p.flip * (0.7 + 0.3 * grown), p.big * grown);
+      c.scale(p.big * p.flip * (0.7 + 0.3 * up), p.big * up);
       c.drawImage(s.cuts[p.cut][T.pick(hold, 3, p.i)], -wide / 2, -high / 2, wide, high);
       c.restore();
     });
     s.lights.forEach((d) => {
       const hold = Math.floor((step + d.i) / 2) * 2 / this.pace, own = T.seeded(d.i * 97 + Math.floor((step + d.i) / 4)), size = 56 * d.size * (own() < 0.25 ? 0.6 : 1);
       const x = (d.x + Math.sin(hold * 0.11 * d.fast + d.turn) * 0.05 + hold * 0.003 * d.fast) % 1 * w, y = s.low - (30 + d.y * h * 0.36 + Math.sin(hold * 0.4 * d.fast + d.turn) * 20) * s.z;
-      c.globalAlpha = own() < 0.14 ? 0.25 : 1;
+      c.globalAlpha = (own() < 0.14 ? 0.25 : 1) * T.shy(d, x, y, 22, 16);
       put(s.glow[T.pick(step, 3, d.i)], x + own() * 3, y + own() * 3, size, size, Math.cos(hold * 0.4 * d.fast + d.turn) * 0.9);
     });
     c.globalAlpha = 1;

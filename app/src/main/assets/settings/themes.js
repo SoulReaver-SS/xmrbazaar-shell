@@ -2,7 +2,7 @@
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
-  const { themes, seasons, shared, choices, shades, first, earlier } = Shell.data;
+  const { themes, seasons, shared, tints, choices, shades, first, earlier } = Shell.data;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -38,7 +38,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       const pick = (key) => (isColor(changes[key]) ? rgb(changes[key]) : null);
       this.bg = pick('bg') || rgb(base.bg);
       this.surface = pick('surface') || rgb(base.surface);
-      this.accent = pick('accent') || rgb(base.accent);
+      const tint = Object.keys(tints).map((key) => tints[key][changes[key]]).find(Boolean); // a sun in another color takes the buttons along
+      this.accent = pick('accent') || rgb(tint || base.accent);
       this.link = pick('link');
       let text = pick('text') || rgb(base.text);
       const far = this.dark ? WHITE : BLACK;

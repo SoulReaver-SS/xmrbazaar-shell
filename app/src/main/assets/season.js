@@ -1482,7 +1482,7 @@
   // Some themes have a whole picture behind the page. Each is an art file with ART = {strength: the option that says how
   // much it shows, still: draws what never moves, once, move: draws the rest, 30 times a second, over: draws what stands
   // in front of the page, once, says: lines of a text that types itself, pace: how often a second it moves, where less than
-  // 30 is enough, font: a file in the fonts folder to write with, as T.font, dress: a style for the page itself, or nothing}.
+  // 30 is enough, font: a file in the fonts folder to write with, as T.font once it is there, clear: whether the moving part keeps away from text, dress: a style for the page itself, or nothing}.
   // They get a canvas and T, the tools below.
 
   /** Letters of an old PC screen, 8 wide: ten rows from the top of a capital down, then what hangs below the line. Two digits are one row. */
@@ -1684,7 +1684,17 @@
       var x = chance() * w, y = chance() * h;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + chance() * 24 - 12, y + chance() * 20, x + chance() * 40 - 20, y + 14 + chance() * 30); c.stroke();
     },
-    /** Where someone tapped last, or where the mouse is. */
+    /** Whether a line of text that stands right on the picture is there. */
+    over: function (x, y, wide, high) {
+      return T.lines.some(function (l) { return l[0] < x + wide && l[0] + l[2] > x && l[1] < y + high && l[1] + l[3] > y; });
+    },
+    lines: [],
+    /** How much of a small piece shows: it goes away while text is in its place, in steps like everything else. */
+    shy: function (piece, x, y, wide, high) {
+      var to = T.over(x - wide / 2, y - high / 2, wide, high) ? 0 : 1;
+      return piece.seen = piece.seen === undefined || look.move === false ? to : Math.max(0, Math.min(1, piece.seen + (to ? 0.25 : -0.5)));
+    },
+    /** Where someone tapped last and when, or where the mouse is. */
     finger: null,
     /** The Monero symbol. */
     coin: function (c, x, y, r, back, front) {
@@ -1704,6 +1714,24 @@
       if (r.width > 60 && r.height > 20) free = Math.min(free, r.left, w - r.right);
     });
     return free < w ? Math.max(0, free) : 0;
+  }
+  /** The lines of text with nothing but the scene behind them, as [x, y, width, height] on the page. */
+  function looseLines(filled) {
+    var main = document.querySelector('.main') || document.body, all = [], range = document.createRange(), walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      var node = walk.currentNode, on = node.parentElement;
+      if (!/\S/.test(node.data)) continue;
+      var b = on.getBoundingClientRect();
+      if (b.width < 2 || b.bottom < -innerHeight || b.top > innerHeight * 2) continue;
+      for (var el = on, hides = false; el && el !== main && !hides; el = el.parentElement) { // a card, a button or a bar
+        if (!filled.has(el)) filled.set(el, !/^(rgba\(.*, 0(\.[0-6]\d*)?\)|transparent)$/.test(getComputedStyle(el).backgroundColor));
+        hides = filled.get(el);
+      }
+      if (hides) continue;
+      range.selectNodeContents(node);
+      Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width > 3) all.push([r.left, r.top + scrollY, r.width, r.height]); });
+    }
+    return all;
   }
   /** Puts up the scene of the theme's art file. */
   function drawn() {
@@ -1730,6 +1758,7 @@
       T.top = top; T.floor = floor; T.phone = w < 800; T.side = freeSide(w);
       if (loaded && was === [w, h, top, floor, T.side].join()) return;
       state = {};
+      lines = null;
       [still, moving].forEach(function (c) {
         c.width = w * ratio; c.height = h * ratio;
         c.style.width = w + 'px'; c.style.height = h + 'px';
@@ -1739,31 +1768,50 @@
       state.ratio = ratio;
       ART.still(still.getContext('2d'), w, h, state, T);
       if (box) { box.remove(); box = null; }
-      var lines = strong && T.side < 150 && look.corner !== false && ART.says && ART.says(T); // no room beside the page
-      if (lines) box = typingBox(lines, ART.ink, state);
+      var says = strong && T.side < 150 && look.corner !== false && ART.says && ART.says(T); // no room beside the page
+      if (says) box = typingBox(says, ART.ink, state);
       figures.length = 0;
       if (box) figures.push(box);
       if (calmly) step(8);
     }
-    var figures = [], slow, calmly = look.move === false, g = moving.getContext('2d');
+    var lines = null, read = 0, filled = new WeakMap(), soft, figures = [], slow, calmly = look.move === false, g = moving.getContext('2d');
     size();
     stand(figures);
     addEventListener('load', function () { size(true); }); // the header can still change while the page loads
     if (strong && ART.font) ours('fonts/' + ART.font + '.woff2').then(function (from) { // as in font.js
       return from && new FontFace('Bazaar pen', /^data:/.test(from) ? Uint8Array.from(atob(from.split(',')[1]), function (c) { return c.charCodeAt(0); }).buffer : 'url(' + from + ')').load();
-    }).then(function (face) { if (face) { document.fonts.add(face); T.font = '"Bazaar pen"'; size(); } }).catch(function (e) { console.warn('Font: ' + e.message); });
-    ['pointerdown', 'pointermove'].forEach(function (what) { addEventListener(what, function (e) { T.finger = [e.clientX, e.clientY]; }, { passive: true, capture: true }); });
+    }).then(function (face) { if (face) { document.fonts.add(face); T.font = '"Bazaar pen"'; } }).catch(function (e) { console.warn('Font: ' + e.message); }).then(function () { T.font = T.font || 'monospace'; size(); });
+    ['pointerdown', 'pointermove'].forEach(function (what) { addEventListener(what, function (e) { T.finger = [e.clientX, e.clientY, e.pointerType === 'mouse' ? Infinity : performance.now()]; }, { passive: true, capture: true }); });
     addEventListener('resize', function () {
       clearTimeout(slow);
       slow = setTimeout(function () { if ((document.documentElement.clientWidth || innerWidth) !== w || innerHeight !== h) size(); }, 150);
     });
+    if (chat) addEventListener('scroll', function () { read = -9999; }, { passive: true, capture: true }); // it scrolls inside its own box
+    /** Takes the picture away behind a line of text, with a soft edge. */
+    function wipe(g, l) {
+      var e = 14, x = l[0] - e, y = l[1] - e + 5, wide = l[2] + 2 * e, high = l[3] + 2 * e - 10;
+      soft = soft || T.stamp(3 * e, 3 * e, 1, function (c) { c.filter = 'blur(5px)'; c.fillStyle = theme ? theme.bg : prefs.light ? '#fff' : '#000'; c.fillRect(-e * 0.95, -e * 0.95, e * 1.9, e * 1.9); });
+      g.save();
+      ['destination-out', 'source-over'].forEach(function (how) { // what moves goes, and what stands still is covered with the color of the page
+        g.globalCompositeOperation = how;
+        g.globalAlpha = how === 'source-over' ? 0.8 : 1;
+        [[0, x, e], [e, x + e, wide - 2 * e], [2 * e, x + wide - e, e]].forEach(function (p) { g.drawImage(soft, p[0], 0, e, 3 * e, p[1], y, p[2], high); });
+      });
+      g.restore();
+    }
+    if (strong && calmly && ART.clear) addEventListener('scroll', function () { cancelAnimationFrame(slow); slow = requestAnimationFrame(function () { step(8); }); }, { passive: true, capture: true }); // only the text moves
     var begun = performance.now();
     /** Draws the moving part as it is after so many seconds. */
     function step(seconds) {
       g.clearRect(0, 0, w, h);
       g.save();
+      if (ART.clear) {
+        if (!lines || performance.now() - read > 2500) { lines = looseLines(filled); read = performance.now(); }
+        T.lines = lines.map(function (l) { return [l[0], l[1] - scrollY, l[2], l[3]]; }).filter(function (l) { return l[1] > -l[3] && l[1] < h; });
+      }
       ART.move(g, w, h, seconds, state, T);
       g.restore();
+      if (ART.clear) T.lines.forEach(function (l) { wipe(g, l); });
     }
     function frame(t) {
       if (document.hidden) return;

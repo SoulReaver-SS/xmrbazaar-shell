@@ -3,6 +3,7 @@
 // uses: a ring signature, where the last step leads back to the first and nobody can tell which key began, and a key that is used once.
 var ART = {
   strength: 'margins',
+  clear: true,
   pace: 15,
   font: 'patrick-hand-400',
   PEN: '47,78,134',
@@ -102,6 +103,7 @@ var ART = {
 
   /** Writes a formula by hand: _ puts the next letter, or what stands in { }, lower and ^ higher. */
   write(c, text, x, y, size, color, tilt, T) {
+    if (!T.font) return; // not first in one font and then in another
     c.save();
     c.translate(x, y);
     c.rotate(tilt);
@@ -109,7 +111,7 @@ var ART = {
     c.textBaseline = 'alphabetic';
     let at = 0;
     for (const [, how, many, one, plain] of text.matchAll(/([_^])(?:\{([^}]*)\}|(.))|([^_^]+)/g)) {
-      c.font = (how ? size * 0.66 : size) + 'px ' + (T.font || 'cursive');
+      c.font = (how ? size * 0.66 : size) + 'px ' + T.font;
       const part = plain || many || one;
       c.fillText(part, at, how === '_' ? size * 0.24 : how ? -size * 0.36 : 0);
       at += c.measureText(part).width + (how ? size * 0.06 : 0);

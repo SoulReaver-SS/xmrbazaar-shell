@@ -116,6 +116,15 @@ data class ShellTheme(
             "filmed" to listOf("solarpunk", "lunarpunk", "citizenfour"),
         )
 
+        /** Options that recolor something large in the picture take the buttons and links along, unless you picked an accent yourself. */
+        private val TINTS = mapOf(
+            "sun_color" to mapOf("orange" to "#B5480F", "gold" to "#86620A"),
+            "glow_color" to mapOf("white" to "#6E7880", "ember" to "#AE5D27", "green" to "#45804F"),
+        )
+
+        /** The accent that goes with these changes, or null for the preset's own. */
+        fun tint(changes: Map<String, String>): Int? = TINTS.firstNotNullOfOrNull { (key, colors) -> colors[changes[key]] }?.let(Color::parseColor)
+
         /** For building your own from nothing. */
         val BLANK get() = EARLIER.copy(id = CUSTOM, name = "From scratch", group = Group.CUSTOM, base = CUSTOM)
 
@@ -192,7 +201,7 @@ data class ShellTheme(
             theme(Group.SCENE, "localmonero", "LocalMonero", "#0A182B", "#12243D", "#E6F1FC", "#4C97F0"),
             theme(Group.SCENE, "cryptonote", "CryptoNote", "#F1EAD9", "#FBF8EF", "#231F1A", "#2F4E86"),
             theme(Group.SCENE, "solarpunk", "Solarpunk", "#E3E3E3", "#F8F8F7", "#161616", "#832829"),
-            theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#7EA2B9"),
+            theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#527A95"),
             theme(Group.SCENE, "citizenfour", "Citizenfour", "#F2EFE6", "#FBFAF5", "#1A1A1A", "#A3222A"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
@@ -225,7 +234,7 @@ data class ShellTheme(
                     JSONObject().put("group", it.group.name).put("id", it.id).put("name", it.name).put("bg", hex(it.bg)).put("surface", hex(it.surface)).put("text", hex(it.text)).put("accent", hex(it.accent))
                 }))
                 .put("groups", JSONObject().also { all -> Group.entries.forEach { all.put(it.name, it.title) } })
-                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("accents", JSONArray(ACCENTS.map(::hex)))
+                .put("seasons", JSONArray(SEASONS)).put("shared", JSONObject(SHARED.mapValues { JSONArray(it.value) })).put("tints", JSONObject(TINTS)).put("accents", JSONArray(ACCENTS.map(::hex)))
                 .put("first", DEFAULT.id).put("earlier", EARLIER.id)
                 .put("shades", JSONArray(Shade.entries.map { JSONObject().put("key", it.key).put("title", it.title).put("detail", it.detail) }))
                 .put("picks", JSONObject().put("text", colors(Shade.TEXT)).put("surface", colors(Shade.SURFACE)).put("bg", colors(Shade.BG)))
