@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" width="170" alt="Pirate parrot inside two circling arrows"></p>
+<p align="center"><img src="docs/logo.png" width="170" alt="A coin with a pirate hat inside two circling arrows"></p>
 
 <h1 align="center">XmrBazaar Shell++</h1>
 
