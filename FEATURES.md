@@ -792,7 +792,7 @@ Both can fall in every color scheme and theme, the site's own light and dark mod
 
 ### App icons
 
-Twelve icons drawn like the website's logo, but with our pirate hat on the coin, the full pirate logo in three colors, and sixteen versions of the pirate parrot. The hat is there so that nobody takes the app for the official one: XmrBazaar's logo belongs to XmrBazaar, and it did not make this app. It starts with the big coin. If you had picked another icon, or the pirate logo yourself, you keep it.
+Twelve icons drawn like the website's logo, but with our pirate hat on the coin, sixteen versions of the pirate parrot, and the full pirate logo in three colors. The hat is there so that nobody takes the app for the official one: XmrBazaar's logo belongs to XmrBazaar, and it did not make this app. It starts with the big coin. If you had picked another icon, or the pirate logo yourself, you keep it.
 
 ![All 31 app icons](docs/app-icons.png)
 

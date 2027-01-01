@@ -26,9 +26,6 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
     SiteDoubloon(SITE, "Doubloon", R.mipmap.ic_launcher_site_doubloon, 0xFFD9971E),
     SiteStealth(SITE, "Stealth", R.mipmap.ic_launcher_site_stealth, 0xFF3A3A3A),
     SiteNeon(SITE, "Neon", R.mipmap.ic_launcher_site_neon, 0xFF4FD8F0),
-    Pirate(PIRATE, "Orange", R.mipmap.ic_launcher_pirate, 0xFFEC6B25),
-    PirateBlack(PIRATE, "Black", R.mipmap.ic_launcher_pirate_black, 0xFF000000),
-    PirateWhite(PIRATE, "White", R.mipmap.ic_launcher_pirate_white, 0xFFF4F4F4),
     Black(PARROT, "Black", R.mipmap.ic_launcher_black, 0xFF000000),
     Orange(PARROT, "Orange", R.mipmap.ic_launcher_orange, 0xFFEC6B25),
     Amber(PARROT, "Amber", R.mipmap.ic_launcher_amber, 0xFFFFB22E),
@@ -44,7 +41,10 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
     Close(PARROT, "Close up", R.mipmap.ic_launcher_close, 0xFF8CCBE6),
     Doubloon(PARROT, "Doubloon", R.mipmap.ic_launcher_doubloon, 0xFFD9971E),
     Stealth(PARROT, "Stealth", R.mipmap.ic_launcher_stealth, 0xFF3A3A3A),
-    Neon(PARROT, "Neon", R.mipmap.ic_launcher_neon, 0xFF4FD8F0);
+    Neon(PARROT, "Neon", R.mipmap.ic_launcher_neon, 0xFF4FD8F0),
+    Pirate(PIRATE, "Orange", R.mipmap.ic_launcher_pirate, 0xFFEC6B25),
+    PirateBlack(PIRATE, "Black", R.mipmap.ic_launcher_pirate_black, 0xFF000000),
+    PirateWhite(PIRATE, "White", R.mipmap.ic_launcher_pirate_white, 0xFFF4F4F4);
 
     /** Its strongest color, for the alerts. Android makes it lighter or darker where it would not stand out. */
     val color = tint.toInt()
