@@ -411,8 +411,9 @@
     $('nav').replaceChildren(...list.pages.filter((p) => p.block).map((p, i, all) => el(i && all[i - 1].block !== p.block ? 'a.gap' : 'a', { href: '#' + p.id, onclick: () => { $('find').value = asked = ''; if (location.hash === '#' + p.id) draw(); }, ...(p.id === up && !searching ? { 'aria-current': 'page' } : {}) }, p.title, el('small', {}, p.state))));
     $('nav').scrollTop = nav;
     const parts = searching ? results() : !page ? overview() : editing ? editTheme(editing) : page.id === 'themes' ? themes() : page.id === 'icon' ? icons() : page.groups().filter(Boolean).map((g) => group(g, s.look !== 'text'));
+    const rests = s.on('js_free') && !searching && !['dev', 'backup', 'about', 'artwork', 'icon'].includes(page?.id);
     main.replaceChildren(...[blocked && el('div.card', {}, setting({ kind: 'open', title: 'Not allowed on xmrbazaar.com', short: 'Firefox keeps this extension away from the site, so nothing here works.', text: '', verb: 'Allow', run: () => host.allowSite() }, false)),
-      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), parts].flat(9).filter(Boolean));
+      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), rests && el('p.warn.first', {}, 'JavaScript-free mode is on, so what works on the pages of the site rests. ', el('a', { href: '#dev' }, 'The switch is under Dev')), parts].flat(9).filter(Boolean));
     if (same && at >= 0) spots()[at]?.focus({ preventScroll: true });
     if (!same) { scrollTo(0, 0); if (drawn !== null && !searching) main.focus({ preventScroll: true }); }
     drawn = where;

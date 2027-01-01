@@ -23,6 +23,7 @@ None of them logs in to XmrBazaar or sends anything there. Accounts, messages, o
 You can run all of it in your own copy: fork the repository and open **Actions**.
 
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
+- [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
 
 ## In a browser
@@ -156,6 +157,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Backup](../FEATURES.md#backup) | `dev.py`, `additions.py rest`, `tests/same.py` | `features before` |  |
 | [The settings](../FEATURES.md#the-settings) | `settings.py`: every page in every look | `features before` |  |
 | [Keep every feature that touches my account off](../FEATURES.md#keep-every-feature-that-touches-my-account-off) | `dev.py`, `additions.py unplug` | `alerts who` |  |
+| [JavaScript-free mode](../FEATURES.md#javascript-free-mode) | `additions.py jsfree`, `../loading.mjs` | `features pages` |  |
 | [See what the app does](../FEATURES.md#see-what-the-app-does) | `additions.py tells` | `features pages` |  |
 | [Browser extension](../FEATURES.md#browser-extension) | all of it |  |  |
 | [Full width](../FEATURES.md#full-width) | `everyday.py look` |  |  |

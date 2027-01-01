@@ -30,8 +30,8 @@ sellers=re.findall(r'\w+',re.search(r"var SELLERS = \((.*?)\)\.split",read('app/
 ok('FEATURES.md lists the names that the look-alike warning starts with',int(listed[1])==len(sellers) and set(re.findall(r'`(\w+)`',listed[2]))==set(sellers),(listed[1],len(sellers)))
 # the tests themselves
 covered=re.findall(r'^\| \[(.*?)\]\(\.\./FEATURES\.md#',read('tests/README.md'),re.M); there=re.findall(r'^### (.*)$',read('FEATURES.md'),re.M); ok('tests/README.md says for every feature how it is tested',set(covered)==set(there),set(covered)^set(there))
-pages=re.findall(r"^  \('(\w+)','/",read('tests/brave/switches.py'),re.M); every=set(re.findall(r"from\.on\('(\w+)'\)",read('extension/page.js')))
-OTHER={'reconnect','read_now','quiet_votes','trollbox_full','hide_flagged','look_alikes','chat_warnings','scam_report','keep_photos','keep_drafts','fit_photos','report_black','map_fix','quiet_socket'} # each has checks of its own, see the table
+pages=re.findall(r"^  \('(\w+)','/",read('tests/brave/switches.py'),re.M); every=set(re.findall(r"from\.on\('(\w+)'\)",read('extension/parts.js')))
+OTHER={'js_free','reconnect','read_now','quiet_votes','trollbox_full','hide_flagged','look_alikes','chat_warnings','scam_report','keep_photos','keep_drafts','fit_photos','report_black','map_fix','quiet_socket'} # each has checks of its own, see the table
 ok('every switch that changes a page is tried on and off',not every-set(pages)-OTHER,every-set(pages)-OTHER)
 flow=read('.github/workflows/build.yml'); listed=re.findall(r'"(\w+) (\w+) [\d.]+ \w+"',flow); rules=read('tests/phone/expected.txt'); own=read('tests/phone/features.py'); none=[f'{f} {p}' for f,p in listed if not (f'{f} {p}' in rules or f=='features' and f"part('{p}')" in own)]
 ok(f'the {len(listed)} phone tests of every build can say whether it went right',listed and not none,none)

@@ -34,7 +34,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
 
     /** Opens the site's messenger, on the list of chats. Without a chat open, nothing gets marked as read. */
     fun start() {
-        if (web != null || !supported()) return
+        if (web != null || !possible(context)) return
         retryAt = SystemClock.elapsedRealtime() + 60_000
         if (!brief) Logbook.add(context, "instant messages: connecting")
         web = create().also { it.loadUrl("${Alerts.SITE}/messenger/") }
@@ -158,6 +158,9 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
+        /** Also not in JavaScript-free mode, because listen.js is a script on a page of the site like the others. */
+        fun possible(context: Context) = supported() && !Prefs(context).jsFree
+
         /** Over the open connection if there is one, or a new page that is gone again right after. */
         private suspend fun <T> use(context: Context, action: suspend InstantListener.() -> T): T = withContext(Dispatchers.Main) {
             FastCheckService.openListener()?.let { return@withContext it.action() }
@@ -175,7 +178,7 @@ class InstantListener(private val context: Context, private val brief: Boolean =
          * @param check whether that made the site count it as read
          * @param skip people whose texts are left alone
          */
-        suspend fun look(context: Context, texts: Boolean, check: Boolean, skip: List<String>): Look? = use(context) {
+        suspend fun look(context: Context, texts: Boolean, check: Boolean, skip: List<String>): Look? = if (!possible(context)) null else use(context) {
             ask("__bazaarShellLook", texts, check, skip.joinToString(","))?.let { answer ->
                 val chats = answer.optJSONArray("chats")?.let { all ->
                     (0 until all.length()).map(all::getJSONObject).map { chat ->
@@ -188,6 +191,6 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         }
 
         /** Tells the site that you have seen a chat. False if it still counts it as unread. */
-        suspend fun markRead(context: Context, chat: String): Boolean = use(context) { ask("__bazaarShellMarkRead", chat)?.optBoolean("ok") == true }
+        suspend fun markRead(context: Context, chat: String): Boolean = possible(context) && use(context) { ask("__bazaarShellMarkRead", chat)?.optBoolean("ok") == true }
     }
 }

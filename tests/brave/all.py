@@ -42,6 +42,8 @@ additions.py sellers
 additions.py deals
 additions.py tells
 additions.py rest
+additions.py loading
+additions.py jsfree
 chat.py words
 chat.py repeats
 chat.py saved

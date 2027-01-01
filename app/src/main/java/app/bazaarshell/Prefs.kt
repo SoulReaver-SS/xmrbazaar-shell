@@ -413,6 +413,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
     /** Never open an order for an alert, only read your lists. To compare, see Alerts.order. */
     var simpleOrders by flag("simple_orders", account = true, usual = false)
 
+    /** No script of ours on any page of the site, also not on the unseen messenger. The site's own scripts are not touched by this. */
+    var jsFree by flag("js_free", usual = false)
+
     var lastAlert: Long
         get() = store.getLong("last_alert", 0)
         set(value) = store.edit { putLong("last_alert", value) }
@@ -1021,7 +1024,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "js_free")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")

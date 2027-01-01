@@ -2,7 +2,7 @@
 // The same rules as Alerts.kt in the Android app. It also starts and stops the copying of the forum, see copy.js. With native
 // notifications on, push.js starts a check whenever the site sends something, and the clock is the backup.
 'use strict';
-globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'push.js'); // in Firefox the manifest names them
+globalThis.importScripts?.('data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'push.js', 'parts.js'); // in Firefox the manifest names them
 Shell.background = true; // the one that writes the log
 const SITE = 'https://xmrbazaar.com';
 const CHECK = 'check', AFTER = 'after', LATER = 'later:', FORUM = 'forum', VERSION = 'version';
@@ -285,8 +285,8 @@ async function tellChats(s, first, again = false) {
   await remember({ look: Date.now() });
   const detail = s.number('message_detail'), marks = await state('text_marks'), hidden = s.hiddenIn('messages');
   // Without the names nobody can tell whether it was someone you hide.
-  const found = (detail || hidden.length) && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null, skip: hidden.join() } }) : null;
-  await Shell.log(`messenger, to find out who wrote: ${!detail && !hidden.length ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
+  const found = (detail || hidden.length) && !s.on('js_free') && !(await messengerOpen()) ? await askReader({ chats: { texts: detail === 2 && !marks, check: marks === null, skip: hidden.join() } }) : null;
+  await Shell.log(`messenger, to find out who wrote: ${s.on('js_free') ? 'not asked, JavaScript-free mode is on' : !detail && !hidden.length ? 'not asked' : !found ? 'not asked, you have it open, or no answer' : found.state === 'setup' ? 'wants the recovery code first' : `${(found.chats || []).length} chats with something unread`}`);
   if (typeof found?.marks === 'boolean') await remember({ text_marks: found.marks });
   const chats = (found?.chats || []).filter((c) => Shell.isName(c.name)), nothing = first || !!(await state('quiet'))?.on; // nothing that counted before
   if (!chats.length && !found?.others) {
@@ -319,7 +319,7 @@ async function whoWrote(s, found) {
 let asking = null;
 /** A page says that something is unread, and you hide someone's messages. Asked again now and then, because someone else may write too. */
 async function findOutWho(s) {
-  if (asking || running || !s.hiddenIn('messages').length || Date.now() - (await state('quiet', { at: 0 })).at < WHO_AGAIN || (await messengerOpen())) return;
+  if (asking || running || s.on('js_free') || !s.hiddenIn('messages').length || Date.now() - (await state('quiet', { at: 0 })).at < WHO_AGAIN || (await messengerOpen())) return;
   await remember({ quiet: { ...(await state('quiet', { on: false })), at: Date.now() } }); // so that a page opened meanwhile doesn't ask as well
   await (asking = askReader({ chats: { texts: false, check: false, skip: '' } }).then((found) => whoWrote(s, found)).finally(() => { asking = null; return closeReader(); }));
   await Shell.log(`messenger, for the red dot: ${(await state('quiet')).on ? 'only from people you hide' : 'also from others, or no answer'}`);
@@ -759,17 +759,66 @@ async function silent({ from }) {
   await remember({ sounding: null, silent: { ...(await state('silent', {})), from } });
   await closeReader();
 }
-/** These work with the site's own functions, so they run among the site's scripts. That needs them to be registered here, and only while
- *  their setting is on, because over there they can't read your settings. Each has the settings it needs and its pages. */
-const AMONG = { reconnect: [['reconnect'], '/*'], read: [['read_now'], '/messenger/*'], quiet: [['quiet_socket', 'reconnect'], '/*'], map: [['map_fix'], '/map*'] };
-async function among() {
-  const now = await Shell.load(), there = (await chrome.scripting.getRegisteredContentScripts({ ids: Object.keys(AMONG) })).map((script) => script.id);
-  for (const [id, [keys, pages]] of Object.entries(AMONG)) {
-    const wanted = keys.every((key) => now.on(key));
-    if (wanted && !there.includes(id)) await chrome.scripting.registerContentScripts([{ id, matches: [SITE + pages], js: [id + '.js'], runAt: 'document_start', world: 'MAIN' }]);
-    if (!wanted && there.includes(id)) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+/** Everything that runs on pages of the site. It is registered here and not in the manifest, because the manifest can't leave anything
+ *  out, and JavaScript-free mode leaves out all of it, also on the pages nobody sees. Those with MAIN work with the site's own functions, so
+ *  they run among its scripts. Over there they can't read your settings, so each is only there while the settings it needs are on. */
+const SCRIPTS = {
+  page: { js: (now) => Shell.pageFiles(now) },
+  ...Object.fromEntries(Object.entries(Shell.PARTS).filter(([, part]) => part.pages).map(([name, { pages, needs }]) => [name.slice(0, -3), { pages, js: (now) => (!needs || needs(Shell.made(now)) ? ['page/' + name] : []) }])),
+  listen: { pages: '/messenger/*', world: 'MAIN', allFrames: true },
+  ...(Shell.firefox ? { frame: { pages: '/messenger/*', allFrames: true } } : { signup: { pages: '/about/*', allFrames: true, runAt: 'document_end' } }),
+  reconnect: { world: 'MAIN', needs: ['reconnect'] },
+  read: { pages: '/messenger/*', world: 'MAIN', needs: ['read_now'] },
+  quiet: { world: 'MAIN', needs: ['quiet_socket', 'reconnect'] },
+  map: { pages: '/map*', world: 'MAIN', needs: ['map_fix'] },
+};
+const bare = (file) => file.replace(/^[\w-]+:\/\/[^/]+/, '').replace(/^\//, '');
+let registering = Promise.resolve();
+/** Brings them in line with the settings, one call after the other. @param anew for another version of the extension, whose files may differ */
+function scripts(anew = false) {
+  return (registering = registering.then(async () => {
+    const now = await Shell.load(), there = new Map((await chrome.scripting.getRegisteredContentScripts()).map((script) => [script.id, (script.js || []).map(bare).join()]));
+    const wanted = now.on('js_free') ? [] : Object.entries(SCRIPTS).map(([id, { pages = '/*', needs = [], js, ...how }]) =>
+      ({ id, matches: [SITE + pages], js: js ? js(now) : needs.every((key) => now.on(key)) ? [id + '.js'] : [], runAt: 'document_start', ...how })).filter((script) => script.js.length);
+    const gone = [...there.keys()].filter((id) => anew || !wanted.some((script) => script.id === id)), come = wanted.filter((script) => anew || !there.has(script.id));
+    const other = wanted.filter((script) => !come.includes(script) && there.get(script.id) !== script.js.join());
+    if (gone.length) await chrome.scripting.unregisterContentScripts({ ids: gone });
+    if (come.length) await chrome.scripting.registerContentScripts(come);
+    if (other.length) await chrome.scripting.updateContentScripts(other.map(({ id, js }) => ({ id, js })));
+  }).catch((e) => Shell.problem('when putting our scripts on the site', e)));
+}
+/** Files that a page found missing, because a setting changed just before it opened, or a theme that goes dark at dusk did. */
+async function bring(tab, names) {
+  const files = names.filter((name) => name in Shell.PARTS || Shell.data.arts.some((art) => name === `art-${art}.js`)).map((name) => 'page/' + name);
+  if (!files.length || (await Shell.load()).on('js_free')) return false;
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files, injectImmediately: true });
+  scripts(); // for the next page
+  return true;
+}
+/**
+ * Pages that opened while nothing was registered get the code late: in the moment after an update, or when the extension was off.
+ * In Firefox also pages from before an update, which then load again, see the top of page.js. In Brave and Chrome those stay as they
+ * are and say so when you press something there.
+ */
+async function mend() {
+  const now = await Shell.load();
+  if (now.on('js_free')) return;
+  for (const { id } of await chrome.tabs.query({ url: SITE + '/*', discarded: false })) {
+    try {
+      const func = (firefox) => !!globalThis.Shell?.PARTS || (!firefox && !!document.getElementById('bazaar-shell-button'));
+      const [has] = await chrome.scripting.executeScript({ target: { tabId: id }, func, args: [Shell.firefox], injectImmediately: true });
+      if (!has?.result) await chrome.scripting.executeScript({ target: { tabId: id }, files: Shell.pageFiles(now), injectImmediately: true });
+    } catch { /* an error page of the browser, or a tab that closed */ }
   }
 }
+/** Once each time the browser or the extension starts, whatever started it. What is registered should still be there then, but every page depends on it. */
+async function begin() {
+  if ((await chrome.storage.session.get('begun')).begun) return;
+  await chrome.storage.session.set({ begun: true });
+  await scripts();
+  await mend();
+}
+begin().catch((e) => Shell.problem('when starting', e));
 
 /** The switch that keeps everything here away from your account. What the extension knew about it goes as well, and the site's push server
  *  loses this browser's address without being told. Turning it back looks again right away. */
@@ -816,7 +865,8 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   chrome.contextMenus.create({ id: 'person', title: 'Follow, hide or write a note', contexts: ['link'], documentUrlPatterns: [SITE + '/*'], targetUrlPatterns: [SITE + '/user/*'] });
   chrome.contextMenus.create({ id: 'clear', title: 'Clear the number', contexts: ['action'] });
   if (Shell.firefox) chrome.contextMenus.create({ id: 'settings', title: 'Settings', contexts: ['action'] }); // the others have a line of their own for it
-  await among();
+  await scripts(true);
+  await mend();
   await plan();
   await planForum();
   await planVersion();
@@ -830,7 +880,7 @@ chrome.runtime.onStartup.addListener(async () => { await remember({ updated: nul
 /** To the site, in the tab that has it if there is one. When you are looking at it already, the coin's menu opens there. */
 async function openSite(tab) {
   if (tab?.url?.startsWith(SITE + '/')) {
-    if (!(await chrome.tabs.sendMessage(tab.id, { menu: true }).catch(() => false))) await openSettings(''); // a page from before an update
+    if (!(await chrome.tabs.sendMessage(tab.id, { menu: true }).catch(() => false))) await openSettings(''); // JavaScript-free mode, or a page from before an update
     return countAgain();
   }
   const open = (await chrome.tabs.query({ url: SITE + '/*' })).sort((a, b) => (b.windowId === tab?.windowId) - (a.windowId === tab?.windowId) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
@@ -844,21 +894,24 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'clear') return clearNumber();
   if (info.menuItemId === 'settings') return openSettings('');
   const name = (info.linkUrl.match(/\/user\/([A-Za-z0-9_]+)\/?$/) || [])[1];
-  if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => {});
+  if (name && tab) chrome.tabs.sendMessage(tab.id, { person: name }).catch(() => openSettings('people'));
 });
 chrome.storage.onChanged.addListener(async (changes) => {
   // Which setting, and what a switch or a number is now. Never words, names or anything else you typed.
   for (const [key, { newValue: to }] of Object.entries(changes)) if (!/^state_|^keep_log$/.test(key)) Shell.log(`setting: ${/^(file|own|picture|music)/.test(key) ? 'a file of yours' : key} ${typeof to === 'boolean' || typeof to === 'number' ? to : to == null ? 'as it comes' : 'changed'}`);
-  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections'].some((k) => k in changes)) await plan();
-  if (['reconnect', 'read_now', 'quiet_socket', 'map_fix', 'account_off'].some((k) => k in changes)) await among();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections', 'js_free'].some((k) => k in changes)) await plan();
+  if (Object.keys(changes).some((key) => !key.startsWith('state_'))) await scripts(); // it compares, and mostly nothing changes
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
   if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now
+  if ('js_free' in changes) await remember({ quiet: null, chats: null }); // the messenger can't be asked who wrote anymore, and a message must not go missing over that
   if ('forum_daily' in changes) await planForum();
   if ('new_version' in changes) await planVersion();
   if (['state_count', 'state_cleared', 'show_count', 'account_off'].some((k) => k in changes)) await paintCount();
 });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (message.log) { Shell.log(String(message.log).slice(0, 600)).then(() => answer(true)); return true; }
+  if (message.scripts) { scripts().then(() => answer(true)); return true; }
+  if (message.parts && sender.tab) { bring(sender.tab, message.parts).then(answer, (e) => Shell.problem('when a page asked for its code', e).then(() => answer(false))); return true; }
   if (message.awake) { chrome.alarms.get(CHECK).then((alarm) => alarm || plan()); goOn(); }
   if (message.forum) { ({ open: () => openPage('forum.html'), look: searching, copy: copyForum, stop: stopCopying })[message.forum]?.(); answer(true); }
   if (message.copied) { copied(message.copied).then(() => answer(true)); return true; }

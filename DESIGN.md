@@ -128,9 +128,10 @@ The app needs Android 8 (`minSdk 26`). Themes and all page features also need an
 ```js
 (function (app, prefs, theme) {
   delete window.bazaarShell;
-  /* map.js, theme.js, font.js, tell.js, shell.js, reconnect.js, quiet.js, read.js, layout.js,
-     browse.js, forum.js, write.js, report.js, people.js, trollbox.js, drafts.js, listing.js,
-     photos.js, access.js, player.js, art-SCENE.js, season.js */
+  /* problems.js, words.js, map.js, theme.js, font.js, tell.js, shell.js, reconnect.js, quiet.js,
+     read.js, layout.js, browse.js, forum.js, write.js, report.js, people.js, names.js, safety.js,
+     trollbox.js, repeats.js, drafts.js, listing.js, photos.js, access.js, player.js,
+     art-SCENE.js, season.js: each only if your settings need it */
 })(window.bazaarShell, {...settings...}, {...theme...});
 ```
 
@@ -144,9 +145,19 @@ When a setting changes, the new text differs from the one that is installed (`Ta
 
 ### In the extension
 
-Brave and Firefox give an extension its own **world**: it sees the same page, but the site's code can't see its variables. `build.py` wraps each file into a function in `site.js`, and `page.js` calls them with the same three arguments. There `app` is a plain object with the same `postMessage` and `addEventListener`, so the shared files don't notice the difference.
+Brave and Firefox give an extension its own **world**: it sees the same page, but the site's code can't see its variables. `build.py` wraps each file into a function, in the folder `page`, and `page.js` calls them with the same three arguments. There `app` is a plain object with the same `postMessage` and `addEventListener`, so the shared files don't notice the difference.
 
-Five files need the site's own functions, so they run among the site's scripts (`world: MAIN`): `reconnect.js`, `quiet.js`, `map.js` on the map page and `read.js` in the messenger, each only while its setting is on (`among()` in `background.js`), and `listen.js`, only inside the unseen messenger.
+Five files need the site's own functions, so they run among the site's scripts (`world: MAIN`): `reconnect.js`, `quiet.js`, `map.js` on the map page and `read.js` in the messenger, each only while its setting is on, and `listen.js`, only inside the unseen messenger.
+
+**Which files a page gets** stands in [parts.js](extension/parts.js): each page script with the settings it needs and the pages it belongs to. `scripts()` in `background.js` registers them with the browser by that list, and brings it in line whenever a setting changes. The manifest names none, because what stands there can't be left out.
+
+Every page depends on that, so there are three nets below it:
+
+- **A page that is quicker.** `page.js` compares what is there with what its settings need, and asks the background part for the rest (`bring()`). This also covers a theme that goes dark at dusk. Before a page loads itself again after a change, it waits for the registration.
+- **A browser that forgot.** Registered scripts outlast a restart but not an update. The background part looks once each time the browser or the extension starts (`begin()`), and after every update.
+- **A page that opened in between.** `mend()` gives it the code late. In Firefox it also brings the new version into pages that were open, as Firefox does by itself for what a manifest names.
+
+In the app, `pageScripts()` has the same rules. `tests/loading.mjs` compares the two lists.
 
 Settings arrive a moment after a page starts, because `chrome.storage` answers later. Until then `page.js` hides the page, for at most 1.5 seconds.
 
@@ -243,29 +254,38 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 
 Too much for a project whose users like to keep JavaScript off. It is there because it was the quickest way to change pages we don't own, and because one file then works in the app and in the extension. This is where it stands, in case someone wants to bring it down.
 
-| Files | Size | Needs a script? |
-|---|---|---|
-| `theme.js` | 14 KB | **No.** It reads the site's stylesheets in the page and writes new rules. The same could run once when building, for a known version of the site's CSS, and give a plain `.css` file per theme. The extension can add that with `scripting.insertCSS`. A WebView has no such thing, so the app would have to answer the request for the site's stylesheet itself (`shouldInterceptRequest`). The price: when the site changes its CSS, colors are wrong until there is an update, while the script adapts by itself |
-| `browse.js` for hiding people and the height of boxes, and `layout.js` | about a third of 34 KB, and 5 KB | **No.** The result is only CSS, with `:has()`. Same way as above. The names you hide are a setting, so those rules have to be made on the device |
-| `browse.js`, the rest | the other two thirds | **Yes.** Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
-| `people.js` | 11 KB | **Yes,** as long as notes have to stay out of the site's reach. In the app, the buttons could be Android's own, above the page |
-| `drafts.js`, `listing.js`, `write.js` | 27 KB | **Yes.** They keep what you type or help to write it |
-| `forum.js` | 13 KB | **Yes.** It adds buttons, and dots at some topics |
-| `report.js` | 11 KB | **Yes.** It does nothing unless you turn it on |
-| `font.js` | 3 KB | **No.** The same way as the colors |
-| `photos.js` | 5 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
-| `tell.js` | 3 KB | **Yes.** It says nothing unless you turn it on |
-| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The coin button, the button for your music, and the map when it stays blank |
-| `season.js` and `art-*.js` | 127 KB and up to 58 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
-| `reconnect.js`, `quiet.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 36 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
-| the settings page | about 140 KB | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
-| the extension's own files | about 150 KB | **Yes.** Browsers run nothing else in an extension |
+**What loads.** Only what a page needs. A file whose switch is off stays out, in the app and in the extension, and so do the drawings of every theme but yours. The extension also leaves out what belongs to another kind of page: `write.js` loads on the forum, `access.js` in the messenger. Section 4 says how. In the extension, a page gets 284 KB with the settings as they come, its own files included, where it was 780. [tests/loading.mjs](tests/loading.mjs) has a limit, so that it can't grow back unnoticed.
+
+| Files | KB | When it loads | Needs a script? |
+|---|---|---|---|
+| `theme.js` | 14 | for themes that recolor, so not for the site's own two | **No.** It reads the site's stylesheets in the page and writes new rules. The same could be made when building, for a known version of the site's CSS. The extension can add that with `scripting.insertCSS`. A WebView has no such thing. The price: when the site changes its CSS, colors are wrong until a new version is out, while the script adjusts by itself |
+| `browse.js` | 39 | always | **Mostly.** Hiding people and the height of boxes is only CSS, with `:has()`. Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
+| `layout.js` | 5 | always | **No,** except for headings that link. The result is only CSS |
+| `people.js` | 11 | always | **Yes,** as long as notes have to stay out of the site's reach |
+| `forum.js`, `shell.js`, `trollbox.js`, `words.js` | 36 | always | **Yes.** Buttons, dots, the coin, the key backup, fullscreen, the rules for words. Which side the trollbox is on and what shines through is CSS |
+| `names.js`, `safety.js` | 27 | on at first | **Yes.** CSS can't compare names or count reviews |
+| `drafts.js`, `listing.js` | 16 | on at first | **Yes.** They keep what you type and pick |
+| `write.js` | 15 | on at first, extension: only on the forum | **Yes.** It helps to write |
+| `photos.js` | 5 | on at first | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
+| `access.js` | 5 | on at first, extension: only in the messenger | **Yes** |
+| `report.js`, `repeats.js`, `tell.js`, `problems.js` | 12, 7, 5, 3 | only if you turn one of their switches on | **Yes** |
+| `font.js` | 6 | only with a font | **Partly.** The font is CSS. Finding addresses and keys in normal text, which keep the site's font, is not |
+| `player.js` | 2 | only with music of yours | **Yes** |
+| `season.js` and `art-*.js` | 147, and 3 to 60 | only for themes that have a scene, or for snow, rain or a picture | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't |
+| `reconnect.js`, `quiet.js`, `read.js`, `map.js` | 10, 2, 4, 1 | on at first, extension: `read.js` only in the messenger, `map.js` only on the map | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
+| `listen.js` | 9 | in the unseen messenger, for alerts | **Yes** |
+| the settings page | about 200 | in its own place, never on a page of the site | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
+| the extension's own files | about 140 on a page, the rest in the background | always | **Yes.** Browsers run nothing else in an extension |
+
+**JavaScript-free mode** (`js_free`) takes all of it off the site's pages, also off the unseen ones. In the extension nothing is registered then. In the app `pageScripts()` is empty, and the line to the app is taken away too: our code deletes `window.bazaarShell` before the site's code runs, so without our code the site would find it there. Everything that still wants to run something on a page goes through `inPage()`, which does nothing in this mode. Alerts can't ask the messenger who wrote, so `only_hidden` is cleared: nobody may miss a message because of something that can't be checked anymore.
+
+**Less JavaScript is not the same as more private.** What the site's code can see is the page, whatever we changed it with. Section 16 is about that.
 
 In the app everything outside the page is Kotlin, except the settings page: alerts, the forum search, and everything the settings do. Only who wrote a message, and what, comes from the site's messenger, so from JavaScript.
 
 **With the site's own scripts blocked** ("Don't allow sites to use JavaScript" in Brave), the extension still works, because browsers run its scripts apart from the page. Checked: colors, scenes, parts of the homepage, hiding people, links on names and numbers, the box on profiles. A change of who you hide shows after loading the page again. The messenger, the trollbox and the alerts' texts of messages do not work then. The app's WebView can't tell the site's scripts from ours, so there it is all or nothing.
 
-If you start on this: colors first. It is the largest thing that everybody loads, and it can be compared with `theme.js` page by page.
+If you start on this: colors first. They can be compared with `theme.js` page by page, and as CSS they would survive JavaScript-free mode.
 
 ## 7. The Android app
 
@@ -397,7 +417,7 @@ The server does answer and sends its test, so nothing has to be changed or got a
 
 It is made to be shown to strangers. So a line says what kind of thing happened, never who, what about or with which login: `page()` keeps only the first part of an address, `clean()` cuts everything of 16 letters or more without a space out of what the site's server said. If you add a line, keep to that. The tests search the whole log for the names, texts and keys of the pretend site.
 
-**Errors** go through `Logbook.wrong` or `prefs.wrong` in the app and `Shell.problem` in the extension, never straight into `add`. They put ERROR in front, cut out what is in quotes (`Faults.words`, `Shell.why`) and add the first place in our own code. Nobody has to call them for an error that nobody caught: [App.kt](app/src/main/java/app/bazaarshell/App.kt) writes a crash, `log.js` listens in the background, in the settings and on pages, and [problems.js](app/src/main/assets/problems.js) does in the app's pages. All of our page code is one script there, called `bazaar-shell.js`, and in the extension `site.js`, so the line number is turned back into that of the file (`Faults.place`, `Shell.place`). The site's own errors stay out. `problems.js` also has a short list of parts of the site's pages that our code needs, and says which are missing. If a feature hangs on a new one, add it there.
+**Errors** go through `Logbook.wrong` or `prefs.wrong` in the app and `Shell.problem` in the extension, never straight into `add`. They put ERROR in front, cut out what is in quotes (`Faults.words`, `Shell.why`) and add the first place in our own code. Nobody has to call them for an error that nobody caught: [App.kt](app/src/main/java/app/bazaarshell/App.kt) writes a crash, `log.js` listens in the background, in the settings and on pages, and [problems.js](app/src/main/assets/problems.js) does in the app's pages. All of our page code is one script there, called `bazaar-shell.js`, so the line number is turned back into that of the file (`Faults.place`). In the extension each file is one of its own, with the same lines as here. The site's own errors stay out. `problems.js` also has a short list of parts of the site's pages that our code needs, and says which are missing. If a feature hangs on a new one, add it there.
 
 The same error again is not a new line. The extension counts up in the line that is there. The app would have to write its whole file again for that, so it only writes at 10, 100 and so on, and puts the counts on top when the log is taken out. An alert that is held back says why through `held`.
 
@@ -628,6 +648,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `frame.js` | in that messenger, Firefox only | makes sure only we get answers |
 | `copy.js`, `store.js` | unseen page | copies the forum into IndexedDB |
 | `page.js`, `dialogs.js` | site pages, own world | runs the page scripts, menus, windows |
+| `parts.js` | background and site pages | which page scripts a page needs |
 | `note.html`, `note.js` | frame in a site page | where you type a note |
 | `host.js` and the files in `app/src/main/assets/settings`, `forum.*` | their own tabs | settings and forum search |
 | `prefs.js`, `schedule.js`, `ui.js` (from the same folder), `news.js` | everywhere | shared rules |
@@ -636,7 +657,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | `log.js` | everywhere, but only the background part writes | the log, section 8 |
 | `signup.js` | unseen page, and `/about/` in a frame there | signs up for them. Not in Firefox |
 
-**Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), `site.js` (the page scripts), `reconnect.js`, `quiet.js`, `map.js`, `read.js`, `listen.js`, the settings page, fonts, cursors and drawings, and the final `manifest.json`.
+**Made by `build.py`, not in the folder:** `data.js` (themes and options from Kotlin), the folder `page` (the page scripts), `reconnect.js`, `quiet.js`, `map.js`, `read.js`, `listen.js`, the settings page, fonts, cursors and drawings, and the final `manifest.json`.
 
 **The unseen page.** In Chromium the background part has no `DOMParser`, so it opens `parser.html` as an *offscreen document* while there is work. In Firefox the background part is a page itself and does this alone. `Shell.firefox` tells the two apart.
 
@@ -667,7 +688,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
 | Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `top_only`, `new_sellers`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `fit_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
+| Dev | `account_off`, `js_free`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
 | What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `forum_read`, `unplugged`, `chats_since`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
@@ -733,7 +754,7 @@ Everything else is loading pages.
 | `storage` | your settings |
 | `alarms` | the next check |
 | `notifications` | alerts |
-| `scripting` | turning `reconnect.js`, `read.js`, `quiet.js` and `map.js` on and off |
+| `scripting` | our scripts on the site's pages: only those your settings need, and none in JavaScript-free mode |
 | `offscreen` | reading pages (Chromium) |
 | `contextMenus` | the line in the right click menu on names, and "Clear the number" on the icon |
 
@@ -836,7 +857,7 @@ Please keep it that way. If the site ever says no, respect it.
 1. `Prefs.kt`: a property with its key. On by default means adding the key to `FLAGS`. Add it to `YOURS` so backups have it.
 2. `settings/prefs.js`: the same key in `FLAGS`, `SWITCHES`, `NUMBERS` or `TEXTS`.
 3. `settings/list.js`: one line on the page it belongs to, with a title, a short line and the full text. Say what it does, where you see it, and what it costs. The app, both browsers, the search and all looks get it from there.
-4. If a page script needs it: `pageScripts()` in `MainActivity.kt`, `made()` in `page.js`, and the list at the top of that script.
+4. If a page script needs it: `pageScripts()` in `MainActivity.kt`, `made()` in `parts.js`, and the list at the top of that script. If the script only works with the setting on, also its line in `Shell.PARTS` and in the list of files in `pageScripts()`.
 5. If nobody has tried it for real: `untested: true` on that line.
 6. If it does something with the account: add it to `ACCOUNT` in `prefs.js` and make it ask for `account_off` in the app, see section 8.
 7. Its test: one line in `ON_PAGES` in `tests/brave/switches.py` if it changes a page.

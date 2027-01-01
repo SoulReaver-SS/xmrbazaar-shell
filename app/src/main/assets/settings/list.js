@@ -383,6 +383,26 @@ Shell.list = function (s, ui, host) {
     ] },
   ];
   const LOOKS = [['pictures', 'Pictures'], ['text', 'Text'], ['office', 'Office PC'], ['setup', 'PC setup screen'], ['desktop', 'Black and white desktop'], ['handheld', 'Handheld game']];
+  /** What JavaScript-free mode takes away and what it leaves, as [title, text]. Always there to read, because it is a lot. */
+  const jsFree = () => {
+    const stops = [
+      ['Safety', 'Nothing warns you anymore: no marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.'],
+      ['Look', 'Themes, colors, fonts, scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
+      ['People', 'People you hide show up again on every page, and so do their chats. Your notes and the buttons to follow, hide and note are not on the pages.'],
+      ['Listings', 'Hiding old, dead and other listings, the mark for new sellers, report flags, and keeping and fitting your photos.'],
+      ['Forum and writing', 'The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, the bigger box, drafts, and links on @names and post numbers.'],
+      ['Chats and trollbox', 'Reconnecting, saved replies, reporting messages as read, names for screen readers, hiding repeats and words, fullscreen, the side it is on, and saving what a page shows.'],
+      ['Alerts', 'They still come, but for a message they only say that there is one, not who wrote or what. That goes for people you hide too.' + (APP
+        ? ' Instant messages become a check every 5 minutes, and auto reply sends nothing.' : FIREFOX ? '' : ' Native notifications rest, and checks by the clock take over, at least once an hour.')],
+      ['Also', (APP ? 'Saving the messenger\'s key backup, so turn this off for that. Pulling down to refresh, the' : 'The') + ' repaired map, Clear notifications and your own music.'],
+    ], stays = [
+      ['Still works', `Alerts for orders, reviews, the forum, prices, and the people and words you follow. The forum search, your lists and notes here in the settings, and backups.${APP ? ' Going back without loading, and the text size.' : ''}`],
+      ['Still JavaScript', `The site\'s own, which its messenger, trollbox and map need. ${APP ? 'And these settings, which are a page inside the app.' : 'And the parts of this extension outside of the site: these settings and the alerts in the background. Browsers run nothing else there.'}`],
+      ['The way back', APP ? 'The button at the top right of the site is gone. Tap the line above the page instead, or hold the app\'s icon and pick App settings.' : 'The button at the top right of the site is gone. Click the icon of this extension while you are on the site, and the settings open.'],
+    ];
+    const lines = (all) => all.map(([title, text]) => el('p', {}, el('b', {}, title + ': '), text));
+    return el('div.jsfree', {}, el('h3', {}, 'What stops'), lines(stops), el('h3', {}, 'What stays'), lines(stays));
+  };
   function dev() {
     const tell = (key, title, short, text) => flag('tell_' + key, title, short, text), lines = APP ? info.logLines || 0 : (raw.state_log || []).length, logs = raw.keep_log === true;
     return [
@@ -394,6 +414,11 @@ Shell.list = function (s, ui, host) {
         toggle('Keep every feature that touches my account off', 'Themes, hiding and search still work', 'If you would rather not have this {it} do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.', s.accountOff,
           (on) => host.accountOff(on), { words: 'privacy login leave alone disable', always: true }),
       ], note: s.accountOff ? 'What this turns off is dimmed in the other settings, and comes back the way you had it.' : '' },
+      { title: 'JavaScript', items: [
+        flag('js_free', 'JavaScript-free mode', 'Turns off our own JavaScript on the site\'s pages. The site\'s own, like the messenger\'s, keeps running.',
+          'For everyone who wants as little JavaScript as possible. This {it} then adds none to any page of the site, and the pages come as the site made them. Everything you set up stays saved and comes back when you turn this off. Pages that are open change when they load again. To turn off the site\'s own JavaScript too, use a browser that can do that. Its messenger, trollbox and map stop working then.',
+          { body: jsFree, words: 'script javascript js free noscript disable no code private' }),
+      ] },
       { title: 'To try out', items: [
         flag('simple_orders', 'Simple order alerts', 'From your lists, no order is opened', `For order alerts the {it} opens the page of the order, and the first time it looks whether that took the notification off the bell. With this on it never opens an order by itself. The person, item, price and status then come from your lists of sales and purchases, and the payment and order note stay out. The log says which way each alert took.`, { account: true, faded: !s.on('full_alerts'), untested: true, words: 'bell read notification page' }),
       ] },
@@ -490,7 +515,7 @@ Shell.list = function (s, ui, host) {
       { id: 'themes', block: 3, title: 'Themes', groups: null, state: s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme') },
       ...(APP ? [{ id: 'icon', block: 3, title: 'App icon', groups: null, state: info.icon || '' }] : []),
       { id: 'backup', block: 4, title: 'Backup', groups: backup, state: 'Save or restore everything you set up' },
-      { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
+      { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.on('js_free') ? 'JavaScript-free mode is on' : s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
       { id: 'about', block: 4, title: 'About', groups: about, state: raw.state_version ? `Version ${raw.state_version} is out` : 'Version ' + host.version },
       { id: 'words', in: 'alerts', title: 'Words you watch for', groups: wordList }, { id: 'chat', in: 'trollbox', title: 'Search the saved chat', groups: chatSearch },
       { id: 'hidden', in: 'people', title: 'Hidden people', groups: hidden }, { id: 'notes', in: 'people', title: 'Your notes', groups: noteList },

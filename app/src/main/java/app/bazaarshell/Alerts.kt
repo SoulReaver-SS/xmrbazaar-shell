@@ -463,13 +463,14 @@ object Alerts {
         val detail = prefs.messageDetail
         val hidden = prefs.hiddenIn(Place.MESSAGES)
         // Without the names nobody can tell whether it was someone you hide. While you have the messenger open yourself, it stays the only one.
-        val possible = (detail != Prefs.THAT || hidden.isNotEmpty()) && !FastCheckService.messengerOnScreen && InstantListener.supported()
+        val possible = (detail != Prefs.THAT || hidden.isNotEmpty()) && !FastCheckService.messengerOnScreen && InstantListener.possible(context)
+        if (prefs.jsFree) prefs.onlyHidden = false // nobody can tell anymore, and a message must not go missing over it
         val look = if (possible) InstantListener.look(context, detail == Prefs.WHAT && prefs.textMarksRead != true, prefs.textMarksRead == null, hidden) else null
         look?.marks?.let { prefs.textMarksRead = it }
         val chats = look?.chats
         Logbook.add(
             context, "messenger, to find out who wrote: " + when {
-                !possible -> "not asked${if (FastCheckService.messengerOnScreen) ", you have it open" else ""}"
+                !possible -> "not asked${if (prefs.jsFree) ", JavaScript-free mode is on" else if (FastCheckService.messengerOnScreen) ", you have it open" else ""}"
                 look?.needsSetup == true -> "wants the recovery code first"
                 chats == null -> "no answer"
                 else -> "${chats.size} chats with something unread"
@@ -515,7 +516,7 @@ object Alerts {
         val prefs = Prefs(context)
         val now = System.currentTimeMillis()
         if (prefs.accountOff || prefs.hiddenIn(Place.MESSAGES).isEmpty()) return false
-        if (now - maxOf(prefs.lastWho, prefs.lastLook) < WHO_AGAIN || FastCheckService.messengerOnScreen || !InstantListener.supported()) return prefs.onlyHidden
+        if (now - maxOf(prefs.lastWho, prefs.lastLook) < WHO_AGAIN || FastCheckService.messengerOnScreen || !InstantListener.possible(context)) return prefs.onlyHidden
         prefs.lastWho = now
         InstantListener.look(context, texts = false, check = false, skip = emptyList())?.let { whoWrote(prefs, it) }
         Logbook.add(context, "messenger, for the red dot: ${if (prefs.onlyHidden) "only from people you hide" else "also from others, or no answer"}")

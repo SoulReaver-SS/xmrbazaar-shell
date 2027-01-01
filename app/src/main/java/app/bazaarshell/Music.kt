@@ -20,7 +20,7 @@ class Music(private val context: Context) {
         val file = theme.musicKeys.firstNotNullOfOrNull { OwnFiles.file(context, it) }
         if (file == null || file != playing || file.lastModified() != since) stop()
         if (file == null) return
-        if (!inFront || prefs.musicOff) {
+        if (!inFront || prefs.musicOff || prefs.jsFree) { // without our code no page has the button that stops it
             runCatching { player?.pause() }
             return
         }
