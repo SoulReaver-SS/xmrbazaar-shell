@@ -280,8 +280,9 @@ A button in its top bar, left of the X, makes it fill the screen, and back makes
 
 On the left, in the middle or on the right, with a slider from 0 to 100 for how see-through it is, so it covers less of the page. At first it stays as it is on the site. It stays see-through while you press it or write in it. Only when it fills the screen it is solid.
 
+- **The same height on every page:** On lists of listings the site has a bar with page numbers along the bottom edge, and lifts the trollbox above it so that Next stays free. On the right it still does. On the left and in the middle the box stays down like on other pages, and the bar makes room for it. In a window narrower than 1000 pixels, like on a phone, there is no room for that, so there it goes up with the bar.
 - **How it works:** Style rules. Figures of a theme that stand in the same corner move out of its way.
-- **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through. That it stays see-through while you press it and write in it, in Chromium on a made up page.
+- **Tested:** In Brave and Firefox on copies of the site's pages, and on an emulated Android 15 phone with the live site on the left and half see-through. That it stays see-through while you press it and write in it, and that it sits at the same height on the homepage, a list and a listing without covering anything in the bar, in Chromium on made up pages.
 - **Code:** [trollbox.js](app/src/main/assets/trollbox.js)
 
 ### Names for screen readers

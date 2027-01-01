@@ -20,6 +20,13 @@
   var SMALL = 'html:not(.' + FULL + ') .trollbox', place = prefs.trollboxPlace;
   if (place === 'left') rule(SMALL + '{left:0;right:auto!important}');
   if (place === 'middle') rule(SMALL + '{left:50%;right:auto!important;transform:translateX(-50%)}');
+  // On lists of listings the site has a bar with page numbers along the bottom edge, and lifts the box above it to keep the button in
+  // its right corner free. On the left and in the middle the box stays where it is on every other page, and what was under it in the
+  // bar moves over. A narrow window has no room for that, so there the lift stays.
+  if (place === 'left' || place === 'middle') {
+    rule('@media (min-width:1000px){' + SMALL + '{bottom:0!important}}');
+    rule('@media (min-width:1000px){.current-search .pagination' + (place === 'left' ? '{padding-left:215px!important}}' : ' .pagination-page-num{position:relative!important;left:-225px!important}}'));
+  }
   // Only the backgrounds, also while you press it or write in it. Over the whole screen it is solid.
   var clear = Math.max(0, Math.min(100, prefs.trollboxClear || 0)), paint = prefs.paint || {};
   function glass(color, left) {

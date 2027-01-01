@@ -36,6 +36,19 @@ async def main():
         alpha=lambda s: css(s,'backgroundColor'); before=[await alpha('.trollbox'),await alpha('.trollbox-header')]; ok('see-through','0.4)' in before[0] and '0.4)' in before[1],before)
         await p.click(*q); await asyncio.sleep(.3); r=[await alpha('.trollbox'),await alpha('.trollbox-header')]; ok('while you press it',r==before,r); await p.js("document.querySelector('#trollbox_content').focus()"); await asyncio.sleep(.3); r=[await alpha('.trollbox'),await alpha('.trollbox-header')]; ok('while you write in it',r==before,r)
         await p.js('window.__x=1;document.querySelector("#bazaar-shell-full").click()'); await asyncio.sleep(.4); r=await alpha('.trollbox'); ok('solid over the whole screen','0.4)' not in r,r); await save({'trollbox_clear':None})
+        # the same place on every page, closed and open. The site lifts it on lists of listings, for the bar at the bottom.
+        S['pages'].update({'/search/':M.search(*CARDS,troll=M.TROLL),'/listing/AAAA/':M.listing(troll=M.TROLL)}); r={}
+        for place in ('left','middle',None):
+            await save({'trollbox_place':place})
+            for path in ('/','/search/','/listing/AAAA/'):
+                await p.go(SITE+path,1)
+                for how in ('show','hide'):
+                    await p.js("(()=>{const b=document.querySelector('.trollbox');b.className='trollbox trollbox-%s'})()"%how); await asyncio.sleep(.1)
+                    r[(place or 'right',path,how)]=await p.js("(()=>{const b=document.querySelector('.trollbox').getBoundingClientRect();const hit=[...document.querySelectorAll('.pagination select,.pagination button,.pagination label')].filter(e=>{const q=e.getBoundingClientRect();return q.right>b.left&&q.left<b.right&&q.bottom>b.top&&q.top<b.bottom}).length;return [Math.round(b.left),Math.round(innerHeight-b.bottom),hit]})()")
+                if path=='/search/' : await p.shot(f'add_place_{place}.png')
+        ok('left and middle: the same place on every page',all(r[(w,path,how)][:2]==r[(w,'/',how)][:2] for w in ('left','middle') for path in ('/search/','/listing/AAAA/') for how in ('show','hide')),r)
+        ok('closed, it covers nothing in the bar',all(r[(w,'/search/','hide')][2]==0 for w in ('left','middle','right')),r); ok("on the right the site's lift stays",r[('right','/search/','hide')][1]==42 and r[('right','/','hide')][1]==0,r)
+        S['pages']['/']=M.home(*CARDS)
         # one line under the header
         line=lambda: css('.search-page-searchbar','borderTopColor'); none='rgba(0, 0, 0, 0)'
         r=[]
