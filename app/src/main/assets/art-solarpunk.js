@@ -14,7 +14,7 @@ var ART = {
     s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
     const chance = T.seeded(740), phone = T.phone, wide = s.wide = T.side >= 150, z = s.z = phone ? 0.66 : Math.min(1.25, Math.max(0.8, h / 900)), low = s.low = h * (phone ? 0.8 : 0.76), dots = T.look.dots !== false;
     const left = wide && look.sun_side === 'left', flip = (x) => (left ? 1 - x : x);
-    s.sun = wide ? [flip(1 - T.side * (big > 1 || left ? 0.3 : 0.52) / w) * w, T.top + h * 0.15, 43 * z * big] : phone ? [w * (big > 1 ? 0.93 : 0.86), Math.max(h * (big > 1 ? 0.188 : 0.215), T.top + 32), 18 * Math.min(big, 1.22)] : [w - 92 + (big - 1) * 40, T.top + 148 - (big - 1) * 30, 27 * big];
+    s.sun = wide ? [flip(1 - T.side * (big > 1 || left ? 0.3 : 0.52) / w) * w, T.top + h * 0.15, 43 * z * big] : phone ? [w * (big > 1 ? 0.93 : 0.86), Math.max(h * (big > 1 ? 0.188 : 0.215), T.top + 32), 18 * Math.min(big, 1.22)] : [w - 92 + (big - 1) * 40, T.top + 104 + 65 * big, 27 * big];
     const sky = (stops, hard) => { // a strip of it, printed once and laid side by side
       const strip = T.stamp(256, h, s.ratio, (g) => {
         g.translate(-128, -h / 2);

@@ -24,7 +24,7 @@ var ART = {
     s.wild = { calm: 0.5, wild: 2 }[look.tempo] || 1;
     s.light = { white: ['232,236,240', '#FFFFFF', '#D5DADD'], ember: ['240,122,40', '#FFE9CF', '#E58A45'], green: ['96,214,120', '#E6FFE9', '#79C98A'] }[look.glow_color] || ['146,196,226', '#F4FAFD', '#8FB6CE'];
     const low = s.low = T.floor, z = s.z = phone ? 0.72 : Math.min(1.3, Math.max(0.85, h / 900));
-    const mx = wide ? flip(1 - T.side * (big > 1 || left ? 0.4 : 0.66) / w) * w : phone ? w * (big > 1 ? 0.91 : 0.87) : w - 96, my = wide ? T.top + h * 0.17 : phone ? Math.max(h * (big > 1 ? 0.2 : 0.218), T.top + 36) : T.top + 150 - (big - 1) * 20, r = (wide ? 62 * z : phone ? 24 : 40) * big;
+    const mx = wide ? flip(1 - T.side * (big > 1 || left ? 0.4 : 0.66) / w) * w : phone ? w * (big > 1 ? 0.91 : 0.87) : w - 96, my = wide ? T.top + h * 0.17 : phone ? Math.max(h * (big > 1 ? 0.2 : 0.218), T.top + 36) : T.top + 110 + 40 * big, r = (wide ? 62 * z : phone ? 24 : 40) * big;
     s.moon = [mx, my, r];
     s.grain = (art, gap, hard, own) => (dots ? T.press(art, gap * s.ratio, hard, own) : art);
     const strip = s.grain(T.stamp(256, h, s.ratio, (g) => { // the sky, printed once and laid side by side
