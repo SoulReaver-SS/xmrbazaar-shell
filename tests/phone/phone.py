@@ -99,7 +99,8 @@ def visited(u):
         if v['unseen']>=5: enough('did not show five of the pages that were opened')
         return
     v['pages']+=1; v['requests']+=r['requests']; v['list'].append([u,r['status'],r['ms'],r['requests']]); json.dump(v,open(VISITS,'w')); say(f"  visit {v['pages']}: {u} answered {r['status'] or ''} after {r['ms']} ms, {r['requests']} requests, {v['requests']} in all")
-    if r['status'] in (403,429) or r['status']>=500 or r['refused']: enough(f"answered {r['status']} at {u}, and refused {r['refused']} files")
+    if r['status'] in (403,429) or r['status']>=500: enough(f"answered {r['status']} at {u}")
+    if r['refused']: enough(f"refused {r['refused']} files of {u}")
     if re.match(r'(Just a moment|Attention Required|Access denied|403 Forbidden|429 |Too many requests|50\d )',r['words'],re.I): enough(f"shows something else at {u}: {r['words'][:80]}")
     if r['ms']>15000: enough(f"took {r['ms']} ms to answer at {u}")
     if v['pages']>=int(os.environ.get('MOST_PAGES','260')) or v['requests']>=int(os.environ.get('MOST_REQUESTS','5000')): enough(f"had enough visits for one run, {v['pages']} pages with {v['requests']} requests. The rest waits for another day")

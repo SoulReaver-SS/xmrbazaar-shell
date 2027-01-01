@@ -46,7 +46,7 @@ def overview(folder):
     got=[]; files=sorted(glob.glob(folder+'/**/result_*.json',recursive=True))
     for f in files: got+=[{**r,'in':os.path.relpath(os.path.dirname(f),folder)} for r in json.load(open(f))]
     bad=[r for r in got if r['bad']]; site=[r for r in got if r['site']]
-    last={r['api']:r['so far'] for r in got}; total=', '.join(f"{sum(v.get(k,0) for v in last.values())} {k}" for k in ('pages','requests'))
+    last={r['in']:r['so far'] for r in got}; total=', '.join(f"{sum(v.get(k,0) for v in last.values())} {k}" for k in ('pages','requests'))
     head=('❌ The app did something else than expected' if bad else '✅ Nothing wrong in what ran' if got else '❌ Nothing ran')+(f". ⚠️ The site ended the run early: {site[0]['site']}" if site else '')
     lines=[head,'',f'{len(got)} tests, {total} loaded from xmrbazaar.com in all.','','| Test | Android | Right | Wrong |','| --- | --- | --- | --- |']
     lines+=[f"| {r['test']} | {r['api']} | {r['good']} | {'the site stopped it' if r['site'] else '<br>'.join(x[:200].replace('|','/') for x in r['bad']) or '0'} |" for r in got]

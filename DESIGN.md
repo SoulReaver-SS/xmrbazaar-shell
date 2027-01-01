@@ -557,7 +557,7 @@ Not looked up: about 2,100 names that the archive saved on only one or two days,
 **With each release** bring it up to date:
 
 1. Log out, or use a private window. Nothing here needs an account.
-2. Go through the listings, newest first with 50 on a page, and write down every name with the image `badge_verified_seller` or `badge_verified.png`. Wait a few seconds between the pages, and stop when the site gets slow or refuses one.
+2. Go through all pages of live listings and write down every name with the image `badge_verified_seller` or `badge_verified.png`. Wait a few seconds between the pages, and stop when the site gets slow or refuses one.
 3. Open the profile of each name on the old list that did not come up. Take it off only when the profile shows no badge or is gone.
 4. Look up forum authors that are new since the last time. The archive only needs to be asked again when a year or so has passed.
 5. Put the names into `SELLERS` with the date above it, and the names, the number and the date into [FEATURES.md](FEATURES.md#look-alike-names). `python tests/same.py` says when the two differ.
