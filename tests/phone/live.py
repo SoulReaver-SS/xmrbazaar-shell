@@ -1,4 +1,4 @@
-"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons, added, chat."""
+"""The released app on the real site, without logging in. Parts: people, tabs, forum, snow, hide, change, pages, scenes, new, weather, dev, follow, picture, icons, added, chat, safe."""
 from phone import *
 
 if part('people'):
@@ -466,4 +466,30 @@ if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, a
         for w in ('','coffee','user77 honey','zebra','k\u00f6ln'): say('  search',repr(w),'ms and hits',[inside(f"{TIME}('search',{json.dumps(w)})") for _ in range(3)])
         shot('search'); view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); view('/forum/',12); say(logged('on a page')[-4:])
         flip('last_sweep',1); flip('last_chat',0); check(); say(logged('took out')); settings('chat'); say('left',inside("bazaarSettings.chat('count','')"))
+if part('safe'): # new sellers, only Top Sellers, look-alike names, counting reviews, and the lines that show what the app does. Only how many, never who.
+    TELLS=''.join(B('tell_'+k,'true') for k in ('looked','sellers','names','hidden','links','checks','photos','dots','parts')); SAID="document.getElementById('bazaar-shell-tell')?.textContent||''"
+    def lines(seconds):
+        got=[]; end=time.time()+seconds
+        while time.time()<end:
+            x=page(SAID)
+            if x and x not in got: got.append(x)
+            time.sleep(.8)
+        return got
+    CARDS="({cards:document.querySelectorAll('.listings-product').length,badges:document.querySelectorAll('.listings-product img[src*=\"badge_verified\"]').length,sprouts:document.querySelectorAll('.bazaar-shell-new').length,joined:[...new Set([...document.querySelectorAll('.bazaar-shell-new')].map(s=>s.title))],shown:[...document.querySelectorAll('.listings-product')].filter(c=>c.offsetHeight).length,line:document.getElementById('bazaar-shell-note')?.textContent})"
+    KNOWN="(()=>{const s=JSON.parse(localStorage.getItem('__bazaarShellGone')||'{}'),n=JSON.parse(localStorage.getItem('__bazaarShellNames')||'{}');return {sellers:Object.keys(s).length,months:Object.values(s).filter(x=>x[2]>24000).length,learned:Object.keys(n.learned||{}).length,gone:Object.keys(n.gone||{}).length}})()"
+    def logged(p): return [l[24:200] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
+    @step('new sellers')
+    def _():
+        put(S('theme','amber')+B('keep_log','true')+TELLS); view('/search/?action=search_listings&sort_by_form=new',14); say(page(CARDS)); say(lines(12))
+        for y in (1500,3500,6000,9000): page(f'scrollTo(0,{y})'); time.sleep(5)
+        say(page(CARDS)); say(page(KNOWN)); page("document.querySelector('.bazaar-shell-new')?.scrollIntoView({block:'center'})"); time.sleep(1); page("document.querySelector('.bazaar-shell-new')?.click()"); shot('sprout'); say(logged('safety|ERROR|missing'))
+    @step('only Top Sellers')
+    def _(): flip('top_only',True); view('/',14); say(page(CARDS)); shot('top'); flip('top_only',False)
+    @step('look-alike names')
+    def _():
+        for at in ('/forum/topic/12/','/forum/topic/29/','/forum/'): view(at,12); say(at,'names',page("document.querySelectorAll('.forum-post-username,.forum-topic-publisher').length"),'marked',page("document.querySelectorAll('.bazaar-shell-alike').length"),page(KNOWN),lines(5))
+    @step('counting reviews')
+    def _():
+        view('/user/SoulReaver/',14); say(page("[document.querySelectorAll('.review').length,!!document.querySelector('#bazaar-shell-reviews button')]")); page("document.querySelector('#bazaar-shell-reviews button')?.click()"); time.sleep(12)
+        say(page("[...document.querySelectorAll('#bazaar-shell-reviews p')].map(p=>p.textContent)")); page("document.querySelector('#bazaar-shell-reviews')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('reviews'); say(logged('safety|ERROR|missing'))
 done()
