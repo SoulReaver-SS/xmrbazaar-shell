@@ -1,9 +1,11 @@
-"""The phone pictures on the GitHub page. Parts: alerts, update (pretend site), settings, pages, themes, search (released app, real site).
+"""The phone pictures on the GitHub page. Parts: alerts, update (pretend site), settings, pages, themes, search (the app for everyone, real site).
 
 Run it again after changing how the app looks, then crop what you need into docs. Listings and sponsors get blurred before
-the picture is taken, because they are other people's.
+the picture is taken, because they are other people's. Each picture is in the log as well, see picture().
 """
 from phone import *
+import phone
+def shot(name): phone.shot(name); phone.picture(name,quality=80)
 
 DEFAULT=S('theme','site-dark')
 CALM=B('hide_banner','true')+B('hide_featured','true') # artwork and sponsor change every few days
@@ -43,6 +45,8 @@ if part('settings'):
         ask('at','^What message alerts say$',True); time.sleep(1); shot('say')
     @step('hidden people')
     def _():
+        put(DEFAULT+EVERY+S('settings_look','office')); fresh(); go('SettingsActivity'); time.sleep(4); tidy(); time.sleep(1); shot('settings_retro')
+        put(S('theme','amber')+EVERY+S('settings_look','text')+B('account_off','true')); turn('dev'); shot('account_switch'); turn('chats'); shot('account_off')
         put(DEFAULT+EVERY+HIDDEN); turn('hidden'); shot('hidden'); hide_someone('Dave'); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
     @step('hours')
     def _():
@@ -56,9 +60,13 @@ if part('pages'):
     def _():
         put(DEFAULT+S('notes',json.dumps({'soulreaver':{'name':'SoulReaver','text':'Good seller, answers fast','kind':'good','changed':NOW}}))); view('/user/SoulReaver/',14); tidy(); time.sleep(1); shot('profile'); say(texts('Follow|Hide|note|Good'))
         page("scrollTo({top:120,behavior:'instant'})"); time.sleep(1); shot('profile_down')
+    @step('the forum')
+    def _():
+        put(DEFAULT+S('forum_sections','help')); view('/forum/',14); say(page("(()=>{const a=[...document.querySelectorAll('.main a[href*=\"/user/\"]')];a.forEach(e=>e.style.setProperty('filter','blur(5px)','important'));return a.length})()")); tidy(); time.sleep(1); shot('forum')
     @step('the homepage with and without')
     def _():
-        sh('wm size 1080x2600'); time.sleep(4); calm(); look(DEFAULT,'before'); look(DEFAULT+CALM,'after'); sh('wm size reset')
+        sh('wm size 1080x2600'); time.sleep(4); calm(); look(DEFAULT,'before'); look(DEFAULT+CALM,'after')
+        look(S('theme','christmas')+CALM+''.join(B('hide_'+k,'true') for k in ('stats','categories','buttons','ad','subtitles'))+B('report_cards','true'),'hidden_parts',wait=25); sh('wm size reset')
 if part('themes'):
     for t in ('amber','dracula','matrix','halloween','anonymous','robot','silkroad','onion','lich','sovereign','manifesto','cypherpunk','zone','dandelion','bazaar','rings','localmonero','cryptonote','solarpunk','lunarpunk','citizenfour','cats','cats-day'):
         @step(t)

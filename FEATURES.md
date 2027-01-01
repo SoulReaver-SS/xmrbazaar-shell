@@ -1048,7 +1048,7 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 
 <p align="center">
 <img src="docs/brave-search.png" width="48%" align="top" alt="The forum search in the browser, with two posts that contain the words notifications and email">
-<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the coin">
+<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with how often it checks and what alerts say">
 </p>
 
 - **Why:** The site has the same gaps on a computer.
