@@ -18,6 +18,11 @@ It began with alerts that didn't arrive. XmrBazaar has no app, so we put a shell
 
 For example, we walked in wearing amber. The first versions greeted everybody in the colors of an old terminal. Now a new install opens in [the site's own dark look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/05cfc0d), and the costumes stay in the closet until you ask.
 
+<p align="center">
+<img src="docs/log-amber.webp" width="70%" alt="The app's settings twice: amber on black, and orange and white on dark blue">
+<br><em>The settings in amber, and in the site's own dark.</em>
+</p>
+
 We also knocked a lot. The app could look for news every single minute. Then we thought about the server at the other end, and [five minutes became the fastest](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/0120919).
 
 And there was the matter of the bell. The site has one, for its notifications. We had an icon for the forum, and it wandered. It was going to sit by the logo. Then [to the left of the bell](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/c7c520f). Then [at the bottom of the screen](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/d9bd6dd) on phones. Then [to the right of the bell](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/7963812), everywhere. By then we had grown bold, and the icon was going to [take over the bell's forum notifications](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/0d01280) too.
@@ -51,6 +56,11 @@ The correct thing would have been to obey. But these people had picked a Christm
 
 After that there was no stopping it. The camels of Silk Road learned [to walk](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/68b991c), both legs of a side together, as camels do. One theme had the frame of an old monitor around the page, and it was charming, and on phones it covered the edges of what you were trying to read. [It had to go](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/2417eb7).
 
+<p align="center">
+<img src="docs/log-monitor.webp" width="70%" alt="The Cypherpunk 1993 theme on a phone twice: with the frame of an old monitor that cuts off the letters at both sides, and without the frame">
+<br><em>With the monitor, and without. On the left, look at the first letter of "Browse".</em>
+</p>
+
 ## The film\*
 
 Two of the new themes, Solarpunk and Lunarpunk, come from an essay and the film somebody made of it. We had an idea for them early on. Desert plants. Solar panels. Mushrooms that glow in the dark. It was a good idea.
@@ -61,11 +71,21 @@ There were no solar panels. There were no glowing mushrooms. The desert gets men
 
 So we threw our good idea away and asked a different question: why is this film so strong? It wasn't the sun, and it wasn't the moon. It was that you can see the hand in it. Torn edges. Print dots. Figures that don't glide, they jump. We built that before anything else, and we drew all of it ourselves, because the film may not be reused.
 
+<p align="center">
+<img src="docs/log-punk.webp" width="75%" alt="Four strips of cut paper drawings: an eye over a cloud and a glass block, a sun with ragged rays, a dark moon, and flowers between trees at night">
+<br><em>From our first rough version, Solarpunk on the left and Lunarpunk on the right. The drawings are ours.</em>
+</p>
+
 It happened again with Citizenfour, which shows the site as a leaked page in a hotel room at night. We had two rules for it: no face, and no seal of any agency. Then we filled the secret papers with jokes. One of them said that the disks were full of recipes and cats.
 
 Then came a simple question: do these papers say anything real? They didn't. But there is a public record, from courts, from Congress, from the Justice Department. Now the papers quote that, word for word, for and against, with the source on each.
 
 There was also a red blanket with somebody typing under it. It was open at the front, so that you could see in. It looked like a tent. We closed it. Now there is only a glow through the cloth, and the folds move.
+
+<p align="center">
+<img src="docs/log-blanket.webp" width="55%" alt="Two drawings of a red blanket over somebody with a laptop: one open at the front like a tent, one closed all around">
+<br><em>Our first sketch, and the blanket now.</em>
+</p>
 
 ## The cats\*
 
@@ -73,9 +93,24 @@ In this one, the page lies in a cardboard box, and cats have moved in.
 
 The cardboard had a paw stamp, and arrows, and funny lines printed on the side. Apparently a box full of cats is not a joke that needs help. The box is plain now.
 
+<p align="center">
+<img src="docs/log-box.webp" width="80%" alt="Paper cats in a cardboard box, twice: with arrows, a paw stamp and the words Contents: 1 cup, 1 cat and Not for sale, and with no print at all">
+<br><em>With our jokes, and without.</em>
+</p>
+
 The mouse pointer was a paw, and that didn't last either. It became the red dot of a laser pointer, and the cats stare at it. Our first one had a white middle and a white ring. It was a very nice dot. It just wasn't a laser. A real one is only red, and it shimmers, because the light breaks on tiny bumps in the paint of the wall. So we drew that.
 
+<p align="center">
+<img src="docs/log-laser.webp" width="65%" alt="Three mouse pointers, enlarged: a cat's paw, a red dot with a white middle and a white ring, and a red dot with ragged, speckled light around it">
+<br><em>The paw, the very nice dot, and the laser. Much bigger than in real life.</em>
+</p>
+
 And now that the dot was right, the cats were wrong. Only their eyes went after it. They had to learn to turn their heads.
+
+<p align="center">
+<img src="docs/log-cats.webp" width="90%" alt="The homepage in dark purple inside a cardboard box at night, with paper cats on the edges and three small ones walking after a red dot">
+<br><em>Cats at night. It comes with the next release. The listings are made up.</em>
+</p>
 
 ## The icicle\*
 
@@ -95,6 +130,11 @@ Our settings explained everything, at length. All of it was true, and together i
 So we made [a second look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/d2052db), with short lines and small drawings, and hid it [in a corner for the curious](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/e4ef9bb). With the next release it is the one everybody starts with.
 
 Short lines need somewhere to put the rest, and that is the little question mark beside them. Then we looked at the page, and the question marks stood out more than the settings. We set them next to each other at 60 and 70 percent see-through. We took 70.\* We also added a slider, in case we are wrong about that too.
+
+<p align="center">
+<img src="docs/log-marks.webp" width="55%" alt="A question mark in a circle beside a switch, three times on light and three times on dark, fainter each time">
+<br><em>As it was, 60 percent, and 70.</em>
+</p>
 
 And once, we put small arrows behind the headings of the homepage, to show that you can press them. Nobody had asked for arrows. They are gone.\* The headings still work.
 
