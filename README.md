@@ -362,6 +362,8 @@ Nearly everything here went through automated tests, most of it many times: on e
 
 **Only tested automatically**
 
+Every build tests itself: each feature and each switch in a browser, every theme with its options on ten kinds of pages, and the app on emulated phones, all on a pretend XmrBazaar with made up people. Nothing becomes a release unless all of it is green. Tests on the live site are a button of their own, slow on purpose and as a guest who only reads. [A table](tests/README.md#every-feature-and-its-test) says what tests each feature and what is left for a person to try. Seen so far:
+
 - **Emulated Android phones with the live site, not logged in:** Themes, snow and rain, drawings for listings without a photo, app icons and how they show on alerts, settings pages, menus and windows in dark and light themes, hiding people everywhere or in some places, private notes, following and forum post alerts, forum search, alert speed by the hour, fullscreen trollbox, the trollbox on the left and see-through, the forum icon and its Follow buttons, a font, your own background and music, the page you see without internet, links on post numbers, hiding the banner and old listings, pulling down to refresh, instant back, updating the app
 - **Emulated Android phones with a pretend site and real pushes through Google:** Native notifications, the check after you close the site, the log
 - **Emulated Android phones with a pretend site that runs the real messenger code:** Alerts that say who and what, opening the right chat, order or list with a tap, instant messages, marking a message as read, the red dot, messages from people you hide, the switch that keeps everything off that touches your account, the lock screen, the themes behind a chat
@@ -370,11 +372,12 @@ Nearly everything here went through automated tests, most of it many times: on e
 - **Firefox with the live site, not logged in:** The signed file: themes, hiding people in the forum and the trollbox, hiding the banner and old listings, forum search, buttons on profiles
 - **Firefox with the same pretend site and copies of pages:** The whole extension for Firefox, installing the signed file, and Firefox updating it by itself
 - **Copies of the site's pages in a test browser:** The forum icon, red dots and Follow buttons, the buttons for BBCode, reporting a listing, listings without a photo, the place of the trollbox, a connection that died without a word, fonts, cursors, codes for themes, full width, the map, music, hiding parts of the homepage, drawings for listings without a photo, the switch that keeps everything off that touches your account, the small texts, snow and rain, the bigger writing box, telling the site what you have read, votes and subscriptions, auto reply, drafts, keeping listing photos, copying part of an order note, and the whole extension for Brave and Chrome
-- **Only the rules behind them, in unit tests:** Words you watch for in new listings in the app, price drops, the warning when alerts stop
+- **A browser with pages that are made up from start to end:** Everything above for the extension, and hiding by words, the saved trollbox chat, look-alike names, warnings in chats, counting reviews, the scam report, new sellers, only Top Sellers, photos that fit, all fonts, CryptoNote, Solarpunk, Lunarpunk, Citizenfour and the cats
+- **Only the rules behind them, in unit tests:** In the app, words you watch for in new listings, price drops, and the warning when alerts stop
 
 **Not tested at all in the app:** quiet hours, reminders, screen readers, and shaking the phone to drop the snow.
 
-[Every feature](FEATURES.md) has its own line about this, and the scripts are [here to run yourself](tests). If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
+[Every feature](FEATURES.md) has its own line about this, and the scripts are [here to run yourself](tests#readme). If you try something, [tell us](https://github.com/SoulReaver-SS/xmrbazaar-shell/issues) whether it worked.
 
 ## Limitations
 

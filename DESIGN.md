@@ -111,7 +111,8 @@ extension/                   the browser extension, and build.py which puts it t
 tests/                       tests in Brave, Firefox and on emulated phones, and a pretend site
 tools/                       compare.py: is this the same build? fonts.py: makes the fonts. signed.py: gets a file Mozilla signed. top_sellers.py: refreshes the list for look-alike names
 docs/                        pictures for the GitHub pages
-.github/workflows/           build, sign for Firefox, verify a release, phone tests
+tests/README.md              how to run the tests, and a table that says what tests each feature
+.github/workflows/           build.yml: builds and tests everything. real-site.yml: looks at xmrbazaar.com. phones.yml: phone tests by hand. phone.yml: what those three share. firefox.yml, verify.yml: for a release
 ```
 
 Libraries in the app: AndroidX (appcompat, activity, core, lifecycle, swiperefreshlayout, webkit, work) and [jsoup](https://jsoup.org) to read HTML. The extension and the page scripts use none.
@@ -565,6 +566,20 @@ Top Sellers without a live listing who are not on the list yet only turn up when
 
 Tested on made up pages in [its test](tests/top_sellers_test.py), which runs in every build, and once on the real site, from Windows on January 1, 2027: 93 pages with all 9,265 listings and two profiles in one go, with the same result as the look by hand.
 
+### Judging a deal
+
+[safety.js](app/src/main/assets/safety.js) warns in chats, counts reviews and starts a scam report. The sprout for new sellers and the switch for only Top Sellers are in [browse.js](app/src/main/assets/browse.js). All of them follow the same rules:
+
+- **They tell, and the person decides.** No score, no verdict, no automatic block and no automatic report. A count of reviews is a number, and the text under it says that honest sellers can have such numbers too. Calling someone a scammer by mistake hurts a real person.
+- **Only what the site already shows** in the open chat, on the order or on the public profile. Nothing is looked up at other services, because that would tell them who you talk to.
+- **A link is judged by where it really leads,** not by how it starts: what stands before an `@` is cut off, and only the host counts.
+- **Words about money for a trip** are English and have to stand close to each other (`TRAVEL`). It misses some and is wrong about others, so the bar says what people reported and not what this person does.
+- **The scam report** waits in the tab's `sessionStorage` until the topic is open, goes into the box, and is posted by you or not at all.
+
+**New sellers.** A profile only says the month someone joined. So "new" is this month and the one before. That month never changes, so it is asked once for each seller and shares that look with the one for sellers who are gone (`__bazaarShellGone`). Nobody is asked about Top Sellers and mediators.
+
+**Photos that fit** ([listing.js](app/src/main/assets/listing.js)) changes a picked photo only when the site would refuse it. First with less quality, then smaller, until it is under 2 MB. A photo that fits stays byte for byte the same.
+
 ### Notes
 
 Stored by the name in lower case: the text, a kind (just a note, good, careful, avoid, AI account) and the date. The kind is also an icon beside the name. The shapes differ, not only the colors, so they can be told apart without seeing color.
@@ -771,6 +786,8 @@ It is a small site, and it is not ours.
 - After an error it waits longer each time instead of trying again at once.
 - Pages that need no login are read as a guest.
 
+**The tests too.** Every build runs on a pretend site and asks xmrbazaar.com nothing, except for the site's own messenger scripts, which are fetched once and then kept. Only the button **the real site** goes there, and only when somebody presses it. It reads as a guest, one test at a time on one phone at a time, with pauses of 20 to 60 seconds between tests and 1 to 5 before each page, and keeps the pages' pictures and scripts between tests. There is a limit of 260 pages and 5,000 requests for each phone. The first refusal (403, 429), error of the site, question for a human or answer over 15 seconds ends it for all phones, and nothing tries again.
+
 Please keep it that way. If the site ever says no, respect it.
 
 ## 19. Traps that cost us time
@@ -812,6 +829,8 @@ Please keep it that way. If the site ever says no, respect it.
 
 ## 20. How to add something
 
+**Everything new comes with its test, in the same commit.** Which kind of test fits, and how to write it, is in [tests/README.md](tests/README.md#a-test-for-something-new). Then break the new thing on purpose and see the test fail. `tests/same.py` runs in every build and fails when a switch has no test, when the app and the extension start a switch differently, or when a feature has no row in the table of tests.
+
 **A setting**
 
 1. `Prefs.kt`: a property with its key. On by default means adding the key to `FLAGS`. Add it to `YOURS` so backups have it.
@@ -820,17 +839,18 @@ Please keep it that way. If the site ever says no, respect it.
 4. If a page script needs it: `pageScripts()` in `MainActivity.kt`, `made()` in `page.js`, and the list at the top of that script.
 5. If nobody has tried it for real: `untested: true` on that line.
 6. If it does something with the account: add it to `ACCOUNT` in `prefs.js` and make it ask for `account_off` in the app, see section 8.
-7. `FEATURES.md`: why, how, what was tested. This document, if it changes how things work.
+7. Its test: one line in `ON_PAGES` in `tests/brave/switches.py` if it changes a page.
+8. `FEATURES.md`: why, how, what was tested. This document, if it changes how things work. A row in the table in `tests/README.md`.
 
-**A color scheme:** one line in `ShellTheme.kt`. Check the contrast on the search page, a listing, the forum and a chat.
+**A color scheme:** one line in `ShellTheme.kt`. `tests/brave/themes.py` opens every scheme on each kind of page, in the colors it should have and with enough contrast. Look at a listing, the forum and a chat yourself as well.
 
-**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name, a cursor in `assets/cursors`, and its hand in `HANDS` in `season.js`. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing.
+**A scene:** the prefix in `ShellTheme.season`, an `art-NAME.js` like the newer ones, its options in `Look.kt` with the season's name, a cursor in `assets/cursors`, and its hand in `HANDS` in `season.js`. Try it with animations turned off in Android, behind a chat with the keyboard open, and on a slow phone. Artwork needs a license that allows sharing. The tests open it with every option. Whether it is beautiful, and light enough for an old computer, is for a person.
 
-**A place to hide people in:** an entry in `Place.kt` and `PLACES` in `settings/prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11.
+**A place to hide people in:** an entry in `Place.kt` and `PLACES` in `settings/prefs.js`, its CSS in `browse.js`, and every alert that shows something from there. Nothing needs converting, see section 11. Its test goes into `tests/brave/hiding.py`, for the page and the alert.
 
-**A kind of alert:** read it in a parser with a unit test, add it to `Alerts.check()` and to `look()` in `background.js`, its words to both News files. The first check may only learn. Hidden people must not alert.
+**A kind of alert:** read it in a parser with a unit test, add it to `Alerts.check()` and to `look()` in `background.js`, its words to both News files. The first check may only learn. Hidden people must not alert. Its test in `tests/brave/alerts.py` and `tests/phone/alerts.py` has to show four things: it comes once, it does not come for a hidden person, nothing comes on the first check, and the tap opens the right page.
 
-**An app icon:** the picture as `mipmap/ic_launcher_NAME`, an `activity-alias`, an entry in `AppIcon.kt`. Its part for alerts is made by the build.
+**An app icon:** the picture as `mipmap/ic_launcher_NAME`, an `activity-alias`, an entry in `AppIcon.kt`. Its part for alerts is made by the build. `tests/same.py` checks that the picture and the entry are there.
 
 **Things to leave alone:** the names of storage keys, the application id, the extension's key in the manifest, the Firefox id, the `__bazaarShell` names. Existing installs depend on them.
 
@@ -851,24 +871,47 @@ The number of the GitHub build is the last part of the version, and the version 
 
 ### Test
 
+The idea: **a person should only have to try what a machine can't judge.** So every feature has a test that says right or wrong by itself, and all of them run in every build. [tests/README.md](tests/README.md#every-feature-and-its-test) has the list, with what is left for a hand.
+
+**One run builds and tests.** [build.yml](.github/workflows/build.yml) runs on every push to `main`, for every pull request, and by hand for a branch:
+
+```
+apk             unit tests, then the signed app
+extension       both packages, tests/same.py, tests/top_sellers_test.py
+browser         the extension in Chrome for Testing, in five parts side by side
+scripts         the site's own messenger scripts, for the pretend site
+phones          test versions of the app on emulated Android phones
+everything is green     green only if all of the above are
+```
+
+A pull request from someone else gets no secrets: its app has a throwaway key. Some choices behind it:
+
+- **A pretend site** ([tests/standin.py](tests/standin.py), [tests/brave/made_up.py](tests/brave/made_up.py)) instead of the real one. It has orders, chats and alerts without an account, it is the same every time, and no build bothers the site. Its weakness is that it doesn't change when xmrbazaar.com does. That is what the button for the real site is for.
+- **The phone tests first only wrote down what they saw,** and a person read it. [judge.py](tests/phone/judge.py) reads it now, with what has to be there and what must not in [expected.txt](tests/phone/expected.txt). The newer ones check as they go.
+- **No test tries again when it fails.** A test that only sometimes works hides real mistakes. It gets repaired or thrown out.
+- **Waiting for something, with a limit,** and never just sleeping and hoping. Test machines are slow.
+
 | What | How | Covers |
 |---|---|---|
-| unit tests | run in every build | reading the site, hours, words of alerts, places, versions |
-| [tests/brave](tests/brave) | on your PC, in Brave or Firefox with an empty profile | the extension and all page scripts |
-| [tests/phone](tests/phone) | the workflow **phone tests** | the app on emulated Android phones |
+| unit tests | in every build | reading the site, hours, words of alerts, places, versions |
+| [tests/same.py](tests/same.py) | in every build | that app, extension, backup, documents and tests know the same things |
+| [tests/brave](tests/brave) | in every build in Chrome for Testing, on your PC in Brave or Firefox with an empty profile | the extension and all page scripts |
+| [tests/phone](tests/phone) | in every build on the pretend site, more with **phone tests by hand** | the app on emulated Android phones |
+| [tests/phone/real.py](tests/phone/real.py) | the button **the real site** | whether xmrbazaar.com is still built the way the code expects |
 | [tests/standin.py](tests/standin.py), [tests/webpush.py](tests/webpush.py) | used by both | a pretend site with made up people that runs the real messenger scripts |
 
 No test logs in to the real site or sends anything there. That means nothing here proves that a feature works with a real account. The README says what was tried by hand.
 
 ### Release
 
-1. Put the change on a branch and run **build** there. Its number becomes the version.
-2. Test the files of that build, not another one.
-3. Run **sign for Firefox** with the same version. Mozilla signs each version number once, which took a few minutes so far. Compare the result with your own build (`tools/compare.py`).
-4. Move the branch to `main`. Only documents and tests may change between the build and the tag.
-5. Make a release `v0.1.NN-alpha` as a draft with `xmrbazaar-shell.apk`, `xmrbazaar-shell-brave.zip` and `xmrbazaar-shell-firefox.xpi`, the last one uploaded as `application/x-xpinstall`. The names are fixed, because the app looks for them. Publish it as the latest release. **Installed copies notice it within a day.**
-6. Add version, link and hash to `extension/firefox-updates.json` on `main`. Without that, Firefox updates nobody.
-7. Run **verify a release**. It builds the version again on other systems and compares it with what people download.
+1. Put the change on a branch and run **build** there, once everything that belongs to it is finished. Its number becomes the version. **All of it has to be green.** When something is red, find every cause before the next run.
+2. Run **the real site** on that branch, once, and look at its overview.
+3. Install the files of that build, not another one, and try what the last column of the [table of tests](tests/README.md#every-feature-and-its-test) says about the things that changed.
+4. Run **sign for Firefox** with the same version. Mozilla signs each version number once, which took a few minutes so far. Compare the result with your own build (`tools/compare.py`).
+5. Move the branch to `main`. Only documents and tests may change between the build and the tag.
+6. Make a release `v0.1.NN-alpha` as a draft with `xmrbazaar-shell.apk`, `xmrbazaar-shell-brave.zip` and `xmrbazaar-shell-firefox.xpi`, the last one uploaded as `application/x-xpinstall`. The names are fixed, because the app looks for them. Publish it as the latest release. **Installed copies notice it within a day.**
+7. Add version, link and hash to `extension/firefox-updates.json` on `main`. Without that, Firefox updates nobody.
+8. Run **verify a release**. It builds the version again on other systems and compares it with what people download.
 
 Commits that only change documents have `[skip ci]` in their message.
 
