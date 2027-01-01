@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#25E0FF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.16"
+        android:pathData="@string/icon_site_arrows" />
+    <path
+        android:strokeColor="#FFC23D"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.16"
+        android:pathData="@string/icon_site_rings" />
+    <path
+        android:strokeColor="#FFC23D"
+        android:strokeWidth="3.36"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.16"
+        android:pathData="@string/icon_site_letters" />
+    <path
+        android:strokeColor="#FF7A2E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.16"
+        android:pathData="@string/icon_site_coin" />
+    <path
+        android:strokeColor="#FF7A2E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.16"
+        android:pathData="M49.4 57V50.8L54.1 55L58.8 50.8V57" />
+    <path
+        android:strokeColor="#25E0FF"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.25"
+        android:pathData="@string/icon_site_arrows" />
+    <path
+        android:strokeColor="#FFC23D"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.25"
+        android:pathData="@string/icon_site_rings" />
+    <path
+        android:strokeColor="#FFC23D"
+        android:strokeWidth="2.16"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.25"
+        android:pathData="@string/icon_site_letters" />
+    <path
+        android:strokeColor="#FF7A2E"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.25"
+        android:pathData="@string/icon_site_coin" />
+    <path
+        android:strokeColor="#FF7A2E"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.25"
+        android:pathData="M49.4 57V50.8L54.1 55L58.8 50.8V57" />
+    <path
+        android:fillColor="#FFE19A"
+        android:pathData="@string/icon_site_dots" />
+    <path
+        android:strokeColor="#9CF2FF"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_arrows" />
+    <path
+        android:strokeColor="#FFE19A"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_rings" />
+    <path
+        android:strokeColor="#FFE19A"
+        android:strokeWidth="0.92"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_letters" />
+    <path
+        android:strokeColor="#FFB98C"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_coin" />
+    <path
+        android:strokeColor="#FFB98C"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M49.4 57V50.8L54.1 55L58.8 50.8V57" />
+    <group
+        android:pivotX="52.5"
+        android:pivotY="43.2"
+        android:rotation="-7"
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateX="1.6"
+        android:translateY="3.1">
+        <path
+            android:fillColor="#0B0820"
+            android:strokeColor="#0B0820"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_hat" />
+        <path
+            android:strokeColor="#FF3D9A"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeAlpha="0.16"
+            android:pathData="@string/icon_hat" />
+        <path
+            android:strokeColor="#FF3D9A"
+            android:strokeWidth="3.9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeAlpha="0.25"
+            android:pathData="@string/icon_hat" />
+        <path
+            android:strokeColor="#FF8CC4"
+            android:strokeWidth="1.75"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_hat" />
+    </group>
+</vector>

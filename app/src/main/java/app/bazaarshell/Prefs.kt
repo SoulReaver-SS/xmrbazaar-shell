@@ -785,6 +785,11 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getBoolean("icon_on_alerts", Build.VERSION.SDK_INT >= 35)
         set(value) = store.edit { putBoolean("icon_on_alerts", value) }
 
+    /** Whether the icons have the entries they have since the big coin came, see [AppIcon.keepPicked]. */
+    var iconsMoved: Boolean
+        get() = store.getBoolean("icons_moved", false)
+        set(value) = store.edit { putBoolean("icons_moved", value) }
+
     /** From handing Android another icon until it has it. The app may get closed right after. */
     var changingIcon: Boolean
         get() = store.getBoolean("changing_icon", false)

@@ -95,12 +95,12 @@ The site has no search for its forum. The app reads the public forum once and se
 ## The menu and the settings
 
 <p align="center">
-<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
+<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the coin button: app settings, themes, the forum, trollbox, forum search and more">
 <img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
 <img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
-- **Menu:** Behind the parrot at the top right, with the [fullscreen trollbox](FEATURES.md#fullscreen-trollbox) and [Clear notifications](FEATURES.md#clear-notifications). <sup>[forum](https://xmrbazaar.com/forum/topic/424/)</sup>
+- **Menu:** Behind the coin with the pirate hat at the top right, with the [fullscreen trollbox](FEATURES.md#fullscreen-trollbox) and [Clear notifications](FEATURES.md#clear-notifications). <sup>[forum](https://xmrbazaar.com/forum/topic/424/)</sup>
 - **[Settings](FEATURES.md#the-settings):** Nearly everything the app adds can be turned off, with a line on what it does. Type a word on top to find a setting.
 - **Another look:** With pictures and short lines, or as an old computer. You pick it under Dev.
 
@@ -165,14 +165,14 @@ The site itself works as always, so you can still log in and trade. Turn the swi
 ## In your browser on a PC
 
 <p align="center">
-<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
+<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with what alerts say and the unread count on the coin">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 <p align="center">
 <img src="docs/brave-wide.webp" width="98%" alt="The homepage on a screen 2560 pixels wide, with eight listings in a row in place of five">
 </p>
 
-The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The parrot at the top of the browser shows how much is unread, and a click on it brings you to the site. On a wide screen the site can use [the full width](FEATURES.md#full-width), and themes have [their own cursors](FEATURES.md#cursors). Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox). The switch that [keeps it off your account](#using-it-without-your-account) is in all of them.
+The extension has hiding, following, private notes, saved replies, drafts, alerts, forum search and the themes, and reads [the same backup file](FEATURES.md#backup). The coin at the top of the browser shows how much is unread, and a click on it brings you to the site. On a wide screen the site can use [the full width](FEATURES.md#full-width), and themes have [their own cursors](FEATURES.md#cursors). Instant messages, auto reply and marking things as read from an alert are only in the app. [How it works and what was tested](FEATURES.md#browser-extension), or install it in [Brave or Chrome](#on-your-pc) or [Firefox](#in-firefox). In Firefox [a few things are different](FEATURES.md#in-firefox). The switch that [keeps it off your account](#using-it-without-your-account) is in all of them.
 
 ## All features
 
@@ -249,9 +249,9 @@ Many of these started as a post on the XmrBazaar forum, which is where the small
 
 Download [xmrbazaar-shell.apk](https://github.com/SoulReaver-SS/xmrbazaar-shell/releases/latest/download/xmrbazaar-shell.apk) and open it. It needs Android 8 or newer.
 
-Everything the app adds is behind the parrot at the top right. To get alerts, pick a speed there under **App settings**, **Alerts**.
+Everything the app adds is behind the coin with the pirate hat at the top right. To get alerts, pick a speed there under **App settings**, **Alerts**.
 
-To update, tap the parrot, then **Check for updates** and **Update**. Your settings and login stay.
+To update, tap the coin, then **Check for updates** and **Update**. Your settings and login stay.
 
 #### If Android won't install it
 
@@ -273,9 +273,9 @@ For Brave, Chrome and other browsers built on Chromium 120 or newer. It is not i
 2. Open `brave://extensions` (`chrome://extensions` in Chrome) and turn on **Developer mode** at the top right.
 3. Click **Load unpacked** and pick that folder.
 
-Its settings are behind the parrot at the top right of the site.
+Its settings are behind the coin with the pirate hat at the top right of the site.
 
-To update, click the parrot, then **Check for updates**, and follow the three steps there. Don't remove the extension for that, because it deletes its settings.
+To update, click the coin, then **Check for updates**, and follow the three steps there. Don't remove the extension for that, because it deletes its settings.
 
 #### In Firefox
 

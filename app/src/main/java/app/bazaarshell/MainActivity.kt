@@ -689,7 +689,7 @@ class MainActivity : AppCompatActivity() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) runCatching { tab.line?.postMessage(message.toString()) }
     }
 
-    /** Behind the parrot. */
+    /** Behind the coin. */
     private fun showMenu() {
         // These three are buttons on the profile itself, unless you turned that off.
         val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)

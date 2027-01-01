@@ -123,7 +123,7 @@ Shell.list = function (s, ui, host) {
           [[2, 'Who wrote and what'], [1, 'Only who wrote'], [0, 'Only that something is new']], detail, (v) => save({ message_detail: v }), { account: true, pic: () => ui.samples(detail, (v) => save({ message_detail: v })), words: 'text preview privacy sender' }),
         flag('full_alerts', 'Full details', 'For orders, reviews and forum posts', (info.orderMarksRead ? 'Order alerts with the person, item, price and status. The site counts an order as read when its page is opened, so the payment and order note stay out.' : 'Who ordered what, the price, the status, the payment and the order note.') +
           ' The stars and text of a review, or what someone answered on the forum. Off, you get the one sentence the site shows behind the bell.', { untested: true, words: 'order review price' }),
-        !APP && flag('show_count', 'Unread count on the parrot', 'On the icon of your browser', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened. People whose messages you hide don\'t count. A click on the icon opens XmrBazaar and looks again. To take the number away until something new comes, right click the icon and pick Clear the number. That marks nothing as read.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : ''), { words: 'badge number icon toolbar' }),
+        !APP && flag('show_count', 'Unread count on the coin', 'On the icon of your browser', 'The number on the icon at the top right of your browser: unread messages and notifications, as of the last check or the last XmrBazaar page you opened. People whose messages you hide don\'t count. A click on the icon opens XmrBazaar and looks again. To take the number away until something new comes, right click the icon and pick Clear the number. That marks nothing as read.' + (FIREFOX ? ' No icon there? Click the puzzle piece, then the gear next to XmrBazaar Shell++, then Pin to Toolbar.' : ''), { words: 'badge number icon toolbar' }),
       ], note: APP ? 'Anyone who sees your phone can read them, also while it is locked. To change that, look for sensitive notifications on the lock screen in Android\'s settings.' : '' },
       s.alertsOn && { title: 'When alerts come', items: [
         pick('Remind me until I read it', speedName(remind), 'Repeats the alert for messages and orders you have not read yet.', [0, 5, 10, 15, 30, 60, 120].map((v) => [v, speedName(v)]), remind, (v) => save({ remind_every: v }), { account: true, untested: true, words: 'repeat again reminder' }),
@@ -180,7 +180,7 @@ Shell.list = function (s, ui, host) {
   const notes = Object.values(s.notes).sort((a, b) => a.name.localeCompare(b.name));
   const people = () => [
     { items: [
-      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the parrot menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
+      flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the coin menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
       flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
     ] },
     { title: 'Hide', items: [
@@ -219,7 +219,7 @@ Shell.list = function (s, ui, host) {
     ['black', 'Pitch black'], ['static', 'TV static'], ['site', 'The site\'s gray picture']];
   /** The parts of the homepage, in the order they show on it. */
   const HOME = () => [
-    flag('hide_new_listing', 'New Listing button at the top', 'On every page', 'The button beside the bell, on every page. ' + (APP ? 'Only wide screens have it. The plus at the bottom stays.' : 'While it is hidden, the parrot menu has New listing.'), { part: 'new' }),
+    flag('hide_new_listing', 'New Listing button at the top', 'On every page', 'The button beside the bell, on every page. ' + (APP ? 'Only wide screens have it. The plus at the bottom stays.' : 'While it is hidden, the coin menu has New listing.'), { part: 'new' }),
     flag('hide_stats', 'Strip with users and orders', 'At the very top', 'The colored line at the very top with the number of users, listings and orders.', { part: 'stats' }),
     flag('hide_banner', 'Banner', 'Artwork and sponsor', 'The artwork and sponsor at the top.', { part: 'banner' }),
     flag('hide_categories', 'Shop with Monero and the category icons', '', 'The heading "Shop with Monero" and the rows of icons under it.', { part: 'icons' }),
@@ -262,7 +262,7 @@ Shell.list = function (s, ui, host) {
         flag('forum_follow', 'Follow buttons on the forum', 'Next to each section', 'Follow a section, or the whole forum, for new threads. The same list is under Follow and watch.', { words: 'subscribe' }),
         flag('forum_link', 'Forum link next to Map', 'Under the search box', 'In the row with Browse categories, List view and Map on the homepage.'),
         open('Search the forum', 'Every topic and post', APP ? 'Finds words in every topic and post. It downloads the forum once, about 8 MB, and asks before it starts.' : 'Every topic and post, copied to this computer once. What you search for never leaves the browser.', 'Open', () => host.forum()),
-        flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the parrot menu.'),
+        flag('forum_search', 'Forum search button', 'On forum pages', 'At the top of forum pages. The search is also in the coin menu.'),
         flag('forum_daily', 'Update the forum search daily', APP ? 'On wifi' : 'While the browser runs', `Gets new posts once a day ${APP ? 'on wifi' : 'while the browser runs'}, so the search is ready when you open it. Off gets them when you open the search.`),
         flag('quiet_votes', 'Vote and subscribe in place', 'The page does not load again', 'The page stays where it is, and only the numbers change. Votes on listings too. Off loads the whole page again after each press, like the website.', { untested: true, words: 'upvote refresh reload' }),
         flag('post_links', 'Links on post numbers', APP ? 'Tap to open, hold to copy' : 'Click to open, hold to copy', `{Tap} the #123 in the corner of a forum post to open that post's own address. ${APP ? 'Hold it' : 'Hold the mouse button on it'} to copy the link.`),

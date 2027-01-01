@@ -154,7 +154,7 @@ Settings arrive a moment after a page starts, because `chrome.storage` answers l
 
 | Message | Meaning |
 |---|---|
-| `menu` | the parrot was pressed |
+| `menu` | the coin at the top right was pressed |
 | `replies` | the saved replies button in a chat |
 | `forum` | open the forum search |
 | `about:NAME` | this page, profile, listing or chat is about NAME. Empty when it is about nobody |
@@ -192,7 +192,7 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | File | What it does | Good to know |
 |---|---|---|
 | [theme.js](app/src/main/assets/theme.js) | gives the site other colors | section 10 |
-| [shell.js](app/src/main/assets/shell.js) | parrot button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
+| [shell.js](app/src/main/assets/shell.js) | the coin button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
 | [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. A connection can also die without a word, so it asks the server for a sign of life when you come back, and connects again after five seconds of silence. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
 | [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, listings without a photo, sellers who are gone, the height of boxes to write in, forum search button, the red dot, also for people you hide, votes and subscriptions without a reload, links on post numbers | hiding is only CSS, see section 11. Votes and the dot are explained below |
 | [layout.js](app/src/main/assets/layout.js) | parts of the homepage, headings that open their list, full width | only CSS and two links, nothing is asked of the site |
@@ -241,7 +241,7 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | `font.js` | 3 KB | **No.** The same way as the colors |
 | `photos.js` | 5 KB | **Partly.** One picture for all could be CSS. Which kind of listing it is only stands in the text of the label |
 | `tell.js` | 3 KB | **Yes.** It says nothing unless you turn it on |
-| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The parrot button, the button for your music, and the map when it stays blank |
+| `shell.js`, `player.js`, `map.js` | 15 KB | **Yes.** The coin button, the button for your music, and the map when it stays blank |
 | `season.js` and `art-*.js` | 127 KB and up to 58 KB | **Partly.** What stands still could be a picture in CSS. Snow that piles up and can be pushed can't. Only loaded for the themes that have it, or for snow and rain |
 | `reconnect.js`, `quiet.js`, `read.js`, `listen.js`, `trollbox.js`, `access.js` | 36 KB | **Yes.** The site's messenger and trollbox are JavaScript: sockets, and OpenPGP on your device. Without that, someone would have to write a messenger of their own and trust it with the keys. That is another project |
 | the settings page | about 140 KB | **No** in the app, where it was Kotlin until 0.1.98. **Yes** in the extension. It is one page for both now, because every setting had to be written twice and the two kept drifting apart. It has nothing to do with the site and loads nothing |
@@ -261,7 +261,7 @@ All in [app/src/main/java/app/bazaarshell](app/src/main/java/app/bazaarshell).
 
 | File | What |
 |---|---|
-| [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt) | the site itself, the parrot menu, everything a page asks for |
+| [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt) | the site itself, the coin menu, everything a page asks for |
 | [Tabs.kt](app/src/main/java/app/bazaarshell/Tabs.kt) | going back without loading: opening a listing from a list gets a WebView of its own, and the list waits in memory |
 | [Screen.kt](app/src/main/java/app/bazaarshell/Screen.kt) | base of all other screens: rows, switches, tabs, questions, in the theme's colors |
 | [Sheet.kt](app/src/main/java/app/bazaarshell/Sheet.kt) | every window that opens over a page. Use this, never Android's own grey dialogs |
@@ -511,9 +511,11 @@ The extension in Brave can't replace its own files. Its About page has three ste
 
 ### The app icon
 
-The icon on your home screen is easy: 14 `activity-alias` entries in the manifest, one of them on ([AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)).
+The icon on your home screen is easy: 31 `activity-alias` entries in the manifest, one of them on ([AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt)).
 
-The icon on **alerts** is not. Up to about Android 15, alerts show an outline the app draws itself. Newer phones (seen on 16.1 and 17) show the icon of the installed app there, and an app can't change that while it is installed. But an app may add parts to itself, the way the Play Store delivers an app in pieces. So the app carries 14 tiny parts in `assets/icons`, each with one line in it, "app_icon is now this one", and installs the one you pick ([BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt)). They are made and signed during the build by [IconPieces.java](buildSrc/src/main/java/IconPieces.java) and contain no code.
+**The big coin took over an entry.** It is the icon a new install starts with, but its entry is still called `IconPirate`, because the pirate logo was the first one before it. An entry that goes away takes the icon off the home screen with it, so whoever never picked one keeps its place there and sees the new picture. The pirate logo in orange has an entry of its own now, and whoever had picked it themselves is moved there once after the update (`AppIcon.keepPicked`).
+
+The icon on **alerts** is not. Up to about Android 15, alerts show an outline the app draws itself. Newer phones (seen on 16.1 and 17) show the icon of the installed app there, and an app can't change that while it is installed. But an app may add parts to itself, the way the Play Store delivers an app in pieces. So the app carries 31 tiny parts in `assets/icons`, each with one line in it, "app_icon is now this one", and installs the one you pick ([BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt)). They are made and signed during the build by [IconPieces.java](buildSrc/src/main/java/IconPieces.java) and contain no code.
 
 ## 14. The browser extension
 
@@ -544,7 +546,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 
 **Who may talk to the hidden messenger.** `listen.js` answers in a frame, so another page must not be able to put the messenger in a frame and ask. In Chromium the extension's address is known in advance from the key in the manifest, so `listen.js` only runs under that parent. In Firefox each installation has another address, so `frame.js`, in the extension's own world, checks it.
 
-**The icon.** A click brings you to the site: to a tab that has it, or a new one, and if you are looking at the site already, it opens the parrot menu there (`openSite`). It also looks at the account again, because the number can be old, for example after you read a message on the phone. "Clear the number" in its right click menu hides what is counted now (`state_cleared`) until there is more. It says nothing to the site.
+**The icon.** A click brings you to the site: to a tab that has it, or a new one, and if you are looking at the site already, it opens the coin menu there (`openSite`). It also looks at the account again, because the number can be old, for example after you read a message on the phone. "Clear the number" in its right click menu hides what is counted now (`state_cleared`) until there is more. It says nothing to the site.
 
 **Typing a note** happens in a page of the extension (`note.html`) inside the site's page, so the site's code can't listen to the keys. It is the only file web pages may load.
 
@@ -616,7 +618,7 @@ Everything else is loading pages.
 
 **Can the site's code reach the app?** The line is deleted before the site's code runs, and only the top page may use it (`isMainFrame`). What comes in is compared with fixed words, and names with a pattern. What the site's code *can* see: that this app is in use, the storage names from section 15, who you hide, and which names have an icon.
 
-**Can other apps reach it?** Exported are the start screen and the 14 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported. `PushReceiver` is, but only for Google Play services: it asks for a permission that nothing else can get.
+**Can other apps reach it?** Exported are the start screen and the 31 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported. `PushReceiver` is, but only for Google Play services: it asks for a permission that nothing else can get.
 
 **What does Google learn?** Nothing, until you turn on native notifications. Then Google Play services on the phone, or the browser's push service, knows that this app gets push, and when something is sent. What is sent is encrypted for a key that never leaves your device.
 

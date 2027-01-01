@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#2B2622"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_arrows" />
+    <path
+        android:fillColor="#F3E9D2"
+        android:strokeColor="#2B2622"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M53.22 27.5a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM66.16 32.21a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM77.4 56.32a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM48.58 80.5a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM35.64 75.79a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM26.79 65.24a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0ZM24.4 51.68a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0Z" />
+    <path
+        android:fillColor="#EC6B25"
+        android:strokeColor="#2B2622"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M75.01 42.76a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0Z" />
+    <path
+        android:strokeColor="#2B2622"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_rings" />
+    <path
+        android:strokeColor="#2B2622"
+        android:strokeWidth="1.35"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="@string/icon_site_letters" />
+    <path
+        android:fillColor="#2B2622"
+        android:pathData="@string/icon_site_dots" />
+    <path
+        android:fillColor="#2B2622"
+        android:pathData="@string/icon_site_coin" />
+    <group>
+        <clip-path android:pathData="@string/icon_site_coin" />
+        <path
+            android:fillColor="#F3E9D2"
+            android:pathData="@string/icon_site_m" />
+    </group>
+    <group
+        android:pivotX="52.5"
+        android:pivotY="43.2"
+        android:rotation="-7"
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateX="1.6"
+        android:translateY="3.1">
+        <path
+            android:fillColor="#F3E9D2"
+            android:strokeColor="#F3E9D2"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="@string/icon_hat" />
+        <path
+            android:fillColor="#2B2622"
+            android:pathData="@string/icon_hat" />
+        <path
+            android:fillColor="#F3E9D2"
+            android:fillType="evenOdd"
+            android:pathData="@string/icon_skull" />
+    </group>
+</vector>

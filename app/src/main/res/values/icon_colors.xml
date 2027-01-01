@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The icon Android itself has for the app. tools/icon_pieces.py makes pieces that replace this line. -->
-    <item name="app_icon" type="mipmap">@mipmap/ic_launcher_pirate</item>
+    <!-- The icon Android itself has for the app. buildSrc/src/main/java/IconPieces.java makes pieces that replace this line. -->
+    <item name="app_icon" type="mipmap">@mipmap/ic_launcher_coin</item>
     <color name="icon_black">#000000</color>
     <color name="icon_site">#F16924</color>
     <color name="icon_orange">#EC6B25</color>
@@ -11,4 +11,21 @@
     <color name="icon_color">#14233A</color>
     <color name="icon_santa">#0C2036</color>
     <color name="icon_halloween">#160B1F</color>
+    <color name="icon_moon">#0F0F0F</color>
+    <color name="icon_sun">#CBCBCB</color>
+    <color name="icon_ring">#F3E9D2</color>
+    <color name="icon_pixel">#2A1B4A</color>
+    <color name="icon_close">#8CCBE6</color>
+    <color name="icon_doubloon">#4A1414</color>
+    <color name="icon_stealth">#101010</color>
+    <color name="icon_neon">#0B0820</color>
+    <color name="icon_coin">#F16924</color>
+    <color name="icon_site_moon">#0F0F0F</color>
+    <color name="icon_site_sun">#CBCBCB</color>
+    <color name="icon_site_ring">#F3E9D2</color>
+    <color name="icon_site_pixel">#2A1B4A</color>
+    <color name="icon_site_close">#8CCBE6</color>
+    <color name="icon_site_doubloon">#4A1414</color>
+    <color name="icon_site_stealth">#101010</color>
+    <color name="icon_site_neon">#0B0820</color>
 </resources>

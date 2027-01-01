@@ -46,7 +46,7 @@ object BuiltInIcon {
     /** The one Android has now. */
     fun current(context: Context): AppIcon {
         val image = context.packageManager.getApplicationInfo(context.packageName, 0).icon
-        return AppIcon.entries.firstOrNull { it.image == image } ?: AppIcon.Pirate
+        return AppIcon.entries.firstOrNull { it.image == image } ?: AppIcon.Coin
     }
 
     /** It should be the icon you picked, but is not yet. */
@@ -84,7 +84,7 @@ object BuiltInIcon {
     /** A new version replaces the whole app, so its piece with your icon goes along. */
     fun addTo(session: PackageInstaller.Session, app: String, context: Context) {
         val icon = if (possible && Prefs(context).iconOnAlerts) AppIcon.current(context) else current(context)
-        if (icon == AppIcon.Pirate) return // that one needs no piece
+        if (icon == AppIcon.Coin) return // that one needs no piece
         val name = "assets/" + file(context, icon)
         ZipInputStream(session.openRead(app).buffered()).use { zip ->
             while (true) {

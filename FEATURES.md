@@ -131,7 +131,7 @@ If no check ran for several hours although one should have, the app says so and 
 A button that looks for a newer version. In the app you press Update, and it downloads and installs the new version by itself. An alert tells you once about each new version, and tapping it opens the same page.
 
 - **Why:** Neither the app nor the extension comes from a store, so nothing else would tell you or update them.
-- **Where to find it:** At the end of the menu behind the parrot, and under About in the settings.
+- **Where to find it:** At the end of the menu behind the coin at the top right, and under About in the settings.
 - **How it works in the app:** It asks GitHub for the newest release and compares the number with its own. Update downloads the file from the release here and hands it to Android, which only installs it when it is signed with the same key as the version you have. The first time, Android asks you to allow the app to install updates. On Android 15 that was the only question in our tests. Android 11 and older also ask before each update. The app closes when it is done, and a notification brings you back. Settings, notes and login stay.
 - **How it works in the extension:** A browser gives an extension that was loaded by hand no way to replace its own files. So it downloads the zip, shows you which folder to replace, and restarts by itself once the new files are there.
 - **Who it talks to:** GitHub, once a day and when you press the button. The app and the extension themselves talk to nobody else but xmrbazaar.com, except for [pictures in the preview of a post](#buttons-for-bbcode). GitHub sees your internet address, as with any page you open. No login, cookie or name goes along, and the app does not send the model of your phone.
@@ -266,7 +266,7 @@ The red dot on the messages icon goes away once you have read everything.
 
 ### Fullscreen trollbox
 
-A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the parrot menu, or have it always open that way, which is off until you turn it on.
+A button in its top bar, left of the X, makes it fill the screen, and back makes it small again. You can also open it from the coin menu, or have it always open that way, which is off until you turn it on.
 
 - **Why:** The site shows it in a small box, even on a phone.
 - **How it works:** One style class on the page. Hidden people stay hidden, and it reconnects like before.
@@ -341,7 +341,7 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 
 ### Buttons on profiles
 
-Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the parrot menu has them while you are on a profile.
+Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the coin menu has them while you are on a profile.
 
 <p align="center">
 <img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide and a private note on a profile">
@@ -478,7 +478,7 @@ The #1234 at the top right of a forum post is a link to that post. Hold it to co
 
 ### Clear notifications
 
-**Clear all** at the top of the list behind the bell, or in the parrot menu, marks all notifications as read in one tap.
+**Clear all** at the top of the list behind the bell, or in the coin menu, marks all notifications as read in one tap.
 
 - **Why:** The list only grows.
 - **Asked for by:** USAGI in [Ability to Delete Notifications](https://xmrbazaar.com/forum/topic/424/).
@@ -509,7 +509,7 @@ Ten switches, in the order of the page. The nine that hide something are off unt
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
-- **New Listing button at the top:** on a PC. In the extension the parrot menu then has an entry for it, so you can still post one. In the app the plus at the bottom stays.
+- **New Listing button at the top:** on a PC. In the extension the coin menu then has an entry for it, so you can still post one. In the app the plus at the bottom stays.
 - **Strip with users and orders:** the colored line with the numbers of the site.
 - **Banner:** the picture on top with the sponsor.
 - **Shop with Monero and the category icons:** the heading and the row of icons under it.
@@ -792,18 +792,18 @@ Both can fall in every color scheme and theme, the site's own light and dark mod
 
 ### App icons
 
-Eight versions of the pirate parrot, the full pirate logo and XmrBazaar's own logo, both in orange, black and white. XmrBazaar's logo belongs to XmrBazaar and does not make this app official. It starts with the full pirate logo in orange.
+Sixteen versions of the pirate parrot, the full pirate logo in three colors, and twelve drawn like the website's logo, but with our pirate hat on the coin. The hat is there so that nobody takes the app for the official one: XmrBazaar's logo belongs to XmrBazaar, and it did not make this app. It starts with the big coin. If you had picked another icon, or the pirate logo yourself, you keep it.
 
-![All fourteen app icons](docs/app-icons.png)
+![All 31 app icons](docs/app-icons.png)
 
 ![The same alert with four different icons](docs/alert-icons.png)
 
 - **Why:** Why not.
 - **How it works on the home screen:** One launcher entry per icon, of which one is on.
-- **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 14 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
+- **How it works on alerts:** Up to about Android 15, alerts show an outline in one color. The app draws that one itself, in the shape and color of your icon. Newer phones show the icon that is built into the installed app, and an app cannot change that while it is installed. But Android can take an app in several parts, which is how the Play Store delivers most of them. So this app carries 31 tiny parts of itself, one for each icon. Each says nothing but "the icon is this one now". When you pick an icon, the app hands Android the right part to install. Nothing is downloaded for it, there is only one version of the app, and updates bring the right part along.
 - **What you notice:** The first time, Android asks you to allow the app to install, which is the same permission that updates need. All alerts disappear for about four seconds, because Android holds on to the old icon as long as any alert is there. They come back without a sound, though in one of our tests two of them did not. From the second change on, Android also closes the app for that, and then the alerts that were open are gone for good. A new alert tells you when it is done, with the new icon on it.
 - **You can turn it off** under App icon. Before Android 15 it is off until you turn it on, because those phones have little use for it. Before Android 12 it is not there, since Android would ask you each time.
-- **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, several icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. Opening the app over and over during a change did it no harm. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
+- **Tested:** On emulated Android 16.1 and 17 phones, which put the built-in icon on alerts, several icons replaced it one after the other. The permanent notification followed too, and so did the icon after the app was installed again by hand. Opening the app over and over during a change did it no harm. A build with an old number kept the Christmas icon when it updated itself. On an emulated Android 15 phone, outline and color follow the picked icon. The 17 icons that came with the big coin were only looked at as pictures, and the move to it after an update was not tested yet. **Nobody has tried it on a real phone yet.** Other launchers may need a moment to change the home screen, or drop the icon from it.
 - **Code:** [AppIcon.kt](app/src/main/java/app/bazaarshell/AppIcon.kt), [BuiltInIcon.kt](app/src/main/java/app/bazaarshell/BuiltInIcon.kt) and [IconPieces.java](buildSrc/src/main/java/IconPieces.java), which makes the parts
 
 ### Backup
@@ -821,15 +821,15 @@ One file with your themes, hidden people, people you follow, notes, saved replie
 
 ### The settings
 
-They are behind the parrot with a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
+They are behind the coin with a pirate hat and a gear in the site's header. In the app you can also hold its icon on the home screen and pick App settings. The settings are sorted into pages like Alerts, Themes and People, the same in the app and in the extension.
 
 <p align="center">
-<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the parrot button: app settings, themes, the forum, trollbox, forum search and more">
+<img src="docs/menu.png" width="32%" align="top" alt="The menu behind the coin button: app settings, themes, the forum, trollbox, forum search and more">
 <img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
 <img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
-- **Also in the parrot menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
+- **Also in the coin menu:** Themes, the forum, the forum search, the [fullscreen trollbox](#fullscreen-trollbox), [Clear notifications](#clear-notifications) and [Check for updates](#check-for-updates). The app also has Reload page and Share link there, and the extension has Check for news now.
 - **Search:** Type a word like "photo" or "quiet" on top, and you get every setting about it, with its switch right there. It forgives typos, and finds themes by their name.
 - **Two looks:** In the one it starts with, every setting explains itself with a full text. The other has short lines with a "?" where there is more to read, and drawings for eight settings, like a small homepage where you tap the parts you want to hide. You switch it under Dev.
 - **Four retro looks:** An office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989, in the same place. They only change how the settings look, not how you use them.
@@ -880,14 +880,14 @@ Most of the app, in Brave or Chrome on a computer: all color schemes and themes,
 
 <p align="center">
 <img src="docs/brave-search.png" width="48%" align="top" alt="The forum search in the browser, with two posts that contain the words notifications and email">
-<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the parrot">
+<img src="docs/brave-alerts.png" width="48%" align="top" alt="The alert settings of the extension, with what alerts say and the unread count on the coin">
 </p>
 
 - **Why:** The site has the same gaps on a computer.
 - **How it works:** `build.py` takes the scripts, themes and options straight from the app, so both change together. They run apart from the site's own code. Only the part that reconnects chats has to run among the site's scripts, and it holds none of your data. Alerts work as in the app: the browser reads one small page every 5 to 60 minutes while it is running, also when no XmrBazaar page is open. On wide screens the themes use the space beside the page.
 - **Alerts that say who and what:** As [in the app](#alerts-that-say-who-and-what). To find out who wrote, the site's own messenger opens for a few seconds in a frame nobody sees, on the list of chats, and the texts are decrypted in the browser. No chat is opened and nothing is marked as read. The script in there only runs in that one frame and answers only this extension. The messenger has to be set up in the browser once with your recovery code. Under Settings, Alerts, What alerts say you can leave out the text, the name, or the details of orders and reviews.
-- **Unread count:** The number on the parrot at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People whose messages you hide are not counted. It has its own switch.
-- **A click on the parrot:** Brings you to the site, in the tab that has it if there is one. If you are on the site already, it opens the parrot menu there, with the settings. The number is looked up again at the same time. To take a number away that is wrong or that you don't want to see, right click the parrot and pick **Clear the number**. It stays away until something new comes, and nothing changes on the site.
+- **Unread count:** The number on the coin at the top right of the browser is how many messages and notifications are unread, as of the last check or the last XmrBazaar page you opened. People whose messages you hide are not counted. It has its own switch.
+- **A click on the coin:** Brings you to the site, in the tab that has it if there is one. If you are on the site already, it opens the coin menu there, with the settings. The number is looked up again at the same time. To take a number away that is wrong or that you don't want to see, right click the coin and pick **Clear the number**. It stays away until something new comes, and nothing changes on the site.
 - **Backup:** Files from the app load in the extension and the other way round. Nothing syncs by itself.
 - **Forum search:** Works like [in the app](#forum-search): after you say yes, it reads the public forum once without your login, one page at a time, and keeps a copy in the extension's own storage. That goes on when you close the search, and after a restart of the browser. Later it only gets what is new, at most every half hour when you open the search, or once a day if you like. Searching happens in the browser, and what you type is not in the browser's history.
 - **Not in it:** instant messages, auto reply and Mark as read on alerts. The widget, app icons, pulling down and shaking only make sense on a phone.
