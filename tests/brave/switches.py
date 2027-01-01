@@ -17,7 +17,8 @@ ACCOUNT={'items':[('Someone wrote',SITE+'/forum/topic/29/')],'messages':False}
 NOW=time.strftime('%b %Y'); TODAY=int(time.time()//86400)
 AGES='localStorage.setItem("__bazaarShellAges",JSON.stringify({days:{OLDA:%d,OLDC:%d},old:{OLDB:1},next:9,last:%d,complete:Date.now(),fed:Date.now()}))'%(TODAY,TODAY,TODAY-40)
 HEAD=M.home(M.card('AAAA','Laptop','Ann')).replace('<ul class="header-nav-links">','<ul class="header-nav-links"><li class="header-nav-link header-nav-link-new-listing-desktop"><a href="/new-listing/">New listing</a></li>').replace('<div class="search-page-searchbar">','<div class="search-page-searchbar"><div class="listings-search-sub"><div class="listings-search-sub-link"><a href="/search/">Browse</a></div></div>')
-PAGES={'/messenger/Bob/':CHAT,'/forum/topic/5/':WRITE,'/head/':HEAD,'/order/AbCd/':NOTE,'/new-listing/':LISTING,
+SAYS=lambda i,name,*badges: f'<div class="comment" id="comment_{i}"><div class="comment-header"><span class="comment-username">{M.user(name)}</span>'+''.join(map(M.badge,badges))+'</div><div class="comment-content">Hi</div></div>'
+PAGES={'/listing/FLAG/':M.page(SAYS(1,'Ben')+SAYS(2,'Mallory','warning')),'/messenger/Bob/':CHAT,'/forum/topic/5/':WRITE,'/head/':HEAD,'/order/AbCd/':NOTE,'/new-listing/':LISTING,
   '/search/old/':M.search(M.card('OLDA','No photo','Ann',photo=False),M.card('OLDB','With one','Ben'),M.card('OLDC','By someone away','Cleo')),
   '/user/Ann/':M.profile('Ann',since=NOW),'/user/Ben/':M.profile('Ben'),'/user/Cleo/':M.profile('Cleo').replace('<div class="view-profile-actions">','<p>Last online: 3 months ago</p><div class="view-profile-actions">')}
 shows=lambda id: "(()=>{const a=document.querySelector('.listings-product a[href*=\"/listing/%s/\"]');return !!a&&a.closest('.listings-product').getClientRects().length>0})()"%id
@@ -49,6 +50,7 @@ ON_PAGES=[
   ('hide_gone','/search/old/','!'+shows('OLDC')+'&&'+shows('OLDB')),
   ('hide_old','/search/old/','!'+shows('OLDB')),
   ('top_only','/search/','[...document.querySelectorAll(".listings-product")].filter(e=>e.getClientRects().length).every(e=>e.querySelector("img[src*=badge_verified_seller]"))'),
+  ('hide_flagged','/listing/FLAG/',gone('#comment_2')+'&&'+seen('#comment_1')),
   ('hide_new_listing','/head/',gone('.header-nav-link-new-listing-desktop')),
   ('hide_stats','/',gone('.homepage-stats')),
   ('hide_banner','/',gone('.home-banner')),
@@ -84,6 +86,11 @@ async def main():
         await p.go(SITE+'/about/',.3); await p.js("localStorage.clear();sessionStorage.clear();0"); await p.go(SITE+'/new-listing/',.6); r=[await p.js(FILL)]; await p.go(SITE+'/new-listing/',1); r+=await p.js("[document.querySelector('textarea').value,document.getElementById('photo').files.length]")
         ok(f'{off} off: only that is missing' if off else 'a photo is made to fit, and it and the text are back when the page loads again',r==want,r)
         if off: await save({off:None})
+    # the button that marks everything behind the bell as read, which only people press
+    BELL=M.page('<div class="notifications-heading"><form method="post" action="https://xmrbazaar.com/notifications/"><input type="hidden" name="code" value="1"><input type="submit" value="Mark all as read"></form></div>').replace(' 0 unread',' 1 unread')
+    S['pages']['/notifications/']=BELL; S['posts'].clear(); S['account']=ACCOUNT; await p.go(SITE+'/',.8); ok('nothing is marked as read by looking',S['posts']==[],S['posts'])
+    await p.js("document.querySelector('#bazaar-shell-clear').click();0"); await asyncio.sleep(1); ok("the button sends the site's own form",S['posts']==[['/notifications/','code=1']],S['posts'])
+    S['pages']['/notifications/']=BELL.replace('Mark all as read','Delete all'); S['posts'].clear(); await p.go(SITE+'/',.8); await p.js("document.querySelector('#bazaar-shell-clear').click();0"); await asyncio.sleep(1); ok('and never one that says something else',S['posts']==[],S['posts'])
     # your own music: a button on the page, from a file of yours
     q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1); MUSIC='#bazaar-shell-music'
     await p.go(SITE+'/',.6); ok('no button for music without a file',not await p.js(has(MUSIC)))

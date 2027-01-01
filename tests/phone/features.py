@@ -62,6 +62,9 @@ if part('pages'):
             if x and x not in got: got.append(x)
             time.sleep(.7)
         ok('it says what it is doing, and never who',len(got)>=2 and not re.search('Ann|JAn|Bad',' '.join(got)),got)
+    @step('the key backup becomes a file')
+    def _(): # the messenger hands it to saveAs(), which does nothing in an app by itself
+        site_at('/messenger/'); page("saveAs(new Blob(['made up keys']),'backup-test.txt');0"); time.sleep(5); shot('save'); tap('^Save$',0,4); f=sh("find /sdcard/ -name 'backup-test*' 2>/dev/null").split(); ok('Android asks where, and the file is whole',bool(f) and sh(f'cat {f[0]}').strip()=='made up keys',f); sh(f'rm -f {f[0]}') if f else None
     @step('nothing went wrong on the pages')
     def _(): r=log('ERROR|missing'); ok('the log has no error',not r,r[:5])
 if part('chat'):
