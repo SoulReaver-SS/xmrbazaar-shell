@@ -52,7 +52,7 @@ class NewsTest {
     @Test fun `another page is not an order`() = assertNull(Order.page("<html><body><h2>Login</h2></body></html>"))
 
     @Test fun `finds the order in the list of sales`() {
-        val list = """<table><tr class="my-sales-tr order-status-completed"><td class="my-sales-td-guid"><a href="$site/order/zzzz/">#zzzz</a></td></tr>
+        val list = """<div class="header-notifications"><ul><li><a href="$site/order/AbCd/">New order #AbCd</a></li></ul></div><table><tr class="my-sales-tr order-status-completed"><td class="my-sales-td-guid"><a href="$site/order/zzzz/">#zzzz</a></td></tr>
             <tr class="my-sales-tr"><td class="my-sales-td-guid"> #AbCd </td><td class="my-sales-td-status"><div class="my-sales-status-tag"> Paid </div>
               <div class="my-sales-status-description"> Waiting for you </div></td><td class="my-sales-td-product"><div class="my-sales-product-img"></div><div class="my-sales-product-title"> Laptop </div></td>
               <td class="my-sales-td-price"><div class="my-sales-price"> ${'$'}9.99 </div></td><td class="my-sales-td-publisher"><div class="my-sales-publisher-username"> Alice </div></td>

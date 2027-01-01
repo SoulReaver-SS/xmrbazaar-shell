@@ -105,7 +105,7 @@
     },
     /** The same order in "My sales" or "My purchases". Null if it is not on that page. */
     row(html, address) {
-      const found = all(page(html), 'a[href*="/order/"]').find((a) => link(a) === address)?.closest('tr'), one = (part) => text(found.querySelector(`[class*="${part}"]`));
+      const found = all(page(html), 'tr a[href*="/order/"]').find((a) => link(a) === address)?.closest('tr'), one = (part) => text(found.querySelector(`[class*="${part}"]`));
       return found ? { person: one('-publisher-username'), item: one('-product-title'), price: one('-price'), status: one('-status-tag'), meaning: one('-status-desc') } : null;
     },
     /** The newest review by that person on a public profile. */

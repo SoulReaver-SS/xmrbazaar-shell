@@ -65,9 +65,9 @@ data class Order(
             }
         }
 
-        /** The same order in "My sales" or "My purchases". Null if it is not on that page. */
+        /** The same order in "My sales" or "My purchases". Null if it is not on that page. The bell in the header links to it as well. */
         fun row(html: String, baseUrl: String, link: String): Order? {
-            val row = Jsoup.parse(html, baseUrl).select("a[href*=/order/]").firstOrNull { it.absUrl("href") == link }?.closest("tr") ?: return null
+            val row = Jsoup.parse(html, baseUrl).select("tr a[href*=/order/]").firstOrNull { it.absUrl("href") == link }?.closest("tr") ?: return null
             fun text(part: String) = row.selectFirst("[class*=$part]")?.text()?.trim().orEmpty()
             return Order(
                 person = text("-publisher-username").ifEmpty { null }, item = text("-product-title"), price = text("-price"),
