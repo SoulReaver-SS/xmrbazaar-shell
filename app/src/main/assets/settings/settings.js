@@ -98,7 +98,7 @@
       text.focus();
     },
     /** The same box stays while the page is drawn again, with what you typed. */
-    chat: () => (ui.chatBox ||= chatSearch()),
+    chat: () => (ui.chatBox = ui.chatBox || chatSearch()),
     /** One row of the schedule. */
     slot(slot, speeds, keep, remove) {
       let now = { ...slot };

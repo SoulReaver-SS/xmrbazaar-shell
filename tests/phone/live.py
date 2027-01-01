@@ -447,14 +447,14 @@ if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, a
     @step('a check reads the real trollbox, with its own connection')
     def _():
         put(SAVED); check(); say(logged('trollbox')); say('newest known',bool(pref('chat_newest')[1]),'alerts',len(told()))
-        top=int(pref('chat_newest')[1]); flip('chat_newest',top-25); flip('last_chat',0); check(); say(logged('trollbox')); say('alerts for a common word, 5 at most:',len(told())); shade(); shot('alert'); sh('cmd statusbar collapse')
+        top=int(pref('chat_newest')[1]); flip('chat_newest',top-25); flip('last_chat',0); check(); say(logged('trollbox')); say('alerts for a common word, 5 at most:',len(told())); say(logged('.')[-12:]); settings('chat'); say('saved messages with that word',inside("JSON.parse(bazaarSettings.chat('search','the')).filter(m=>/\\bthe\\b/i.test(JSON.stringify(m))).length")); shade(); shot('alert'); sh('cmd statusbar collapse')
         settings('chat'); say('saved',inside("bazaarSettings.chat('count','')"))
     @step('a tap on an alert opens the box')
     def _():
         shade(); tap(' in the trollbox$|Words you watch for',0,10); say(page("[location.pathname,location.hash,document.querySelector('.trollbox')?.className]")); shot('from_alert')
     @step('on a page')
     def _():
-        view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); say(page("({all:document.querySelectorAll('.trollbox-message').length,hidden:document.querySelectorAll('.bazaar-shell-said').length,line:document.querySelector('#bazaar-shell-said-line')?.textContent,waiting:document.querySelectorAll('.bazaar-shell-waits').length})")); shot('repeats'); say(logged('on a page')); settings('chat'); say('saved and fingerprints',inside("bazaarSettings.chat('count','')"))
+        view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(15); say(page("({all:document.querySelectorAll('.trollbox-message').length,hidden:document.querySelectorAll('.bazaar-shell-said').length,line:document.querySelector('#bazaar-shell-said-line')?.textContent,waiting:document.querySelectorAll('.bazaar-shell-waits').length})")); shot('repeats'); say(logged('on a page')); settings('chat'); say('saved and fingerprints',inside("bazaarSettings.chat('count','')"))
     @step('with 100,000 messages')
     def _():
         import sqlite3,random; random.seed(7); now=int(time.time()); W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(); N=100000
@@ -465,7 +465,7 @@ if part('chat'): # the trollbox: words you watch for, the saved chat, repeats, a
         settings('chat',4); TIME="((w,m)=>{const t=performance.now(),r=JSON.parse(bazaarSettings.chat(w,m));return [Math.round(performance.now()-t),r.length]})"; say('count',inside("bazaarSettings.chat('count','')"))
         for w in ('','coffee','user77 honey','zebra','k\u00f6ln'): say('  search',repr(w),'ms and hits',[inside(f"{TIME}('search',{json.dumps(w)})") for _ in range(3)])
         shot('search'); view('/',16); page("(()=>{const b=document.querySelector('.trollbox');if(b.classList.contains('trollbox-hide'))b.querySelector('.trollbox-header').click()})()"); time.sleep(3); view('/forum/',12); say(logged('on a page')[-4:])
-        flip('last_sweep',1); flip('last_chat',0); check(); say(logged('took out')); settings('chat'); say('left',inside("bazaarSettings.chat('count','')"))
+        flip('last_sweep',1); flip('last_chat',0); check(60); say(logged('.')[-14:]); settings('chat'); say('left',inside("bazaarSettings.chat('count','')"))
 if part('safe'): # new sellers, only Top Sellers, look-alike names, counting reviews, and the lines that show what the app does. Only how many, never who.
     TELLS=''.join(B('tell_'+k,'true') for k in ('looked','sellers','names','hidden','links','checks','photos','dots','parts')); SAID="document.getElementById('bazaar-shell-tell')?.textContent||''"
     def lines(seconds):
@@ -480,16 +480,16 @@ if part('safe'): # new sellers, only Top Sellers, look-alike names, counting rev
     def logged(p): return [l[24:200] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
     @step('new sellers')
     def _():
-        put(S('theme','amber')+B('keep_log','true')+B('top_only','false')+TELLS); view('/search/?action=search_listings&sort_by_form=new',14); say(page(CARDS)); say(lines(12))
-        for y in (1500,3500,6000,9000): page(f'scrollTo(0,{y})'); time.sleep(5)
-        say(page(CARDS)); say(page(KNOWN)); page("document.querySelector('.bazaar-shell-new')?.scrollIntoView({block:'center'})"); time.sleep(1); page("document.querySelector('.bazaar-shell-new')?.click()"); shot('sprout'); say(logged('safety|ERROR|missing'))
+        put(S('theme','amber')+B('keep_log','true')+B('top_only','false')+TELLS); view('/search/?action=search_listings&sort_by_form=new',3); say(lines(14)); say(page(CARDS))
+        for y in (1500,3500,6000,9000): page(f'scrollTo(0,{y})'); say(lines(5))
+        say(page(CARDS)); say(page(KNOWN)); page("document.querySelector('.bazaar-shell-new')?.scrollIntoView({block:'center'})"); time.sleep(1); page("document.querySelector('.bazaar-shell-new')?.click()"); shot('sprout'); say(logged('page: |ERROR|missing'))
     @step('only Top Sellers')
     def _(): flip('top_only','true','boolean'); view('/',14); say(page(CARDS)); shot('top'); flip('top_only','false','boolean')
     @step('look-alike names')
     def _():
-        for at in ('/forum/topic/12/','/forum/topic/29/','/forum/'): view(at,12); say(at,'names',page("document.querySelectorAll('.forum-post-username,.forum-topic-publisher').length"),'marked',page("document.querySelectorAll('.bazaar-shell-alike').length"),page(KNOWN),lines(5))
+        for at in ('/forum/topic/12/','/forum/topic/29/','/forum/'): view(at,3); got=lines(14); say(at,'names',page("document.querySelectorAll('.forum-post-username,.forum-topic-publisher').length"),'marked',page("document.querySelectorAll('.bazaar-shell-alike').length"),page(KNOWN),got)
     @step('counting reviews')
     def _():
         view('/user/SoulReaver/',14); say(page("[document.querySelectorAll('.review').length,!!document.querySelector('#bazaar-shell-reviews button')]")); page("document.querySelector('#bazaar-shell-reviews button')?.click()"); time.sleep(12)
-        say(page("[...document.querySelectorAll('#bazaar-shell-reviews p')].map(p=>p.textContent)")); page("document.querySelector('#bazaar-shell-reviews')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('reviews'); say(logged('safety|ERROR|missing'))
+        say(page("[...document.querySelectorAll('#bazaar-shell-reviews p')].map(p=>p.textContent)")); page("document.querySelector('#bazaar-shell-reviews')?.scrollIntoView({block:'center'})"); time.sleep(1); shot('reviews'); say(logged('page: |ERROR|missing'))
 done()
