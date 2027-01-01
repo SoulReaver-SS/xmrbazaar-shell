@@ -13,6 +13,22 @@ private const val SITE = "Like the website, with our hat"
 
 /** App icons to pick from. Each is an activity-alias in the manifest, and exactly one is enabled. */
 enum class AppIcon(val set: String, val title: String, val image: Int, tint: Long) {
+    /** The one a new install starts with. It took over the entry of the pirate logo, so that nobody who never picked an icon loses it from the home screen. */
+    Coin(SITE, "Big coin", R.mipmap.ic_launcher_coin, 0xFFF16924),
+    Site(SITE, "Orange", R.mipmap.ic_launcher_site, 0xFFF16924),
+    SiteBlack(SITE, "Black", R.mipmap.ic_launcher_site_black, 0xFF000000),
+    SiteWhite(SITE, "White", R.mipmap.ic_launcher_site_white, 0xFFF4F4F4),
+    SiteMoon(SITE, "Moon", R.mipmap.ic_launcher_site_moon, 0xFF9DB7C6),
+    SiteSun(SITE, "Paper sun", R.mipmap.ic_launcher_site_sun, 0xFF832829),
+    SiteRing(SITE, "Ring", R.mipmap.ic_launcher_site_ring, 0xFFEC6B25),
+    SitePixel(SITE, "Pixel", R.mipmap.ic_launcher_site_pixel, 0xFF2FA35C),
+    SiteClose(SITE, "Close up", R.mipmap.ic_launcher_site_close, 0xFF8CCBE6),
+    SiteDoubloon(SITE, "Doubloon", R.mipmap.ic_launcher_site_doubloon, 0xFFD9971E),
+    SiteStealth(SITE, "Stealth", R.mipmap.ic_launcher_site_stealth, 0xFF3A3A3A),
+    SiteNeon(SITE, "Neon", R.mipmap.ic_launcher_site_neon, 0xFF4FD8F0),
+    Pirate(PIRATE, "Orange", R.mipmap.ic_launcher_pirate, 0xFFEC6B25),
+    PirateBlack(PIRATE, "Black", R.mipmap.ic_launcher_pirate_black, 0xFF000000),
+    PirateWhite(PIRATE, "White", R.mipmap.ic_launcher_pirate_white, 0xFFF4F4F4),
     Black(PARROT, "Black", R.mipmap.ic_launcher_black, 0xFF000000),
     Orange(PARROT, "Orange", R.mipmap.ic_launcher_orange, 0xFFEC6B25),
     Amber(PARROT, "Amber", R.mipmap.ic_launcher_amber, 0xFFFFB22E),
@@ -28,23 +44,7 @@ enum class AppIcon(val set: String, val title: String, val image: Int, tint: Lon
     Close(PARROT, "Close up", R.mipmap.ic_launcher_close, 0xFF8CCBE6),
     Doubloon(PARROT, "Doubloon", R.mipmap.ic_launcher_doubloon, 0xFFD9971E),
     Stealth(PARROT, "Stealth", R.mipmap.ic_launcher_stealth, 0xFF3A3A3A),
-    Neon(PARROT, "Neon", R.mipmap.ic_launcher_neon, 0xFF4FD8F0),
-    Pirate(PIRATE, "Orange", R.mipmap.ic_launcher_pirate, 0xFFEC6B25),
-    PirateBlack(PIRATE, "Black", R.mipmap.ic_launcher_pirate_black, 0xFF000000),
-    PirateWhite(PIRATE, "White", R.mipmap.ic_launcher_pirate_white, 0xFFF4F4F4),
-    /** The one a new install starts with. It took over the entry of the pirate logo, so that nobody who never picked an icon loses it from the home screen. */
-    Coin(SITE, "Big coin", R.mipmap.ic_launcher_coin, 0xFFF16924),
-    Site(SITE, "Orange", R.mipmap.ic_launcher_site, 0xFFF16924),
-    SiteBlack(SITE, "Black", R.mipmap.ic_launcher_site_black, 0xFF000000),
-    SiteWhite(SITE, "White", R.mipmap.ic_launcher_site_white, 0xFFF4F4F4),
-    SiteMoon(SITE, "Moon", R.mipmap.ic_launcher_site_moon, 0xFF9DB7C6),
-    SiteSun(SITE, "Paper sun", R.mipmap.ic_launcher_site_sun, 0xFF832829),
-    SiteRing(SITE, "Ring", R.mipmap.ic_launcher_site_ring, 0xFFEC6B25),
-    SitePixel(SITE, "Pixel", R.mipmap.ic_launcher_site_pixel, 0xFF2FA35C),
-    SiteClose(SITE, "Close up", R.mipmap.ic_launcher_site_close, 0xFF8CCBE6),
-    SiteDoubloon(SITE, "Doubloon", R.mipmap.ic_launcher_site_doubloon, 0xFFD9971E),
-    SiteStealth(SITE, "Stealth", R.mipmap.ic_launcher_site_stealth, 0xFF3A3A3A),
-    SiteNeon(SITE, "Neon", R.mipmap.ic_launcher_site_neon, 0xFF4FD8F0);
+    Neon(PARROT, "Neon", R.mipmap.ic_launcher_neon, 0xFF4FD8F0);
 
     /** Its strongest color, for the alerts. Android makes it lighter or darker where it would not stand out. */
     val color = tint.toInt()
