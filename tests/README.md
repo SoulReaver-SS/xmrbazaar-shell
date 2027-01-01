@@ -157,7 +157,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Backup](../FEATURES.md#backup) | `dev.py`, `additions.py rest`, `tests/same.py` | `features before` |  |
 | [The settings](../FEATURES.md#the-settings) | `settings.py`: every page in every look | `features before` |  |
 | [Keep every feature that touches my account off](../FEATURES.md#keep-every-feature-that-touches-my-account-off) | `dev.py`, `additions.py unplug` | `alerts who` |  |
-| [JavaScript-free mode](../FEATURES.md#javascript-free-mode) | `additions.py jsfree`, `../loading.mjs` | `features pages` |  |
+| [JavaScript-free mode](../FEATURES.md#javascript-free-mode) | `additions.py jsfree` and `colors`, `../loading.mjs` | `features pages` |  |
 | [See what the app does](../FEATURES.md#see-what-the-app-does) | `additions.py tells` | `features pages` |  |
 | [Browser extension](../FEATURES.md#browser-extension) | all of it |  |  |
 | [Full width](../FEATURES.md#full-width) | `everyday.py look` |  |  |

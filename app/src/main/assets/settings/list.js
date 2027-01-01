@@ -411,7 +411,7 @@ Shell.list = function (s, ui, host) {
   const jsFree = () => {
     const stops = [
       ['Safety', 'Nothing warns you anymore: no marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.'],
-      ['Look', 'Themes, colors, fonts, scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
+      ['Look', (APP ? 'Themes, colors, fonts,' : 'Fonts,') + ' scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
       ['People', 'People you hide show up again on every page, and so do their chats. Your notes and the buttons to follow, hide and note are not on the pages.'],
       ['Listings', 'Hiding old, dead and other listings, the mark for new sellers, report flags, and keeping and fitting your photos.'],
       ['Forum and writing', 'The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, the bigger box, drafts, and links on @names and post numbers.'],
@@ -420,6 +420,7 @@ Shell.list = function (s, ui, host) {
         ? ' Instant messages become a check every 5 minutes, and auto reply sends nothing.' : FIREFOX ? '' : ' Native notifications rest, and checks by the clock take over, at least once an hour.')],
       ['Also', (APP ? 'Saving the messenger\'s key backup, so turn this off for that. Pulling down to refresh, the' : 'The') + ' repaired map, Clear notifications and your own music.'],
     ], stays = [
+      ...(APP ? [] : [['Your colors', 'The colors of your theme are made in the background and put on the page as a plain stylesheet.']]),
       ['Still works', `Alerts for orders, reviews, the forum, prices, and the people and words you follow. The forum search, your lists and notes here in the settings, and backups.${APP ? ' Going back without loading, and the text size.' : ''}`],
       ['Still JavaScript', `The site\'s own, which its messenger, trollbox and map need. ${APP ? 'And these settings, which are a page inside the app.' : 'And the parts of this extension outside of the site: these settings and the alerts in the background. Browsers run nothing else there.'}`],
       ['The way back', APP ? 'The button at the top right of the site is gone. Tap the line above the page instead, or hold the app\'s icon and pick App settings.' : 'The button at the top right of the site is gone. Click the icon of this extension while you are on the site, and the settings open.'],

@@ -277,19 +277,21 @@
     input.click();
   }
   /** Your own picture, cursor and music. They stay on this device and are part of no backup and no shared theme. */
+  /** In JavaScript-free mode only the colors of a theme and the shapes that come with them stay, see colors.js. In the app not even those, but the text size does. */
+  const AS_CSS = APP ? ['size'] : ['corners', 'borders', 'bar'], STOPS = { stops: true, text: '' };
   function own(t, change, option) {
     const slot = t.slot, there = s.pictureOf(t), it = APP ? 'phone' : 'computer', out = [], rich = s.look !== 'text', c = (key) => t.choices.find((x) => x.key === key);
-    out.push(setting({ kind: 'open', title: 'Your own picture', short: there ? 'On this ' + it : 'None yet', verb: there ? 'Change' : 'Choose a picture', extra: there ? [['Remove', async () => { await Shell.removePicture(slot); }]] : [],
+    out.push(setting({ kind: 'open', title: 'Your own picture', rests: STOPS, short: there ? 'On this ' + it : 'None yet', verb: there ? 'Change' : 'Choose a picture', extra: there ? [['Remove', async () => { await Shell.removePicture(slot); }]] : [],
       text: `Any picture from this ${it} behind the page${t.season === 'zone' ? ', in place of the wallpaper picked above' : ''}. A copy of it stays ${APP ? 'in this app' : 'in this browser'} and is not part of a backup.`,
       run: () => file('image/*', async (f) => { await Shell.savePicture(slot, f); if (c('picture') && !t.look().picture) await change('picture', 'normal'); toast('This is your background now'); }, 'That picture could not be opened') }, rich));
     if (there) out.push(option(c('picture')), option(c('picture_fit')));
-    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
+    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, rests: STOPS, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
       run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f, key); toast(done); }, 'That file could not be opened') }, rich));
     const music = s.fileOf('music', t);
-    out.push(setting({ kind: 'open', title: 'Your own music', short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
+    out.push(setting({ kind: 'open', title: 'Your own music', rests: STOPS, short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
       text: `A music file from this ${it}, on repeat while XmrBazaar is in front. A small speaker on the page stops and starts it. It stays ${APP ? 'in this app' : 'in this browser'}, and nothing is loaded from elsewhere.`,
       run: () => (APP ? host.act('music', t.id) : file('audio/*', async (f) => { await host.saveMusic(t.id, f); toast('Added. It plays on XmrBazaar.'); }, 'That file could not be opened')) }, rich));
-    if (music) out.push(setting({ kind: 'slider', title: 'Volume', now: Number(t.changes.volume ?? 30), set: (v) => change('volume', String(v)) }, rich));
+    if (music) out.push(setting({ kind: 'slider', title: 'Volume', rests: STOPS, now: Number(t.changes.volume ?? 30), set: (v) => change('volume', String(v)) }, rich));
     return out;
   }
   /** The options of one theme, with a small preview. */
@@ -303,9 +305,9 @@
         el('input', { type: 'color', value: now.toLowerCase(), title: 'Any other color', 'aria-label': title + ', any color', onchange: (e) => change(key, e.target.value.toUpperCase()) }))));
     };
     const option = (c) => c && setting(c.options
-      ? { kind: 'choice', title: c.title, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
+      ? { kind: 'choice', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
         look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => Shell.fontOf(v) && `font-family:${Shell.fontOf(v)}` } : undefined }
-      : { kind: 'switch', title: c.title, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
+      : { kind: 'switch', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
     const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && test(c)).map(option), text = part((c) => !c.season);
     // A theme with this many options has them under more than one heading.
     const MORE = { 'How it moves': ['march', 'cup', 'petting', 'giant', 'stare', 'laser', 'spot', 'tempo', 'bars', 'laptop', 'passing', 'move', 'opening'], 'Print and paper': ['dots', 'edges', 'copied', 'specks', 'shift', 'tone', 'footage', 'glass'], 'Day and night': ['naps', 'dusk', 'light_from', 'dark_from'] }, split = t.choices.some((c) => c.key === 'specks' || c.key === 'crowd');
@@ -415,7 +417,7 @@
     $('nav').scrollTop = nav;
     const parts = searching ? results() : !page ? overview() : editing ? editTheme(editing) : page.id === 'themes' ? themes() : page.id === 'icon' ? icons() : page.groups().filter(Boolean).map((g) => group(g, s.look !== 'text'));
     // The settings themselves say what rests. These two pages have no rows for that.
-    const rests = s.on('js_free') && !searching && { themes: APP ? 'The pages of the site only take light or dark from your theme.' : 'The pages of the site come without your theme.', hidden: 'People you hide show up on the pages again.' }[page?.id];
+    const rests = s.on('js_free') && !searching && { themes: APP ? 'The pages of the site only take light or dark from your theme.' : 'The pages of the site only take the colors of your theme, without its font, scene and cursor.', hidden: 'People you hide show up on the pages again.' }[page?.id];
     main.replaceChildren(...[blocked && el('div.card', {}, setting({ kind: 'open', title: 'Not allowed on xmrbazaar.com', short: 'Firefox keeps this extension away from the site, so nothing here works.', text: '', verb: 'Allow', run: () => host.allowSite() }, false)),
       page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), rests && el('p.warn.first', {}, `JavaScript-free mode is on. ${rests} `, el('a', { href: '#dev' }, 'The switch is under Dev')), parts].flat(9).filter(Boolean));
     if (same && at >= 0) spots()[at]?.focus({ preventScroll: true });

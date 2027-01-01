@@ -111,7 +111,7 @@ def firefox(manifest):
     """The same manifest for Firefox. Its background part is a page, so it has the files of the unseen one as well."""
     del manifest['key'], manifest['minimum_chrome_version']
     manifest['permissions'].remove('offscreen')
-    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'parts.js', 'background.js']}
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'parts.js', 'colors.js', 'page/theme.js', 'background.js']}
     manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {
         'id': 'xmrbazaar-shell@soulreaver-ss.github.io', 'strict_min_version': '140.0',

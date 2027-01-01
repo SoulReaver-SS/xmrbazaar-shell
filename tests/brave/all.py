@@ -44,6 +44,7 @@ additions.py tells
 additions.py rest
 additions.py loading
 additions.py jsfree
+additions.py colors
 chat.py words
 chat.py repeats
 chat.py saved

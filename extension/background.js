@@ -777,16 +777,83 @@ let registering = Promise.resolve();
 /** Brings them in line with the settings, one call after the other. @param anew for another version of the extension, whose files may differ */
 function scripts(anew = false) {
   return (registering = registering.then(async () => {
-    const now = await Shell.load(), there = new Map((await chrome.scripting.getRegisteredContentScripts()).map((script) => [script.id, (script.js || []).map(bare).join()]));
-    const wanted = now.on('js_free') ? [] : Object.entries(SCRIPTS).map(([id, { pages = '/*', needs = [], js, ...how }]) =>
-      ({ id, matches: [SITE + pages], js: js ? js(now) : needs.every((key) => now.on(key)) ? [id + '.js'] : [], runAt: 'document_start', ...how })).filter((script) => script.js.length);
+    const now = await Shell.load(), there = new Map((await chrome.scripting.getRegisteredContentScripts()).map((script) => [script.id, [...(script.js || []), ...(script.css || [])].map(bare).join()]));
+    const wanted = now.on('js_free') ? (now.theme.values() ? [{ id: 'wait', matches: [SITE + '/*'], js: [], css: [`wait-${now.theme.dark ? 'dark' : 'light'}.css`], runAt: 'document_start' }] : []) : Object.entries(SCRIPTS).map(([id, { pages = '/*', needs = [], js, ...how }]) =>
+      ({ id, matches: [SITE + pages], js: js ? js(now) : needs.every((key) => now.on(key)) ? [id + '.js'] : [], css: [], runAt: 'document_start', ...how })).filter((script) => script.js.length);
     const gone = [...there.keys()].filter((id) => anew || !wanted.some((script) => script.id === id)), come = wanted.filter((script) => anew || !there.has(script.id));
-    const other = wanted.filter((script) => !come.includes(script) && there.get(script.id) !== script.js.join());
+    const other = wanted.filter((script) => !come.includes(script) && there.get(script.id) !== [...script.js, ...script.css].join());
     if (gone.length) await chrome.scripting.unregisterContentScripts({ ids: gone });
     if (come.length) await chrome.scripting.registerContentScripts(come);
-    if (other.length) await chrome.scripting.updateContentScripts(other.map(({ id, js }) => ({ id, js })));
+    if (other.length) await chrome.scripting.updateContentScripts(other.map(({ id, js, css }) => ({ id, js, css })));
   }).catch((e) => Shell.problem('when putting our scripts on the site', e)));
 }
+
+// ---- your colors without a script, in JavaScript-free mode ----------------------------------------------
+const SHEETS_KEEP = 24 * 3600000;
+/** The site's stylesheets, as [{href, text}]. Looked up once a day, and the old ones do until the new ones are there. */
+async function siteSheets() {
+  const kept = await state('sheets');
+  if (!kept) return readSheets();
+  if (Date.now() - kept.at > SHEETS_KEEP) readSheets(); // for the next page, this one doesn't wait
+  return kept;
+}
+let reading = null;
+const readSheets = () => (reading ||= (async () => {
+  try {
+    const found = new Set();
+    for (const path of ['/', '/forum/']) for (const [tag] of (await load(path, false)).matchAll(/<link\b[^>]*>/gi)) {
+      const href = /\bstylesheet\b/i.test(tag) && /\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1];
+      if (href && new URL(href, SITE).origin === SITE) found.add(new URL(href, SITE).href);
+    }
+    found.add(SITE + '/css/messenger.css'); // that page only opens with a login
+    const list = [];
+    for (const href of found) {
+      const r = await fetch(href, { credentials: 'omit', signal: AbortSignal.timeout(20000) });
+      if (r.ok && /css/.test(r.headers.get('content-type') || '')) list.push({ href, text: await r.text() });
+    }
+    if (!list.length) throw new Error('no stylesheets');
+    const now = { at: Date.now(), list };
+    if ((await Shell.load()).on('js_free')) await remember({ sheets: now });
+    return now;
+  } catch (e) {
+    await Shell.problem('when reading the stylesheets of the site', e);
+    return null;
+  }
+})().finally(() => { reading = null; }));
+let coloring = null;
+/** The stylesheet for the theme you have right now, '' if there is none. It is kept, so that a page doesn't wait for it. When it
+ *  changes, the pages you have open change with it, and once the mode is off nothing stays behind. */
+const colors = () => (coloring ||= (async () => {
+  const s = await Shell.load(), on = s.on('js_free'), theme = on && s.theme.values(), site = theme && (await siteSheets()), kept = await state('colors');
+  const stamp = site ? JSON.stringify([theme, site.at, chrome.runtime.getManifest().version]) : '';
+  if ((kept?.stamp || '') === stamp) return kept?.css || '';
+  const css = site ? (await askReader({ colors: { theme, sheets: site.list } }))?.css || '' : '';
+  if (site) await closeReader();
+  await remember({ colors: css ? { stamp, css } : null, ...(on ? {} : { sheets: null }) });
+  for (const { id } of await chrome.tabs.query({ url: SITE + '/*', discarded: false })) {
+    if (kept) await chrome.scripting.removeCSS({ target: { tabId: id }, css: kept.css }).catch(() => {}); // a tab that closed, here and below
+    if (css) await chrome.scripting.insertCSS({ target: { tabId: id }, css }).catch(() => {});
+  }
+  if (on) scripts(); // dusk may have made the theme a dark one
+  return css;
+})().finally(() => { coloring = null; }));
+/** Puts them on a page that begins to load. Only the browser can do that before the page shows, so this needs no script on it. */
+async function dress(id, change, tab) {
+  if (change.status !== 'loading' || !tab.url?.startsWith(SITE + '/')) return;
+  const css = await colors().catch((e) => Shell.problem('when making the colors', e)), there = { target: { tabId: id }, css };
+  if (css) await chrome.scripting.removeCSS(there).then(() => chrome.scripting.insertCSS(there)).catch(() => {}); // never twice
+}
+/** When the background part starts, and after a setting changed. */
+async function redress() {
+  await coloring?.catch(() => {}); // for the settings from before
+  if ((await Shell.load()).on('js_free')) chrome.tabs.onUpdated.addListener(dress); else chrome.tabs.onUpdated.removeListener(dress);
+  await colors();
+}
+// A browser only starts the background part for what it listens to from its first moment on. Without the mode it stops listening again, or
+// every page of every site would wake it up.
+chrome.tabs.onUpdated.addListener(dress);
+redress().catch((e) => Shell.problem('when making the colors', e));
+
 /** Files that a page found missing, because a setting changed just before it opened, or a theme that goes dark at dusk did. */
 async function bring(tab, names) {
   const files = names.filter((name) => name in Shell.PARTS || Shell.data.arts.some((art) => name === `art-${art}.js`)).map((name) => 'page/' + name);
@@ -900,7 +967,7 @@ chrome.storage.onChanged.addListener(async (changes) => {
   // Which setting, and what a switch or a number is now. Never words, names or anything else you typed.
   for (const [key, { newValue: to }] of Object.entries(changes)) if (!/^state_|^keep_log$/.test(key)) Shell.log(`setting: ${/^(file|own|picture|music)/.test(key) ? 'a file of yours' : key} ${typeof to === 'boolean' || typeof to === 'number' ? to : to == null ? 'as it comes' : 'changed'}`);
   if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections', 'js_free'].some((k) => k in changes)) await plan();
-  if (Object.keys(changes).some((key) => !key.startsWith('state_'))) await scripts(); // it compares, and mostly nothing changes
+  if (Object.keys(changes).some((key) => !key.startsWith('state_'))) { await scripts(); await redress().catch((e) => Shell.problem('when making the colors', e)); } // they compare, and mostly nothing changes
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
   if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now
   if ('js_free' in changes) await remember({ quiet: null, chats: null }); // the messenger can't be asked who wrote anymore, and a message must not go missing over that
