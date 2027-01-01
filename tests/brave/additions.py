@@ -280,7 +280,13 @@ async def main():
                 for id in ids:
                     r=await p.js("(async()=>{await layout.font('site');const was=layout.look();const s=await layout.font(%r,fakeapp);const r=layout.compare(was,layout.look());r.state=s.join();return r})()"%id)
                     if 'loaded' not in r.pop('state') or abs(r.get('height',0))>4 or len(r)>1: bad[id]=r
-                print('   ',wide,at,json.dumps(bad)[:1500])
+                ok(f'{wide} {at}: nothing wraps, sticks out, is cut off or moves',not bad,json.dumps(bad)[:1500])
+        await p.cmd('Emulation.clearDeviceMetricsOverride')
+        named=await w.js("Shell.data.fonts"); base=await w.js("Shell.load().then(s=>Shell.data.themes.map(t=>[t.id,s.themeOf(t.id).font]))"); ok('only themes on the list come in a font of their own',{a:b for a,b in base if b!='site'}|{'matrix':'terminal'}==named,base)
+        await save({'theme':'robot','theme_changes':None}); await p.go(SITE+'/',1); font=lambda: p.js("getComputedStyle(document.querySelector('h1,h2,h3,p')).fontFamily.split(',')[0]"); ok('Mr. Robot in Tech',await font()=='"Bazaar Tech"',await font())
+        await save({'theme_changes':json.dumps({'robot':{'font':'site'}})}); await p.go(SITE+'/',.8); ok('the site\'s font can still be picked','Bazaar' not in await font(),await font()); await save({'theme_changes':json.dumps({'robot':{'font':'comic'}})}); await p.go(SITE+'/',.8); ok('and another one stays','Comic' in await font())
+        s=await b.tab(await w.js("chrome.runtime.getURL('settings.html')")+'#theme-robot',1.2); await s.js("[...document.querySelectorAll('button')].find(b=>/^Font:/.test(b.getAttribute('aria-label')||'')).click();0"); await asyncio.sleep(1); r=await s.js("[[...document.querySelectorAll('.part-of')].map(h=>h.textContent),document.querySelectorAll('.option').length,[...document.querySelectorAll('.option span')].filter(x=>x.style.fontFamily).length]"); ok('the list has headings, and names in their own font',r==[['Plain','Writing','Hacker','Pixels'],len(ids)+1,len(ids)],r)
+        await s.js("document.querySelector('.options').style.maxHeight='none';document.querySelector('dialog').style.maxHeight='none';0"); await asyncio.sleep(.3); await s.cmd('Emulation.setDeviceMetricsOverride',width=700,height=1150,deviceScaleFactor=1,mobile=False); await asyncio.sleep(.4); await s.shot('add_font_list.png')
     if what=='speed':
         await w.js(TIMED); await w.js("""globalThis.fill=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)];
           const all=Array.from({length:n},(_,i)=>({id:i+1,at:Math.floor(Date.now()/1000)-(n-i)*7,name:'user'+(i%900),text:Array.from({length:6+i%12},pick).join(' ')+' '+i}));

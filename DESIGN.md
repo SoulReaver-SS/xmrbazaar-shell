@@ -109,7 +109,7 @@ app/src/test/                unit tests for everything that reads the site or de
 buildSrc/                    IconPieces.java: makes the small parts that change the app's icon (section 13)
 extension/                   the browser extension, and build.py which puts it together (section 14)
 tests/                       tests in Brave, Firefox and on emulated phones, and a pretend site
-tools/                       compare.py: is this the same build? signed.py: gets a file Mozilla signed
+tools/                       compare.py: is this the same build? fonts.py: makes the fonts. signed.py: gets a file Mozilla signed
 docs/                        pictures for the GitHub pages
 .github/workflows/           build, sign for Firefox, verify a release, phone tests
 ```
@@ -209,7 +209,7 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | [report.js](app/src/main/assets/report.js) | reports a listing after a few seconds to undo | off at first. Loads the site's own report form with your login, picks the reason and sends it once. If the form looks different it opens the page |
 | [quiet.js](app/src/main/assets/quiet.js) | holds back the site's lines about closed connections | shows them after 20 seconds if connecting again did not work |
 | [map.js](app/src/main/assets/map.js) | the Monero Map when the site's own page stays blank | only steps in when the site's `JSON.parse` failed, and reads the same text again |
-| [font.js](app/src/main/assets/font.js) | your font for a theme | the files come like the drawings of `photos.js`. The list is also in `settings/themes.js` |
+| [font.js](app/src/main/assets/font.js) | your font for a theme | the files come like the drawings of `photos.js`. The list is also in `settings/themes.js`. See section 10 for how a font gets its size |
 | [player.js](app/src/main/assets/player.js) | the button for your own music | the sound is not in the page, so it goes on from page to page: `Music.kt`, or `sound.js` in the unseen page |
 | [read.js](app/src/main/assets/read.js) | tells the site which messages you have read | only on messenger pages. Uses the site's own functions and variables, like `reconnect.js` |
 | [people.js](app/src/main/assets/people.js) | the box with Follow, Hide and the note on profiles, the bar when someone is hidden, icons next to names | the text of notes must stay out of the site's reach, see below |
@@ -453,6 +453,16 @@ The site has no variables for its colors, only hundreds of fixed values. Listing
 - Style elements added by us get recolored like the site's. Rules that already have the right colors belong in an adopted style sheet.
 
 [ShellTheme.kt](app/src/main/java/app/bazaarshell/ShellTheme.kt) lists all themes. [Look.kt](app/src/main/java/app/bazaarshell/Look.kt) has the options you get when you hold one. In the settings both kinds share one page, which opens on the half your theme is from. Whatever you pick, text is moved toward black or white until its contrast is at least 4.5. `build.py` reads both files with regular expressions, so keep the shape of these lines, and it stops with an error if one doesn't fit.
+
+### Fonts
+
+Another font must not change the layout. A page is made for the site's font, and others have wider letters or higher lines. So [font.js](app/src/main/assets/font.js) measures the site's own font on this system, and gives each font a `size-adjust` with which the average letter is exactly as wide, for ordinary and for bold text, and an ascent, descent and line gap that make its lines as high. How wide the fonts themselves are stands in the line `WIDE`, which [tools/fonts.py](tools/fonts.py) writes.
+
+Fonts whose letters all have the same width would get very small that way. So `fonts.py` makes their letters sit closer together, and makes the widest pixel fonts narrower. It also leaves out letters nobody needs, and gives changed fonts another name, because some licenses ask for that.
+
+A theme that comes in a font of its own stands in `FONTS` in `ShellTheme.kt`, as the usual value of that option. So a font that someone picked always wins. Only fonts that read well in long text belong there.
+
+**A new font:** its original in `SOURCES` in `tools/fonts.py`, a line in `FONTS` in `settings/themes.js` and in `FONT` in `font.js`, its title in `Look.kt`, and its license in `fonts/LICENSE.txt`. Then run `python tools/fonts.py`, and the layout check: `additions.py fonts`, and `fonts …` on emulated phones with the real site.
 
 ### Scenes
 

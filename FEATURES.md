@@ -876,7 +876,14 @@ Any theme or color scheme takes a picture of yours as its background, another fo
 </p>
 
 - **Picture:** As one large picture or as a pattern, and you set how strong it shows. The app looks how bright it is and darkens it until the text on it is easy to read, more so in posts, listings and chats. A smaller copy without the photo's own details stays on your device.
-- **Fonts:** Plain, book, typewriter, code, handwriting, comic, pixels, or as on the site. Addresses, keys and codes keep the site's font, so that no letter can be taken for another. They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, JetBrains Mono, Patrick Hand, Comic Neue and Pixelify Sans, all under the [SIL Open Font License](app/src/main/assets/fonts/LICENSE.txt).
+- **Fonts:** 17 of them, or as on the site, and each name in the list shows its font:
+  - Plain: Plain and Book.
+  - Writing: Typewriter, Dossier, Handwriting and Comic.
+  - Hacker: Code, Terminal, Tech, Mainframe, Space, Hardware and Cyberpunk.
+  - Pixels: Pixels, Home computer, Arcade and Dot matrix. The last three are hard to read when they are small.
+- **Nothing breaks in another font:** Letters get the size at which a line of text is as long as in the site's own font, and lines stay as high. So buttons, cards and menus keep their place. Addresses, keys and codes keep the site's font, so that no letter can be taken for another.
+- **Themes with a font of their own:** Green terminal, Amber terminal, Matrix and Hacker Manifesto come in Terminal. Cypherpunk 1993 comes in Mainframe, and Ring signatures in Space. Cyberpunk, Neon noir and Replicant come in Cyberpunk, and The grid, Ghost and Black wall in Hardware. Mr. Robot, Anonymous and Darknet come in Tech, The Zone in Dossier, and Sovereign Individual in Book. If you picked a font yourself, yours stays, and **As on the site** is still in the list.
+- **Where the fonts are from:** They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, Special Elite, Patrick Hand, Comic Neue, JetBrains Mono, VT323, Share Tech Mono, IBM Plex Mono, Space Mono, Tektur, Chakra Petch, Pixelify Sans, Sixtyfour, Silkscreen and Doto. Special Elite is under the Apache License 2.0 and the others under the SIL Open Font License, [see here](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once, up to 60 MB. It plays over and over while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
 - **Tested:** In Brave: a picture, darker on a forum topic, two fonts, and music from page to page. On an emulated Android 15 phone: a font, music that starts, goes on to the next page and pauses in the background, and a picture from an older version that is still there after the update.

@@ -35,7 +35,7 @@ SOURCES = {
     'dossier': ({400: ('SpecialElite-Regular.ttf', {})}, .02, 1),
     'hardware': ({400: ('Tektur[wdth,wght].ttf', {'wght': 400, 'wdth': 100}), 700: ('Tektur[wdth,wght].ttf', {'wght': 700, 'wdth': 100})}, 0, 1),
     'cyberpunk': ({400: ('ChakraPetch-Regular.ttf', {}), 700: ('ChakraPetch-Bold.ttf', {})}, 0, 1),
-    'home-computer': ({400: ('Sixtyfour[BLED,SCAN].ttf', {'SCAN': -53, 'BLED': 0})}, 0, .62),
+    'home-computer': ({400: ('Sixtyfour[BLED,SCAN].ttf', {'SCAN': 30, 'BLED': 0})}, 0, .62),
     'arcade': ({400: ('Silkscreen-Regular.ttf', {}), 700: ('Silkscreen-Bold.ttf', {})}, 0, .8),
     'dot-matrix': ({400: ('Doto[ROND,wght].ttf', {'wght': 900, 'ROND': 0})}, .05, .92),
     # These were here before. Only the space between their letters changes.
