@@ -540,11 +540,27 @@ The site is not told about any of this. Its code on the page could work out who 
 
 ### Look-alike names
 
-[names.js](app/src/main/assets/names.js) has the list of Top Sellers and mediators from a day that is written there, and two admins who never drop off. What a page shows comes on top: `learned` are names that had a badge, `gone` are those from the list that showed without one, `met` are people from your lists of sales and purchases. It goes by the image of the badge (`badge_verified_seller.png`, `badge_verified.png`, `badge_admin…`), since the admins said that its name will change. How the admin's badge is called was guessed, which is why the two are in the code.
+[names.js](app/src/main/assets/names.js) has the list of Top Sellers from a day that is written there, and two admins who never drop off. What a page shows comes on top: `learned` are names that had a badge, `gone` are those from the list that showed without one, `met` are people from your lists of sales and purchases. It goes by the image of the badge (`badge_verified_seller.png`, `badge_verified.png`, `badge_admin…`), since the admins said that its name will change. How the admin's badge is called was guessed, which is why the two are in the code.
 
 `bones()` turns a name into what the eye sees, `apart()` counts the letters that differ, and `like()` decides. Both the list and its limits were tried against 535 names from the forum, and one real name was marked. Before you loosen a limit, try that again.
 
-**With each release** put a fresh list into `SELLERS` and into [FEATURES.md](FEATURES.md#look-alike-names), with its date.
+**Why a list at all.** Someone who installs the app today has seen no badge yet, and that is when a copied name works best. The list covers that time. After it, the app learns by itself: each page that shows a badge adds the name, each page that shows a name of the list without one takes it off. That happens on one device, for one person. Nothing is asked of the site for it, and nothing is sent, so what one app learns never reaches another. Only a new release does that. A download of the list would be quicker, but it would be one more request that says who uses the app.
+
+**How the 126 names were found** on January 1, 2027. Everything was read as a guest, and only the image of the badge counted.
+
+1. All 93 pages of live listings, 9,265 listings by 2,857 sellers. That gave two new names.
+2. The profiles of names from the list before that had no live listing. All 115 still had the badge.
+3. 286 profiles of people without a live listing. The names came from forum authors and from the Internet Archive's index of saved `/user/` pages, those saved on three or more days first. That gave nine more.
+
+Not looked up: about 2,100 names that the archive saved on only one or two days, and 111 reviewers from a sample of profiles. The site has no list of members and no sitemap, so nobody can prove the list complete from outside.
+
+**With each release** bring it up to date:
+
+1. Log out, or use a private window. Nothing here needs an account.
+2. Go through the listings, newest first with 50 on a page, and write down every name with the image `badge_verified_seller` or `badge_verified.png`. Wait a few seconds between the pages, and stop when the site gets slow or refuses one.
+3. Open the profile of each name on the old list that did not come up. Take it off only when the profile shows no badge or is gone.
+4. Look up forum authors that are new since the last time. The archive only needs to be asked again when a year or so has passed.
+5. Put the names into `SELLERS` with the date above it, and the names, the number and the date into [FEATURES.md](FEATURES.md#look-alike-names). `python tests/same.py` says when the two differ.
 
 ### Notes
 

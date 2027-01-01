@@ -3,7 +3,7 @@
 The messenger scripts and styles are the site's own, fetched from it once and kept in tests/cache. The server behind them,
 the people, their messages and the orders are not real. Nothing here ever logs in or sends anything to the real site.
 """
-import http.server,json,re,os,sys,hashlib,base64,struct,threading,urllib.parse,urllib.request,time
+import http.server,json,re,os,sys,hashlib,base64,struct,threading,urllib.parse,urllib.request,time,random
 PORT=int(os.environ.get('SPORT','8080')); SITE=f'http://localhost:{PORT}'; LIVE='https://xmrbazaar.com'
 CACHE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache'); os.makedirs(CACHE,exist_ok=True)
 S={'guid':'meguid1','key':True,'unread':{},'items':[],'fetchmarks':False,'ordermarks':False,'ready':False,'secret':{},'log':[],'socks':[],'last':{}}
@@ -14,6 +14,13 @@ TALK=[('aliceguid',1,'Old message you have read'),('me',2,'My answer'),('alicegu
 ITEMS={'new':('New order #AbCd for Gift card -> Monero swap','/order/AbCd/'),'paid':('Alice marked your order #EfGh for Laptop, as is as Payment confirmed','/order/EfGh/'),
        'review':('Bob reviewed order #IjKl for Gift card -> Monero swap','/order/IjKl/'),'forum':('New post by Carol in subscribed topic Monero challenges','/forum/topic/347/post/2832/'),
        'reply':('Alice replied to your post in topic Shipping tips','/forum/topic/29/post/84/')}
+def kept(p): # a file of the site, from the cache, or fetched from it this one time
+    f=os.path.join(CACHE,hashlib.md5(p.encode()).hexdigest())
+    if not os.path.exists(f) or not os.path.getsize(f):
+        b=urllib.request.urlopen(urllib.request.Request(LIVE+p,headers={'User-Agent':'Mozilla/5.0'}),timeout=25).read()
+        if not b or b.lstrip()[:1]==b'<': raise OSError(p+' came back as something else than a script or style')
+        open(f,'wb').write(b)
+    return open(f,'rb').read()
 def header():
     u=any(S['unread'].values()); it=[ITEMS[k] for k in S['items']]
     return f'''<div class="header"><ul><li class="header-nav-link header-nav-link-notifications"><label><img class="icon-{'unread' if it else 'read'}"></label></li>
@@ -146,13 +153,9 @@ class R(http.server.BaseHTTPRequestHandler):
             self.close_connection=True; return
         if p=='/__log': l=S['log']; S['log']=[]; return self.send(200,json.dumps(l),'application/json')
         if p.startswith('/css/'):
-            f=os.path.join(CACHE,hashlib.md5(p.encode()).hexdigest())
-            if not os.path.exists(f): open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(LIVE+p,headers={'User-Agent':'Mozilla/5.0'}),timeout=25).read())
-            return self.send(200,open(f,'rb').read().replace(b'url(/',b'url('+LIVE.encode()+b'/'),'text/css')
+            return self.send(200,kept(p).replace(b'url(/',b'url('+LIVE.encode()+b'/'),'text/css')
         if p.startswith('/js/'):
-            f=os.path.join(CACHE,hashlib.md5(p.encode()).hexdigest())
-            if not os.path.exists(f): open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(LIVE+p,headers={'User-Agent':'Mozilla/5.0'}),timeout=25).read())
-            return self.send(200,open(f,'rb').read().replace(b'"https://xmrbazaar.com/ws/',f'"ws://localhost:{PORT}/ws/'.encode()).replace(LIVE.encode(),SITE.encode()),'text/javascript')
+            return self.send(200,kept(p).replace(b'"https://xmrbazaar.com/ws/',f'"ws://localhost:{PORT}/ws/'.encode()).replace(LIVE.encode(),SITE.encode()),'text/javascript')
         S['log'].append('GET '+p+('' if self.headers.get('Cookie') else ' guest'))
         w=lambda b:self.send(200,'<!doctype html><html><head><meta name="viewport" content="width=device-width"><title>Stand-in</title></head><body>'+b+'</body></html>')
         if p in ('/messenger/look/','/messenger/list/','/order/look/'): return self.send(200,looks(p.startswith('/order'),'list' in p,'light' if 'dark_mode=light' in self.headers.get('Cookie','') else 'dark'))
@@ -172,4 +175,11 @@ class R(http.server.BaseHTTPRequestHandler):
 def start():
     http.server.ThreadingHTTPServer.handle_error=lambda *a:None
     s=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),R); s.daemon_threads=True; threading.Thread(target=s.serve_forever,daemon=True).start(); return s
-if __name__=='__main__': start(); print('up',flush=True); time.sleep(float(sys.argv[1]) if len(sys.argv)>1 else 3000)
+def fetch(): # all the scripts a messenger page needs, one after another, for a computer that has none of them yet
+    for l in LIBS:
+        try: print(f'/js/{l}.js',len(kept(f'/js/{l}.js')),'bytes',flush=True)
+        except Exception as e: raise SystemExit(f"xmrbazaar.com didn't give out /js/{l}.js: {e}. This says nothing about the app. Run it again later.")
+        time.sleep(1.5+random.random()*2)
+if __name__=='__main__':
+    if sys.argv[1:]==['fetch']: fetch()
+    else: start(); print('up',flush=True); time.sleep(float(sys.argv[1]) if len(sys.argv)>1 else 3000)

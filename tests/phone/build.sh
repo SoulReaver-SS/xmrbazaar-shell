@@ -12,6 +12,7 @@ OUT=app/build/outputs/apk/release/app-release.apk
 make() { GITHUB_RUN_NUMBER=$1 gradle --no-daemon assembleRelease; cp $OUT "apks/$2.apk"; }
 mkdir -p apks
 make 9999 app # newer than any release, so it does not ask for updates
+[ "$1" = app ] && exit 0 # bash tests/phone/build.sh app: no more than that one
 
 cd app/src/main
 sed -i 's#uri.scheme == "http" \&\& uri.host#uri.scheme == "nope" \&\& uri.host#' java/app/bazaarshell/MainActivity.kt

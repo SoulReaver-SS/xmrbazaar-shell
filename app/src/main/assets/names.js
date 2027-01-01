@@ -10,7 +10,8 @@
   'use strict';
   if (window.top !== window || window.__bazaarShellNames || prefs.lookAlikes === false) return;
   window.__bazaarShellNames = true;
-  // Everyone with the badge of a Top Seller or mediator and a live listing on Jan 1, 2027, as the site's listings and profiles showed it. Update it with each release.
+  // Top Sellers on January 1, 2027, by the badge on the site's listings and profiles. How they were found, and how to refresh the list with
+  // each release, is in DESIGN.md, section 11.
   var SELLERS = ('nobswebdev virtualp2p Camylopez Proteus jumanji SoulReaver abitofcoin coffee FiroSpark CryptoForYou MoneroMaster Willowes AgoristShop ' +
     'MGold iDrive MoneroChud ItaliaShop xmrRedux EvianX USAGI ChadXMR Parrotoftwaine Ammortel SimplifiedPrivacy eatfatchips ' +
     'TheDutchCheeseBoy xenu Mapletrade MoneroModel XMRisCash Hanze VegasDreams AuroraGeneralStore FiatDemise GiftcardxXMR Janoher ' +

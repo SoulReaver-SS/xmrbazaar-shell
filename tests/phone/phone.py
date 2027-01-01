@@ -4,7 +4,7 @@ They write down what they see in shots/log.txt and take pictures. judge.py compa
 judge by themselves.
 They need root on the phone, so use an emulator without the Play Store.
 """
-import subprocess,time,re,os,html,sys
+import subprocess,time,re,os,html,sys,random
 os.makedirs('shots',exist_ok=True); n=0; log=open('shots/log.txt','w')
 def say(*a): print(*a,flush=True); print(*a,file=log,flush=True)
 def ok(name,good,more=''): say(('ok   ' if good else 'FAIL ')+name,'' if good else str(more)[:600])
@@ -80,7 +80,29 @@ def shown(t):
 def page(js):
     ts=pages(); t=([t for t in ts if shown(t)] or ts)[0]
     with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
-def view(u,wait=10): go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
+def view(u,wait=10):
+    if REAL: time.sleep(random.uniform(1,5)) # nobody opens pages like a clock
+    go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
+    if REAL: visited(u)
+# On the real site every page counts, with all it loads, and the first sign that the site has enough ends the test. See real.py.
+REAL=SITE.startswith('https://xmrbazaar.com'); VISITS=os.environ.get('VISITS','visits.json')
+COUNT='''(()=>{const n=performance.getEntriesByType('navigation')[0]||{},r=performance.getEntriesByType('resource').filter(e=>e.name.startsWith(location.origin)&&e.transferSize>0);
+return {status:n.responseStatus||0,ms:Math.round((n.responseStart||0)-(n.requestStart||0)),requests:r.length+1,refused:r.filter(e=>e.responseStatus===429||e.responseStatus===403).length,
+words:(document.title+' '+(document.body?document.body.innerText.slice(0,300):'')).replace(/\\s+/g,' ')}})()'''
+def enough(why): say('THE SITE',why); done(); os._exit(3)
+def visited(u):
+    v=json.load(open(VISITS)) if os.path.exists(VISITS) else {'pages':0,'requests':0,'unseen':0,'list':[]}
+    try: r=page(COUNT); r['status']
+    except Exception: r=None
+    if r is None:
+        v['unseen']+=1; json.dump(v,open(VISITS,'w')) # not every view ends on a page of the site
+        if v['unseen']>=5: enough('did not show five of the pages that were opened')
+        return
+    v['pages']+=1; v['requests']+=r['requests']; v['list'].append([u,r['status'],r['ms'],r['requests']]); json.dump(v,open(VISITS,'w')); say(f"  visit {v['pages']}: {u} answered {r['status'] or ''} after {r['ms']} ms, {r['requests']} requests, {v['requests']} in all")
+    if r['status'] in (403,429) or r['status']>=500 or r['refused']: enough(f"answered {r['status']} at {u}, and refused {r['refused']} files")
+    if re.match(r'(Just a moment|Attention Required|Access denied|403 Forbidden|429 |Too many requests|50\d )',r['words'],re.I): enough(f"shows something else at {u}: {r['words'][:80]}")
+    if r['ms']>15000: enough(f"took {r['ms']} ms to answer at {u}")
+    if v['pages']>=int(os.environ.get('MOST_PAGES','260')) or v['requests']>=int(os.environ.get('MOST_REQUESTS','5000')): enough(f"had enough visits for one run, {v['pages']} pages with {v['requests']} requests. The rest waits for another day")
 def texts(p='.'):
     if panel(): return [t[:110] for t in ask('texts') if re.search(p,t,re.I)]
     return [t[:110] for t,d,_,_ in nodes() if t and re.search(p,t,re.I)]

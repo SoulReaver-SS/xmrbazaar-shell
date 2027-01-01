@@ -1,17 +1,17 @@
-name: phone tests
+name: phone tests by hand
 
-# Runs the app on emulated phones. The tests write down what they see and take pictures, which you find at the
-# bottom of the finished run. Whether it is right, you have to read yourself.
+# The phone tests that are not part of every build: pushes that travel through Google, pictures for the docs, and what somebody has to
+# look at. The ones of every build are in build.yml, those on the real xmrbazaar.com in real-site.yml.
 on:
   workflow_dispatch:
     inputs:
       which:
         description: What to test
         type: choice
-        default: alerts
-        options: [alerts, update, live, everything, pictures]
+        default: pushes
+        options: [pushes, looks, pictures]
       only:
-        description: 'Or only these, for example "live people 35 app", "live hide 35 app"'
+        description: 'Or only these, for example "alerts taps 31 test", "features chat 36.1 test"'
         type: string
         default: ''
 
@@ -19,69 +19,21 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  scripts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: "8.11.1"
-      - name: Build the app, and versions of it that only know the pretend site
-        run: bash tests/phone/build.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: apks
-          path: apks
+      - uses: ./.github/actions/site-scripts
 
-  phone:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      max-parallel: 8
-      matrix:
-        # The live tests look at the real site, as a guest and at the pace of a person.
-        test: ${{ fromJSON(inputs.only && format('[{0}]', inputs.only) || inputs.which == 'pictures' && '["pictures alerts 35 test", "pictures update 35 old", "pictures settings 35 released", "pictures pages 35 released", "pictures themes 35 released", "pictures search 35 released"]' || inputs.which == 'alerts' && '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 31 test", "alerts who 35 test", "alerts who 31 test", "native push 35 test", "native log 35 test", "native push 31 test", "native push 36.1 test", "chats chat 35 test", "chats read 35 test"]' || inputs.which == 'update' && '["update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real"]' || inputs.which == 'live' && '["live people 35 app", "live tabs 36 app", "live forum 35 app", "live search 35 app", "live search 30 app", "live extras 35 app", "live snow 35 app", "live hide 35 app", "live menus 35 app", "live menus 30 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live new 35 app", "live weather 36 app", "live dev 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app", "live chat 36.1 app", "live safe 35 app", "fonts home 35 app", "fonts lists 35 app", "fonts listing 35 app", "fonts forum 35 app", "fonts chats 35 test", "fonts themes 35 app"]' || '["alerts alerts 35 test", "alerts modes 35 test", "alerts say 34 test", "alerts instant 35 test", "alerts taps 35 test", "alerts stacks 35 test", "alerts stacks 31 test", "alerts who 35 test", "alerts who 31 test", "native push 35 test", "native log 35 test", "native push 31 test", "native push 36.1 test", "chats chat 35 test", "chats read 35 test", "update silent 35 old", "update silent 36.1 old", "update ask 30 old", "update real 34 real", "live people 35 app", "live tabs 36 app", "live forum 35 app", "live search 35 app", "live search 30 app", "live extras 35 app", "live snow 35 app", "live hide 35 app", "live menus 35 app", "live menus 30 app", "live change 34 app", "live pages 34 app", "live scenes 35 app", "live new 35 app", "live weather 36 app", "live dev 35 app", "live follow 35 app", "live picture 35 app", "live icons 36 app", "live builtin 36.1 app", "live builtin 37.2 app", "live troll 36.1 app", "live first 35 app", "live chat 36.1 app", "live safe 35 app", "fonts home 35 app", "fonts lists 35 app", "fonts listing 35 app", "fonts forum 35 app", "fonts chats 35 test", "fonts themes 35 app"]') }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: apks
-          path: apks
-      - name: Get ready
-        id: plan
-        run: |
-          read -r FILE PART API APK <<< "${{ matrix.test }}"
-          # Android 16.1 and 17 have no number of their own among the tools, only among the phones.
-          { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; echo "tools=$([ "${API%%.*}" -gt 36 ] && echo 36 || echo "${API%%.*}")"; } >> "$GITHUB_OUTPUT"
-          # The pictures show the app people get, not one built for the tests.
-          if [ "$APK" = released ]; then curl -sSLo apks/released.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/xmrbazaar-shell.apk"; fi
-          cp "apks/$APK.apk" app-release.apk
-          if [ "$APK" = app ] || [ "$APK" = released ]; then echo "SITE=https://xmrbazaar.com" >> "$GITHUB_ENV"; fi
-          pip install --break-system-packages 'websockets>=13' cryptography pillow
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          if [ "$APK" != app ] && [ "$APK" != released ]; then NEW_APK=apks/new.apk PUSH_KEY=apks/push.pem nohup python3 tests/standin.py > standin.log 2>&1 & fi
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ steps.plan.outputs.tools }}
-          system-image-api-level: ${{ steps.plan.outputs.api }}
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: false
-          disk-size: 2048M
-          emulator-boot-timeout: 240
-          script: python3 tests/phone/${{ steps.plan.outputs.file }}.py ${{ steps.plan.outputs.part }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: seen-${{ steps.plan.outputs.file }}-${{ steps.plan.outputs.part }}
-          path: shots
+  phones:
+    needs: scripts
+    uses: ./.github/workflows/phone.yml
+    with:
+      # The pictures of pages show the real site, so there is only one phone at a time for them.
+      at_once: ${{ inputs.which == 'pictures' && 1 || 8 }}
+      judge: ${{ inputs.only != '' || inputs.which != 'pictures' }}
+      tests: >-
+        ${{ inputs.only && format('[{0}]', inputs.only)
+        || inputs.which == 'pictures' && '["pictures alerts 35 test", "pictures update 35 old", "pictures settings 35 released", "pictures pages 35 released", "pictures themes 35 released", "pictures search 35 released"]'
+        || inputs.which == 'looks' && '["chats chat 35 test", "fonts chats 35 test", "update real 34 real", "update silent 36.1 old"]'
+        || '["native push 35 test", "native push 31 test", "native push 36.1 test", "native log 35 test"]' }}

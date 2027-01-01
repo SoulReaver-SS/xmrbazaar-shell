@@ -1,0 +1,19 @@
+name: The site's messenger scripts
+description: Hands them to the other jobs of a run, from an earlier run or, once in a while, from xmrbazaar.com with pauses in between
+
+runs:
+  using: composite
+  steps:
+    - id: kept
+      uses: actions/cache@v6
+      with:
+        path: tests/cache
+        key: site-scripts-1 # count up to fetch them anew
+    - if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      run: python3 tests/standin.py fetch
+    - uses: actions/upload-artifact@v7
+      with:
+        name: site-scripts
+        path: tests/cache
+        retention-days: 3

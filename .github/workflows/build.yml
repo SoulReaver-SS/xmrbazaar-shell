@@ -1,5 +1,7 @@
 name: build
 
+# Builds the app and the extension, and tests both: the code by itself, the extension in a browser and the app on emulated phones, all
+# on a pretend XmrBazaar. Only a run where "everything is green" has a check mark can become a release.
 on:
   push:
     branches: [main]
@@ -51,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: App and extension say and do the same
+        run: python3 tests/same.py
       - run: python3 extension/build.py "0.1.${{ github.run_number }}"
       - run: for f in build/extension/*.js build/firefox/*.js; do node --check "$f"; done
       - name: What Mozilla checks before signing
@@ -63,3 +67,86 @@ jobs:
         with:
           name: xmrbazaar-shell-firefox
           path: build/xmrbazaar-shell-firefox.zip
+
+  # The pretend site runs the real site's own messenger scripts. Everything else in the tests is made up.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/site-scripts
+
+  browser:
+    needs: scripts
+    name: browser ${{ matrix.share }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1/4, 2/4, 3/4, 4/4, messenger]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: site-scripts
+          path: tests/cache
+      - run: python3 extension/build.py "0.1.${{ github.run_number }}"
+      - name: Get a browser
+        run: |
+          # The Chrome that people install no longer loads an extension from a folder. This one is made for tests.
+          curl -sSf https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json -o versions.json
+          URL=$(jq -r '.channels.Stable.downloads.chrome[] | select(.platform == "linux64") | .url' versions.json)
+          curl -sSfLo chrome.zip "$URL"
+          unzip -q chrome.zip -d "$RUNNER_TEMP"
+          echo "BROWSER=$RUNNER_TEMP/chrome-linux64/chrome" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/chrome-linux64/chrome" --version
+          # Ubuntu keeps programs it doesn't know from making their own sandbox, and Chrome wants one.
+          echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          pip install --break-system-packages 'websockets>=13' cryptography pillow
+      - run: python3 tests/brave/all.py ${{ matrix.share }}
+        env:
+          AT_ONCE: 3
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-${{ strategy.job-index }}
+          path: |
+            tests/brave/out/log
+            tests/brave/out/*.png
+
+  phones:
+    needs: scripts
+    uses: ./.github/workflows/phone.yml
+    with:
+      tests: >-
+        [
+          "alerts alerts 35 test",
+          "alerts modes 35 test",
+          "alerts say 34 test",
+          "alerts instant 35 test",
+          "alerts taps 35 test",
+          "alerts stacks 35 test",
+          "alerts stacks 31 test",
+          "alerts who 35 test",
+          "chats read 35 test",
+          "update silent 35 old",
+          "update ask 30 old",
+          "features pages 35 test",
+          "features pages 36.1 test",
+          "features chat 35 test",
+          "features looks 31 test",
+          "features before 35 test"
+        ]
+
+  # One place to look at, and the one that has to be green before a release.
+  green:
+    name: everything is green
+    needs: [apk, extension, scripts, browser, phones]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | (if .value.result == "success" then "✅ " else "❌ " end) + .key + ": " + .value.result' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null

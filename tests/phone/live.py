@@ -363,6 +363,7 @@ if part('menus'): # every kind of window, in dark, light and black themes
             fresh(); settings('people'); shot('watch'); tap('^Alice$',0,2); shot('followed'); say(texts()); sh('input keyevent 4'); time.sleep(1); settings('words'); shot('words'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
             fresh(); settings('hidden'); tap('^Bob$',0,2); shot('hidden'); say(texts()); sh('input keyevent 4')
             fresh(); settings('messages'); shot('chats'); tap('^Edit saved replies$',0,2); shot('replies'); say(texts()); sh('input keyevent 4')
+            if t=='site-dark': continue # the site's own colors can't be changed
             fresh(); settings('theme-'+t); tap('^Accent$',3,2); shot('color'); say(texts())
 if part('troll'): # closing the trollbox with a finger, and hiding people in it. Names never get written down.
     BOX="document.querySelector('.trollbox')"

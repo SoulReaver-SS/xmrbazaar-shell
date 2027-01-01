@@ -1,0 +1,107 @@
+name: the real site
+
+# One button for every test on the real xmrbazaar.com: whether its pages are still built the way the app and the extension expect.
+# Nothing but this button starts it. It reads as a guest, one page after the other with pauses, and stops for good when the site is
+# slow or says no. How it goes easy on the site is in tests/phone/real.py and DESIGN.md.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Or only these, for example "live troll, live safe"'
+        type: string
+        default: ''
+      api:
+        description: The Android for those
+        type: string
+        default: '35'
+
+permissions:
+  contents: read
+
+# Two at once would be twice as much for the site.
+concurrency:
+  group: real-site
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the app as it is
+        run: bash tests/phone/build.sh app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: apks/app.apk
+          retention-days: 7
+
+  phone:
+    needs: app
+    name: Android ${{ matrix.phone.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      max-parallel: 1 # one phone at a time
+      fail-fast: true # the site stopped one of them, so the others don't even start
+      matrix:
+        phone: >-
+          ${{ fromJSON(inputs.only && format('[{{"api":{0},"name":{0},"tests":{1}}}]', toJSON(inputs.api), toJSON(inputs.only)) || '[{"api": "30", "name": "30", "tests": "live search, live menus"}, {"api": "35", "name": "35", "tests": "live first, live people, live forum, live extras, live snow, live hide, live scenes, live new, live dev, live follow, live picture, live added, live safe"}, {"api": "35", "name": "35, fonts", "tests": "fonts home, fonts lists, fonts listing, fonts forum, fonts themes"}, {"api": "34", "name": "34", "tests": "live change, live pages"}, {"api": "36", "name": "36", "tests": "live tabs, live weather, live icons"}, {"api": "36.1", "name": "36.1", "tests": "live builtin, live troll, live chat"}, {"api": "37.2", "name": "37.2", "tests": "live builtin"}]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: app
+      - name: Get ready
+        id: plan
+        env:
+          API: ${{ matrix.phone.api }}
+        run: |
+          mv app.apk app-release.apk
+          echo "tools=$([ "${API%%.*}" -gt 36 ] && echo 36 || echo "${API%%.*}")" >> "$GITHUB_OUTPUT"
+          pip install --break-system-packages 'websockets>=13' pillow
+      - uses: ./.github/actions/phone-ready
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SITE: https://xmrbazaar.com
+          API: ${{ matrix.phone.api }}
+          TESTS: ${{ matrix.phone.tests }}
+        with:
+          api-level: ${{ steps.plan.outputs.tools }}
+          system-image-api-level: ${{ matrix.phone.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          disk-size: 4096M
+          emulator-boot-timeout: 240
+          script: python3 tests/phone/real.py run "$TESTS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: real-${{ strategy.job-index }}
+          path: seen
+
+  overview:
+    needs: phone
+    if: always() && needs.phone.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: real-*
+          path: seen
+      - run: python3 tests/phone/real.py overview seen
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: overview
+          path: seen

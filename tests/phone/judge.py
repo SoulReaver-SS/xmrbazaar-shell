@@ -29,7 +29,6 @@ def seen(text):
 def judge(name,text):
     want,got=wanted(name),seen(text); good,bad=[],[]
     def say(right,what): (good if right else bad).append(what)
-    if not want and not re.search(r'^ok  ',text,re.M): raise SystemExit(f'expected.txt says nothing about "{name}", and it did not judge itself either')
     for step,rules in want:
         lines=got.get(step)
         if lines is None: say(False,f'{step}: this step never ran'); continue

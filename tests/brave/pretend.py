@@ -10,10 +10,7 @@ class R(X.R):
         if p=='/login-now/':
             s.send_response(200); s.send_header('Set-Cookie','session=yes; Path=/; Secure; HttpOnly; SameSite=Lax'); s.send_header('Content-Length','2'); s.end_headers(); s.wfile.write(b'in'); return
         if p.startswith('/js/'):
-            import hashlib,urllib.request
-            f=os.path.join(X.CACHE,hashlib.md5(p.encode()).hexdigest())
-            if not os.path.exists(f): open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(X.LIVE+p,headers={'User-Agent':'Mozilla/5.0'}),timeout=25).read())
-            return s.send(200,open(f,'rb').read(),'text/javascript')
+            return s.send(200,X.kept(p),'text/javascript')
         if p.startswith('/messenger/') and 'session=yes' not in (s.headers.get('Cookie') or ''):
             S['log'].append('messenger without a login'); s.send_response(302); s.send_header('Location','https://xmrbazaar.com/login/'); s.send_header('Content-Length','0'); s.end_headers(); return
         if p=='/login/': return s.send(200,'<html><body>please log in</body></html>')

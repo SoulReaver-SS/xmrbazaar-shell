@@ -39,6 +39,7 @@ additions.py log
 additions.py sellers
 additions.py deals
 additions.py tells
+additions.py rest
 chat.py words
 chat.py repeats
 chat.py saved
