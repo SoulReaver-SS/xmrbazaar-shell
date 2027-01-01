@@ -53,7 +53,7 @@ async def main():
             await n.js("document.querySelector('input[value=good]').click();document.querySelector('.main').click()"); await asyncio.sleep(.7)
         g=await get(); note=json.loads(g.get('notes','{}')).get('soulreaver',{}); t('note saved',(note.get('text'),note.get('kind')),('Pays fast, <b>good</b> buyer','good')); await p.shot('u6.png')
         t('frame gone',[x['url'] for x in await b.targets() if 'note.html' in x['url']],[])
-        t('site cannot see the note or the lists',await p.js('JSON.stringify([typeof chrome!=="undefined"&&chrome.storage?1:0,Object.keys(window).filter(k=>/Shell/.test(k)),typeof Shell])'),'[0,["__bazaarShellReconnect","__bazaarShellQuiet"],"undefined"]')
+        t('site cannot see the note or the lists',await p.js('JSON.stringify([typeof chrome!=="undefined"&&chrome.storage?1:0,Object.keys(window).filter(k=>/Shell/.test(k)).sort(),typeof Shell])'),'[0,["__bazaarShellQuiet","__bazaarShellReconnect"],"undefined"]')
     async def rest():
         # a hidden person and links in the forum
         await p.go('https://xmrbazaar.com/forum/topic/29/',1.5); n0=await p.js("[...document.querySelectorAll('.forum-post[id^=post_]')].filter(e=>e.offsetHeight).length"); m=await p.js("document.querySelectorAll('.forum-post-message-content a[href*=\"/user/\"]').length"); print('posts',n0,'mention links',m); t('mentions',m>=30)
