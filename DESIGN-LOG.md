@@ -6,7 +6,7 @@ We drew it with a lot of fog. We drew it with less. We drew all six orders in wh
 
 This is an app for a marketplace. What it was supposed to do is tell you that somebody has answered your message.
 
-So how did we end up in the fog? This is the story of that, in broad strokes. [DESIGN.md](DESIGN.md) says how everything works. This one says how often we were wrong first. The pictures are sketches from along the way, and the links lead to the changes themselves.
+So how did we end up in the fog? This is the story of that, in broad strokes. [DESIGN.md](DESIGN.md) says how everything works. This one says how often we were wrong first. The pictures are sketches and earlier versions from along the way, with a few of how it came out. The links lead to the changes themselves.
 
 *What is marked with a star is not in the version you can install today. It comes with the next release, and details can still change.*
 
@@ -72,8 +72,8 @@ There were no solar panels. There were no glowing mushrooms. The desert gets men
 So we threw our good idea away and asked a different question: why is this film so strong? It wasn't the sun, and it wasn't the moon. It was that you can see the hand in it. Torn edges. Print dots. Figures that don't glide, they jump. We built that before anything else, and we drew all of it ourselves, because the film may not be reused.
 
 <p align="center">
-<img src="docs/log-punk.webp" width="75%" alt="Four strips of cut paper drawings: an eye over a cloud and a glass block, a sun with ragged rays, a dark moon, and flowers between trees at night">
-<br><em>From our first rough version, Solarpunk on the left and Lunarpunk on the right. The drawings are ours.</em>
+<img src="docs/log-punk.webp" width="75%" alt="Four moving strips of cut paper drawings: an eye over a cloud and a glass block, a sun with ragged rays, a dark moon, and flowers between trees at night">
+<br><em>Our first rough version, Solarpunk on the left and Lunarpunk on the right. The drawings are ours.</em>
 </p>
 
 It happened again with Citizenfour, which shows the site as a leaked page in a hotel room at night. We had two rules for it: no face, and no seal of any agency. Then we filled the secret papers with jokes. One of them said that the disks were full of recipes and cats.
@@ -83,7 +83,7 @@ Then came a simple question: do these papers say anything real? They didn't. But
 There was also a red blanket with somebody typing under it. It was open at the front, so that you could see in. It looked like a tent. We closed it. Now there is only a glow through the cloth, and the folds move.
 
 <p align="center">
-<img src="docs/log-blanket.webp" width="55%" alt="Two drawings of a red blanket over somebody with a laptop: one open at the front like a tent, one closed all around">
+<img src="docs/log-blanket.webp" width="60%" alt="Two drawings of a red blanket over somebody with a laptop: one open at the front like a tent, one closed all around, with folds that move">
 <br><em>Our first sketch, and the blanket now.</em>
 </p>
 
@@ -94,22 +94,22 @@ In this one, the page lies in a cardboard box, and cats have moved in.
 The cardboard had a paw stamp, and arrows, and funny lines printed on the side. Apparently a box full of cats is not a joke that needs help. The box is plain now.
 
 <p align="center">
-<img src="docs/log-box.webp" width="80%" alt="Paper cats in a cardboard box, twice: with arrows, a paw stamp and the words Contents: 1 cup, 1 cat and Not for sale, and with no print at all">
-<br><em>With our jokes, and without.</em>
+<img src="docs/log-box.webp" width="80%" alt="Moving paper cats in a cardboard box, twice: with arrows, a paw stamp and the words Contents: 1 cup, 1 cat and Not for sale, and at night with no print at all. A black cat pushes a cup off the edge in both">
+<br><em>The first version with our jokes, and the one without, at night. The cup falls in both.</em>
 </p>
 
 The mouse pointer was a paw, and that didn't last either. It became the red dot of a laser pointer, and the cats stare at it. Our first one had a white middle and a white ring. It was a very nice dot. It just wasn't a laser. A real one is only red, and it shimmers, because the light breaks on tiny bumps in the paint of the wall. So we drew that.
 
 <p align="center">
-<img src="docs/log-laser.webp" width="65%" alt="Three mouse pointers, enlarged: a cat's paw, a red dot with a white middle and a white ring, and a red dot with ragged, speckled light around it">
+<img src="docs/log-laser.webp" width="75%" alt="Three mouse pointers, enlarged: a cat's paw, a red dot with a white middle and a white ring, and a red dot in a shimmer of red speckles">
 <br><em>The paw, the very nice dot, and the laser. Much bigger than in real life.</em>
 </p>
 
 And now that the dot was right, the cats were wrong. Only their eyes went after it. They had to learn to turn their heads.
 
 <p align="center">
-<img src="docs/log-cats.webp" width="90%" alt="The homepage in dark purple inside a cardboard box at night, with paper cats on the edges and three small ones walking after a red dot">
-<br><em>Cats at night. It comes with the next release. The listings are made up.</em>
+<img src="docs/log-cats.webp" width="90%" alt="The homepage in dark purple inside a cardboard box at night. Paper cats on the edges follow a red dot with their heads, and below they are shown up close">
+<br><em>Cats at night, and the same cats up close. It comes with the next release. The listings are made up.</em>
 </p>
 
 ## The icicle\*
@@ -177,7 +177,12 @@ So we took most of it away.
 <br><em>Sketches, not the app. Cut off, mostly nothing, mostly fog, and the one we kept. Pictures: GSC Game World.</em>
 </p>
 
-Then somebody asked what it looks like on a computer. A computer screen is wide, like the pictures. We drew them side by side there, with fog, naturally. And then the better idea was the one without any: you get one of them, whole, and when you refresh you may get another.
+Then somebody asked what it looks like on a computer. A computer screen is wide, like the pictures. We drew them side by side there, with fog, naturally. And then the better idea was the one without any: you get one of them, whole, and when you refresh, you get another.
+
+<p align="center">
+<img src="docs/log-zone-now.webp" width="90%" alt="The Zone on a phone, with the wheel, the truck and the forest below each other, and on a wide screen, where the wheel, the truck and the forest take turns">
+<br><em>How it came out, with the next release. On the right, somebody keeps refreshing. The listings are made up. Pictures: GSC Game World.</em>
+</p>
 
 It would be nice to say that we had a method. Looking back, it is mostly the same thing over and over. We have an idea. We draw it. We add to it. Then we look at the real thing, or just look again, and take something away.
 
