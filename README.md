@@ -112,6 +112,10 @@ The site has no search for its forum. The app reads the public forum once and se
 </p>
 
 <p align="center">
+<img src="docs/cats.webp" width="98%" alt="Moving picture of Cats: a homepage with made up listings in a cardboard box, a cat made of three letters asleep on a card, a paper cat that gets petted next to the hole it was cut from, a black cat that pushes a cup over the edge, and a red laser dot that they all watch">
+</p>
+
+<p align="center">
 <img src="docs/amber.png" width="19%" alt="Homepage in Amber terminal">
 <img src="docs/silkroad.png" width="19%" alt="Homepage in Silk Road, with a big camel behind the page and a caravan at the bottom">
 <img src="docs/anonymous.png" width="19%" alt="Homepage in Anonymous, with the Guy Fawkes mask behind the page and the emblem in the corner">
@@ -127,7 +131,7 @@ The site has no search for its forum. The app reads the public forum once and se
 <img src="docs/zone.png" width="19%" alt="Homepage in The Zone, with an abandoned truck behind the page">
 </p>
 
-At first the app looks like the site's own dark mode. There are 52 color schemes, and 22 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
+At first the app looks like the site's own dark mode. There are 52 color schemes, and 24 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [14 app icons](FEATURES.md#app-icons).
 
 ## Listings without a photo
 

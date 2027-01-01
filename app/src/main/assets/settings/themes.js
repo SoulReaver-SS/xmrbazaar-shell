@@ -52,9 +52,9 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get recolor() { return this.group !== 'ORIGINAL'; }
     get season() { return seasons.find((s) => this.base.startsWith(s)) || null; }
     get changed() { return Object.keys(this.changes).length > 0; }
-    /** A browser has its own zoom and remembers it for each site, and a phone has no mouse. Snow, rain and fonts are there for all. */
+    /** A browser has its own zoom and remembers it for each site, and a phone has no mouse, a mouse no taps. Snow, rain and fonts are there for all. */
     get choices() {
-      return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
+      return choices.filter((c) => (c.key === 'size' ? Shell.app : c.key === 'laser' && !Shell.app ? false : c.key === 'font' || c.season === 'weather' ? true : !c.season ? this.recolor
         : c.season === 'yours' ? !this.places : c.season === 'pointer' ? !Shell.app && this.season : c.season === this.season || shared[c.season]?.includes(this.season)));
     }
     /** How an option is before you change it. It snows at Christmas, it rains around the Lich Witch, a paper is set in a book font, and a secret one was typed. */

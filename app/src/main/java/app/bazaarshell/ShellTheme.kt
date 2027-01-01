@@ -105,14 +105,15 @@ data class ShellTheme(
         const val CUSTOM = "custom"
 
         /** Every scene season.js can draw. The id of a theme with one starts with its name. */
-        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour")
+        private val SEASONS = listOf("christmas", "halloween", "matrix", "anonymous", "robot", "silkroad", "onion", "lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats")
 
         /** Options that several scenes have. drawn: see the drawn scenes in season.js. */
         private val SHARED = mapOf(
-            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour"),
-            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour"),
+            "drawn" to listOf("dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats"),
+            "scenic" to listOf("lich", "zone", "dandelion", "bazaar", "rings", "cypherpunk", "localmonero", "manifesto", "sovereign", "cryptonote", "solarpunk", "lunarpunk", "citizenfour", "cats"),
             "typed" to listOf("cypherpunk", "manifesto"),
             "turns" to listOf("solarpunk", "lunarpunk"),
+            "paper" to listOf("solarpunk", "lunarpunk", "cats"),
             "filmed" to listOf("solarpunk", "lunarpunk", "citizenfour"),
         )
 
@@ -203,6 +204,8 @@ data class ShellTheme(
             theme(Group.SCENE, "solarpunk", "Solarpunk", "#E3E3E3", "#F8F8F7", "#161616", "#832829"),
             theme(Group.SCENE, "lunarpunk", "Lunarpunk", "#0F0F0F", "#202020", "#E6E6E4", "#527A95"),
             theme(Group.SCENE, "citizenfour", "Citizenfour", "#F2EFE6", "#FBFAF5", "#1A1A1A", "#A3222A"),
+            theme(Group.SCENE, "cats", "Cats", "#F1E6D0", "#FFFBF2", "#2B1D14", "#B9501A"),
+            theme(Group.SCENE, "cats-night", "Cats at night", "#1D1826", "#2A2336", "#F1E7D8", "#B9561A"),
             theme(Group.SCENE, "christmas", "Christmas night", "#07101C", "#101D2E", "#EEF4FA", "#D7374A"),
             theme(Group.SCENE, "christmas-tree", "Christmas tree", "#08130D", "#11211A", "#EDF5EE", "#C99A2E"),
             theme(Group.SCENE, "christmas-snow", "Snowy morning", "#EEF4FA", "#FFFFFF", "#1C2733", "#C22F3D"),

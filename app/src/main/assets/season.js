@@ -1528,7 +1528,9 @@
   }
   var TAU = Math.PI * 2, MONERO = (COIN.match(/<path[^>]* d="([^"]+)"/) || [])[1];
   var T = {
-    TAU: TAU, letter: letter, wrap: wrap, look: look,
+    TAU: TAU, letter: letter, wrap: wrap, look: look, light: light, paint: colors,
+    /** A canvas behind the page. css: where it is, and how */
+    layer: layer,
     /** Random numbers that are the same every time, so that a picture doesn't change when it is drawn again. */
     seeded: function (seed) {
       var a = seed >>> 0;
@@ -1738,6 +1740,7 @@
     var strong = look[ART.strength] === false ? 0 : { light: 0.42, heavy: 1 }[look[ART.strength]] || ART.solid || 0.78, ratio = Math.min(window.devicePixelRatio || 1, 2);
     var still = layer('left:0;top:0', 'bz-back'), moving = layer('left:0;top:0', 'bz-back');
     var state = {}, w, h, last = 0, box = null;
+    T.front = moving; // for art that puts canvases of its own on the page, behind this one
     if (strong) overPicture(look.glass !== false);
     if (look.dusk || look.opening) iris();
     still.style.filter = moving.style.filter = { sepia: prefs.light ? 'sepia(.42) brightness(.96)' : 'sepia(.62)', blue: 'sepia(1) hue-rotate(175deg) saturate(1.9)' }[look.tone] || '';
@@ -1936,7 +1939,8 @@
     onion: ['#C98BE6', '#2C0F40', '#9BD45E'], lich: ['#B9F7FF', '#160A3C', '#8B6CF0'], zone: ['#EFE8D2', '#0A0804', '#F2E838'], sovereign: ['#FFF0BD', '#0A1220', '#F0B64E'],
     manifesto: ['#8CF08C', '#0A1C0A', '#3F9E3F'], cypherpunk: ['#F4F4F4', '#1C1C1C', '#8D8D8D'], dandelion: ['#FFFFFF', '#0A1122', '#F3A75B'], bazaar: ['#FFC545', '#3A1B08', '#EF6A1E'],
     rings: ['#D4D4DA', '#08080A', '#FF7A1A'], localmonero: ['#FFFFFF', '#08172B', '#FF6A00'], cryptonote: ['#F6E3A8', '#16202F', '#2F4E86'], solarpunk: ['#FDFDFC', '#0B0B0B', '#832829'],
-    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], christmas: ['#A9D2F2', '#15304F', '#4479B0'], 'christmas-tree': ['#4CCC7A', '#07331B', '#FFCF4A'],
+    lunarpunk: ['#E9EEF1', '#08090A', '#7EA2B9'], citizenfour: ['#2A2A2C', '#F2EFE6', '#A3222A'], cats: ['#FFF6E2', '#2B1D14', '#DB7B2E', '#FF1328'], 'cats-night': ['#F6DDB4', '#140D14', '#DB7B2E', '#FF1328'],
+    christmas: ['#A9D2F2', '#15304F', '#4479B0'], 'christmas-tree': ['#4CCC7A', '#07331B', '#FFCF4A'],
     'christmas-snow': ['#E9F5FF', '#1F4F86', '#8FC3EE'], halloween: ['#FFB347', '#3D1602', '#6FAE45']
   };
   /** The same hand for every theme, as an address. It points with 10, 2. */
@@ -1962,9 +1966,10 @@
       if (on) on.setAttribute('data-bz-hand', '');
     }, { passive: true, capture: true });
   }
-  /** The arrow becomes something from the theme. Its tip is where you click. Fields keep the text cursor, and links get a hand, see above. */
+  /** The arrow becomes something from the theme. Its tip is where you click. Fields keep the text cursor, and links get a hand, see above.
+   *  The cats have a laser dot, which points with its middle. */
   function pointer() {
-    var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : 2;
+    var own = look.cursor === 'own' && prefs.cursor, tip = own ? 0 : prefs.base === 'zone' ? 1 : prefs.season === 'cats' ? 16 : 2;
     (own ? Promise.resolve(own) : ours('cursors/' + prefs.base + '.svg')).then(function (address) {
       if (!address) return;
       var sheet = new CSSStyleSheet();
