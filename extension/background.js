@@ -826,7 +826,10 @@ let coloring = null;
 const colors = () => (coloring ||= (async () => {
   const s = await Shell.load(), on = s.on('js_free'), theme = on && s.theme.values(), site = theme && (await siteSheets()), kept = await state('colors');
   const stamp = site ? JSON.stringify([theme, site.at, chrome.runtime.getManifest().version]) : '';
-  if ((kept?.stamp || '') === stamp) return kept?.css || '';
+  if ((kept?.stamp || '') === stamp) {
+    if (!on && (await state('sheets'))) await remember({ sheets: null }); // the last theme had no colors of its own
+    return kept?.css || '';
+  }
   const css = site ? (await askReader({ colors: { theme, sheets: site.list } }))?.css || '' : '';
   if (site) await closeReader();
   await remember({ colors: css ? { stamp, css } : null, ...(on ? {} : { sheets: null }) });

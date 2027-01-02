@@ -66,8 +66,8 @@ data class ShellTheme(
         return (if (day) "solarpunk" else "lunarpunk").takeIf { it != season }
     }
 
-    /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
-    private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER)}" else ""
+    /** Under which name your own picture is kept. The Zone has one for each of its wallpapers, and All three takes that of the truck, which it replaced. */
+    private val slot: String get() = id + if (season == "zone") "-${chosen(Choice.WALLPAPER).let { if (it == "all") "truck" else it }}" else ""
 
     /** A copy shows the picture and plays the music of the theme it came from until it has its own. See themes.js for the same in the settings. */
     val pictureKeys: List<String> get() = listOf(slot, slot.replace(id, base)).map { "picture_$it" }

@@ -102,8 +102,8 @@ enum class Choice(
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "lich"),
     MAGIC("magic", "Magic", "A violet strand winds across the page now and then.", ON_OFF, ON, "lich"),
 
-    WALLPAPER("wallpaper", "Wallpaper", "Official art of S.T.A.L.K.E.R. 2. Each can be swapped for a picture of your own.",
-        listOf("wheel" to "Ferris wheel", "truck" to "Truck", "radar" to "Forest at the radar"), "truck", "zone"),
+    WALLPAPER("wallpaper", "Wallpaper", "Official art of S.T.A.L.K.E.R. 2. All three are below each other on an upright screen. A wide one shows one of them, another each time you open the site or refresh.",
+        listOf("all" to "All three", "wheel" to "Ferris wheel", "truck" to "Truck", "radar" to "Forest at the radar"), "all", "zone"),
     PLACE("place", "How strong it is", "Where there is a lot to read it stays darker.",
         listOf("off" to "Off", "light" to "Faint", "normal" to "Normal", "heavy" to "Strong"), "normal", "zone"),
 

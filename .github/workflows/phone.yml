@@ -60,6 +60,11 @@ jobs:
         with:
           name: site-scripts
           path: tests/cache
+      - uses: actions/download-artifact@v7 # the app of this very build, with the real key
+        if: endsWith(matrix.test, ' published')
+        with:
+          name: xmrbazaar-shell
+          path: signed
       - name: Get ready
         id: plan
         env:
@@ -69,7 +74,8 @@ jobs:
           # Android 16.1 and 17 have no number of their own among the tools, only among the phones.
           { echo "file=$FILE"; echo "part=$PART"; echo "api=$API"; echo "tools=$([ "${API%%.*}" -gt 36 ] && echo 36 || echo "${API%%.*}")"; } >> "$GITHUB_OUTPUT"
           # The pictures show the app people get, not one built for the tests.
-          if [ "$APK" = released ]; then curl -sSfLo apks/released.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/xmrbazaar-shell.apk"; fi
+          if [ "$APK" = released ] || [ "$APK" = published ]; then curl -sSfLo apks/released.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/xmrbazaar-shell.apk"; fi
+          if [ "$APK" = published ]; then cp apks/released.apk apks/published.apk; cp signed/xmrbazaar-shell.apk apks/signed.apk; fi
           cp "apks/$APK.apk" app-release.apk
           pip install --break-system-packages 'websockets>=13' cryptography pillow
           if [ "$APK" = app ] || [ "$APK" = released ]; then

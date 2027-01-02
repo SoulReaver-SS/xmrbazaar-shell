@@ -24,35 +24,105 @@
   }
 
   // ---- hidden people -------------------------------------------------------------------------
-  // Everything the site shows about someone, with where that thing names its author, and the box that hides it.
-  // Someone merely mentioned in a post does not get the post hidden.
-  var PLACES = [
-    ['.trollbox-message', '.trollbox-message-username', 'trollbox'],
-    ['.listings-product', '.listings-product-user', 'listings'],
-    ['.forum-topic', '.forum-topic-publisher', 'forum'],
-    ['.forum-post', '.forum-post-username', 'forum'],
-    ['.comment', '> .comment-header', 'comments'],
-    ['.review', '> .review-header', 'comments']
-  ];
-  var people = sheet();
-  // Takes the names for each place, like {trollbox: [...], forum: [...]}. Called by the app too, so a change shows at once.
-  window.__bazaarShellHide = function (hidden) {
-    people.replaceSync('');
-    /** Runs something for every name that is hidden in a place. Only real usernames get into a selector. */
-    function each(place, run) { (hidden[place] || []).filter(function (n) { return NAME.test(n); }).forEach(run); }
-    PLACES.forEach(function (p) {
-      each(p[2], function (n) {
-        // Someone's own profile stays readable, in case you want to check on them, and nothing goes missing from an order.
-        // The trollbox on those pages is not part of that.
-        if (p[2] !== 'trollbox' && (location.pathname.toLowerCase().indexOf('/user/' + n.toLowerCase() + '/') === 0 || /^\/order/.test(location.pathname))) return;
-        insert(people, p[0] + ':has(' + p[1] + ' a[href*="/user/' + n + '/" i])');
+  (function () {
+    // Everything the site shows about someone, with where that thing names its author, and the box that hides it.
+    // Someone merely mentioned in a post does not get the post hidden.
+    var PLACES = [
+      ['.trollbox-message', '.trollbox-message-username', 'trollbox'],
+      ['.listings-product', '.listings-product-user', 'listings'],
+      ['.forum-topic', '.forum-topic-publisher', 'forum'],
+      ['.forum-post', '.forum-post-username', 'forum'],
+      ['.comment', '.comment-header', 'comments', true], // true: right under the box, because a comment can hold others
+      ['.review', '.review-header', 'comments', true]
+    ];
+    // Whom you hide is nobody's business, and the site's code can read every rule and every change on its page. So no name is ever written
+    // down there. What belongs to someone you hide gets a mark as it arrives, before it is drawn, and one rule hides what is marked. In the
+    // app the site's code also shares the page's functions with ours and could swap them. So the names are only looked up, never handed on.
+    var OFF = 'data-bazaar-shell-off', WHO = 'a[href*="/user/" i],.msg-convo[title]', CHAT = /^view ([a-z0-9_]{1,40})$/i;
+    var lower = Function.prototype.call.bind(String.prototype.toLowerCase), empty = Object.create.bind(Object, null), gone = empty(), all = empty(), some = false, marked = 0, here = '';
+    insert(sheet(), '[' + OFF + ']');
+    /** Whether someone is hidden in a place. For the other files too. */
+    prefs.isHidden = function (place, name) { return !!gone[place] && gone[place][lower(name)] === 1; };
+    function mark(box) { if (box && !box.hasAttribute(OFF)) { box.setAttribute(OFF, ''); marked++; } }
+    /** Hides what the person that this link leads to has written, if it is the link of an author. */
+    function checkLink(el) {
+      var href = el.getAttribute('href'), at = href ? lower(href).indexOf('/user/') : -1;
+      if (at < 0) return;
+      var end = href.indexOf('/', at + 6), name = end > 0 ? lower(href.slice(at + 6, end)) : '';
+      if (all[name] !== 1) return;
+      // Someone's own profile stays readable, in case you want to check on them, and nothing goes missing from an order.
+      // The trollbox on those pages is not part of that.
+      var stays = here.indexOf('/user/' + name + '/') === 0 || here.indexOf('/order') === 0;
+      for (var i = 0; i < PLACES.length; i++) {
+        var p = PLACES[i];
+        if (!prefs.isHidden(p[2], name) || (stays && p[2] !== 'trollbox')) continue;
+        for (var by = el.parentElement && el.parentElement.closest(p[1]); by; by = by.parentElement && by.parentElement.closest(p[1])) {
+          var up = by.parentElement;
+          mark(up && (p[3] ? up.matches(p[0]) && up : up.closest(p[0])));
+        }
+      }
+    }
+    /** The same for a conversation in the messenger, which names the person in its title. */
+    function checkChat(el) {
+      var chat = CHAT.exec(el.getAttribute('title') || '');
+      if (chat && prefs.isHidden('messages', chat[1])) mark(el);
+    }
+    function check(el) { if (el.classList.contains('msg-convo')) checkChat(el); checkLink(el); }
+    function look(root) {
+      if (root.matches(WHO)) check(root);
+      root.querySelectorAll(WHO).forEach(check);
+    }
+    /** For a box that now names someone else. */
+    function again(box) { box.removeAttribute(OFF); marked--; look(box); }
+    // While the page comes in, this looks once before each frame is drawn, and only goes on from the last link, because new ones come at
+    // the end. Being told about everything that arrives would take longer than that. If a script put something in between, the last one
+    // isn't where it was, and all are looked at.
+    var links = document.getElementsByTagName('a'), chats = document.getElementsByClassName('msg-convo');
+    function following(list, run) {
+      var done = 0, last = null;
+      return function () {
+        if (done && list[done - 1] !== last) done = 0;
+        for (; done < list.length; done++) { last = list[done]; run(last); }
+      };
+    }
+    var nextLinks = null, nextChats = null, ready = document.readyState !== 'loading';
+    function loading() {
+      if (!some || ready) return;
+      nextLinks(); nextChats();
+      requestAnimationFrame(loading);
+    }
+    function watch() { watcher.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'title'] }); }
+    var watcher = new MutationObserver(function (changes) {
+      var come = new Set(), other = new Set();
+      changes.forEach(function (c) {
+        if (marked && c.target.closest && (c.type === 'attributes' || c.removedNodes.length)) { var box = c.target.closest('[' + OFF + ']'); if (box) other.add(box); }
+        if (c.type === 'attributes') come.add(c.target); else c.addedNodes.forEach(function (n) { if (n.nodeType === 1) come.add(n); });
       });
+      other.forEach(again);
+      come.forEach(function (n) { if (!come.has(n.parentNode)) look(n); }); // with its parent it was looked at already
     });
-    each('messages', function (n) { insert(people, '.msg-convo[title="View ' + n + '" i]'); });
-    prefs.hidden = hidden;
-    document.dispatchEvent(new Event('bazaarshell-people')); // for repeats.js, without saying who, because the site's code could listen
-  };
-  window.__bazaarShellHide(prefs.hidden || {});
+    // Takes the names for each place, like {trollbox: [...], forum: [...]}. Called by the app too, so a change shows at once. Nobody can
+    // put another function in its place, which would be told the names. With null the list stays.
+    function hide(hidden) {
+      if (hidden) { gone = empty(); all = empty(); some = false; }
+      for (var place in hidden) {
+        gone[place] = empty();
+        for (var i = 0; i < hidden[place].length; i++) { var name = lower(hidden[place][i]); gone[place][name] = all[name] = 1; some = true; }
+      }
+      here = location.pathname.toLowerCase();
+      watcher.disconnect();
+      if (marked && hidden) { document.querySelectorAll('[' + OFF + ']').forEach(function (box) { box.removeAttribute(OFF); }); marked = 0; }
+      if (some) {
+        nextLinks = following(links, checkLink); nextChats = following(chats, checkChat);
+        if (!ready) loading(); else { nextLinks(); nextChats(); watch(); }
+      }
+      if (hidden) document.dispatchEvent(new Event('bazaarshell-people')); // for repeats.js, without saying who, because the site's code could listen
+    }
+    Object.defineProperty(window, '__bazaarShellHide', { value: hide });
+    document.addEventListener('DOMContentLoaded', function () { ready = true; if (some) hide(null); }); // once more from the start, and from now on with the watcher
+    hide(prefs.hidden || {});
+    delete prefs.hidden;
+  })();
 
   if (prefs.flagged) insert(sheet(), '.comment:has(> .comment-header img[src*="badge_warning"])');
 

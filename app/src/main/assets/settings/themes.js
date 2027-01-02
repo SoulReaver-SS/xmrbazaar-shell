@@ -65,8 +65,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     }
     /** Whether your own picture takes the place of one this scene has anyway. */
     get places() { return this.season === 'lich' || this.season === 'zone'; }
-    /** Under which name your own picture is kept. The Zone has one for each of its wallpapers. */
-    get slot() { return this.id + (this.season === 'zone' ? '-' + (this.changes.wallpaper || 'truck') : ''); }
+    /** Under which name your own picture is kept. The Zone has one for each of its wallpapers, and All three takes that of the truck, which it replaced. */
+    get slot() { return this.id + (this.season === 'zone' ? '-' + (this.changes.wallpaper || 'all').replace('all', 'truck') : ''); }
     /** A copy shows the picture, cursor and music of the theme it came from until it has its own. */
     get slots() { return [this.slot, this.slot.replace(this.id, this.base)]; }
     chosen(choice) { return this.changes[choice.key] ?? this.usual(choice); }

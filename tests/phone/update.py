@@ -1,5 +1,31 @@
-"""An old version finds a newer one and installs it. Parts: silent, ask (Android 11 and older), real (the real release page)."""
+"""An old version finds a newer one and installs it. Parts: silent, ask (Android 11 and older), real (the real release page), and
+published: the app that people have now, from the release page, gets the one from this build over it. It has to keep everything."""
 from phone import *
+
+if PART=='published':
+    HAD={'theme':'dracula','hidden':'Mallory\nZed','trollbox_shown':'Zed','followed':'Alice\nDave','searches':'thinkpad','notes':json.dumps({'alice':{'name':'Alice','text':'Paid late','kind':'careful','changed':1760000000000}}),
+      'check_every':15,'message_detail':1,'hide_old':True,'hide_gone':True,'reconnect':False,'forum_icon':False,'trollbox_place':'left','trollbox_clear':40,'remind_every':60}
+    def kept(): # what is stored now and differs from before
+        out=[]
+        for k,v in HAD.items():
+            x=pref(k); now=html.unescape(x[2] or '') if isinstance(v,str) else x[1]
+            if now!=(str(v).lower() if isinstance(v,bool) else str(v)): out.append((k,v,now))
+        return out
+    def planned(): return len(re.findall(r'JOB #\S+: .*app\.bazaarshell|app\.bazaarshell/androidx\.work',sh('dumpsys jobscheduler')))
+    @step('the version that people have')
+    def _(): # without a network, because this one only knows the real site, and no build goes there
+        sh('svc wifi disable; svc data disable'); time.sleep(3); say(version()); put(''.join(B(k,str(v).lower()) if isinstance(v,bool) else I(k,v) if isinstance(v,int) else S(k,v) for k,v in HAD.items()))
+        settings('alerts'); shot('before'); settings('hidden'); r=inside('document.body.innerText'); ok('it has our settings','Mallory' in r and 'Zed' in r,r[:400]); ok('nothing changed by looking at them',not kept(),kept()); ok('checks are planned',planned()>0)
+    @step('the new one over it')
+    def _():
+        old=version(); r=adb('install','-r','apks/signed.apk'); new=version(); ok('it installs over the old one','Success' in r,r); ok('with a higher number',old!=new,(old,new)); say(old,new); time.sleep(8)
+        ok('everything is still stored before it was even opened',not kept(),kept())
+        fresh(); settings('hidden'); r=inside('document.body.innerText'); shot('hidden'); ok('the hidden people are there','Mallory' in r and 'Zed' in r,r[:400]); settings('notes'); r=inside('document.body.innerText'); ok('the note too','Alice' in r,r[:300])
+        settings('alerts'); r=inside("document.documentElement.className+document.body.innerText.slice(0,600)"); shot('alerts'); ok('and how often it checks','15' in r,r); ok('checks are still planned',planned()>0); ok('nothing was lost on the way',not kept(),kept())
+    @step('it opens')
+    def _():
+        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(8); r=texts(); shot('open'); ok('without a network it says so, and does not crash',any(re.search('No internet|Try again',t) for t in r),r[:10])
+    done(); sys.exit()
 
 def shade(): sh('cmd statusbar expand-notifications'); time.sleep(2)
 def screen(what): say('  ',what,texts('version|update|install|allow|download|work|github|newest|look')[:9])

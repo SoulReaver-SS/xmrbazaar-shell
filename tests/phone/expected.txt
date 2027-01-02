@@ -267,3 +267,13 @@
 + You have the newest version, 0\.1\.9\.
 == works with the daily check off
 + ^asked \['latest xmrbazaar-shell'\]
+
+# The update from the version people have. Its checks are in update.py itself.
+[update published]
+== the version that people have
++ ^ok   it has our settings
+== the new one over it
++ ^ok   it installs over the old one
++ ^ok   nothing was lost on the way
+== it opens
++ ^ok   without a network

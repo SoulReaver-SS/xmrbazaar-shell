@@ -169,7 +169,7 @@ The site itself works as always, so you can still log in and trade. Turn the swi
 ## In your browser on a PC
 
 <p align="center">
-<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with what alerts say and the unread count on the coin">
+<img src="docs/brave-alerts.png" width="49%" alt="The alert settings of the extension, with how often it checks and what alerts say">
 <img src="docs/brave-search.png" width="49%" alt="The forum search in the browser, with two posts that contain the words notifications and email">
 </p>
 <p align="center">
@@ -246,6 +246,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Search in the settings](FEATURES.md#the-settings), and other looks for them, automated tests only
 - [Backup](FEATURES.md#backup) of notes, hidden people, alert settings and themes in one file
 - [One switch](FEATURES.md#keep-every-feature-that-touches-my-account-off) that turns off everything that touches your account, and keeps the rest
+- [JavaScript-free mode](FEATURES.md#javascript-free-mode) that takes all of our scripts off the site's pages, automated tests only
 - [Small texts on the page](FEATURES.md#see-what-the-app-does) that say what the app just did, like reconnecting a chat, off at first
 - [Your own picture, fonts and music](FEATURES.md#your-own-picture-fonts-and-music) for any theme, and [codes to share one](FEATURES.md#share-a-theme), automated tests only
 - [Snow and rain](FEATURES.md#snow-and-rain) on any theme, off at first
@@ -299,7 +300,7 @@ You don't need to trust us with any of these files: read the code and build them
 
 ## Build it yourself
 
-[DESIGN.md](DESIGN.md) explains how the code fits together and why it was built this way, for anyone who wants to check it or keep working on it.
+[DESIGN.md](DESIGN.md) explains how the code fits together and why it was built this way, for anyone who wants to check it or keep working on it. [DESIGN-LOG.md](DESIGN-LOG.md) tells how the designs came to be.
 
 The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the results in `build/extension` for Brave and Chrome, and `build/firefox`.
 
@@ -399,18 +400,18 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 Quite a lot, and that is not ideal. Less of it would be easier to check, and some people keep JavaScript off for good reasons.
 
-- **Every page:** about 170 KB for hiding, links, notes, drafts, the forum and colors. A moving theme takes another 130 to 185 KB, and snow and rain 127 KB. A color scheme without them does not. The site's own: two small files, for the trollbox and its push notifications.
+- **Every page:** only what your settings need. In the extension that is about 290 KB as it comes, its own files included, and it was 780 before. A theme that moves adds between 130 and 210 KB. The site's own: two small files, for the trollbox and its push notifications.
 - **Messenger:** the same, and 9 KB that read who wrote. The site's own: all of it, because it encrypts and decrypts your chats on your device.
 - **Alerts, forum search:** none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else.
-- **Settings:** about 140 KB, one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet.
+- **Settings:** one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet.
 
 None of it is minified or loaded from somewhere else, and there are no libraries in it.
 
+- **[JavaScript-free mode](FEATURES.md#javascript-free-mode),** under Dev, takes all of ours off the site's pages. The extension still brings the colors of your theme, as a plain stylesheet. Alerts go on, and only say that there is a message.
 - **With the site's own JavaScript blocked** in Brave's settings, the extension goes on working: colors, themes, hiding, links and the notes on profiles. A change of who you hide then shows after you load the page again. Reading listings and the forum needs no JavaScript from the site either. In the app it can't be blocked.
-- **What could go:** colors and hiding are style rules in the end, and only a script puts them on the page. They could be made when the app is built and added without one. That would be the largest part people use every day. The moving themes could have a still version.
 - **What will stay:** a chat that is encrypted on your device needs code on your device. As long as the site's messenger is JavaScript, so is everything that touches a message. Names that become links, drafts and saved photos have to change the page or watch what you type, and that takes a script as well.
 
-This is a possible improvement and not a promise. [The design document](DESIGN.md#how-much-javascript-and-what-could-go) goes through it file by file, for whoever wants to start.
+[The design document](DESIGN.md#how-much-javascript-and-what-could-go) goes through it file by file, for whoever wants to bring it down further.
 
 ## Please read before you use it
 

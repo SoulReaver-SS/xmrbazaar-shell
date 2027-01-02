@@ -3,6 +3,7 @@
 This is for anyone who wants to check this code, change it, or take it over. It says how the parts fit together, why they are the way they are, what is easy to break, and how to build, test and release it.
 
 - What each feature does for people, and where the wish for it came from: [FEATURES.md](FEATURES.md)
+- How the designs came to be, what was tried and what was dropped: [DESIGN-LOG.md](DESIGN-LOG.md)
 - How to install it, and its limits: [README.md](README.md)
 - How to run the tests: [tests/README.md](tests/README.md)
 
@@ -259,7 +260,7 @@ Too much for a project whose users like to keep JavaScript off. It is there beca
 | Files | KB | When it loads | Needs a script? |
 |---|---|---|---|
 | `theme.js` | 14 | for themes that recolor, so not for the site's own two | **Not by itself.** In JavaScript-free mode the extension turns its work into a plain stylesheet, see [section 10](#colors). On other pages it stays. It has the colors there before the first thing shows, which a stylesheet put in from outside can't promise, and it adjusts to a changed site on the same page. Without it a page would get 5 percent less script |
-| `browse.js` | 39 | always | **Mostly.** Hiding people and the height of boxes is only CSS, with `:has()`. Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
+| `browse.js` | 39 | always | **Mostly.** The height of boxes is only CSS. Hiding people could be as well, but then the rules name them, and the site could read whom you hide. Links on names and numbers change the page, old listings and gone sellers have to be looked up, votes replace a page load |
 | `layout.js` | 5 | always | **No,** except for headings that link. The result is only CSS |
 | `people.js` | 11 | always | **Yes,** as long as notes have to stay out of the site's reach |
 | `forum.js`, `shell.js`, `trollbox.js`, `words.js` | 36 | always | **Yes.** Buttons, dots, the coin, the key backup, fullscreen, the rules for words. Which side the trollbox is on and what shines through is CSS |
@@ -533,6 +534,10 @@ There are two kinds. The older ones (`christmas`, `halloween`, `matrix`, `anonym
 - **Snow** is kept as heights in columns three pixels wide, one list for each thing it settles on (`ledge`). Pushing moves height sideways and rolls it into a ball. What lies on the ground is remembered for half an hour, so it doesn't start over on each page.
 - **Rain** (`storm`) is a canvas in front of the page. The drops know the same edges as the snow (`ledge`), splash there and leave water that gathers into hanging drops. The glow of the lightning is drawn once onto a small canvas and only stretched later, because drawing it at full size held up the page for half a second.
 - **Snow and rain on any theme** are options like the others (`Choice.SNOW`, `Choice.STORM`, season `weather`), off by default. `usual` turns them on for Christmas and Lich Witch. They also work with the site's own colors, where `theme` is `null`.
+- **The Zone** has three pictures, and `place` puts one behind the page. `SMALL` holds each of them 32 pixels wide as text in the code. That one is there at once, blurred, until the file is, so no page begins empty.
+  - **Upright screens** (`innerHeight >= innerWidth * 1.25`) get `zone/all.avif`: a part of each picture, 1290 pixels wide, below each other in heights of 235 : 215 : 235. From the left 85 % of the spare width is cut off the wheel, 62 % off the truck and 32 % off the forest. `stacked` draws them on a canvas as wide as the screen, from the top bar to the bottom one, each with an uneven edge (`edges`) that lets a little fog through. A short screen cuts some of their height, a very tall one some of their sides, and the fog stays as thin.
+  - **Wide screens** get one of the three, and only that file loads. `visit` picks it: another one when the site is opened or a page loads again, the same one from page to page. The tab remembers it. The app opens each page in a web view of its own, so there the last one counts if the page was opened from the site.
+  - Their strength is fixed and not worked out like for your own picture, because the contrast of text on them was measured together with the dark edge that `overPicture` puts around it. Where there is a lot to read, they stay back like any other.
 - **Your own background** works with every theme and stays on the device. The app answers `/__bazaar-shell/picture_…` itself, so the request never leaves the phone. The picture is made fainter until text on it reads well.
 - **Codes to share a theme** hold its name, what it is based on, colors and options, as text. `themes.js` checks every value against the options there are and leaves out the rest, so a code can't bring in an address, a style or a script.
 
@@ -549,7 +554,7 @@ Drawings that are not ours say where they are from and under which license, in t
 - Someone hidden everywhere is on `hidden` and on no other list. If a new place comes along, they are hidden there too, without converting anything.
 - Versions before 0.1.71 had only `hidden` and `listings_shown`. Their lists and backups mean the same as before.
 
-**On the page** it is one CSS rule per person and place, like `.forum-post:has(.forum-post-username a[href*="/user/NAME/" i])`. No script goes through the posts, so messages that arrive later are hidden before you see them. Two exceptions: a person's own profile stays readable, with a bar on top, and nothing about an order is ever hidden, since you could miss an address. Their trollbox messages stay hidden on those pages too.
+**On the page** everything that belongs to someone you hide gets a mark, and one rule hides what is marked (`PLACES` in `browse.js`). While a page comes in, new links are looked at once before each frame is drawn. After that a `MutationObserver` looks at what arrives, which also happens before the next frame. So nobody shows up first. It used to be a rule per person and place, with `:has()`. That was slow with many names, and it wrote them down for the site to read. Two exceptions: a person's own profile stays readable, with a bar on top, and nothing about an order is ever hidden, since you could miss an address. Their trollbox messages stay hidden on those pages too.
 
 **In alerts** the lists are asked again, for each kind.
 
@@ -557,7 +562,12 @@ Drawings that are not ours say where they are from and under which license, in t
 
 **Following and hiding** can go together: you can follow someone's listings and hide them in the trollbox. If everything they post was hidden, following brings that back, and hiding both their forum posts and listings ends following (`Prefs.setFollowed`, `Prefs.setHidden`).
 
-The site is not told about any of this. Its code on the page could work out who you hide, though, because they are missing and the rules have their names in them.
+**What the site could find out.** It isn't told about any of this. Its code on the page can see what is hidden there, so it could tell that you hide someone whose posts are on the page you look at. It could also add a post by any name and see whether it goes away. It can't read the list: until 0.1.108 the rules had all the names in them. Other lists:
+
+- **Flagged people, old listings, words in titles and the trollbox** never stood in a rule. What is hidden on the page shows, the words don't.
+- **Notes:** the site could see whose name has an icon and which one, never the text or who else has a note.
+- **People you follow** only matter for look-alike names. A warning on the page names the person it compares with, and that can be one you follow or noted.
+- **In the app** our code runs among the site's, so its code could swap the functions of the browser that ours calls, and listen. Hiding is written so that the names never go through one of those. The names and words in `names.js`, `people.js`, `browse.js` and `repeats.js` are not. In the extension our code is out of the site's reach altogether.
 
 ### Words
 
@@ -766,7 +776,7 @@ The app opens your account, so here is the short way to check the claims.
 
 Everything else is loading pages.
 
-**Can the site's code reach the app?** The line is deleted before the site's code runs, and only the top page may use it (`isMainFrame`). What comes in is compared with fixed words, and names with a pattern. What the site's code *can* see: that this app is in use, the storage names from section 15, who you hide, and which names have an icon.
+**Can the site's code reach the app?** The line is deleted before the site's code runs, and only the top page may use it (`isMainFrame`). What comes in is compared with fixed words, and names with a pattern. What the site's code *can* see: that this app is in use, the storage names from section 15, which things on the page are hidden and so whose, and which names have an icon. Not the list of people you hide, see section 11.
 
 **Can other apps reach it?** Exported are the start screen and the 31 icons that lead to it. It only opens links to `https://xmrbazaar.com`, or the app's own settings. Android's own messages, like a restart, go to receivers that are not exported. `PushReceiver` is, but only for Google Play services: it asks for a permission that nothing else can get.
 

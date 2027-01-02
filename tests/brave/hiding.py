@@ -1,4 +1,4 @@
-"""Hiding someone everywhere or only in some places. Without an argument all of it, or only: places, dialog, settings."""
+"""Hiding someone everywhere or only in some places. Without an argument all of it, or only: places, reach, dialog, settings."""
 import asyncio,json,sys,browser,site_copy
 from site_copy import S
 bad=[]
@@ -53,6 +53,15 @@ async def main():
         await put(only('x_1','trollbox','forum','listings')); await w.js("Shell.setFollowed('X_1',true)"); t('following brings back what they post',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['trollbox'],['X_1']])
         await w.js("Shell.setHidden('x_1',['trollbox','messages'])"); t('and both can go together',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['trollbox','messages'],['X_1']])
         await w.js("Shell.setHidden('x_1',['forum','listings'])"); t('hiding all they post ends following',await w.js("Shell.load().then(s=>[s.placesHidden('x_1'),s.followed])"),[['forum','listings'],[]])
+    if want('reach'):
+        # the names are nowhere in the page, and what the site's code can find are marks without a name
+        READ="document.adoptedStyleSheets.flatMap(s=>[...s.cssRules].map(r=>r.cssText)).concat([...document.styleSheets].flatMap(s=>{try{return [...s.cssRules].map(r=>r.cssText)}catch{return []}}),document.documentElement.outerHTML,JSON.stringify(localStorage),JSON.stringify(sessionStorage),Object.getOwnPropertyNames(window).filter(k=>/bazaar/i.test(k)).map(k=>String(window[k]))).join(' ').toLowerCase().includes('secretname')"
+        MARKS="document.querySelectorAll('[data-bazaar-shell-off]').length"
+        await put({**NONE,'hidden':'SecretName'}); await p.go('https://xmrbazaar.com/forum/topic/29/',1.2); t('a name you hide is nowhere on the page',(await p.js(READ),await p.js(MARKS)),(False,0))
+        add=lambda n: "document.querySelector('.main').insertAdjacentHTML('beforeend','<div class=\"forum-post\" id=\"new\"><div class=\"forum-post-username\"><a href=\"/user/%s/\">x</a></div>text</div>')"%n; there="getComputedStyle(document.getElementById('new')).display!=='none'"
+        await p.js("window.seen=[];(function f(){const e=document.getElementById('new');if(e)seen.push(getComputedStyle(e).display);requestAnimationFrame(f)})();"+add('secretname')); await asyncio.sleep(.3); t('someone who comes later is hidden, in every frame',await p.js("[...new Set(seen)].join()"),'none')
+        await p.js("document.querySelector('#new a').setAttribute('href','/user/Else/')"); await asyncio.sleep(.1); t('and shows when it turns into someone else',await p.js(there)); await p.js("document.getElementById('new').remove()")
+        await put(NONE); await asyncio.sleep(.35); t('nobody hidden, nothing marked',await p.js(MARKS),0)
     if want('dialog'):
         ALL=['Everything','Trollbox','Forum topics and posts','Comments and reviews','Their listings','Private messages']
         async def boxes(): return {v.split('Their chat')[0].strip():c for r,v,i,c in [(n['role']['value'],(n.get('name') or {}).get('value',''),0,next((q['value']['value'] for q in n.get('properties',[]) if q['name']=='checked'),None)) for n in (await p.cmd('Accessibility.getFullAXTree'))['nodes'] if n.get('role') and not n.get('ignored')] if r=='checkbox' and v}
