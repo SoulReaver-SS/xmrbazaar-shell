@@ -128,7 +128,7 @@ The site has no search for its forum. The app reads the public forum once and se
 <img src="docs/bazaar.png" width="19%" alt="Homepage in Night bazaar, with market stalls and lanterns that rise into the sky">
 <img src="docs/dandelion.png" width="19%" alt="Homepage in Dandelion, with dandelions and seeds that drift away in the dark">
 <img src="docs/manifesto.png" width="19%" alt="Homepage in Hacker Manifesto, with green binary behind the page and the text typing itself below">
-<img src="docs/zone.png" width="19%" alt="Homepage in The Zone, with an abandoned truck behind the page">
+<img src="docs/zone.png" width="19%" alt="Homepage in The Zone, with three photos below each other behind the page">
 </p>
 
 At first the app looks like the site's own dark mode. There are 52 color schemes, and 24 scenes with something going on behind the page. [Each can be changed](FEATURES.md#themes), and takes [your own picture, another font and music](FEATURES.md#your-own-picture-fonts-and-music). A short code lets you [share a theme](FEATURES.md#share-a-theme). [Snow and rain](FEATURES.md#snow-and-rain) can fall in all of them, and there are [31 app icons](FEATURES.md#app-icons).
