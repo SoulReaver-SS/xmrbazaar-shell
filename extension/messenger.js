@@ -6,7 +6,8 @@
   const SITE = 'https://xmrbazaar.com', NOTHING = { state: 'no', chats: null, marks: null };
 
   /** @param wish {texts: also what they wrote, check: whether reading the text made the site count it as read, skip: names, comma
-   *  between them, whose texts nobody asked for} */
+   *  between them, whose texts nobody asked for}. The names stay here, because the site's code could read what goes into the frame: it is
+   *  asked who wrote, and then only for the texts of the others. */
   function look(wish) {
     return new Promise((done) => {
       const frame = document.createElement('iframe');
@@ -19,14 +20,19 @@
         done(answer);
       };
       let silent;
+      const ask = (question) => frame.contentWindow.postMessage(question, SITE);
       const hear = (e) => {
         if (e.source !== frame.contentWindow || e.origin !== SITE || typeof e.data !== 'string') return;
         if (e.data === 'here') {
           clearTimeout(silent);
           silent = -1;
-          frame.contentWindow.postMessage({ id: 1, ...wish }, SITE);
+          ask({ id: 1, texts: false, check: false });
         } else if (e.data.startsWith('answer:')) {
-          try { end(JSON.parse(e.data.slice(7))); } catch { end(NOTHING); }
+          try {
+            const answer = JSON.parse(e.data.slice(7)), skip = String(wish.skip || '').toLowerCase().split(',');
+            const only = answer.id === 1 && (wish.texts || wish.check) ? (answer.chats || []).filter((c) => !skip.includes(String(c.name).toLowerCase())).map((c) => c.chat) : [];
+            if (only.length) ask({ id: 2, texts: wish.texts, check: wish.check, only: only.join() }); else end(answer);
+          } catch { end(NOTHING); }
         }
       };
       const busy = setInterval(() => Shell.tell({ busy: true }), 10000); // or the browser stops the background part, which waits for this

@@ -26,6 +26,7 @@ You can run all of it in your own copy: fork the repository and open **Actions**
 - [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
 - [names.mjs](names.mjs) gives [names.js](../app/src/main/assets/names.js) 3,000 made up names and checks who gets the warning about look-alikes. By hand: `node tests/names.mjs`.
 - [instant.mjs](instant.mjs) runs [listen.js](../app/src/main/assets/listen.js) with a made up connection and checks that it asks the site for a sign of life, tells the app about the answer only after every message, and sends nothing else. By hand: `node tests/instant.mjs`.
+- [messenger.mjs](messenger.mjs) plays the site's messenger that the alerts ask unseen: who wrote and what, and that nobody you hide is named to it. By hand: `node tests/messenger.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
 
 ## In a browser
@@ -118,7 +119,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Names for screen readers](../FEATURES.md#names-for-screen-readers) | `switches.py` |  | with TalkBack |
 | [Saved replies](../FEATURES.md#saved-replies) | `messenger.py`, `switches.py` |  |  |
 | [Save the key backup](../FEATURES.md#save-the-key-backup) |  | `features pages` | with your real keys |
-| [Hide people](../FEATURES.md#hide-people) | `hiding.py`, `who.py` | `alerts who`. Real site: `live hide` |  |
+| [Hide people](../FEATURES.md#hide-people) | `hiding.py`, `who.py`, `../messenger.mjs` | `alerts who`. Real site: `live hide` |  |
 | [Buttons on profiles](../FEATURES.md#buttons-on-profiles) | `page.py`, `everyday.py follow` | real site: `live people` |  |
 | [Private notes](../FEATURES.md#private-notes) | `notes.py` | real site: `live people` |  |
 | [Look-alike names](../FEATURES.md#look-alike-names) | `additions.py sellers`, `../names.mjs` | `features pages`. Real site: `live safe` |  |

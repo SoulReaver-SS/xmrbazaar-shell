@@ -65,6 +65,8 @@ jobs:
         run: node tests/names.mjs
       - name: The unseen messenger says it is still there, and nothing else
         run: node tests/instant.mjs
+      - name: The unseen messenger hears nothing about who you hide
+        run: node tests/messenger.mjs
       - name: What Mozilla checks before signing
         run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir build/firefox
       - uses: actions/upload-artifact@v7
