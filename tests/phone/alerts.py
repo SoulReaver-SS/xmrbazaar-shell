@@ -54,6 +54,15 @@ if part('instant'):
     @step('and with something unread from before')
     def _():
         world(unread={'aliceguid':2,'bobguid':1},items=['new'],last={'aliceguid':1004,'bobguid':1005},upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)); asked(); view('/',25); say('asked',asked()); show('before'); sh('input keyevent 3'); time.sleep(2); say('sent to',site('/__push',7)); time.sleep(7); show('after'); say('asked',asked())
+    @step('staying connected, the new way and the old one')
+    def _():
+        world(unread={},items=[],upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)+B('keep_log','true')); asked(); view('/',25); sh('input keyevent 3')
+        def look(way):
+            asked(); time.sleep(130); pings=[a for a in asked() if a.startswith('ws ')]; say(way,'sent to the messenger',pings)
+            say('sent to',site('/__push',7 if way=='new' else 8)); time.sleep(7); show(way); settings('dev'); switch('Instant messages the old way'); say(way,'now',pref('instant_old')); sh('input keyevent 3'); time.sleep(65)
+            for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines():
+                if 'instant messages' in l: say(way,'LOG',l[24:])
+        look('new'); look('old')
 if part('taps'):
     @step('an order, opened up')
     def _():

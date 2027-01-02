@@ -450,6 +450,7 @@ Messages are encrypted between people. The key sits in the site's storage on you
 | `__bazaarShellAutoReply(chat, text)` | sends one message the way the site's send button does | `replied:CHAT` or `notreplied:CHAT` |
 | `__bazaarShellMarkRead(id, chat)` | tells the site you have seen a chat | `answer:{id, ok}` |
 | `__bazaarShellAlive()` | whether the connection still lives | true or false, directly |
+| `__bazaarShellPing(number)` | sends the site's own ping right now | `pong:NUMBER` once the site answered, after every message that came before |
 
 It also says `here` once it is ready, and `message:{name, chat, text}` for each message that comes in. `state` is `yes`, `setup` when the site asks for the recovery code because this device has no key yet, or `no`.
 
@@ -457,7 +458,16 @@ It also says `here` once it is ready, and `message:{name, chat, text}` for each 
 
 **Decrypting** happens in that page, with the site's `pgp_decrypt_private_message`, on a copy of the message. The text goes to the alert and nowhere else. The key itself is never read, copied or stored by our code.
 
-**Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
+**Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute, or every 5 minutes in JavaScript-free mode, where nothing is connected. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
+
+What happens at a waking between two checks comes in two ways, see `stayConnected()` in [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt):
+
+- **The new way** asks the page to send the site's ping right away, with `InstantListener.ping()`. Once the answer is there, the phone may sleep again. Without an answer, or when a message came in meanwhile, it stays awake for 5 seconds.
+- **The old way**, with `instant_old` on, only looks whether the connection is open, with `InstantListener.verify()`, and always keeps the phone awake for 5 seconds.
+
+**Why the new one:** the site's 50 seconds are counted by a timer of the page, and those most likely stand still while the phone sleeps. Then 5 waking seconds a minute mean one ping in 10 minutes, and the site may have hung up long before. So the new way should save battery and lose fewer connections. Both is reasoned, not measured, which is why the old one is still there. When a connection counts as lost, and how long the app waits before it connects again, is the same in both. The ping is the only thing that is sent.
+
+**To compare them**, the log has one line at every check, made by [Wakings.kt](app/src/main/java/app/bazaarshell/Wakings.kt): which way, how often the phone woke up, how long it was kept awake, how often the site answered (or, the old way, the connection was open), how long the phone slept in between, and the battery. Each lost connection has a line of its own. One night with each way is enough to see the difference.
 
 **Auto reply** ([AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt)): once per person in 12 hours, never within 30 minutes after you used the messenger yourself, never to someone whose messages you hide, and never after restoring a backup until you turn it on again.
 
@@ -703,7 +713,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
 | Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `top_only`, `new_sellers`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `fit_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `js_free`, `simple_orders`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
+| Dev | `account_off`, `js_free`, `simple_orders`, `instant_old`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
 | What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `forum_read`, `unplugged`, `chats_since`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
@@ -987,6 +997,7 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 - **The first typo costs a moment.** The extension has to go through all words of the forum once for that.
 - **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`untested` in `settings/list.js`, FEATURES.md, README.md).
 - **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
+- **Staying connected for instant messages** has a new way that was never tried on a phone that really sleeps, see [section 9](#9-who-wrote-and-what-the-unseen-messenger). If the log of a few nights says it is the better one, `instant_old` and the old way can go.
 - **Colors in JavaScript-free mode** were only compared on made up pages, with a small part of the site's rules. On the real site look for spots that keep their old color, above all in the messenger, on orders and on the map.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
 - **Comments on listings by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments.

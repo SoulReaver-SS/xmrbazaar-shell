@@ -13,6 +13,7 @@
   window.addEventListener('visibilitychange', function (e) { e.stopImmediatePropagation(); }, true);
 
   var Native = window.WebSocket, socket = null, heard = 0;
+  var asked = null, busy = 0; // for __bazaarShellPing: the one without an answer yet, and how many new messages are still on their way to the app
   /** Stands in for the browser's WebSocket, to hear when a message arrives. */
   function Listening(url, protocols) {
     var ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
@@ -21,14 +22,25 @@
       heard = Date.now();
       ws.addEventListener('message', function (e) {
         heard = Date.now();
+        if (asked && asked.ws === ws) asked.answered = true;
         var data;
-        try { data = JSON.parse(e.data); } catch (err) { return; }
+        try { data = JSON.parse(e.data); } catch (err) { return pong(); }
         // 999999 marks something pushed live; everything else answers a request of the page itself.
         var message = data && data.id == 999999 && data.sender !== 'server' && data.message;
-        if (message && typeof message === 'object' && message.sender) setTimeout(report, 1500, message);
+        if (message && typeof message === 'object' && message.sender) {
+          busy++;
+          setTimeout(function () { report(message).catch(function () {}).then(function () { busy--; pong(); }); }, 1500);
+        }
+        pong();
       });
     }
     return ws;
+  }
+  /** Tells the app that the site answered its ping, but only after every message that came before, so the phone doesn't sleep on one. */
+  function pong() {
+    if (!asked || !asked.answered || busy) return;
+    app.postMessage('pong:' + asked.number);
+    asked = null;
   }
   Listening.prototype = Native.prototype;
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { Listening[k] = Native[k]; });
@@ -165,6 +177,19 @@
   // The site pings every 50 seconds and gets an answer, so five silent minutes means a dead line.
   window.__bazaarShellAlive = function () {
     return !!socket && socket.readyState === 1 && Date.now() - heard < 300000;
+  };
+
+  // The site's own ping, sent right now instead of every 50 seconds, because that clock stands still while the phone sleeps. The server
+  // answers everything, so whatever arrives after it is a sign of life. Nothing comes back when it can't be sent.
+  window.__bazaarShellPing = async function (number) {
+    try {
+      var me = messenger_globals, ws = socket;
+      if (!me.prepared_private_key) return; // the recovery code comes first
+      var packed = await pgp_prepare_server_message({ sender: me.user_guid, recipient: 'server', content: 'ping' }, { sender_prv: me.prepared_private_key });
+      if (!packed || ws !== socket || ws.readyState !== 1) return;
+      asked = { number: number, ws: ws, answered: false };
+      ws.send(JSON.stringify(packed));
+    } catch (e) { console.warn('Ping: ' + e.message); }
   };
 
   app.postMessage('here'); // from now on the app can ask
