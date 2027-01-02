@@ -14,7 +14,9 @@ So how did we end up in the fog? This is the story of that, in broad strokes. [D
 
 It began with alerts that didn't arrive. XmrBazaar has no app, so we put a shell around the real site. Logging in, encryption and orders stay the site's own. That makes us guests in somebody else's house, and it turned out that we had to learn how to behave like guests.
 
-For example, we walked in wearing amber. The first versions greeted everybody in the colors of an old terminal. Now a new install opens in [the site's own dark look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/05cfc0d), and the costumes stay in the closet until you ask.
+For example, we walked in wearing purple. [The very first version](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/f702b24) was pitch black and purple, and fifteen minutes later there were [forty color schemes](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/5f77297). The only thing that was clear was that it couldn't be purple. So we changed [into amber](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/dbada51), like an old terminal. Why amber? Nobody wrote it down.
+
+It took us another day to try [the look of the house itself](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/bd84f1b), and three more minutes to find [its dark one](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/05cfc0d). That is how a new install opens now, and the costumes stay in the closet until you ask.
 
 <p align="center">
 <img src="docs/log-amber.webp" width="70%" alt="The app's settings twice: amber on black, and orange and white on dark blue">
@@ -31,13 +33,17 @@ We [left the bell alone](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit
 
 ## A hat
 
-The app's icon was a parrot. A pirate parrot, to be fair. Whenever we wanted more choice, we added a parrot, until the list was mostly one bird in different paint.
+The app's icon was a parrot. A pirate parrot, to be fair. It came from a whole pirate logo, with arrows and letters and a skull, and at the size of an icon all of that turned to mush. Only the parrot survived. Then the arrows [came back](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/978f0a6), because they are how people know the site.
+
+Whenever we wanted more choice, we added a parrot, until the list was mostly one bird in different paint.
 
 So we drew other things. A moon. A doubloon. A neon sign. Then it got complicated, because we also wanted icons that look like the website's own logo, and this app is not official. People should see what it belongs to. They should also see that it doesn't.
 
 How do you draw that?
 
 With a hat, it turns out. We took the shape of the logo and put a pirate hat on the coin. It is a disclaimer with a skull on it. [The big one in the dark hat](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/17fe190) is now the face of the whole thing.
+
+The name went the same way. It was Bazaar Shell, and we wanted one that sounds less official. So we [added the name of the site to it](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/b1e4894), and two pluses. What the pluses stand for, nobody wrote down either.
 
 <p align="center">
 <img src="docs/log-coins.webp" width="90%" alt="Sketches of six round logos: three orange ones with a coin that wears a pirate hat, a dark blue one, a black one, and a cream one with a parrot">
@@ -46,7 +52,7 @@ With a hat, it turns out. We took the shape of the logo and put a pirate hat on 
 
 ## Weather
 
-At first a theme was a set of colors. Then it snowed.
+At first a theme was a set of colors. Then it snowed. The first snow was so faint that you could miss it, so we made [more of it](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/588bbc9).
 
 The snow settles on things. It [gets deeper the longer you stay](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/ddf0920). You can roll it into a ball. And on some phones it didn't fall at all, which looked like a bug and wasn't one. People had switched off Android's animations, because that makes a phone feel faster. The phone was telling us: no movement, please.
 
@@ -57,6 +63,25 @@ After that there was no stopping it. The camels of Silk Road learned [to walk](h
 <p align="center">
 <img src="docs/log-monitor.webp" width="70%" alt="The Cypherpunk 1993 theme on a phone twice: with the frame of an old monitor that cuts off the letters at both sides, and without the frame">
 <br><em>With the monitor, and without. On the left, look at the first letter of "Browse".</em>
+</p>
+
+Not everything got that far. Two themes about Monero never made it past the draft. One had piles of coins, and looked like a casino. The other was a mine, and looked like a mobile game.
+
+## Barely there
+
+When a listing has no photo, the site shows a gray box. It is the same gray box every time. We thought that we could do better than a gray box.
+
+First it became [a camera](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/a0dd993). Seven cameras, in fact. Then we looked at what was behind the boxes, and about half of it was people offering work. A camera doesn't say much about a translator.
+
+So every kind of listing got [a drawing of its own](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/01a9070), in color. A toolbox, a briefcase, a shop. Auctions got a gavel, and nobody could tell that it was a gavel, so they got [another one](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/023d98f).
+
+Then we tried it with very little. Thin lines with an orange dot. Filled shapes with a dot. And a third set in plain gray, which we called barely there.
+
+[Barely there](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/bbb8d3b) won. What was wrong with the orange dot, nobody wrote down. But this is how we replaced the gray box: with a box that has a few gray lines in it.
+
+<p align="center">
+<img src="docs/log-gray.webp" width="85%" alt="The same four listings without a photo, twice: with colorful drawings of a toolbox, a briefcase, a house and banknotes, and with thin gray line drawings of a bell, a briefcase, a house and a banknote">
+<br><em>In color, and barely there. The listings are made up.</em>
 </p>
 
 ## The film
@@ -112,7 +137,9 @@ And now that the dot was right, the cats were wrong. Only their eyes went after 
 
 ## The icicle
 
-Christmas night had a candy cane for a pointer, and it was clumsy. We drew four others and liked the icicle. It did look a little like a paper plane. So we improved it. We gave it snow, and more icicles.
+Pointers have a way of changing their mind here. Silk Road had a camel, and [now](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/c3ba8fd) it has a dagger. Mr. Robot had a mask, and now it has a USB stick. Sovereign Individual had a crown, and the book is about people who don't need a king. It is a compass now.
+
+Christmas night had a candy cane, and it was clumsy. We drew four others and liked the icicle. It did look a little like a paper plane. So we improved it. We gave it snow, and more icicles.
 
 You may see where this is going. The simple one is back. It is darker now, because it is night there.
 
@@ -133,6 +160,8 @@ Short lines need somewhere to put the rest, and that is the little question mark
 <img src="docs/log-marks.webp" width="55%" alt="A question mark in a circle beside a switch, three times on light and three times on dark, fainter each time">
 <br><em>As it was, 60 percent, and 70.</em>
 </p>
+
+We also drew the settings as something much older. [Four times](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/b925c0e), in fact: an office PC from 1995, the setup screen of an old PC, a black and white desktop from 1984 and a handheld game from 1989. Our favorite was the office PC. Then we kept all four. What we left out are its buttons for Cancel and Apply, because only the look is old.
 
 And once, we put small arrows behind the headings of the homepage, to show that you can press them. Nobody had asked for arrows. They are gone. The headings still work.
 
@@ -186,4 +215,4 @@ It would be nice to say that we had a method. Looking back, it is mostly the sam
 
 ---
 
-*The first days went by fast, and not every reason was written down, so there are gaps. We will fill them as we find them. Until then there is [the full history](https://github.com/SoulReaver-SS/xmrbazaar-shell/commits/main). Whose artwork we use, and under which license, is in [FEATURES.md](FEATURES.md#themes).*
+*The first days went by fast, and not every reason was written down. Where we don't know why, we say so or leave it out. And there is [the full history](https://github.com/SoulReaver-SS/xmrbazaar-shell/commits/main). Whose artwork we use, and under which license, is in [FEATURES.md](FEATURES.md#themes).*
