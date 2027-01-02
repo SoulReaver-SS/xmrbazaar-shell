@@ -22,7 +22,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 Real Android notifications for messages, orders, forum replies and the rest, checked every 5 to 60 minutes. Quiet hours, and an optional reminder until you have read them. **Send a test alert** in the settings shows whether they reach you, without waiting for a real one. In the app these alerts are off until you pick a speed under Alerts. The extension checks every 15 minutes from the start.
 
 <p align="center">
-<img src="docs/alert-messages.webp" width="62%" align="top" alt="Alerts with a message from Bob, two messages from Alice, a review and an order, with the buttons Mark as read and Remind me in an hour">
+<img src="docs/alert-messages.webp" width="62%" align="top" alt="Alerts with two messages from Alice, a message from Bob, an order and a review, each with the buttons Mark as read and Remind me in an hour">
 </p>
 
 - **Why:** The site's emails either come soon or never, and its own push notifications don't start, see [below](#native-notifications).
