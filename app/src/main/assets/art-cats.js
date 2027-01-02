@@ -358,8 +358,8 @@ var ART = {
     if (s.nest && this.holds(s.nest, all, T)) return s.nest;
     const { phone, w, h } = T, Y = this.from, dy = Y - window.scrollY, over = this.above(T).map((a) => ({ x: a.x, r: a.r, y: a.y + Y, b: a.b + Y }));
     // those beside the page reach up to where the words begin, and stay there while the page scrolls
-    const x0 = s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 4, near = phone ? 0.24 : 0.6, side = phone ? 1 : 0.95, part = [x0, w - x0, Y + T.top + 4, Y + Math.min(T.floor, h) - 4];
-    const look = (sizes, busy) => {
+    const x0 = s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 4, near = phone ? 0.24 : 0.6, side = phone ? 1 : 0.95, view = [x0, w - x0, Y + T.top + 4, Y + Math.min(T.floor, h) - 4];
+    const look = (sizes, busy, part = view) => {
       const room = phone ? [3, 3] : [8, 6]; // on a phone it stands beside a heading, between two rows
       let grid = this.grid(busy, part, ...room);
       for (const [r, hole] of sizes) {
@@ -379,7 +379,7 @@ var ART = {
     let n = look(sizes, busy);
     if (aside && (!n || aside.r > n.r * 1.2)) n = aside; // where it can be larger
     if (n && !n.fixed && band) { const both = look([[n.r, n.hole]], busy.concat(band)); if (both) n = both; }
-    n = n || this.makeRoom(phone ? 21 : 32, T, (r) => look([[r, true]], this.taken(T).concat(over))) || look([[small, true], [small + 2, 'below'], [small + 4, false], [small, false]], busy);
+    n = n || this.makeRoom(phone ? 21 : 32, T, (r, y0, y1) => look([[r, true]], this.taken(T).concat(over), [view[0], view[1], Math.max(view[2], y0), Math.min(view[3], y1)])) || look([[small, true], [small + 2, 'below'], [small + 4, false], [small, false]], busy);
     if (!n && s.nest && !this.used && !all.some((a) => a.x < s.nest.x + s.nest.wide && a.r > s.nest.x && a.y < s.nest.y + s.nest.high && a.b > s.nest.y)) n = s.nest; // no place left beside something large. It waits behind it
     if (n) { s.nest = n; n.gap = !!this.gap; }
     if (!s.first) s.first = n;
@@ -403,7 +403,7 @@ var ART = {
   },
   /** Nothing is free, like among listings on a phone. So a row of the page moves down a little, and the cat stands in front of it. When the cat follows, that is as low as it fits, so that hardly anything moves. */
   makeRoom(r, T, look) {
-    const main = document.querySelector('.main'), all = this.taken(T), need = this.nestOf(r, true).high + 20, rows = [], Y = window.scrollY, from = this.from + T.top, end = this.from + Math.min(T.floor, T.h) - need, late = this.used && this.follows(T);
+    const main = document.querySelector('.main'), all = this.taken(T), need = this.nestOf(r, true).high + (T.phone ? 16 : 30), rows = [], Y = window.scrollY, from = this.from + T.top, end = this.from + Math.min(T.floor, T.h) - need, late = this.used && this.follows(T);
     if (!main || late && /^(INPUT|TEXTAREA)$/.test((document.activeElement || main).tagName)) return null; // not while you write
     const row = (els, prop) => {
       const y = Math.min(...els.map((el) => el.getBoundingClientRect().top)) + Y;
@@ -428,10 +428,10 @@ var ART = {
     const card = main.querySelector('.listings-product,.forum-post,.forum-topic'), list = card ? card.getBoundingClientRect().top + Y : 0, at = late ? end : list > from && list < end ? list : this.from + T.h * 0.24; // best right above the first listing
     const first = rows[0], far = (one) => Math.abs(one.y - at);
     const some = rows.slice().sort((a, b) => far(a) - far(b)).slice(0, 4).concat(first && !late ? [first] : []); // right below the bar at the top nothing is in the way
-    for (const { els, prop } of some) {
+    for (const { els, prop, y } of some) {
       this.gap = els.map((el) => [el, prop, el.style.getPropertyValue(prop), (parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0) + need + 'px']);
       this.gap.forEach(([el, , , much]) => el.style.setProperty(prop, much, 'important'));
-      const n = look(r);
+      const n = look(r, y - 16, y + need + 8); // right there
       if (n) return n;
       this.roomy();
     }
@@ -447,6 +447,7 @@ var ART = {
   /** You scrolled and stopped, and it comes along. It looks once, and only if it is out of sight or something lies over it. */
   follow(s, T) {
     const n = s.nest, Y = window.scrollY, root = document.documentElement;
+    this.from = Y;
     if (n && n.fixed || T.look.box === false || root.classList.contains('bz-chat') || n && n.y - Y >= T.top && n.y + n.high - Y <= Math.min(T.floor, T.h) && this.holds(n, s.all, T)) return;
     // what you read stays where it is, also when the room further up closes
     let mark = null;
