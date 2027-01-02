@@ -2,7 +2,7 @@
 
   python themes.py schemes 1/2   the color schemes, here the first half of them
   python themes.py scenes 1/2    the themes with a scene, on a PC and on a phone
-  python themes.py paper 1/2     the paper cat is in view and nothing is in front of it: each kind of page in six sizes, by night or by day
+  python themes.py paper 1/6     the paper cat is in view and nothing is in front of it: each kind of page in six sizes, by night and by day
   python themes.py options 1/3   each choice of each theme that only this theme has, and the ones they all have on five of them
 
 What goes wrong on a page ends up in the extension's log, with its cause, so that is where this looks."""
@@ -62,8 +62,8 @@ async def main():
                     if what=='scenes' and wide and kind=='home' and not r['scene']: bad.append((kind,'no scene'))
             bad+=await wrong(); ok(t['id']+', on each kind of page',not bad,bad)
     if what=='paper':
-        t=('cats','cats-day')[n-1]; done=0
-        for path,kind in [(v,k) for k,v in KINDS.items() if k!='messages']:
+        t=('cats','cats-day')[n%2]; done=0 # each part has one of the two and some of the pages. No theme draws anything on orders and the site's settings, see calm in season.js
+        for path,kind in [(v,k) for k,v in KINDS.items() if k not in ('messages','order','settings of the site')][(n-1)//2::of//2]:
             bad=[]
             for w_,h_ in ((360,640),(411,860),(820,1180),(1280,720),(1920,1000),(2560,1300)):
                 follows=w_>=800; await p.cmd('Emulation.setDeviceMetricsOverride',width=w_,height=h_,deviceScaleFactor=1,mobile=False)

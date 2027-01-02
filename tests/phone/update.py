@@ -24,7 +24,7 @@ if PART=='published':
         settings('alerts'); r=inside("document.documentElement.className+document.body.innerText.slice(0,600)"); shot('alerts'); ok('and how often it checks','15' in r,r); ok('checks are still planned',planned()>0); ok('nothing was lost on the way',not kept(),kept())
     @step('it opens')
     def _():
-        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(8); r=texts(); shot('open'); ok('without a network it says so, and does not crash',any(re.search('No internet|Try again',t) for t in r),r[:10])
+        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(8); r=texts(); shot('open'); ok('without a network it says so, and does not crash',any(re.search("No internet|didn't load",t) for t in r),r[:10])
     done(); sys.exit()
 
 def shade(): sh('cmd statusbar expand-notifications'); time.sleep(2)
