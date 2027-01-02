@@ -18,8 +18,12 @@ themes.py scenes 1/2
 themes.py scenes 2/2
 themes.py schemes 1/2
 themes.py schemes 2/2
-themes.py paper 1/2
-themes.py paper 2/2
+themes.py paper 1/6
+themes.py paper 2/6
+themes.py paper 3/6
+themes.py paper 4/6
+themes.py paper 5/6
+themes.py paper 6/6
 themes.py options 1/3
 themes.py options 2/3
 themes.py options 3/3
