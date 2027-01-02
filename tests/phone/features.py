@@ -31,6 +31,12 @@ def came(title,seconds=40):
     return []
 if part('pages'):
     sh('cmd uimode night yes'); world(pages=PAGES)
+    @step('names out of reach')
+    def _():
+        # The site's code shares the page with ours here. It gets to change functions ours might call, and then looks for the names.
+        site_at('/',S('hidden','Newbie\nSecretName'),9); ok('someone you hide is gone',until("[...document.querySelectorAll('.listings-product')].filter(e=>/Newbie/.test(e.textContent)&&getComputedStyle(e).display!=='none').length",0)==0)
+        r=page("(()=>{const got=[];for(const [o,k] of [[Array.prototype,'forEach'],[Array.prototype,'indexOf'],[Set.prototype,'has'],[String.prototype,'toLowerCase'],[Element.prototype,'matches'],[Element.prototype,'querySelectorAll']]){const was=o[k];o[k]=function(...a){try{got.push(typeof this==='string'?this+'':Array.isArray(this)?JSON.stringify(this):'',a.map(String).join())}catch{}return Reflect.apply(was,this,a)}}const d=document.createElement('div');d.innerHTML='<div class=\"comment\"><div class=\"comment-header\"><a href=\"/user/Zed/\">x</a></div></div>';document.body.append(d);window.__got=got;let fixed=true;try{window.__bazaarShellHide=()=>{};fixed=!/=> *\\{\\}/.test(String(window.__bazaarShellHide))}catch{}return fixed})()"); ok('nobody can take the place of the function that gets the names',r is True,r); time.sleep(1)
+        r=page("(window.__got.join(' ')+document.adoptedStyleSheets.flatMap(s=>[...s.cssRules].map(r=>r.cssText)).join(' ')+document.documentElement.outerHTML+JSON.stringify(localStorage)).toLowerCase().includes('secretname')"); ok('a name that is not on the page can\'t be read',r is False,r)
     @step('sellers')
     def _():
         site_at('/',wait=9); r=until("[...document.querySelectorAll('.bazaar-shell-new')].map(s=>s.closest('.listings-product').querySelector('a[href*=\"/user/\"]').textContent).join()",'Newbie'); ok('a sprout for who joined this month',r=='Newbie',r); ok('a look-alike of JAnon is marked',count('.bazaar-shell-alike')==1,count('.bazaar-shell-alike')); shot('sellers')

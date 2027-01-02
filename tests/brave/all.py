@@ -54,6 +54,7 @@ alerts.py
 drafts.py
 first.py
 hiding.py places
+hiding.py reach
 hiding.py dialog
 hiding.py settings
 notes.py

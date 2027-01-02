@@ -6,15 +6,14 @@
 // go for everything that arrived together. With the box closed it does nothing, unless you save the chat or watch for words.
 //
 // Expects app, the channel to the app, and prefs = {chat: {repeats: boolean, words: lines to hide, save: whether messages are
-// saved, watch: lines to alert about}, hidden: {trollbox: names of people you hide there}}.
+// saved, watch: lines to alert about}, isHidden: from browse.js}.
 (function () {
   'use strict';
   var want = prefs.chat || {}, hides = want.repeats || (want.words || []).length > 0, hands = want.save || (want.watch || []).length > 0;
   if (window.top !== window || window.__bazaarShellRepeats || !app || !(hides || hands)) return;
   window.__bazaarShellRepeats = true;
   var rules = globalThis.__bazaarShellWords, HIDDEN = 'bazaar-shell-said', WAITS = 'bazaar-shell-waits', ALL = 'bazaar-shell-said-all', WAIT = 800;
-  function names(all) { return (all && all.trollbox || []).map(function (name) { return name.toLowerCase(); }); }
-  var hidden = names(prefs.hidden), box, list, line = null, seen = new Set(), handed = new Set(), waiting = new Map(), timer = 0;
+  var box, list, line = null, seen = new Set(), handed = new Set(), waiting = new Map(), timer = 0;
   var sheet = new CSSStyleSheet();
   sheet.replaceSync('html:not(.' + ALL + ') .' + HIDDEN + '{display:none!important}.' + ALL + ' .' + HIDDEN + '{opacity:.55}.' + WAITS + '{visibility:hidden}' +
     '#bazaar-shell-said-line{display:block;width:100%;margin:0;padding:5px 8px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:center;text-decoration:underline;opacity:.85;cursor:pointer}');
@@ -26,7 +25,7 @@
   /** The text, with its line breaks. The site makes them <br>, and without them two words would stick together. */
   function words(el) { return Array.prototype.map.call(el.childNodes, function (n) { return n.nodeName === 'BR' ? '\n' : n.textContent; }).join(''); }
   /** Whether it is by someone you hide. Those have a rule of their own in browse.js, and are neither counted nor asked about. */
-  function gone(name) { return hidden.indexOf(name.toLowerCase()) >= 0; }
+  function gone(name) { return prefs.isHidden('trollbox', name); }
   /** What a message says: {el, id, name, text, mine}. */
   function read(el) {
     var id = Number(el.getAttribute('data-msg-id')), name = el.querySelector('.trollbox-message-username a'), text = el.querySelector('.trollbox-message-content');
@@ -114,7 +113,7 @@
   }
 
   // Someone you hide or show again while the page is open.
-  document.addEventListener('bazaarshell-people', function () { hidden = names(prefs.hidden); if (list) soon(); });
+  document.addEventListener('bazaarshell-people', function () { if (list) soon(); });
 
   document.addEventListener('DOMContentLoaded', function () {
     box = document.querySelector('.trollbox');
