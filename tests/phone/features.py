@@ -183,8 +183,6 @@ if part('looks'):
     @step('the new themes')
     def _():
         put(BASE)
-        try: view('/',9); page('1')
-        except Exception as e: say('once more after',repr(e)); time.sleep(25) # as in begin(): a new emulator updates itself and takes the app down
         for th,light in (('cryptonote',1),('solarpunk',1),('lunarpunk',0),('citizenfour',1),('cats',0),('cats-day',1),('zone',0)):
             put(S('theme',th)+B('keep_log','true')); view('/',10); r=page(SCENE); ok(th,isinstance(r,dict) and r['n']>0 and r['mode']==('light' if light else 'dark') and r['wide']<=0,r); shot(th); r=log('ERROR'); ok('  without an error',not r,r[:3]); ok('  and the app is still there',bool(sh('pidof app.bazaarshell').strip()))
     @step('a theme that changes by the hour')

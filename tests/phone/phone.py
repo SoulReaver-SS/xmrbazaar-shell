@@ -57,7 +57,7 @@ def step(name):
     def w(f):
         say('==',name)
         try: f()
-        except Exception as e: say('ERROR',name,repr(e)); shot('error')
+        except Exception as e: say('ERROR',name,repr(e)); say('  the app runs:',bool(sh('pidof app.bazaarshell').strip()),'its last end:',gone()); shot('error')
         c=adb('logcat','-b','crash','-d')
         if 'bazaarshell' in c: say('CRASH in',name,'\n',c[-3500:]); adb('logcat','-b','crash','-c')
     return w
@@ -97,10 +97,18 @@ def ours(js):
 def tunnel(): # the phone's way to the pretend site. It goes when the connection to an emulator drops for a moment, and doesn't come back by itself
     if REAL or 'tcp:8080' in adb('reverse','--list'): return
     say('  the way to the pretend site was gone, once more'); adb('reverse','tcp:8080','tcp:8080')
+# Why the app's last process ended, as Android noted it, for example "reason=12 (DEPENDENCY DIED) ... description=...".
+def gone():
+    r=sh('dumpsys activity exit-info app.bazaarshell'); return ' '.join((re.search(r'(reason=.*?description=[^\n]*)',r,re.S) or [0,r[:300]])[1].split())
 def view(u,wait=10):
     tunnel()
     if REAL: time.sleep(random.uniform(1,5)) # nobody opens pages like a clock
-    go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
+    for again in (False,True):
+        go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait)
+        if sh('pidof app.bazaarshell').strip(): break
+        why=gone(); say('  the app is gone:',why)
+        if again or 'DEPENDENCY DIED' not in why: break # a new emulator updates its Play services, and Android then ends every app that uses them. Nothing else gets a second try
+    calm()
     if REAL: visited(u)
 # On the real site every page counts, with all it loads, and the first sign that the site has enough ends the test. See real.py.
 REAL=SITE.startswith('https://xmrbazaar.com'); VISITS=os.environ.get('VISITS','visits.json')

@@ -40,13 +40,13 @@ if part('settings'):
     def _():
         put(DEFAULT+EVERY+HIDDEN+S('followed','Alice\nDave')+S('searches','thinkpad')); go('SettingsActivity'); time.sleep(3); tidy(); time.sleep(1); shot('settings'); say(texts())
         turn('listings')
-        shot('switches'); put(DEFAULT+EVERY+S('settings_look','pictures')); turn('listings'); shot('switches_pictures')
+        shot('switches'); put(DEFAULT+EVERY+S('settings_look','pictures')); turn('browsing'); shot('switches_pictures')
         turn('alerts')
         ask('at','^What message alerts say$',True); time.sleep(1); shot('say')
     @step('hidden people')
     def _():
         put(DEFAULT+EVERY+S('settings_look','office')); fresh(); go('SettingsActivity'); time.sleep(4); tidy(); time.sleep(1); shot('settings_retro')
-        put(S('theme','amber')+EVERY+S('settings_look','text')+B('account_off','true')); turn('dev'); shot('account_switch'); turn('chats'); shot('account_off')
+        put(S('theme','amber')+EVERY+S('settings_look','text')+B('account_off','true')); turn('dev'); shot('account_switch'); turn('messages'); shot('account_off')
         put(DEFAULT+EVERY+HIDDEN); turn('hidden'); shot('hidden'); hide_someone('Dave'); say(texts()); tap('^(Hide|OK|Next|Go on)$',0,2); tidy(); time.sleep(1); shot('hide_ask'); say(texts())
     @step('hours')
     def _():
