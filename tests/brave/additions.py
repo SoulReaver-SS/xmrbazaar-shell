@@ -351,11 +351,15 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
             await save(o); await asyncio.sleep(.5); await p.go(SITE+'/',1.2); a,b2=await mine(),await needed('/'); ok(f'exactly what it needs with {o}',a==b2,(a,b2))
         await save({'look_alikes':None,'keep_drafts':None})
         for path in ('/forum/','/messenger/'): S['pages'][path]=M.page('<p>x</p>'); await p.go(SITE+path,1); a,b2=await mine(),await needed(path); ok('and on '+path,a==b2 and ('write.js' in a)==(path=='/forum/') and ('access.js' in a)==(path=='/messenger/'),(a,b2))
-        await p.go(SITE+'/',1.2); await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'theme':'cats'}); await asyncio.sleep(2.5); a=await mine(); ok('a theme picked while the page is open brings its drawings','art-cats.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
+        await p.go(SITE+'/',1.2); await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'theme':'cats'})
+        for _ in range(40): # a slow computer needs a moment for the first drawing
+            await asyncio.sleep(.25)
+            if await p.js("document.querySelectorAll('.bz').length")>0: break
+        a=await mine(); ok('a theme picked while the page is open brings its drawings','art-cats.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
         # as if the page had been quicker than the registration
         await w.js("chrome.scripting.getRegisteredContentScripts({ids:['page']}).then(([x])=>chrome.scripting.updateContentScripts([{id:'page',js:x.js.filter(f=>!/art-|season|names/.test(f))}])).then(()=>1)"); await p.go(SITE+'/',1.8); a=await mine(); ok('what is missing comes late, and still works','art-cats.js' in a and 'names.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
         # and as if the browser had forgotten everything
-        await w.js("chrome.scripting.unregisterContentScripts().then(()=>chrome.storage.session.remove('begun')).then(()=>{registering=new Promise(r=>globalThis.goOnNow=r);return 1})"); await p.go(SITE+'/',.8); ok('without a registration a page is the site\'s own',not await p.js(button)); await w.js('goOnNow();begin().then(()=>1)'); await asyncio.sleep(1.5); ok('the background part brings the code back into it',await p.js(button)); await p.go(SITE+'/',1); ok('and into the next page',await p.js(button))
+        await asyncio.sleep(.6); await w.js("(async()=>{const before=registering;registering=new Promise(r=>globalThis.goOnNow=r);await before;await chrome.scripting.unregisterContentScripts();await chrome.storage.session.remove('begun');return 1})()"); await p.go(SITE+'/',.8); ok('without a registration a page is the site\'s own',not await p.js(button)); await w.js('goOnNow();begin().then(()=>1)'); await asyncio.sleep(1.5); ok('the background part brings the code back into it',await p.js(button)); await p.go(SITE+'/',1); ok('and into the next page',await p.js(button))
     if what=='jsfree':
         await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
         await save({'theme':'amber','hidden':'Bob','report_cards':True}); await asyncio.sleep(.4); await p.go(SITE+'/',1.2); bob="getComputedStyle([...document.querySelectorAll('.listings-product')].find(c=>/Bob/.test(c.textContent))).display"

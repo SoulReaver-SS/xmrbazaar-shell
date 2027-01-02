@@ -562,7 +562,7 @@ Drawings that are not ours say where they are from and under which license, in t
 
 **Following and hiding** can go together: you can follow someone's listings and hide them in the trollbox. If everything they post was hidden, following brings that back, and hiding both their forum posts and listings ends following (`Prefs.setFollowed`, `Prefs.setHidden`).
 
-**What the site could find out.** It isn't told about any of this. Its code on the page can see what is hidden there, so it could tell that you hide someone whose posts are on the page you look at. It could also add a post by any name and see whether it goes away. It can't read the list: until 0.1.108 the rules had all the names in them, and the unseen messenger was told whose texts to leave alone. Now that one is asked who wrote, and then only for the texts of the others. Other lists:
+**What the site could find out.** It isn't told about any of this. Its code on the page can see what is hidden there, so it could tell that you hide someone whose posts are on the page you look at. It could also add a post by any name and see whether it goes away. It can't read the list: up to 0.1.106 the rules had all the names in them, and the unseen messenger was told whose texts to leave alone. Now that one is asked who wrote, and then only for the texts of the others. Other lists:
 
 - **Flagged people, old listings, words in titles and the trollbox** never stood in a rule. What is hidden on the page shows, the words don't.
 - **Notes:** the site could see whose name has an icon and which one, never the text or who else has a note.
