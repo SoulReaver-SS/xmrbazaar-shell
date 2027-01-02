@@ -311,8 +311,8 @@ var ART = {
   },
   /** Something in front of a place in the window that you can't see through, like the box of a form, or null. least: how wide it has to be to count */
   cover(x, y, w, h, least = 0) {
-    const seen = new Set();
-    for (let j = 0; j <= 4; j++) for (let i = 0; i <= 8; i++) for (const el of document.elementsFromPoint(x + w * i / 8, y + h * j / 4)) {
+    const seen = new Set(), rows = Math.max(4, Math.ceil(h / 30)); // so that no low banner gets between two of them
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= 8; i++) for (const el of document.elementsFromPoint(x + w * i / 8, y + h * j / rows)) {
       if (seen.has(el) || el.matches('html,body,.main,.bz')) continue;
       seen.add(el);
       const c = getComputedStyle(el);
@@ -338,8 +338,8 @@ var ART = {
       return best;
     };
   },
-  /** With its hole beside it, or 'below' it where it is narrow. Alone only where nothing else works. */
-  nestOf: (r, hole) => ({ r, hole, wide: r * (hole === true ? 5.5 : 3.55), high: r * (hole === 'below' ? 6.5 : 4.15) }),
+  /** With its hole beside it, or 'below' it where it is narrow. Alone only where nothing else works. more: how much longer the sheet is, for what it says. */
+  nestOf: (r, hole, more = 0) => ({ r, hole, more, wide: r * (hole === true ? 5.5 : 3.55), high: r * (hole === 'below' ? 6.5 : 4.15) + more }),
   /** Whether the place it has is still free. */
   holds(n, all, T) {
     const X = n.fixed ? 0 : window.scrollX, Y = n.fixed ? 0 : window.scrollY, x = n.x - X, y = n.y - Y, over = (a, by) => a.x < x + n.wide - by && a.r > x + by && a.y < y + n.high - by && a.b > y + by;
@@ -363,8 +363,8 @@ var ART = {
     const look = (sizes, busy, part = view) => {
       const room = phone ? [3, 3] : [8, 6]; // on a phone it stands beside a heading, between two rows
       let grid = this.grid(busy, part, ...room);
-      for (const [r, hole] of sizes) {
-        const n = this.nestOf(r, hole), low = phone && r < 19 ? Y + h * 0.45 : Infinity; // a small one is for the heading, not for a gap further down
+      for (const [r, hole, more] of sizes.flatMap((one) => (one.length > 2 ? [one] : [...new Set([this.longer(...one, T), 0])].map((m) => [...one, m])))) { // with room for the words below it, if it can
+        const n = this.nestOf(r, hole, more), low = phone && r < 19 ? Y + h * 0.45 : Infinity; // a small one is for the heading, not for a gap further down
         for (let tries = 0; tries < 9; tries++) {
           const at = grid(n.wide, n.high, (x, y) => -Math.abs(y - Y + n.high / 2 - near * h) / h - Math.abs(x + n.wide - side * part[1]) / w);
           if (!at || at[1] + n.high > low) break;
@@ -379,7 +379,7 @@ var ART = {
     const aside = this.besides(s, T);
     let n = look(sizes, busy);
     if (aside && (!n || aside.r > n.r * 1.2)) n = aside; // where it can be larger
-    if (n && !n.fixed && band) { const both = look([[n.r, n.hole]], busy.concat(band)); if (both) n = both; }
+    if (n && !n.fixed && band) { const both = look([[n.r, n.hole, n.more]], busy.concat(band)); if (both) n = both; }
     n = n || this.makeRoom(phone ? 21 : 32, T, (r, y0, y1) => look([[r, true]], this.taken(T).concat(over), [view[0], view[1], Math.max(view[2], y0), Math.min(view[3], y1)])) || look([[small, true], [small + 2, 'below'], [small + 4, false], [small, false]], busy);
     if (!n && s.nest && !this.used && !all.some((a) => a.x < s.nest.x + s.nest.wide && a.r > s.nest.x && a.y < s.nest.y + s.nest.high && a.b > s.nest.y)) n = s.nest; // no place left beside something large. It waits behind it
     if (n) { s.nest = n; n.gap = !!this.gap; }
@@ -395,10 +395,13 @@ var ART = {
       if (full && right) { if (!few && h > 640 * Z) y = h * 0.335 + 88 * Z; end = h - 345 * Z; }
       if (full && !right) { if (!few && h > 560 * Z) y = h * 0.34 + 125 * Z; end = h - 335 * Z; }
       above.forEach((a) => { if (right ? a.r > T.w - s.edge : a.x < s.edge) { if (a.y > (y + end) / 2) end = Math.min(end, a.y - 6); else y = Math.max(y, a.b + 6); } });
-      const [r, hole] = [[5.5, 4.15, true], [3.55, 6.5, 'below']].map(([a, b, how]) => [Math.min(58 * s.z, free / a, (end - y) / b), how]).sort((a, b) => b[0] - a[0])[0];
+      const [r, hole, more] = [[5.5, 4.15, true], [3.55, 6.5, 'below']].map(([a, b, how]) => {
+        const most = Math.min(58 * s.z, free / a, (end - y) / b), strip = this.longer(most, how, T);
+        return [Math.min(most, (end - y - strip) / b), how, strip];
+      }).sort((a, b) => b[0] - a[0])[0];
       if (r < 20) continue;
-      const n = this.nestOf(r, hole);
-      return Object.assign(n, { fixed: true, top: y, x: (right ? T.w - s.edge + 12 : 4) + (free - n.wide) / 2, y: Math.max((y + end - n.high) / 2, Math.min(end - n.high, y + 56)) }); // with room over it for what it says
+      const n = this.nestOf(r, hole, more);
+      return Object.assign(n, { fixed: true, x: (right ? T.w - s.edge + 12 : 4) + (free - n.wide) / 2, y: (y + end - n.high) / 2 });
     }
     return null;
   },
@@ -503,8 +506,8 @@ var ART = {
     s.all = all;
     const place = cat && { x: cat.x + (cat.fixed ? window.scrollX : 0), y: cat.y + (cat.fixed ? window.scrollY : 0) }, busy = all.slice(), { look, phone, w, h } = T, crowd = look.crowd, x0 = s.wide ? s.edge + 12 : 4, x1 = s.wide ? w - s.edge - 12 : w - 4, lowest = Math.min(h * 1.5, document.documentElement.scrollHeight - 4);
     // the paper cat next to its hole. Everyone else makes room for it
-    if (cat) { this.paper([cat.x, cat.y], cat.r, cat.wide, cat.high, s, T, cat.hole, cat.fixed); if (!cat.fixed) busy.push({ x: place.x, y: place.y, r: place.x + cat.wide, b: place.y + cat.high }); }
-    const talk = cat && this.talk(cat, busy, s, T);
+    if (cat) { this.paper([cat.x, cat.y], cat.r, cat.wide, cat.high, s, T, cat.hole, cat.fixed, cat.more); if (!cat.fixed) busy.push({ x: place.x, y: place.y, r: place.x + cat.wide, b: place.y + cat.high }); }
+    const talk = cat && this.talk(cat, all, s, T);
     if (talk && !cat.fixed) busy.push(talk);
     // marching along a strip of tape
     let band = this.band(busy, T, phone ? 0.58 : 0.84);
@@ -657,8 +660,8 @@ var ART = {
     [0, 8, 16].forEach((o) => { const a = (step + o) % 24 / 24; g.globalAlpha = Math.sin(a * Math.PI) * 0.75; g.font = `700 ${size * (0.42 + a * 0.4)}px Arial,sans-serif`; g.fillText('z', x + size * (1.35 + a * 0.6) + Math.sin(a * 9) * 2, y - size * (0.55 + a * 0.5)); });
   },
   /** The sheet with the hole in it. Through the hole you see the cardboard. */
-  pelt(r, hole, s, T, ink) {
-    const P = this.PAPER, { wide, high } = this.nestOf(r, hole), below = hole === 'below', foot = high / r - P.high;
+  pelt(r, hole, s, T, ink, more) {
+    const P = this.PAPER, { wide, high } = this.nestOf(r, hole, more), below = hole === 'below', foot = high / r - P.high;
     return T.stamp(wide, high, s.ratio, (c) => {
       const chance = T.seeded(311), cut = T.torn(this.scale(P.hole, r), 0.6, chance);
       c.translate(-wide / 2, -high / 2);
@@ -668,7 +671,7 @@ var ART = {
       c.save(); c.clip(); c.fillStyle = 'rgba(90,60,30,.1)'; for (let i = 0; i < r * 5; i++) c.fillRect(chance() * wide, chance() * high, 1 + chance() * 4, 0.8); c.restore();
       c.strokeStyle = s.night ? 'rgba(255,245,225,.28)' : 'rgba(255,255,255,.9)'; c.lineWidth = 1; T.shape(c, sheet); c.stroke();
       if (!hole) return;
-      if (below) { c.translate(1.72 * r, 5.2 * r); c.scale(1, 0.9); c.rotate(-1.48); c.scale(0.86, 0.94); } else { c.translate(P.pelt[0] * r, P.pelt[1] * r); c.rotate(0.16); c.scale(0.94, 0.86); }
+      if (below) { c.translate(1.72 * r, 5.2 * r + more); c.scale(1, 0.9); c.rotate(-1.48); c.scale(0.86, 0.94); } else { c.translate(P.pelt[0] * r, P.pelt[1] * r); c.rotate(0.16); c.scale(0.94, 0.86); }
       c.save(); T.shape(c, cut); c.clip(); c.fillStyle = s.night ? '#9C7347' : T.blend(s.kraft, '#1a0c02', 0.06); c.fillRect(-r * 3, -r * 3, r * 6, r * 6);
       c.fillStyle = 'rgba(50,24,4,.22)'; for (let i = -r * 2; i < r * 2; i += Math.max(4, r * 0.16)) c.fillRect(i, -r * 3, Math.max(1, r * 0.04), r * 6);
       c.filter = `blur(${r * 0.03}px)`; c.strokeStyle = 'rgba(30,12,0,.75)'; c.lineWidth = r * 0.2; c.translate(-r * 0.03, -r * 0.06); T.shape(c, cut); c.stroke(); c.restore(); // the edge of the paper is above the cardboard
@@ -676,9 +679,9 @@ var ART = {
     });
   },
   /** The paper cat and its hole, in a pad of their own. Pet it, and it purrs. Keep on, and it bites. */
-  paper([X, Y], r, wide, high, s, T, hole, fixed) {
+  paper([X, Y], r, wide, high, s, T, hole, fixed, more) {
     const sx = () => (fixed ? 0 : window.scrollX), sy = () => (fixed ? 0 : window.scrollY), P = this.PAPER, by = P.cat[1] * r, cx = (hole === true ? P.cat[0] : 1.66) * r, ink = '#1d1410', white = s.night ? '#F6EEDF' : '#FFFEFA', R = P.face[2] * r;
-    const art = s.scruff && s.scruff.r === r ? s.scruff : (s.scruff = Object.assign([this.scruff(r, s, T, white, ink), this.scowl(r, s, T, white, ink)], { r })), sheet = this.pelt(r, hole, s, T, ink);
+    const art = s.scruff && s.scruff.r === r ? s.scruff : (s.scruff = Object.assign([this.scruff(r, s, T, white, ink), this.scowl(r, s, T, white, ink)], { r })), sheet = this.pelt(r, hole, s, T, ink, more);
     const inside = this.scale(P.touch, r, cx, by);
     const { el } = this.pad(X, Y, wide, high, s, T, (g, t) => {
       const step = Math.floor(t * 7), k = T.pick(step, 3), chance = T.seeded(33 + k), at = [X + cx + P.face[0] * r - sx(), Y + by + P.face[1] * r - sy()];
@@ -688,7 +691,7 @@ var ART = {
       const hit = T.look.petting !== false && !s.nap && s.moved !== undefined && t - s.moved < 0.9 && inside.reduce((odd, a, i) => { const b = inside[(i + 1) % inside.length]; return (a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
       if (hit) s.stroked = step;
       // the mouse, or a tap just now, on the hole
-      const asks = (hole === true ? px > 0 && px < 2.5 * r && py > 0.9 * r : hole && px > 0 && px < wide && py > 4.1 * r) && py < high && !this.away && s.moved !== undefined && (T.finger[2] === Infinity || t - s.moved < 3);
+      const asks = (hole === true ? px > 0 && px < 2.5 * r && py > 0.9 * r : hole && px > 0 && px < wide && py > 4.1 * r + more) && py < high && !this.away && s.moved !== undefined && (T.finger[2] === Infinity || t - s.moved < 3);
       if (asks && !s.asks) s.asked = Date.now() / 1000;
       s.asks = asks;
       const on = step - s.stroked < 4; // a stroke goes past the edge now and then
@@ -722,22 +725,19 @@ var ART = {
     el.style.opacity = T.strong; // also where there is much to read, and the rest gets paler
   },
   LINE: 'You created me?',
-  /** What the paper cat says, in a bubble of paper next to it: for 6 seconds, every 90 by the clock, so that it isn't said on each page you open, and when you point at the hole. Where nothing is free, it keeps quiet. */
-  talk(n, busy, s, T) {
-    if (T.look.move === false || this.quiet || s.nap) return null;
-    const { phone, w } = T, side = s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 3, size = phone ? 15 : n.r < 40 ? 17 : 20, all = n.fixed ? [] : busy.concat(this.above(T).map((a) => ({ x: a.x + window.scrollX, r: a.r + window.scrollX, y: a.y + window.scrollY, b: a.b + window.scrollY })));
-    const head = [n.x + ((n.hole === true ? this.PAPER.cat[0] : 1.66) + 0.9) * n.r, n.y + 1.45 * n.r], measure = document.createElement('canvas').getContext('2d');
-    measure.font = size + 'px ' + (T.font || 'cursive');
-    const words = this.LINE.split(' '), last = words.pop();
-    for (const lines of [[this.LINE], [words.join(' '), last]]) {
-      const wide = Math.ceil(Math.max(...lines.map((l) => measure.measureText(l).width)) + size * 1.7), high = Math.ceil(lines.length * size * 1.1 + size * 1.5), right = Math.min(n.x + n.wide, head[0] + wide * 0.4);
-      // over its head, where its own sheet ends, then to its left, its right and below it. On narrow cardboard for that moment over its hole
-      for (const [x, y, tip] of [[right - wide, n.y + 1.05 * n.r - high, 'down'], [right - wide, n.y - high + 2, 'down'], [n.x - wide - 2, n.y + n.high * 0.5 - high * 0.6, 'right'], [n.x + n.wide + 2, n.y + n.high * 0.4 - high * 0.5, 'left'], [right - wide, n.y + n.high + 2, 'up'], [n.x + (n.wide - wide) / 2, n.y + 4.25 * n.r, 'over']]) {
-        if (n.fixed && wide > n.wide || tip === 'over' ? !n.fixed || n.hole !== 'below' || wide > n.wide : n.fixed ? tip !== 'down' || y < n.top || x < n.x - 4 : x < side || x + wide > w - side) continue;
-        const own = tip === 'over' ? high : tip === 'down' ? Math.max(0, y + high - n.y) : 0; // over its own sheet nothing else can be
-        if (tip === 'down' && x < n.x + (n.hole === true ? 3.3 : 1.2) * n.r && own > 0) continue; // not over its tail
-        if (!n.fixed && high > own && (!this.free(all, x, y, wide, high - own - 1, 2) || this.cover(x - window.scrollX, y - window.scrollY, wide, high - own - 1))) continue;
-        const pad = this.pad(x, y, wide, high, s, T, (g, t) => this.bubble(g, t, wide, high, lines, size, tip === 'over' ? 'up' : tip, [head[0] - x, head[1] - y], s, T), s.ratio, n.fixed);
+  /** What the paper cat says, in a bubble of paper on the lower end of its sheet, with a tail that goes up to its chin: for 6 seconds, every 90 by the clock, so that it isn't said on each page you open, and when you point at the hole. Where nothing is free, it keeps quiet. */
+  talk(n, taken, s, T) {
+    if (!this.speaks(T) || s.nap) return null;
+    const { w } = T, { r, hole, more, fixed } = n, side = fixed ? 0 : s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 3, all = fixed ? [] : taken.concat(this.above(T).map((a) => ({ x: a.x + window.scrollX, r: a.r + window.scrollX, y: a.y + window.scrollY, b: a.b + window.scrollY })));
+    const chin = [n.x + ((hole === true ? this.PAPER.cat[0] : 1.66) + 0.84) * r, n.y + 2.78 * r], feet = n.y + 3.86 * r, right = n.x + n.wide - 0.12 * r, end = n.y + n.high;
+    const open = (x, y, wide, high) => wide < 1 || high < 1 || !fixed && x >= side && x + wide <= w - side && this.free(all, x, y, wide, high, 3) && !this.cover(x - window.scrollX, y - window.scrollY, wide, high);
+    for (const gap of [4.5, 2]) for (const { lines, size, wide, high } of this.worded(r, T)) { // so that you see its tail
+      const x = Math.max(side, right - wide), last = end - 0.14 * r - high;
+      if (x > chin[0] - size || more && (wide > n.wide - 0.2 * r || feet > last + 3)) continue;
+      // below its feet, else up between its legs, but never over its face
+      for (let y = more ? Math.min(feet, last) : feet; y >= chin[1] + gap; y -= 0.5) {
+        if (!open(x, y, n.x - x, Math.min(high, end - y)) || !open(x, end, wide, y + high - end)) continue;
+        const top = chin[1], tall = Math.ceil(y + high - top) + 1, pad = this.pad(x, top, wide + 2, tall, s, T, (g, t) => this.bubble(g, t, wide, y - top, high, lines, size, chin[0] - x, s, T), s.ratio, fixed);
         pad.idle = () => this.beat(s) < 0 || s.nap || s.petted > 2;
         pad.el.classList.add('bz-says'); pad.el.style.opacity = T.strong;
         return { x, y, r: x + wide, b: y + high };
@@ -745,22 +745,34 @@ var ART = {
     }
     return null;
   },
+  speaks(T) { return T.look.move !== false && !this.quiet; },
+  /** How its line can be set, the best first: in one row or in two, and how large. */
+  worded(r, T) {
+    const key = [r < 40, T.phone, T.font].join(), sizes = T.phone ? [15, 14, 13, 12] : r < 40 ? [17, 16, 15] : [20, 18, 17, 16, 15];
+    if (this.rows && this.rows.key === key) return this.rows;
+    const g = document.createElement('canvas').getContext('2d'), words = this.LINE.split(' '), last = words.pop();
+    return (this.rows = Object.assign([[this.LINE], [words.join(' '), last]].flatMap((lines) => sizes.map((size) => {
+      g.font = size + 'px ' + (T.font || 'cursive');
+      return { lines, size, wide: Math.ceil(Math.max(...lines.map((l) => g.measureText(l).width)) + size * 1.5), high: Math.ceil((lines.length * 1.1 + (T.phone ? 0.5 : 0.75)) * size) };
+    })), { key }));
+  },
+  /** How much longer the sheet has to be so that the words fit below its feet. */
+  longer(r, hole, T) {
+    const one = this.speaks(T) && this.worded(r, T).find((a) => a.wide <= this.nestOf(r, hole).wide - 0.2 * r);
+    return one ? Math.ceil(Math.max(0, one.high - 0.15 * r) + 1) : 0;
+  },
   /** How long it has been talking, in seconds, or -1. */
   beat(s) {
     const now = Date.now() / 1000, at = now % 90;
     if (s.asked && (s.asks || now - s.asked < 3)) return now - s.asked;
     return at < 6 ? at : -1;
   },
-  bubble(g, t, wide, high, lines, size, tip, to, s, T) {
-    const at = this.beat(s), step = Math.floor(at * 7), chance = T.seeded(900 + T.pick(Math.floor(t * 7), 3)), q = size * 0.55, x0 = tip === 'left' ? q : 2, x1 = wide - (tip === 'right' ? q : 2) - 1, y0 = tip === 'up' ? q : 2, y1 = high - (tip === 'down' ? q : 2) - 2, k = size * 0.5;
+  bubble(g, t, wide, top, high, lines, size, tip, s, T) {
+    const at = this.beat(s), step = Math.floor(at * 7), chance = T.seeded(900 + T.pick(Math.floor(t * 7), 3)), x0 = 2, x1 = wide - 2, y0 = top, y1 = top + high - 2, k = size * 0.45;
     if (at < 0) return;
-    if (step < 2) { g.translate(wide / 2, high / 2); g.scale(0.6 + step * 0.25, 0.6 + step * 0.25); g.translate(-wide / 2, -high / 2); } // it pops up in two steps, like all here
-    const p = [[x0 + k, y0], [x1 - k, y0], [x1, y0 + k], [x1, y1 - k], [x1 - k, y1], [x0 + k, y1], [x0, y1 - k], [x0, y0 + k]], m = (v, a, b) => Math.max(a, Math.min(b, v));
-    const X = m(to[0], x0 + k * 2, x1 - k * 2), Y = m(to[1], y0 + k, y1 - k);
-    if (tip === 'down') p.splice(5, 0, [X + k * 0.5, y1], [X + k * 0.3, high - 1], [X - k * 0.5, y1]);
-    if (tip === 'right') p.splice(3, 0, [x1, Y - k * 0.5], [wide - 1, Y], [x1, Y + k * 0.5]);
-    if (tip === 'left') p.push([x0, Y + k * 0.5], [1, Y], [x0, Y - k * 0.5]);
-    if (tip === 'up') p.splice(1, 0, [X - k * 0.5, y0], [X + k * 0.3, 1], [X + k * 0.5, y0]);
+    if (step < 2) { g.translate(tip, 0); g.scale(0.6 + step * 0.25, 0.6 + step * 0.25); g.translate(-tip, 0); } // it pops up in two steps, like all here
+    const X = Math.max(x0 + k * 2, Math.min(tip - k * 0.5, x1 - k * 2)); // where the tail starts that goes up to its chin
+    const p = [[x0 + k, y0], [X - k * 0.6, y0], [tip, 1], [X + k * 0.6, y0], [x1 - k, y0], [x1, y0 + k], [x1, y1 - k], [x1 - k, y1], [x0 + k, y1], [x0, y1 - k], [x0, y0 + k]];
     const shape = T.torn(p, 0.6, chance);
     g.save(); g.translate(1, 1.6); T.shape(g, shape); g.fillStyle = s.night ? 'rgba(0,0,0,.5)' : 'rgba(62,34,10,.3)'; g.fill(); g.restore();
     T.shape(g, shape); g.fillStyle = s.night ? '#F6EEDF' : '#FFFEFA'; g.fill();
