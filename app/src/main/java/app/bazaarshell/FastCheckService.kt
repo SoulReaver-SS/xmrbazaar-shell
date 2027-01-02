@@ -59,9 +59,9 @@ class FastCheckService : Service() {
         }
 
         // An alarm rather than a timer: timers stop while the phone sleeps. Instant messages wake up every
-        // minute, because the messenger has to say it is still there every 50 seconds to stay connected.
+        // minute, because the messenger has to say it is still there every 50 seconds to stay connected. In JavaScript-free mode there is none.
         val alarms = getSystemService(AlarmManager::class.java)
-        val at = SystemClock.elapsedRealtime() + (if (speed == Schedule.INSTANT) 1 else speed) * 60_000L
+        val at = SystemClock.elapsedRealtime() + (if (speed != Schedule.INSTANT) speed else if (prefs.jsFree) Schedule.FASTEST else 1) * 60_000L
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, tick(this))
         } else {

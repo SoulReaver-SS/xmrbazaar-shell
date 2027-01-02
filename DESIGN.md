@@ -458,7 +458,7 @@ It also says `here` once it is ready, and `message:{name, chat, text}` for each 
 
 **Decrypting** happens in that page, with the site's `pgp_decrypt_private_message`, on a copy of the message. The text goes to the alert and nowhere else. The key itself is never read, copied or stored by our code.
 
-**Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
+**Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute, or every 5 minutes in JavaScript-free mode, where nothing is connected. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
 
 What happens at a waking between two checks comes in two ways, see `stayConnected()` in [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt):
 
