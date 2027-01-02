@@ -94,7 +94,11 @@ def ours(js):
             if call('Runtime.evaluate',expression='typeof __bazaarShell',contextId=w['id'],returnByValue=True)[0].get('result',{}).get('result',{}).get('value')=='boolean':
                 r=call('Runtime.evaluate',expression=js,contextId=w['id'],returnByValue=True,awaitPromise=True)[0]['result']; return r.get('result',{}).get('value',r)
         return ev(ws,js)
+def tunnel(): # the phone's way to the pretend site. It goes when the connection to an emulator drops for a moment, and doesn't come back by itself
+    if REAL or 'tcp:8080' in adb('reverse','--list'): return
+    say('  the way to the pretend site was gone, once more'); adb('reverse','tcp:8080','tcp:8080')
 def view(u,wait=10):
+    tunnel()
     if REAL: time.sleep(random.uniform(1,5)) # nobody opens pages like a clock
     go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
     if REAL: visited(u)
@@ -210,6 +214,7 @@ def show(what=''):
     for t in alerts():
         if t[3]!='running' and t[0]: say('  ALERT',what,json.dumps(t,ensure_ascii=False))
 def check(wait=25):
+    tunnel()
     asked=lambda: sh("grep -c 'asked for by you' /data/data/app.bazaarshell/files/log.txt").strip()
     settings('alerts'); t0=time.time(); before=asked(); tap('^Check now$',7,1)
     if before.isdigit() and int(before): # with a log that is on, it shows whether the tap landed

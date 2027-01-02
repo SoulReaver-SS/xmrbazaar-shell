@@ -2,6 +2,13 @@
 published: the app that people have now, from the release page, gets the one from this build over it. It has to keep everything."""
 from phone import *
 
+def until(p,seconds=60):
+    for _ in range(seconds//3):
+        x=texts(p)
+        if x: return x
+        time.sleep(3)
+    return 'NEVER '+p
+
 if PART=='published':
     HAD={'theme':'dracula','hidden':'Mallory\nZed','trollbox_shown':'Zed','followed':'Alice\nDave','searches':'thinkpad','notes':json.dumps({'alice':{'name':'Alice','text':'Paid late','kind':'careful','changed':1760000000000}}),
       'check_every':15,'message_detail':1,'hide_old':True,'hide_gone':True,'reconnect':False,'forum_icon':False,'trollbox_place':'left','trollbox_clear':40,'remind_every':60}
@@ -30,12 +37,6 @@ if PART=='published':
 
 def shade(): sh('cmd statusbar expand-notifications'); time.sleep(2)
 def screen(what): say('  ',what,texts('version|update|install|allow|download|work|github|newest|look')[:9])
-def until(p,seconds=60):
-    for _ in range(seconds//3):
-        x=texts(p)
-        if x: return x
-        time.sleep(3)
-    return 'NEVER '+p
 def replaced(seconds=60):
     for _ in range(seconds//2):
         if 'versionCode=9' in ' '.join(version()): return True
