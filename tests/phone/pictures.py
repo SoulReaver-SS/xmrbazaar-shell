@@ -1,4 +1,4 @@
-"""The phone pictures on the GitHub page. Parts: alerts, update (pretend site), settings, pages, themes, search (the app for everyone, real site).
+"""The phone pictures on the GitHub page. Parts: alerts, update (pretend site), settings, pages, themes, search (real site).
 
 Run it again after changing how the app looks, then crop what you need into docs. Listings and sponsors get blurred before
 the picture is taken, because they are other people's. Each picture is in the log as well, see picture().

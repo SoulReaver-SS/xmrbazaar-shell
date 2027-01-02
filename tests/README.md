@@ -58,7 +58,7 @@ Each test has a phone of its own, an emulator that GitHub starts for it. [build.
 - The tests write what they see into `shots/log.txt` and take pictures. You find both at the bottom of the finished run.
 - [judge.py](phone/judge.py) compares that with [expected.txt](phone/expected.txt): `+` has to be there, `-` must not be, for each step of the test. A crash, an error, or a button that was not found is always wrong.
 - Newer tests like [features.py](phone/features.py) judge by themselves with `ok()`.
-- The list of every build is in [build.yml](../.github/workflows/build.yml). An entry like `alerts taps 35 test` is the file, the part, the Android version and the version of the app.
+- The list of every build is in [build.yml](../.github/workflows/build.yml). An entry like `alerts taps 35 test` is the file, the part, the Android version and the version of the app. `test` only knows the pretend site, `published` starts with the latest release and puts the app of the same run over it, `app` is for the real site.
 - **phone tests by hand** has three sets, `pushes`, `looks` and `pictures`, or you name single ones: `"alerts taps 31 test", "features chat 36.1 test"`.
 
 On your own machine: `build.sh` changes the code in place, so use a copy. Start an emulator without the Play Store, run `python tests/standin.py`, copy `apks/test.apk` to `app-release.apk`, run `python tests/phone/alerts.py taps`, and then `python tests/phone/judge.py alerts taps`.
@@ -101,7 +101,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Alert speed by the hour](../FEATURES.md#alert-speed-by-the-hour) | `alerts.py`, `settings.py save` | unit tests |  |
 | [Buttons on alerts](../FEATURES.md#buttons-on-alerts) |  | `alerts alerts`, `alerts modes` |  |
 | [Tell me when alerts stop](../FEATURES.md#tell-me-when-alerts-stop) | `alerts.py`, when you are logged out | unit tests for the timing | the alert about a phone that stopped the checks |
-| [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask` |  |
+| [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask`, and `update published`: this build over the version people have now, with all its settings |  |
 | [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, both ways of staying connected | battery use, and whether the connection holds while the phone sleeps for hours, once with each way |
 | [Auto reply](../FEATURES.md#auto-reply) |  | unit tests for its rules | everything else, because it writes to real people |
 | [Words you watch for](../FEATURES.md#words-you-watch-for) | `chat.py alerts`, `additions.py words` | `features chat` |  |

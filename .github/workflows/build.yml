@@ -123,7 +123,7 @@ jobs:
             tests/brave/out/*.png
 
   phones:
-    needs: scripts
+    needs: [scripts, apk]
     uses: ./.github/workflows/phone.yml
     with:
       tests: >-
@@ -139,6 +139,7 @@ jobs:
           "chats read 35 test",
           "update silent 35 old",
           "update ask 30 old",
+          "update published 35 published",
           "features pages 35 test",
           "features pages 36.1 test",
           "features chat 35 test",
