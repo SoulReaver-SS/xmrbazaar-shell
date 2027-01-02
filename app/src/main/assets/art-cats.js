@@ -13,6 +13,7 @@ var ART = {
   strength: 'box',
   solid: 1,
   pace: 7,
+  font: 'patrick-hand-400', // for what the paper cat says
 
   // ---- paper
   /** Points to a smooth line. A third number makes that point a corner. */
@@ -397,7 +398,7 @@ var ART = {
       const [r, hole] = [[5.5, 4.15, true], [3.55, 6.5, 'below']].map(([a, b, how]) => [Math.min(58 * s.z, free / a, (end - y) / b), how]).sort((a, b) => b[0] - a[0])[0];
       if (r < 20) continue;
       const n = this.nestOf(r, hole);
-      return Object.assign(n, { fixed: true, x: (right ? T.w - s.edge + 12 : 4) + (free - n.wide) / 2, y: (y + end - n.high) / 2 });
+      return Object.assign(n, { fixed: true, top: y, x: (right ? T.w - s.edge + 12 : 4) + (free - n.wide) / 2, y: Math.max((y + end - n.high) / 2, Math.min(end - n.high, y + 56)) }); // with room over it for what it says
     }
     return null;
   },
@@ -483,9 +484,12 @@ var ART = {
   },
   /** Draws a pad that is on the screen. Nothing of it may lie behind a word or a card. */
   show(pad, t, s, T) {
-    const g = pad.g, y = pad.y - (pad.stays || pad.fixed ? 0 : window.scrollY);
+    const g = pad.g, y = pad.y - (pad.stays || pad.fixed ? 0 : window.scrollY), idle = pad.idle && pad.idle();
+    if (idle && pad.rests) return;
+    pad.rests = idle;
     if (T.look.move !== false && (y > T.h || y + pad.h < 0)) return; // without movement it is drawn only once
     g.setTransform(pad.ratio, 0, 0, pad.ratio, 0, 0); g.clearRect(0, 0, pad.w, pad.h);
+    if (idle) return;
     g.save(); pad.draw(g, t, s, T); g.restore();
     pad.holes.forEach((a) => g.clearRect(a.x - pad.x - (a.solid ? 0 : 4), a.y - pad.y - (a.solid ? 0 : 3), a.r - a.x + (a.solid ? 0 : 8), a.b - a.y + (a.solid ? 0 : 6)));
   },
@@ -500,6 +504,8 @@ var ART = {
     const place = cat && { x: cat.x + (cat.fixed ? window.scrollX : 0), y: cat.y + (cat.fixed ? window.scrollY : 0) }, busy = all.slice(), { look, phone, w, h } = T, crowd = look.crowd, x0 = s.wide ? s.edge + 12 : 4, x1 = s.wide ? w - s.edge - 12 : w - 4, lowest = Math.min(h * 1.5, document.documentElement.scrollHeight - 4);
     // the paper cat next to its hole. Everyone else makes room for it
     if (cat) { this.paper([cat.x, cat.y], cat.r, cat.wide, cat.high, s, T, cat.hole, cat.fixed); if (!cat.fixed) busy.push({ x: place.x, y: place.y, r: place.x + cat.wide, b: place.y + cat.high }); }
+    const talk = cat && this.talk(cat, busy, s, T);
+    if (talk && !cat.fixed) busy.push(talk);
     // marching along a strip of tape
     let band = this.band(busy, T, phone ? 0.58 : 0.84);
     for (let i = 0, box; band && i < 4 && (box = this.cover(w * 0.1, band[0] - window.scrollY + 3, w * 0.8, Math.min(band[1] - band[0], 60) - 6, w / 2)); i++) { // like the field of the search
@@ -542,7 +548,7 @@ var ART = {
       this.pad(w - wide, place[1], wide, r * 2.6, s, T, (g, t) => this.peek(g, r * 1.55, r * 1.5, r, this.coat('gray', 6, T), -0.22, t, 1, s, T, [place[0], place[1] - window.scrollY]));
       break;
     }
-    if (cat && cat.fixed) T.front.before(s.pads[0].el); // on the cardboard it lies over the end of the tape
+    if (cat && cat.fixed) s.pads.slice(0, talk ? 2 : 1).forEach((p) => T.front.before(p.el)); // on the cardboard it lies over the end of the tape
     // tails of those who sit on the bar at the top
     if (look.tails !== false) {
       const list = (phone ? [['ginger', 0.47, 15], ['black', 0.56, 18], ['gray', 0.9, 14], ['cream', 0.7, 16]] : [['ginger', 0.571, 45], ['gray', 0.604, 36], ['black', 0.352, 38], ['cream', 0.76, 42], ['tuxedo', 0.22, 34], ['ginger', 0.66, 30]]).slice(0, crowd === 'few' ? 1 : crowd === 'many' ? 6 : 3);
@@ -681,6 +687,10 @@ var ART = {
       const px = T.finger ? T.finger[0] - (X - sx()) : -1, py = T.finger ? T.finger[1] - (Y - sy()) : -1;
       const hit = T.look.petting !== false && !s.nap && s.moved !== undefined && t - s.moved < 0.9 && inside.reduce((odd, a, i) => { const b = inside[(i + 1) % inside.length]; return (a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
       if (hit) s.stroked = step;
+      // the mouse, or a tap just now, on the hole
+      const asks = (hole === true ? px > 0 && px < 2.5 * r && py > 0.9 * r : hole && px > 0 && px < wide && py > 4.1 * r) && py < high && !this.away && s.moved !== undefined && (T.finger[2] === Infinity || t - s.moved < 3);
+      if (asks && !s.asks) s.asked = Date.now() / 1000;
+      s.asks = asks;
       const on = step - s.stroked < 4; // a stroke goes past the edge now and then
       if (step !== s.petAt) { s.petAt = step; s.petted = on ? (s.petted || 0) + 1 : Math.max(0, (s.petted || 0) - 1); if (s.petted > 19 && T.look.petting !== 'purr') { s.bite = step + 8; s.petted = 0; } }
       const bites = s.bite > step, purrs = on && !bites, shut = purrs || s.nap || (!bites && (step + 55) % 31 < 1), look = this.glance(T, ...at), n = this.neck(s, 'paper', this.sees(s, t, T) && !on ? look : [0, 0], t);
@@ -710,6 +720,53 @@ var ART = {
     }, s.ratio, fixed);
     el.classList.add('bz-paper'); // so that the tests find it
     el.style.opacity = T.strong; // also where there is much to read, and the rest gets paler
+  },
+  LINE: 'You created me?',
+  /** What the paper cat says, in a bubble of paper next to it: for 6 seconds, every 90 by the clock, so that it isn't said on each page you open, and when you point at the hole. Where nothing is free, it keeps quiet. */
+  talk(n, busy, s, T) {
+    if (T.look.move === false || this.quiet || s.nap) return null;
+    const { phone, w } = T, side = s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 3, size = phone ? 15 : n.r < 40 ? 17 : 20, all = n.fixed ? [] : busy.concat(this.above(T).map((a) => ({ x: a.x + window.scrollX, r: a.r + window.scrollX, y: a.y + window.scrollY, b: a.b + window.scrollY })));
+    const head = [n.x + ((n.hole === true ? this.PAPER.cat[0] : 1.66) + 0.9) * n.r, n.y + 1.45 * n.r], measure = document.createElement('canvas').getContext('2d');
+    measure.font = size + 'px ' + (T.font || 'cursive');
+    const words = this.LINE.split(' '), last = words.pop();
+    for (const lines of [[this.LINE], [words.join(' '), last]]) {
+      const wide = Math.ceil(Math.max(...lines.map((l) => measure.measureText(l).width)) + size * 1.7), high = Math.ceil(lines.length * size * 1.1 + size * 1.5), right = Math.min(n.x + n.wide, head[0] + wide * 0.4);
+      // over its head, where its own sheet ends, then to its left, its right and below it. On narrow cardboard for that moment over its hole
+      for (const [x, y, tip] of [[right - wide, n.y + 1.05 * n.r - high, 'down'], [right - wide, n.y - high + 2, 'down'], [n.x - wide - 2, n.y + n.high * 0.5 - high * 0.6, 'right'], [n.x + n.wide + 2, n.y + n.high * 0.4 - high * 0.5, 'left'], [right - wide, n.y + n.high + 2, 'up'], [n.x + (n.wide - wide) / 2, n.y + 4.25 * n.r, 'over']]) {
+        if (n.fixed && wide > n.wide || tip === 'over' ? !n.fixed || n.hole !== 'below' || wide > n.wide : n.fixed ? tip !== 'down' || y < n.top || x < n.x - 4 : x < side || x + wide > w - side) continue;
+        const own = tip === 'over' ? high : tip === 'down' ? Math.max(0, y + high - n.y) : 0; // over its own sheet nothing else can be
+        if (tip === 'down' && x < n.x + (n.hole === true ? 3.3 : 1.2) * n.r && own > 0) continue; // not over its tail
+        if (!n.fixed && high > own && (!this.free(all, x, y, wide, high - own - 1, 2) || this.cover(x - window.scrollX, y - window.scrollY, wide, high - own - 1))) continue;
+        const pad = this.pad(x, y, wide, high, s, T, (g, t) => this.bubble(g, t, wide, high, lines, size, tip === 'over' ? 'up' : tip, [head[0] - x, head[1] - y], s, T), s.ratio, n.fixed);
+        pad.idle = () => this.beat(s) < 0 || s.nap || s.petted > 2;
+        pad.el.classList.add('bz-says'); pad.el.style.opacity = T.strong;
+        return { x, y, r: x + wide, b: y + high };
+      }
+    }
+    return null;
+  },
+  /** How long it has been talking, in seconds, or -1. */
+  beat(s) {
+    const now = Date.now() / 1000, at = now % 90;
+    if (s.asked && (s.asks || now - s.asked < 3)) return now - s.asked;
+    return at < 6 ? at : -1;
+  },
+  bubble(g, t, wide, high, lines, size, tip, to, s, T) {
+    const at = this.beat(s), step = Math.floor(at * 7), chance = T.seeded(900 + T.pick(Math.floor(t * 7), 3)), q = size * 0.55, x0 = tip === 'left' ? q : 2, x1 = wide - (tip === 'right' ? q : 2) - 1, y0 = tip === 'up' ? q : 2, y1 = high - (tip === 'down' ? q : 2) - 2, k = size * 0.5;
+    if (at < 0) return;
+    if (step < 2) { g.translate(wide / 2, high / 2); g.scale(0.6 + step * 0.25, 0.6 + step * 0.25); g.translate(-wide / 2, -high / 2); } // it pops up in two steps, like all here
+    const p = [[x0 + k, y0], [x1 - k, y0], [x1, y0 + k], [x1, y1 - k], [x1 - k, y1], [x0 + k, y1], [x0, y1 - k], [x0, y0 + k]], m = (v, a, b) => Math.max(a, Math.min(b, v));
+    const X = m(to[0], x0 + k * 2, x1 - k * 2), Y = m(to[1], y0 + k, y1 - k);
+    if (tip === 'down') p.splice(5, 0, [X + k * 0.5, y1], [X + k * 0.3, high - 1], [X - k * 0.5, y1]);
+    if (tip === 'right') p.splice(3, 0, [x1, Y - k * 0.5], [wide - 1, Y], [x1, Y + k * 0.5]);
+    if (tip === 'left') p.push([x0, Y + k * 0.5], [1, Y], [x0, Y - k * 0.5]);
+    if (tip === 'up') p.splice(1, 0, [X - k * 0.5, y0], [X + k * 0.3, 1], [X + k * 0.5, y0]);
+    const shape = T.torn(p, 0.6, chance);
+    g.save(); g.translate(1, 1.6); T.shape(g, shape); g.fillStyle = s.night ? 'rgba(0,0,0,.5)' : 'rgba(62,34,10,.3)'; g.fill(); g.restore();
+    T.shape(g, shape); g.fillStyle = s.night ? '#F6EEDF' : '#FFFEFA'; g.fill();
+    g.fillStyle = '#1d1410'; this.penned(g, p, size, 0.09, T, chance);
+    g.font = size + 'px ' + (T.font || 'cursive'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, (x0 + x1) / 2, (y0 + y1) / 2 + (i - (lines.length - 1) / 2) * size * 1.1 + 1));
   },
   /** How far the giant one is up, from 0 to 1. Rarely is once an hour at most, and not before you have been on a page for a while. */
   giantUp(t, s, T) {

@@ -16,7 +16,7 @@ return {mode:(r.className.match(/(dark|light)-mode/)||[])[1],wide:r.scrollWidth-
 PAPER="""(()=>{const own=document.querySelector('.bz-paper');if(!own)return {none:true};const b=own.getBoundingClientRect(),hit=[],bar=document.querySelector('.header'),top=bar&&getComputedStyle(bar).position==='fixed'?bar.getBoundingClientRect().bottom:0;
 const over=(r,by=1)=>r.width>1&&r.height>1&&r.left<b.right-by&&r.right>b.left+by&&r.top<b.bottom-by&&r.bottom>b.top+by;
 for(const e of document.querySelectorAll('body *')){const c=getComputedStyle(e),name=e.tagName+'.'+String(e.className).slice(0,30);if(e===own||e.matches('script,style,body,.main')||c.visibility==='hidden'||c.display==='none'||+c.opacity===0)continue;
-if(e.matches('canvas.bz')){if(e.offsetWidth<innerWidth*.9&&over(e.getBoundingClientRect(),3)&&own.compareDocumentPosition(e)&4)hit.push('a canvas of ours');continue}
+if(e.matches('canvas.bz')){if(!e.matches('.bz-says')&&e.offsetWidth<innerWidth*.9&&over(e.getBoundingClientRect(),3)&&own.compareDocumentPosition(e)&4)hit.push('a canvas of ours');continue}
 if(over(e.getBoundingClientRect())&&(e.matches('img,svg,video,input,textarea,button')||c.backgroundImage!=='none'||!/transparent|, 0\\)/.test(c.backgroundColor)))hit.push(name);
 for(const t of e.childNodes)if(t.nodeType===3&&t.data.trim()){const g=document.createRange();g.selectNodeContents(t);if([...g.getClientRects()].some((r)=>over(r)))hit.push(name+': '+t.data.trim().slice(0,20))}}
 return {at:[b.left,b.top,b.right,b.bottom].map(Math.round),seen:b.top>=top-1&&b.bottom<=innerHeight+1&&b.left>=-1&&b.right<=innerWidth+1,hit:hit.slice(0,4)}})()"""
