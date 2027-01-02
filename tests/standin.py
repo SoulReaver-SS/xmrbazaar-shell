@@ -3,7 +3,7 @@
 The messenger scripts and styles are the site's own, fetched from it once and kept in tests/cache. The server behind them,
 the people, their messages and the orders are not real. Nothing here ever logs in or sends anything to the real site.
 """
-import http.server,json,re,os,sys,hashlib,base64,struct,threading,urllib.parse,urllib.request,time,random
+import http.server,json,re,os,sys,hashlib,base64,struct,socket,threading,urllib.parse,urllib.request,time,random
 PORT=int(os.environ.get('SPORT','8080')); SITE=f'http://localhost:{PORT}'; LIVE='https://xmrbazaar.com'
 CACHE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache'); os.makedirs(CACHE,exist_ok=True)
 S={'guid':'meguid1','key':True,'unread':{},'items':[],'fetchmarks':False,'ordermarks':False,'ready':False,'secret':{},'log':[],'socks':[],'last':{}}
@@ -97,6 +97,9 @@ class R(http.server.BaseHTTPRequestHandler):
                 try: p({'id':999999,'sender':who,'message':{'id':id,'sender':who,'recipient':S['guid'],'content':c,'date':int(time.time()),'status':'unread'}}); n+=1
                 except Exception: S['socks'].remove(p)
             return self.send(200,str(n))
+        if self.path=='/__hangup':
+            for p in list(S['socks']): S['socks'].remove(p); p.hangup()
+            return self.send(200,'ok')
         if self.path.startswith('/update-messenger'): return self.send(200,'{"status":"success","message":"ok"}','application/json')
         if self.path=='/api/push': return self.signs_up(dict(urllib.parse.parse_qsl(b)))
         if self.path=='/__webpush': return self.send(200,str(push(json.loads(b))))
@@ -115,7 +118,10 @@ class R(http.server.BaseHTTPRequestHandler):
         self.wfile.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+a+'\r\n\r\n').encode()); self.wfile.flush()
         def push(o):
             b=json.dumps(o).encode(); self.wfile.write(bytes([129])+(bytes([len(b)]) if len(b)<126 else bytes([126])+struct.pack('>H',len(b)) if len(b)<65536 else bytes([127])+struct.pack('>Q',len(b)))+b); self.wfile.flush()
-        S['socks'].append(push); S['log'].append('ws open')
+        def hangup():
+            try: self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError: pass
+        push.hangup=hangup; S['socks'].append(push); S['log'].append('ws open')
         try:
             while True:
                 h=self.rfile.read(2)

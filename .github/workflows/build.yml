@@ -132,6 +132,7 @@ jobs:
           "alerts modes 35 test",
           "alerts say 34 test",
           "alerts instant 35 test",
+          "alerts asleep 35 test",
           "alerts taps 35 test",
           "alerts stacks 35 test",
           "alerts stacks 31 test",

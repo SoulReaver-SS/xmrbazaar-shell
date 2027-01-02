@@ -146,8 +146,18 @@
 + ^new LOG .*new way: woke up [2-9] times, .*site answered [1-9]
 + ALERT old .*"Live message number two"
 + ^old now .*false
-+ ^old LOG .*old way: woke up [2-9] times, kept awake 5\.0 s each, .*connection open [1-9]
++ ^old LOG .*old way: woke up [2-9] times, .*kept awake 5\.0 s each, .*connection open [1-9]
 - connection was lost
+
+[alerts asleep]
+== before
++ ^messenger ready True
+== instant messages in deep sleep, the new way
++ ^LOG .*new way: woke up .*site answered [1-9]
+- UNSIGNED|mark_as_read
+== instant messages in deep sleep, the old way
++ ^LOG .*old way: woke up .*connection open [1-9]
+- UNSIGNED|mark_as_read
 
 [chats read]
 == read everything, then go back

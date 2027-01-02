@@ -102,7 +102,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Buttons on alerts](../FEATURES.md#buttons-on-alerts) |  | `alerts alerts`, `alerts modes` |  |
 | [Tell me when alerts stop](../FEATURES.md#tell-me-when-alerts-stop) | `alerts.py`, when you are logged out | unit tests for the timing | the alert about a phone that stopped the checks |
 | [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask` |  |
-| [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, both ways of staying connected | battery use, and whether the connection holds while the phone sleeps for hours, once with each way |
+| [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, and `alerts asleep` in Android's deep sleep, both with each way of staying connected | battery use, and whether the connection holds while a real phone sleeps for hours, once with each way |
 | [Auto reply](../FEATURES.md#auto-reply) |  | unit tests for its rules | everything else, because it writes to real people |
 | [Words you watch for](../FEATURES.md#words-you-watch-for) | `chat.py alerts`, `additions.py words` | `features chat` |  |
 | [Follow people](../FEATURES.md#follow-people) | `alerts.py`, `everyday.py follow`, `additions.py small` | real site: `live follow` |  |

@@ -460,6 +460,13 @@ It also says `here` once it is ready, and `message:{name, chat, text}` for each 
 
 **Staying connected.** The site pings every 50 seconds and drops who does not answer. So with Instant the service wakes the phone once a minute, or every 5 minutes in JavaScript-free mode, where nothing is connected. This is what costs battery, and the settings say so. A dead connection is opened again, waiting longer after each failure, up to 30 minutes. The page also claims to be visible, because the site hangs up on hidden pages.
 
+**Does the minute hold while the phone sleeps?** That depends on Android's rules for its deep sleep (Doze), here as they stand in the code of Android 11, 12 and 15:
+
+- **Android 12 and newer:** yes. An app that may set exact alarms gets 72 of them in an hour, and this needs 60. Without that permission, which can be taken away on Android 12, it is about one in 9 minutes.
+- **Android 11 and older:** only with **Allow background use**. Without it Android gives one alarm in 9 minutes, in both ways, and the site may have hung up by then.
+
+The service with its permanent notification keeps the network and may hold the phone awake in deep sleep. The phone test `alerts asleep` tries all this on Android 15, and the log says how far apart the wakings really were.
+
 What happens at a waking between two checks comes in two ways, see `stayConnected()` in [FastCheckService.kt](app/src/main/java/app/bazaarshell/FastCheckService.kt):
 
 - **The new way** asks the page to send the site's ping right away, with `InstantListener.ping()`. Once the answer is there, the phone may sleep again. Without an answer, or when a message came in meanwhile, it stays awake for 5 seconds.
@@ -467,7 +474,7 @@ What happens at a waking between two checks comes in two ways, see `stayConnecte
 
 **Why the new one:** the site's 50 seconds are counted by a timer of the page, and those most likely stand still while the phone sleeps. Then 5 waking seconds a minute mean one ping in 10 minutes, and the site may have hung up long before. So the new way should save battery and lose fewer connections. Both is reasoned, not measured, which is why the old one is still there. When a connection counts as lost, and how long the app waits before it connects again, is the same in both. The ping is the only thing that is sent.
 
-**To compare them**, the log has one line at every check, made by [Wakings.kt](app/src/main/java/app/bazaarshell/Wakings.kt): which way, how often the phone woke up, how long it was kept awake, how often the site answered (or, the old way, the connection was open), how long the phone slept in between, and the battery. Each lost connection has a line of its own. One night with each way is enough to see the difference.
+**To compare them**, the log has one line at every check, made by [Wakings.kt](app/src/main/java/app/bazaarshell/Wakings.kt): which way, how often the phone woke up, how often of that in deep sleep, the longest time in between, how long it was kept awake, how often the site answered (or, the old way, the connection was open), how long the phone slept in between, and the battery. Each lost connection has a line of its own. One night with each way is enough to see the difference.
 
 **Auto reply** ([AutoReply.kt](app/src/main/java/app/bazaarshell/AutoReply.kt)): once per person in 12 hours, never within 30 minutes after you used the messenger yourself, never to someone whose messages you hide, and never after restoring a backup until you turn it on again.
 
