@@ -376,7 +376,7 @@ var ART = {
       outline(c, k); c.clip(); c.strokeStyle = 'rgba(168,190,235,.5)'; c.lineWidth = 2.2; c.filter = `blur(${0.8 * z * s.ratio}px)`;
       c.beginPath(); c.moveTo(12, -139); c.bezierCurveTo(28, -136, 36, -124, 37, -109); c.bezierCurveTo(38, -101, 45, -97, 56, -92); c.bezierCurveTo(77, -83, 91, -61, 96, -38); c.bezierCurveTo(99, -21, 108, -9, 125, 0); c.stroke();
       c.restore();
-    }));
+    }, true));
     s.glow = T.stamp(W * z, H * z, s.ratio, (c) => {
       c.scale(z, z); place(c);
       c.save(); // a thin line of it on the sheet, where the cloth does not lie flat
@@ -391,7 +391,7 @@ var ART = {
       through(c, 0, 0.55, 0);
       c.strokeStyle = '#000'; c.globalAlpha = 0.5; c.lineWidth = 3; c.beginPath(); c.moveTo(-91, -50); c.lineTo(-84, 0); c.lineTo(-38, 1); c.stroke(); // the laptop itself, seen against its light
       c.restore();
-    });
+    }, true);
   },
 
   /** A phone has no margins, so the city is only a pale print along the lower edge, with the blanket in front of it. */
@@ -446,7 +446,7 @@ var ART = {
     s.beam ??= T.stamp(150, 300, 1, (g) => { // soft edges, as far from the window as this wall is
       g.filter = 'blur(7px)'; g.fillStyle = 'rgba(255,228,184,1)';
       for (const [x, y, w, tall] of [[-52, -124, 62, 104], [18, -124, 32, 104], [-52, -10, 62, 118], [18, -10, 32, 118]]) g.fillRect(x, y, w, tall);
-    });
+    }, true);
     const ease = part * part * (3 - 2 * part), a = Math.sin(part * Math.PI) ** 1.5 * 0.13, tall = (h - T.top) * 0.66, wide = tall * 0.5 * (0.7 + ease * 0.7);
     c.save();
     c.beginPath(); c.rect(0, 0, s.x, h); c.clip();

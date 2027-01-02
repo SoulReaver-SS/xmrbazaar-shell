@@ -58,7 +58,7 @@ var ART = {
   },
   /** A line with a brush. */
   brush(c, points, size, wide, T, chance) { T.ink(c, this.smooth(this.scale(points, size), true), size * wide, chance); },
-  three(s, T, w, h, seed, draw) { return [0, 1, 2].map((k) => T.stamp(w, h, s.ratio, (g) => draw(g, T.seeded(seed * 97 + k * 13)))); },
+  three(s, T, w, h, seed, draw, raw) { return [0, 1, 2].map((k) => T.stamp(w, h, s.ratio, (g) => draw(g, T.seeded(seed * 97 + k * 13)), raw)); },
   put(c, art, x, y, s, turn = 0, size = 1, flip = 1) {
     c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.scale(size * flip / s.ratio, size / s.ratio); c.drawImage(art, -art.width / 2, -art.height / 2); c.restore();
   },
@@ -218,7 +218,7 @@ var ART = {
       P.front.forEach((p) => { part(p); });
       g.fillStyle = ink;
       if (!few) [[[-0.9, -1.3], [-1.1, -0.75], [-1.2, -0.3]], [[0.3, -1.02], [0.16, -0.6], [-0.04, -0.12]], [[-0.84, -2.9], [-0.9, -2.62], [-0.86, -2.4]], [[-0.76, -2.1], [-0.8, -1.9], [-0.76, -1.7]]].forEach((l) => T.ink(g, this.scale(l, r), r * 0.03, chance));
-    });
+    }, true);
   },
   /** Its small head, turned to you. */
   scowl(r, s, T, paper, ink) {
@@ -676,7 +676,7 @@ var ART = {
       c.fillStyle = 'rgba(50,24,4,.22)'; for (let i = -r * 2; i < r * 2; i += Math.max(4, r * 0.16)) c.fillRect(i, -r * 3, Math.max(1, r * 0.04), r * 6);
       c.filter = `blur(${r * 0.03}px)`; c.strokeStyle = 'rgba(30,12,0,.75)'; c.lineWidth = r * 0.2; c.translate(-r * 0.03, -r * 0.06); T.shape(c, cut); c.stroke(); c.restore(); // the edge of the paper is above the cardboard
       c.fillStyle = ink; this.penned(c, this.scale(P.hole, r), r, 0.045, T, chance);
-    });
+    }, true);
   },
   /** The paper cat and its hole, in a pad of their own. Pet it, and it purrs. Keep on, and it bites. */
   paper([X, Y], r, wide, high, s, T, hole, fixed, more) {

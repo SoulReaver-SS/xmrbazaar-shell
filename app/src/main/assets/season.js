@@ -1693,7 +1693,8 @@
       for (var i = 0; i < many; i++) { c.fillStyle = 'rgba(225,232,255,' + chance() * bright + ')'; T.dot(c, chance() * w, chance() * h, chance() * 1.15 + 0.2); }
     },
     /** A canvas of its own for something that gets drawn once and then only copied. draw: gets it with 0, 0 in the middle,
-     *  raw: it goes on to press, which reads every pixel */
+     *  raw: it goes on to press, which reads every pixel, or it has a blur in it. The processor draws it then. The graphics of an
+     *  emulated Android 14 phone, with a web view of 2023, went down at that blur */
     stamp: function (w, h, ratio, draw, raw) {
       var s = document.createElement('canvas'), g = s.getContext('2d', { willReadFrequently: !!raw });
       s.width = Math.ceil(w * ratio); s.height = Math.ceil(h * ratio);
@@ -1917,7 +1918,7 @@
     /** Takes the picture away behind a line of text, with a soft edge. */
     function wipe(g, l) {
       var e = 14, x = l[0] - e, y = l[1] - e + 5, wide = l[2] + 2 * e, high = l[3] + 2 * e - 10;
-      soft = soft || T.stamp(3 * e, 3 * e, 1, function (c) { c.filter = 'blur(5px)'; c.fillStyle = theme ? theme.bg : prefs.light ? '#fff' : '#000'; c.fillRect(-e * 0.95, -e * 0.95, e * 1.9, e * 1.9); });
+      soft = soft || T.stamp(3 * e, 3 * e, 1, function (c) { c.filter = 'blur(5px)'; c.fillStyle = theme ? theme.bg : prefs.light ? '#fff' : '#000'; c.fillRect(-e * 0.95, -e * 0.95, e * 1.9, e * 1.9); }, true);
       g.save();
       ['destination-out', 'source-over'].forEach(function (how) { // what moves goes, and what stands still is covered with the color of the page
         g.globalCompositeOperation = how;
