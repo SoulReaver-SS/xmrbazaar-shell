@@ -25,6 +25,7 @@ You can run all of it in your own copy: fork the repository and open **Actions**
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
 - [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
 - [names.mjs](names.mjs) gives [names.js](../app/src/main/assets/names.js) 3,000 made up names and checks who gets the warning about look-alikes. By hand: `node tests/names.mjs`.
+- [instant.mjs](instant.mjs) runs [listen.js](../app/src/main/assets/listen.js) with a made up connection and checks that it asks the site for a sign of life, tells the app about the answer only after every message, and sends nothing else. By hand: `node tests/instant.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
 
 ## In a browser
@@ -101,7 +102,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Buttons on alerts](../FEATURES.md#buttons-on-alerts) |  | `alerts alerts`, `alerts modes` |  |
 | [Tell me when alerts stop](../FEATURES.md#tell-me-when-alerts-stop) | `alerts.py`, when you are logged out | unit tests for the timing | the alert about a phone that stopped the checks |
 | [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask` |  |
-| [Instant messages](../FEATURES.md#instant-messages) |  | `alerts instant` | battery use |
+| [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, both ways of staying connected | battery use, and whether the connection holds while the phone sleeps for hours, once with each way |
 | [Auto reply](../FEATURES.md#auto-reply) |  | unit tests for its rules | everything else, because it writes to real people |
 | [Words you watch for](../FEATURES.md#words-you-watch-for) | `chat.py alerts`, `additions.py words` | `features chat` |  |
 | [Follow people](../FEATURES.md#follow-people) | `alerts.py`, `everyday.py follow`, `additions.py small` | real site: `live follow` |  |

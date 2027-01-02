@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class FastCheckService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val listener by lazy { InstantListener(applicationContext) }
+    private val wakings = Wakings()
 
     /** The newest start that Android has delivered. */
     @Volatile private var started = 0
@@ -66,13 +68,15 @@ class FastCheckService : Service() {
             alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, tick(this))
         }
 
-        syncListener(prefs)
         val wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bazaarshell:check")
         if (speed == Schedule.INSTANT && System.currentTimeMillis() - prefs.lastRun in 0 until Schedule.FASTEST * 60_000L - 30_000) {
-            wake.acquire(5_000) // only long enough for that, it is not time for a check yet
+            wake.acquire(Wakings.LONGEST) // only long enough for that, it is not time for a check yet
+            stayConnected(prefs, wake)
             return START_STICKY
         }
+        syncListener(prefs)
+        wakings.line(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis())?.let { Logbook.add(this, it + battery()) }
         wake.acquire(120_000) // looking up who wrote can take a moment
         scope.launch {
             try {
@@ -85,8 +89,35 @@ class FastCheckService : Service() {
     }
 
     /** Connected only for instant messages, and not while you have the messenger open yourself, which holds a connection of its own. */
+    private fun connects(prefs: Prefs) = prefs.pace == Schedule.INSTANT && !messengerOnScreen && !prefs.jsFree
+
     private fun syncListener(prefs: Prefs) {
-        if (prefs.pace == Schedule.INSTANT && !messengerOnScreen && !prefs.jsFree) listener.verify() else listener.stop()
+        if (!connects(prefs)) listener.stop() else if (prefs.instantOld) listener.verify() else listener.ping()
+    }
+
+    /**
+     * Once a minute between two checks, in one of two ways. The old one looks whether the connection is open and always keeps the phone
+     * awake for 5 seconds, so that the page gets on with whatever it has to do. The new one asks the site for a sign of life, and lets the
+     * phone sleep as soon as that is there. Without one, or when a message came in, it takes the same 5 seconds.
+     */
+    private fun stayConnected(prefs: Prefs, wake: PowerManager.WakeLock) {
+        if (!connects(prefs)) {
+            listener.stop()
+            return wake.release()
+        }
+        val old = prefs.instantOld
+        wakings.begin(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), old)?.let { Logbook.add(this, it + battery()) }
+        if (old) return listener.verify { wakings.answered() }
+        listener.ping { rest ->
+            wakings.answered()
+            if (!rest || !wake.isHeld) return@ping
+            wakings.rest(SystemClock.elapsedRealtime())
+            wake.release()
+        }
+    }
+
+    private fun battery(): String = getSystemService(BatteryManager::class.java).run {
+        ", battery ${getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)} %${if (isCharging) ", charging" else ""}"
     }
 
     override fun onDestroy() {

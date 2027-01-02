@@ -165,6 +165,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
             checkEvery = Schedule.period(value)
         }
 
+    /** Stay connected for that the way it was at first, see FastCheckService.stayConnected. */
+    var instantOld by flag("instant_old", usual = false)
+
     /** Use the rows below instead of one speed for the whole day. */
     var bySchedule: Boolean
         get() = store.getBoolean("by_schedule", false)
@@ -1024,7 +1027,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "js_free")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "js_free", "instant_old")
 
         /** The settings page can change these too, but they stay on this phone. */
         private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")

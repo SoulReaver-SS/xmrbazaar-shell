@@ -31,7 +31,7 @@ Shell.list = function (s, ui, host) {
     Trollbox: '', Position: '', Transparency: '', trollbox_full: '', hide_repeats: '', 'Messages with words you pick': '',
     forum_icon: '', forum_dots: '', forum_follow: 'Under Alerts you can still follow sections.', forum_link: '', forum_search: '', quiet_votes: '', post_links: '', bb_buttons: '', tall_box: '', keep_drafts: '',
     reconnect: '', quiet_socket: '', read_now: '', clear_button: '', partial_copy: '', access: '', chat_warnings: '', scam_report: '', show_replies: '',
-    'Parts of the homepage': '', hide_new_listing: '', hide_stats: '', hide_banner: '', hide_categories: '', hide_buttons: '', hide_ad: '', hide_featured: '', hide_subtitles: '', hide_browse: '', heading_links: '', 'Full width': '', pull_refresh: 'Reload page is in the menu.', map_fix: '',
+    'Parts of the homepage': '', hide_new_listing: '', hide_stats: '', hide_banner: '', hide_categories: '', hide_buttons: '', hide_ad: '', hide_featured: '', hide_subtitles: '', hide_browse: '', heading_links: '', 'Full width': '', pull_refresh: 'Reload page is in the menu.', map_fix: '', instant_old: '',
   };
   const PARTLY = {
     ...(APP && s.speeds.includes(Time.INSTANT) ? { 'How often to check': 'Instant messages become a check every 5 minutes.' } : {}), show_count: 'The number only changes with a check.',
@@ -446,6 +446,7 @@ Shell.list = function (s, ui, host) {
       ] },
       { title: 'To try out', items: [
         flag('simple_orders', 'Simple order alerts', 'From your lists, no order is opened', `For order alerts the {it} opens the page of the order, and the first time it looks whether that took the notification off the bell. With this on it never opens an order by itself. The person, item, price and status then come from your lists of sales and purchases, and the payment and order note stay out. The log says which way each alert took.`, { account: true, faded: !s.on('full_alerts'), untested: true, words: 'bell read notification page' }),
+        APP && flag('instant_old', 'Instant messages the old way', 'Keeps the phone awake 5 seconds every minute', 'To stay connected, the app wakes the phone once a minute. With this off it asks the site for a sign of life and lets the phone sleep as soon as that is there, which should save battery. With this on it stays awake for 5 seconds each time, as in earlier versions. Turn it on if instant messages come late or not at all. Nothing else changes. The log says which way was in use and how it went.', { faded: !s.speeds.includes(Time.INSTANT), untested: true, words: 'battery connection ping awake sleep' }),
       ] },
       { title: say('Show what the {it} is doing'), note: 'Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text. What you press yourself, and what you can see anyway, like a theme, has none.', items: [
         tell('checks', 'Checks', 'When one ran and what it found', 'When a check for news ran, and what it found.'),

@@ -138,6 +138,16 @@
 == and with something unread from before
 - ALERT before .*(Alice|Bob)
 + ALERT after \["Message from Alice", "Live message number one"
+== staying connected, the new way and the old one
++ ^new sent to the messenger .*ws ping
+- UNSIGNED|mark_as_read
++ ALERT new \["Message from Alice", "Live message number one"
++ ^new now .*true
++ ^new LOG .*new way: woke up [2-9] times, .*site answered [1-9]
++ ALERT old .*"Live message number two"
++ ^old now .*false
++ ^old LOG .*old way: woke up [2-9] times, kept awake 5\.0 s each, .*connection open [1-9]
+- connection was lost
 
 [chats read]
 == read everything, then go back

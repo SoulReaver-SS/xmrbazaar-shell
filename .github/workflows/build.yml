@@ -63,6 +63,8 @@ jobs:
         run: node tests/loading.mjs
       - name: Look-alike names get their warning, and no others
         run: node tests/names.mjs
+      - name: The unseen messenger says it is still there, and nothing else
+        run: node tests/instant.mjs
       - name: What Mozilla checks before signing
         run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir build/firefox
       - uses: actions/upload-artifact@v7
