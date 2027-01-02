@@ -1,4 +1,4 @@
-"""What the release after 0.1.108 brought, in the app itself, on pages with made up people. It judges by itself. Parts: pages, chat, looks, before."""
+"""What the release after 0.1.108 brought, in the app itself, on pages with made up people. It judges by itself. Parts: pages, wall, chat, looks, before."""
 import sys,os
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','brave'))
 import phone
@@ -81,9 +81,57 @@ if part('pages'):
     @step('only the files that are needed')
     def _(): # each file leaves a name of its own on the page in the app
         HAS="['Report','Repeats','Drafts','Names','Season','Tell','Write'].map(n=>window['__bazaarShell'+n]?1:0).join('')"
-        site_at('/'); r=page(HAS); ok('as it comes',r=='0011000',r); site_at('/',S('theme','cats')+B('report_cards','true')+B('hide_repeats','true')+B('keep_drafts','false')+B('look_alikes','false')+B('tell_names','true')); r=page(HAS); ok('with other switches',r=='1100110',r); ok('and the cats are there',count('.bz')>0)
+        site_at('/'); r=ours(HAS); ok('as it comes',r=='0011000',r); site_at('/',S('theme','cats')+B('report_cards','true')+B('hide_repeats','true')+B('keep_drafts','false')+B('look_alikes','false')+B('tell_names','true')); r=ours(HAS); ok('with other switches',r=='1100110',r); ok('and the cats are there',count('.bz')>0)
     @step('nothing went wrong on the pages')
     def _(): r=log('ERROR|missing'); ok('the log has no error',not r,r[:5])
+if part('wall'): # our code apart from the site's, and a phone that can't do that
+    sh('cmd uimode night yes'); world(pages={**PAGES,'/listing/a1/':M.listing()}); OUT="Object.getOwnPropertyNames(window).filter(k=>/bazaarShell/.test(k)).sort().join()"; AMONG='__bazaarShellAmong,__bazaarShellQuiet,__bazaarShellReconnect,__bazaarShellSave'; NAME='Wall between our code and the site'
+    SECRETS=S('hidden','Newbie\nHiddenperson')+S('followed','Followedperson')+S('notes',json.dumps({'notedperson':{'name':'Notedperson','text':'secretnote','kind':'bad','changed':1}}))+S('listing_words','listingword')+S('trollbox_words','trollword')+B('hide_repeats','true')
+    def box(): return page("[document.querySelector('.trollbox').classList.contains('trollbox-hide')?'closed':'open',document.documentElement.classList.contains('bazaar-shell-trollbox-full')?'full':'small'].join()")
+    def menu(): press("document.getElementById('bazaar-shell-button')",2.5)
+    say('web view',WEBVIEW.strip(),'with a wall' if WALLED else 'without one')
+    @step('where our code runs')
+    def _():
+        site_at('/'); ok('it is there',until("!!document.getElementById('bazaar-shell-button')")); r=page(OUT)
+        if WALLED: ok('behind the wall, and only four files are not',r==AMONG,r); ok('the log says so',not log('ERROR'),log('ERROR')[:3])
+        else: ok('among the scripts of the site, although the wall is asked for','__bazaarShellWords' in r and 'Among' not in r,r)
+        ok('the line to the app is out of reach',page('typeof window.bazaarShell')=='undefined'); ok('our code sees the page',ours("typeof __bazaarShell+document.querySelectorAll('.listings-product').length")=='boolean5')
+        ok('the connections are watched',page('window.WebSocket.name')=='Tracked',page('window.WebSocket.name'))
+    @step('what the site can read')
+    def _():
+        site_at('/',SECRETS,9); ok('someone you hide is gone',until("[...document.querySelectorAll('.listings-product')].filter(e=>/Newbie/.test(e.textContent)&&getComputedStyle(e).display!=='none').length",0)==0)
+        # The site's code changes what ours might call, new things arrive, and then it looks everywhere it can.
+        page('''(()=>{const got=window.__got=[];let busy=false;const show=(x)=>typeof x==='string'?x:x instanceof Set||Array.isArray(x)?[...x].join('|'):'';
+for(const [o,ks] of [[Array.prototype,['forEach','map','filter','indexOf','includes','some','concat','join']],[Set.prototype,['has','add','forEach']],[Map.prototype,['get','has']],[String.prototype,['toLowerCase','indexOf','replace','split']],[RegExp.prototype,['test','exec']],[Object,['keys','assign']],[Element.prototype,['matches','closest','querySelectorAll','setAttribute']]])
+for(const k of ks){const was=o[k];o[k]=function(...a){if(!busy&&got.length<20000){busy=true;try{got[got.length]=show(this)+' '+a.map(show).join(' ')}catch{}busy=false}return Reflect.apply(was,this,a)}}
+for(const q of ['.listings-product','.trollbox-message']){const e=document.querySelector(q);if(e)e.after(e.cloneNode(true))}})();0''')
+        page("tb.add([{id:1,username:'ann',content:'hello there',date:1700000000}]);0"); time.sleep(3)
+        r=page('''(()=>{const s=(window.__got.join(' ')+document.adoptedStyleSheets.flatMap(s=>[...s.cssRules].map(r=>r.cssText)).join(' ')+document.documentElement.outerHTML+JSON.stringify(localStorage)+JSON.stringify(sessionStorage)).toLowerCase();return ['hiddenperson','followedperson','notedperson','secretnote','listingword','trollword'].filter(w=>s.includes(w)).join()})()''')
+        if WALLED: ok('none of your names and words',r=='',r)
+        else: say('  without a wall it gets at',r or 'nothing'); ok('but not at who you hide',r is not None and 'hiddenperson' not in r,r)
+    @step('the app reaches the page')
+    def _():
+        site_at('/'); page("document.querySelector('.trollbox').style.display='block';0"); menu(); shot('menu'); tap('^Trollbox$',0,2.5); r=box(); ok('Trollbox in the menu opens it over the whole screen',r=='open,full',r)
+        sh('input keyevent 4'); time.sleep(2); r=box(); ok('Back makes it small again',r.endswith('small'),r); ok('and stays on the page',page('location.pathname')=='/')
+        press("document.querySelector('.listings-product-title a')",8); r=page('location.pathname'); ok('a listing opens',r.startswith('/listing/'),r); sh('input keyevent 4'); time.sleep(3)
+        page("document.querySelector('.trollbox').style.display='block';0"); menu(); tap('^Trollbox$',0,2.5); r=box(); ok('the page behind it still listens',r=='open,full',r)
+    @step('hiding someone on an open page')
+    def _():
+        site_at('/forum/topic/9/'); page('window.__stay=1'); p=phone.at("document.querySelector('#post_2 .forum-post-username a')"); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); shot('person'); tap('^Hide$',0,1.5); tap('^Hide$',0,2)
+        r=until("getComputedStyle(document.getElementById('post_2')).display",'none'); ok('their post is gone at once',r=='none',(r,pref('hidden'))); ok('without loading the page again',page('window.__stay')==1); ok('the others stay',shown('.forum-post')==1,shown('.forum-post'))
+    @step('the switch')
+    def _():
+        site_at('/'); settings('dev'); r=inside("(()=>{const r=[...document.querySelectorAll('.row')].find(r=>r.querySelector('b')?.textContent.startsWith(%s)),i=r&&r.querySelector('input');return i&&[i.checked,i.disabled,r.textContent]})()"%json.dumps(NAME)); ok('it stands under Dev',bool(r),r); shot('dev')
+        if not WALLED: ok('off, can\'t be pressed, and says why',bool(r) and r[0] is False and r[1] is True and 'too old' in r[2],r); return
+        ok('on',bool(r) and r[0] is True and r[1] is False,r); tap('^'+NAME,2,2); go('MainActivity'); time.sleep(9); r=page(OUT); ok('off: the page loaded again, with our code among the scripts of the site','__bazaarShellWords' in r and 'Among' not in r,r); ok('  and it works',page("!!document.getElementById('bazaar-shell-button')"))
+        menu(); ok('  the menu too',any('Settings' in t for t in texts())); sh('input keyevent 4'); settings('dev'); tap('^'+NAME,2,2); go('MainActivity'); time.sleep(9); r=page(OUT); ok('on again: behind the wall',r==AMONG,r); ok('  and it works',page("!!document.getElementById('bazaar-shell-button')"))
+    @step('with JavaScript-free mode')
+    def _(): site_at('/',B('js_free','true')); r=page(OUT); ok('nothing of ours is in either place',r=='' and ours('typeof __bazaarShell')=='undefined',r); site_at('/'); ok('and it all comes back',until("!!document.getElementById('bazaar-shell-button')"))
+    @step('nothing went wrong')
+    def _(): r=log('ERROR|missing'); ok('the log has no error',not r,r[:5])
+    @step('a page that did not load')
+    def _():
+        site_at('/'); sh('input keyevent 3'); adb('reverse','--remove','tcp:8080'); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/search/'); time.sleep(9); shot('offline'); r=texts('.'); ok('the app says so',bool(r),r[:8]); say(adb('reverse','tcp:8080','tcp:8080')); view('/',9); ok('and the next page has our code',until("!!document.getElementById('bazaar-shell-button')"))
 if part('chat'):
     now=int(time.time()); said=lambda i,n,t: {'id':i,'username':n,'content':t,'date':now-1000+i}
     WATCH=EVERY+S('searches','tractor')+S('words_not_listings','tractor')+S('words_trollbox','tractor')+I('chat_every',15)+S('hidden','Mallory')

@@ -11,7 +11,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Photos that fit](#photos-that-fit), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box), [Buttons for BBCode](#buttons-for-bbcode)
 - **On a PC:** [Browser extension](#browser-extension), [Full width](#full-width), [Cursors](#cursors), [In Firefox](#in-firefox)
 - **Looks:** [Themes](#themes), [Your own picture, fonts and music](#your-own-picture-fonts-and-music), [Share a theme](#share-a-theme), [Snow and rain](#snow-and-rain), [App icons](#app-icons), [Backup](#backup), [The settings](#the-settings)
-- **Dev:** [Keep every feature that touches my account off](#keep-every-feature-that-touches-my-account-off), [See what the app does](#see-what-the-app-does), [The log](#the-log)
+- **Dev:** [Keep every feature that touches my account off](#keep-every-feature-that-touches-my-account-off), [A wall between our code and the site's](#a-wall-between-our-code-and-the-sites), [See what the app does](#see-what-the-app-does), [The log](#the-log)
 
 *Automated tests only* under a heading means that it went through tests on emulated phones and in test browsers, some only in part, but that nobody has confirmed it yet with a real account, order or listing. *Experimental* means that nobody can say yet how reliable it is. Every feature has a line that says what was tested. Everything is on from the start, unless its text says otherwise.
 
@@ -1040,6 +1040,20 @@ It does not touch the site's own JavaScript. The messenger, the trollbox and the
 - **Everything you set up stays saved.** Open pages change when they load again.
 - **Tested:** With a stand-in for the browser: nothing is registered for any page while it is on, also after an update, a restart and other settings that change, and everything comes back after. Also that every setting either says that it stops or is known to stay. The colors were compared with those of the script for every theme on made up pages, and no difference was left. The tests for Brave, Firefox and an emulated phone are written and have not run yet.
 - **Code:** `scripts()` in [background.js](extension/background.js), `installScripts()`, `connect()` and `inPage()` in [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt), `jsFree` in [list.js](app/src/main/assets/settings/list.js), [colors.js](extension/colors.js), [loading.mjs](tests/loading.mjs)
+
+### A wall between our code and the site's
+
+*Automated tests only*
+
+The app adds its own code to the pages of the site. The wall lets it run in a space of its own, as browsers do it for every extension. Only in the app, under Dev. Off at first.
+
+- **What it is for:** Without it, both codes share one space. The app closes its own off as well as it can, and who you hide stays out of reach either way. But a site that really tried could still get at the names you follow or wrote a note about, and the words you filter.
+- **What it doesn't do:** The site still sees its own page, and what the app changed there. So it can tell that you use the app, and that something on the page you look at is hidden.
+- **Which phones:** It takes an Android System WebView newer than version 145. That part of Android updates through the Play Store, so older phones can have it too. If yours is too old, the switch says so, and everything works as without it.
+- **If something breaks:** Turn it off, and the open page loads again the old way. If our code doesn't start at all behind the wall, the app goes back by itself and the log says so.
+- **In a browser:** The extension has always run like this.
+- **Tested:** On emulated phones with pretend pages, one with the wall and one that is too old for it. The test puts a curious script among the site's and looks what it finds.
+- **Code:** [Wall.kt](app/src/main/java/app/bazaarshell/Wall.kt), [MainActivity.kt](app/src/main/java/app/bazaarshell/MainActivity.kt)
 
 ### See what the app does
 

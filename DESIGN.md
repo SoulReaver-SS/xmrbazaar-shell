@@ -138,9 +138,24 @@ The app needs Android 8 (`minSdk 26`). Themes and all page features also need an
 
 Three things matter here:
 
-- **`app`** is the line to the Kotlin side (section 5). The closure takes it and deletes the public name. Since this runs first, the site's code never gets hold of it.
+- **`app`** is the line to the Kotlin side (section 5). The closure takes it and deletes the public name. Since this runs first, the site's code never gets hold of it. With the wall it isn't even there.
 - **`prefs`** and **`theme`** are written into the text. Nothing asks for settings later, so pages don't wait for anything.
 - **Order.** `map.js` has to be there before the script of the map page. `theme.js` goes next so that no page shows up in the wrong colors. `reconnect.js` must replace `WebSocket` before the site opens one. `tell.js` comes early, because the others hand it their lines (`__bazaarShellTell`). `season.js` goes last, because it draws on top of the others.
+
+**The wall.** With `wall` on and a web view that can do it, this text runs in a world of its own, like the scripts of an extension: the same page, but variables and browser functions of its own. [Wall.kt](app/src/main/java/app/bazaarshell/Wall.kt) has the few lines for it, and `MainActivity` takes one of two ways for each web view (`Tab.way`):
+
+| | Behind the wall | Among the site's scripts |
+|---|---|---|
+| For | web views newer than version 145 (`WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD`) | all others, or with `wall` off |
+| Our script | `addJavaScriptOnEvent` at the start of the document, in the world `bazaarshell` | `addDocumentStartJavaScript` |
+| The line to the app | `addWebMessageListener` in that world, so the site has no `bazaarShell` at any time | the same without a world, and our first line deletes the name |
+| The app calls a function of ours | `JavaScriptReplyProxy.executeJavaScript`, over the line, because `evaluateJavascript` only reaches the site's world. So our first line says `here` | `evaluateJavascript` |
+
+Six files stay among the site's scripts also then, in a second text (`siteScript()`), because they replace or call something of the site's: `reconnect.js`, `quiet.js`, `read.js`, `map.js`, `save.js`, which stands in for the site's `saveAs()`, and `among.js`, which passes on their errors. They get no line to the app and only their own four switches. What they have to say goes over events on the page, as in the extension.
+
+If nothing comes from behind the wall although a page is there, the app writes that into the log and goes the other way until it starts again. Otherwise a fault there would take away the button for the settings too. The wall needs `androidx.webkit` 1.16. How it starts stands in one place, `WALL` in [Prefs.kt](app/src/main/java/app/bazaarshell/Prefs.kt). It isn't in a backup, because it is about the phone.
+
+What it keeps in and what it doesn't is in [section 11](#hiding).
 
 Our files are read once and kept as one text (`code`), because reading and joining them took far longer than everything else about opening a page. When a setting changes, what the text is made from, the list of files and all settings, differs from what is installed (`Tab.installed`), and `onResume` loads the page again. Who you hide or wrote about is the exception: `refreshPeople()` updates the open page without loading it.
 
@@ -213,7 +228,9 @@ All in [app/src/main/assets](app/src/main/assets). Plain JavaScript in the style
 | File | What it does | Good to know |
 |---|---|---|
 | [theme.js](app/src/main/assets/theme.js) | gives the site other colors | section 10 |
-| [shell.js](app/src/main/assets/shell.js) | the coin button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | the WebView can't save `blob:` and `data:` downloads, so this reads them and sends `save:` |
+| [shell.js](app/src/main/assets/shell.js) | the coin button in the header, saved replies button, whether pulling down refreshes, whether you typed something, downloads made in the page | sends `save:` with the file that `save.js` caught |
+| [save.js](app/src/main/assets/save.js) | the messenger's key backup as a file | the WebView can't save `blob:` and `data:` downloads, so this stands in for the site's `saveAs()` and hands the file to `shell.js` with an event |
+| [among.js](app/src/main/assets/among.js) | tells `problems.js` about errors in the files that stay among the site's scripts | only with the wall, see section 4 |
 | [reconnect.js](app/src/main/assets/reconnect.js) | brings chats and the trollbox back after the site hung up | replaces `window.WebSocket` with a version that remembers the two sockets. A connection can also die without a word, so it asks the server for a sign of life when you come back, and connects again after five seconds of silence. Uses the site's own functions to connect again. If that fails it loads the page again and puts back what you typed |
 | [browse.js](app/src/main/assets/browse.js) | hiding people, linking @names, copying part of an order note, Clear all at the bell, old listings, listings without a photo, sellers who are gone, the height of boxes to write in, forum search button, the red dot, also for people you hide, votes and subscriptions without a reload, links on post numbers | hiding is only CSS, see section 11. Votes and the dot are explained below |
 | [layout.js](app/src/main/assets/layout.js) | parts of the homepage, headings that open their list, full width | only CSS and two links, nothing is asked of the site |
@@ -567,7 +584,8 @@ Drawings that are not ours say where they are from and under which license, in t
 - **Flagged people, old listings, words in titles and the trollbox** never stood in a rule. What is hidden on the page shows, the words don't.
 - **Notes:** the site could see whose name has an icon and which one, never the text or who else has a note.
 - **People you follow** only matter for look-alike names. A warning on the page names the person it compares with, and that can be one you follow or noted.
-- **In the app** our code runs among the site's, so its code could swap the functions of the browser that ours calls, and listen. Hiding is written so that the names never go through one of those. The names and words in `names.js`, `people.js`, `browse.js` and `repeats.js` are not. In the extension our code is out of the site's reach altogether.
+- **In the app** our code runs among the site's, so its code could swap the functions of the browser that ours calls, and listen. Hiding is written so that the names never go through one of those. The names and words in `names.js`, `people.js`, `browse.js` and `repeats.js` are not. **The wall** (section 4) closes that: our code has browser functions of its own then, and nothing the site changes reaches it. In the extension it has always been like that.
+- **What no wall can keep in** is the page itself. Both worlds see the same one, with our buttons, marks, colors and style rules in it, and what is stored on the site's address (section 16). So nothing of yours may stand there, with or without a wall.
 
 ### Words
 
@@ -721,7 +739,7 @@ In [extension](extension), Manifest V3, for Brave, Chrome and Firefox 140 or new
 | Trollbox | `hide_repeats`, `trollbox_words`, `chat_plain` (save the messages themselves), `chat_keep` (days, 0 is forever) |
 | Pages | `hide_gone`, `hide_old`, `hide_no_photo`, `top_only`, `new_sellers`, `listing_words`, `hide_flagged`, `hide_new_listing`, `hide_stats`, `hide_banner`, `hide_featured`, `hide_categories`, `hide_buttons`, `hide_ad`, `hide_subtitles`, `hide_browse`, `heading_links`, `wide`, `tall_box`, `link_mentions`, `clear_button`, `partial_copy`, `keep_photos`, `fit_photos`, `keep_drafts`, `keep_pages`, `pull_refresh`, `reconnect`, `access`, `read_now`, `quiet_votes`, `post_links`, `forum_search`, `forum_newest`, `forum_daily`, `show_notes`, `show_people`, `show_replies`, `trollbox_full`, `trollbox_place`, `trollbox_clear`, `forum_icon`, `forum_dots`, `forum_follow`, `forum_link`, `bb_buttons`, `report_cards`, `report_page`, `report_wait`, `report_black`, `map_fix` |
 | Messages | `replies`, `auto_reply`, `auto_reply_text` |
-| Dev | `account_off`, `js_free`, `simple_orders`, `instant_old`, `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
+| Dev | `account_off`, `js_free`, `simple_orders`, `instant_old`, `wall` (only on this phone, not in a backup), `settings_look`, `help_clear` (how faint the question marks are), `quiet_socket`, a `tell_…` for each kind in `Prefs.TELLS`, and `keep_log` from above |
 | What checks remember | `seen`, `messages_unread`, `only_hidden`, `told_chats`, `seen_listings`, `wish_prices`, `forum_seen`, `forum_new`, `forum_opened`, `forum_from`, `forum_told`, `forum_read`, `unplugged`, `chats_since`, `chat_newest`, `chat_told`, `music_off`, `last_…`, `text_marks_read`, `order_marks_read` and a few more. For native notifications `push` (the address, and the keys that only fit what is sent there) and `pushes` (the counts). In the extension these begin with `state_`, `state_dot` passes the red dot on to other tabs, `state_quiet` is `only_hidden`, and `state_cleared` is what you cleared from the icon |
 
 Keys in `Prefs.FLAGS` are on until you turn them off, all other switches are off until you turn them on. `Prefs.YOURS` is what a backup holds. `native_push` and `backup_every` are not in it, because each device has to sign up by itself. Neither are `keep_log` and `auto_reply`, so a restore never starts the log or sends replies by itself.
@@ -1006,6 +1024,7 @@ A search for `SoulReaver-SS`, `soulreaver-ss` and `"app.bazaarshell` finds all o
 - **Never tried with a real account:** what the settings mark with "Automated tests only". Whoever sees one of these work for real can take the mark away (`untested` in `settings/list.js`, FEATURES.md, README.md).
 - **Native notifications are an experiment.** Pushes about real messages have arrived in Brave, but only four so far, and none on a real phone. Why not is the main open question, see section 8. Also open are orders, and whether it stays reliable for days. The greeting that the site sends at every sign-up is not counted since 0.1.98. If the counts in the settings stay good without it, native notifications could be on from the start. If the site repairs its service worker, a browser with both shows two notifications.
 - **Staying connected for instant messages** has a new way that was never tried on a phone that really sleeps, see [section 9](#9-who-wrote-and-what-the-unseen-messenger). If the log of a few nights says it is the better one, `instant_old` and the old way can go.
+- **The wall** in the app has only run on an emulated phone, and its API is from 2026. If it holds up, `WALL` in `Prefs.kt` can be on for everyone, and once web views up to 145 are gone, the other way can go.
 - **Colors in JavaScript-free mode** were only compared on made up pages, with a small part of the site's rules. On the real site look for spots that keep their old color, above all in the messenger, on orders and on the map.
 - **JavaScript.** There could be less of it, see [section 6](#how-much-javascript-and-what-could-go).
 - **Comments on listings by people you follow** don't alert, only listings and forum posts. The site has no page with someone's comments.

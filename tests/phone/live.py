@@ -391,7 +391,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         for full in (False,True):
             for dx in (0,-5,5,8):
                 opened()
-                if (box()[1]=='full')!=full: page("window.__bazaarShellTrollbox("+('true' if full else 'false')+")"); time.sleep(1.2)
+                if (box()[1]=='full')!=full: ours("window.__bazaarShellTrollbox("+('true' if full else 'false')+")"); time.sleep(1.2)
                 c=page("(()=>{const c=document.querySelector('.trollbox-close').getBoundingClientRect();return [c.left+c.width/2,c.top+c.height/2]})()")
                 was=box(); finger(c[0]+dx,c[1]); time.sleep(1.3); say('  tap',dx,'beside the X:',was,'->',box())
         opened(); shot('header')
