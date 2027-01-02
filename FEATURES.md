@@ -658,7 +658,7 @@ Ten switches, in the order of the page. The nine that hide something are off unt
 
 <p align="center">
 <img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
-<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
+<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for the homepage in the look with pictures: a small homepage where you tap the parts you want to hide">
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
@@ -1029,7 +1029,7 @@ One switch for anyone who would rather not have an unofficial app do anything wi
 
 <p align="center">
 <img src="docs/account-switch.png" width="44%" align="top" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on">
-<img src="docs/account-off.png" width="44%" align="top" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is">
+<img src="docs/account-off.png" width="44%" align="top" alt="The settings for chats and orders with the switch on: Reconnect chats, the red dot and Clear all are dimmed and say that they are off and where the switch is">
 </p>
 
 - **What it turns off:** Alerts about messages, orders and replies, instant messages, auto reply, native notifications, wishlist prices, reconnecting chats, reporting messages as read, voting in place, Clear all at the bell, and the unread count. These settings are dimmed, with a line that says where the switch is.

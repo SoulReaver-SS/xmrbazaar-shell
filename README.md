@@ -45,7 +45,7 @@ You decide what the homepage shows. Each part has its own switch, and all of the
 
 <p align="center">
 <img src="docs/before.png" width="32%" align="top" alt="The homepage with its banner and the featured section">
-<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for listings and pages in the look with pictures: a small homepage where you tap the parts you want to hide">
+<img src="docs/settings-pictures.png" width="32%" align="top" alt="The settings for the homepage in the look with pictures: a small homepage where you tap the parts you want to hide">
 <img src="docs/homepage-hidden.webp" width="32%" align="top" alt="A homepage with most parts hidden: the newest listings start right below the search, in the Christmas theme with snow">
 </p>
 
@@ -158,7 +158,7 @@ If you would rather not have an unofficial app do anything with your account, yo
 
 <p align="center">
 <img src="docs/account-switch.png" width="36%" align="top" alt="The page Dev in the app settings, with the switch Keep every feature that touches my account off turned on">
-<img src="docs/account-off.png" width="36%" align="top" alt="The settings for chats and orders with the switch on: reconnect, the red dot and Clear all are dimmed and say that they are off and where the switch is">
+<img src="docs/account-off.png" width="36%" align="top" alt="The settings for chats and orders with the switch on: Reconnect chats, the red dot and Clear all are dimmed and say that they are off and where the switch is">
 </p>
 
 - **What goes off:** Alerts about messages and orders, reconnecting chats, auto reply, native notifications, and everything else that reads or sends something with your login. These settings are dimmed and say why.
