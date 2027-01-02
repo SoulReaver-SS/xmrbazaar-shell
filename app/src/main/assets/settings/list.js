@@ -156,7 +156,7 @@ Shell.list = function (s, ui, host) {
         toggle('Quiet hours', quiet ? `${Time.clock(quiet.from)} to ${Time.clock(quiet.to)}` : 'Off', FIREFOX ? 'Firefox can\'t show an alert without a sound. So in these hours alerts wait, and come when the hours are over, if it is still unread then.' : 'Alerts still arrive in these hours, without a sound. To not check at all then, use different speeds by the hour.', !!quiet,
           (on) => save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null }), { untested: true, words: 'night silent mute sound do not disturb', body: quiet && (() => ui.times(quiet)) }),
         APP && flag('watchdog', 'Tell me when alerts stop', 'If your phone blocks the checks', 'Some phones quietly stop apps in the background. If no check ran for several hours although one should have, you get an alert about that, with a button that fixes it.', { words: 'killed blocked' }),
-        APP && !info.exempt && open('Allow background use', 'So your phone does not pause the checks', 'Stops Android from pausing the checks to save battery. Tap, then choose Allow.', 'Allow', () => host.act('battery'), { words: 'battery optimization' }),
+        APP && !info.exempt && open('Allow background use', 'So your phone does not pause the checks', 'Stops Android from pausing the checks to save battery. Tap, then choose Allow. On Android 11 and older instant messages need this: without it they can come up to 9 minutes late while the phone sleeps.', 'Allow', () => host.act('battery'), { words: 'battery optimization' }),
       ] },
       !s.alertsOn && { note: 'Alerts are off, so what follows here does not run. Pick how often to check first.', warn: true },
       ...watching(),

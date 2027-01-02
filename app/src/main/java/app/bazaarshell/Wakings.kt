@@ -15,13 +15,27 @@ class Wakings {
     private var old = false
     private var since = 0L
     private var upSince = 0L
+    private var deep = 0
+
+    /** When the phone last woke up for anything of ours, and the longest time between two of those. */
+    private var last: Long? = null
+    private var apart = 0L
 
     /** The one that is going on: when it began, and whether the connection gave a sign of life. */
     private var began: Long? = null
     private var alive = false
 
-    /** @return the line about the other way, if that was in use until now */
-    fun begin(now: Long, up: Long, old: Boolean): String? {
+    /** With every alarm, also the one for a check. The minute between them is what we ask for, and Android may take longer. */
+    fun woke(now: Long, instant: Boolean) {
+        last?.let { apart = maxOf(apart, now - it) }
+        last = if (instant) now else null
+    }
+
+    /**
+     * @param deep whether Android has the phone in its deep sleep (Doze)
+     * @return the line about the other way, if that was in use until now
+     */
+    fun begin(now: Long, up: Long, old: Boolean, deep: Boolean = false): String? {
         val before = if (old != this.old) line(now, up) else null
         end(LONGEST)
         if (count == 0) {
@@ -29,6 +43,7 @@ class Wakings {
             upSince = up
         }
         this.old = old
+        if (deep) this.deep++
         began = now
         alive = false
         return before
@@ -59,13 +74,15 @@ class Wakings {
         if (count == 0) return null
         fun seconds(ms: Long) = String.format(Locale.ROOT, "%.1f s", ms / 1000.0)
         val asleep = ((now - since) - (up - upSince)).coerceAtLeast(0)
-        return "instant messages, ${if (old) "old" else "new"} way: woke up $count times, kept awake ${seconds(total / count)} each, ${seconds(longest)} at most, " +
+        return "instant messages, ${if (old) "old" else "new"} way: woke up $count times, $deep of them in deep sleep, at most ${apart / 1000} s apart, kept awake ${seconds(total / count)} each, ${seconds(longest)} at most, " +
             "${if (old) "connection open" else "site answered"} $answered of $count times, phone asleep ${asleep / 1000} of ${(now - since) / 1000} s"
                 .also {
                     count = 0
                     answered = 0
                     total = 0
                     longest = 0
+                    deep = 0
+                    apart = 0
                 }
     }
 

@@ -68,6 +68,8 @@ class FastCheckService : Service() {
             alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, tick(this))
         }
 
+        val instant = speed == Schedule.INSTANT && !prefs.jsFree
+        wakings.woke(SystemClock.elapsedRealtime(), instant)
         val wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bazaarshell:check")
         if (speed == Schedule.INSTANT && System.currentTimeMillis() - prefs.lastRun in 0 until Schedule.FASTEST * 60_000L - 30_000) {
@@ -106,7 +108,7 @@ class FastCheckService : Service() {
             return wake.release()
         }
         val old = prefs.instantOld
-        wakings.begin(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), old)?.let { Logbook.add(this, it + battery()) }
+        wakings.begin(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), old, getSystemService(PowerManager::class.java).isDeviceIdleMode)?.let { Logbook.add(this, it + battery()) }
         if (old) return listener.verify { wakings.answered() }
         listener.ping { rest ->
             wakings.answered()
