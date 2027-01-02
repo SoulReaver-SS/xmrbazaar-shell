@@ -20,6 +20,8 @@ if(e.matches('canvas.bz')){if(!e.matches('.bz-says')&&e.offsetWidth<innerWidth*.
 if(over(e.getBoundingClientRect())&&(e.matches('img,svg,video,input,textarea,button')||c.backgroundImage!=='none'||!/transparent|, 0\\)/.test(c.backgroundColor)))hit.push(name);
 for(const t of e.childNodes)if(t.nodeType===3&&t.data.trim()){const g=document.createRange();g.selectNodeContents(t);if([...g.getClientRects()].some((r)=>over(r)))hit.push(name+': '+t.data.trim().slice(0,20))}}
 return {at:[b.left,b.top,b.right,b.bottom].map(Math.round),seen:b.top>=top-1&&b.bottom<=innerHeight+1&&b.left>=-1&&b.right<=innerWidth+1,hit:hit.slice(0,4)}})()"""
+# its speech bubble: whether something is drawn in it
+SAYS="""(()=>{const c=document.querySelector('.bz-says');return !!c&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200)})()"""
 OPEN="""(()=>{const t=document.createElement('div'),phone=innerWidth<800;t.className='trollbox trollbox-show';t.dataset.made=1;t.style.cssText='position:fixed;display:block;z-index:90;background:#222;color:#ccc;bottom:0;right:0;width:'+(phone?'100%':'330px')+';height:'+Math.min(440,innerHeight*.5)+'px';t.textContent='Is the honey back in stock?';document.body.append(t);window.dispatchEvent(new Event('resize'));return 0})()"""
 MORE="""(()=>{const all=document.querySelectorAll('.listings-product,.forum-post,.forum-topic');for(const e of [...all].slice(0,12))e.parentNode.append(e.cloneNode(true));const late=document.createElement('div');late.style.cssText='padding:16px;background:#345;color:#fff';late.textContent='A notice that came late.';document.querySelector('.main').prepend(late);return 0})()"""
 def rgb(c): return [int(c[i:i+2],16) for i in (1,3,5)] if c[0]=='#' else [float(x) for x in re.findall(r'[\d.]+',c)][:3]
@@ -72,6 +74,16 @@ async def main():
                     if roam=='stays': states+=[('with the trollbox open',OPEN),('with the trollbox closed',"document.querySelector('[data-made]').remove()"),('after more came',MORE)]
                     elif follows: states+=[('scrolled',700),('at the end',99999)]
                     else: continue
+                    if kind=='home' and w_==1280 and roam=='stays': # it says its line while the mouse is on the hole
+                        r=None
+                        for _ in range(12):
+                            r=await p.js("(()=>{const b=document.querySelector('.bz-paper')?.getBoundingClientRect();return b&&[b.left+b.width*.23,b.top+b.height*.63]})()")
+                            if isinstance(r,list):
+                                await p.cmd('Input.dispatchMouseEvent',type='mouseMoved',x=r[0]+2*(_%2),y=r[1])
+                                if await p.js(SAYS) is True: break
+                            await asyncio.sleep(.25)
+                        else: bad.append(('it says nothing',r))
+                        await p.cmd('Input.dispatchMouseEvent',type='mouseMoved',x=5,y=h_-5)
                     for state,do in states:
                         if isinstance(do,str): await p.js(do)
                         elif do: await p.cmd('Input.dispatchMouseEvent',type='mouseWheel',x=w_//2,y=h_//2,deltaX=0,deltaY=do)
