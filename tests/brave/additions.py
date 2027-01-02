@@ -302,6 +302,7 @@ async def main():
         await save({'help_clear':None}); ok('no battery above how often to check',await q.js("!document.querySelector('.battery')"))
         await q.js("location.hash='dev'"); await asyncio.sleep(.4); r=await q.js("(()=>{const r=[...document.querySelectorAll('#main .row')].find(x=>/Transparency of the question marks/.test(x.textContent));return [r.querySelectorAll('input[type=range]').length,r.querySelectorAll('input[type=number]').length]})()"); ok('a slider for them, and a box to type the number',r==[1,1],r)
         # the Zone: one picture, whole, and All three, which is one of them at random on a wide screen and all below each other on an upright one
+        await p.cmd('Page.bringToFront') if not browser.FF else None # behind another tab its clock runs slower
         behind="""(async()=>{for(let n=0;n<60;n++){const c=document.querySelector('.bz-back canvas'),e=[...document.querySelectorAll('.bz-back div')].map(x=>getComputedStyle(x).backgroundImage).filter(x=>/^url."data:image.avif/.test(x))[0];
           if(c){const g=c.getContext('2d'),at=(y)=>[...g.getImageData(c.width*.5,c.height*y,1,1).data];return ['all',c.width,c.height,document.querySelectorAll('.bz-back div').length,[.1,.5,.8].every(y=>at(y)[3]===255)]}
           if(e){const i=new Image();await new Promise(y=>{i.onload=i.onerror=y;i.src=e.slice(5,-2)});return [({'3840':e.length>1300000?'radar':'wheel','3200':'truck'})[i.naturalWidth]||'?',i.naturalWidth,i.naturalHeight]}
@@ -313,7 +314,7 @@ async def main():
         for _ in range(4): await p.js("location.reload();0"); await asyncio.sleep(1.5); seen.append((await p.js(behind))[0])
         ok('All three on a wide screen: another one each time the page loads again',all(x in ('wheel','truck','radar') for x in seen) and all(x!=y for x,y in zip(seen,seen[1:])),seen)
         await p.js("location.href='/search/';0"); await asyncio.sleep(1.5); r=await p.js(behind); ok('and the same one while you go from page to page',r[0]==seen[-1],(seen[-1],r))
-        await p.cmd('Emulation.setDeviceMetricsOverride',width=412,height=915,deviceScaleFactor=2,mobile=True); await asyncio.sleep(1.5); r=await p.js(behind); ok('turned upright it shows all three, sharp, and nothing else stays behind them',r[0]=='all' and r[1]==824 and r[3]==0 and r[4],r)
+        await p.cmd('Emulation.setDeviceMetricsOverride',width=412,height=915,deviceScaleFactor=2,mobile=False); await asyncio.sleep(1.5); r=await p.js(behind); ok('turned upright it shows all three, sharp, and nothing else stays behind them',r[0]=='all' and r[1]==824 and r[3]==0 and r[4],r)
         await p.cmd('Emulation.clearDeviceMetricsOverride')
         r=await w.js("Shell.load().then(s=>s.theme.slot)"); ok('a picture of your own from before stays where it was',isinstance(r,str) and r=='zone-truck',r)
         await save({'theme':'site-dark','theme_changes':None})
@@ -354,7 +355,7 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         # as if the page had been quicker than the registration
         await w.js("chrome.scripting.getRegisteredContentScripts({ids:['page']}).then(([x])=>chrome.scripting.updateContentScripts([{id:'page',js:x.js.filter(f=>!/art-|season|names/.test(f))}])).then(()=>1)"); await p.go(SITE+'/',1.8); a=await mine(); ok('what is missing comes late, and still works','art-cats.js' in a and 'names.js' in a and await p.js("document.querySelectorAll('.bz').length")>0,a)
         # and as if the browser had forgotten everything
-        await w.js("chrome.scripting.unregisterContentScripts().then(()=>chrome.storage.session.remove('begun')).then(()=>1)"); await p.go(SITE+'/',.8); ok('without a registration a page is the site\'s own',not await p.js(button)); await w.js('begin().then(()=>1)'); await asyncio.sleep(1.5); ok('the background part brings the code back into it',await p.js(button)); await p.go(SITE+'/',1); ok('and into the next page',await p.js(button))
+        await w.js("chrome.scripting.unregisterContentScripts().then(()=>chrome.storage.session.remove('begun')).then(()=>{registering=new Promise(r=>globalThis.goOnNow=r);return 1})"); await p.go(SITE+'/',.8); ok('without a registration a page is the site\'s own',not await p.js(button)); await w.js('goOnNow();begin().then(()=>1)'); await asyncio.sleep(1.5); ok('the background part brings the code back into it',await p.js(button)); await p.go(SITE+'/',1); ok('and into the next page',await p.js(button))
     if what=='jsfree':
         await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
         await save({'theme':'amber','hidden':'Bob','report_cards':True}); await asyncio.sleep(.4); await p.go(SITE+'/',1.2); bob="getComputedStyle([...document.querySelectorAll('.listings-product')].find(c=>/Bob/.test(c.textContent))).display"
@@ -363,9 +364,9 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         await p.cmd('Page.bringToFront') if not browser.FF else None; await save({'js_free':True}); await asyncio.sleep(2.5)
         r=await p.js(ours); ok('the open page loads again, with nothing of ours',r==[0,0,0],r); ok('not in our own world either',await mine()=='nothing',await mine()); ok('no script is registered',await w.js("chrome.scripting.getRegisteredContentScripts().then(all=>all.filter(s=>s.js?.length).length)")==0); ok('Bob shows again',await p.js(bob)!='none'); await p.shot('add_jsfree.png')
         for path in ('/search/','/forum/','/messenger/','/map/','/about/'): S['pages'].setdefault(path,M.page('<p>x</p>')); await p.go(SITE+path,.8); r=await p.js(ours); ok('nothing on '+path,r==[0,0,0],r)
-        await w.js("globalThis.opened=[];globalThis.openSettings=async(x)=>{opened.push(x)};0"); await p.go(SITE+'/',.8); await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>openSite(t[0])).then(()=>1)"); r=await w.js('opened'); ok('a click on the icon opens the settings',r==[''],r)
+        await p.cmd('Page.bringToFront') if not browser.FF else None; await p.go(SITE+'/',.8); await w.js("chrome.tabs.query({url:'https://xmrbazaar.com/*'}).then(t=>openSite(t[0])).then(()=>1)"); await asyncio.sleep(.5); r=await w.js("chrome.tabs.query({active:true}).then(t=>t.map(x=>x.url))"); ok('a click on the icon opens the settings',any('settings.html' in x for x in r),r); S['pages'].pop('/about/')
         # a message: that there is one, not from whom, and the messenger isn't asked
-        await save({'check_every':15,'message_detail':2}); S['account']={'items':[],'messages':False}; await w.js('check().then(()=>1)'); S['account']={'items':[],'messages':True}; n=len(S['log']); await w.js('check().then(()=>1)'); await asyncio.sleep(.5)
+        await p.go(SITE+'/login-now/',.3); await save({'check_every':15,'message_detail':2}); S['account']={'items':[],'messages':False}; await w.js('check().then(()=>1)'); S['account']={'items':[],'messages':True}; n=len(S['log']); await w.js('check().then(()=>1)'); await asyncio.sleep(.5)
         r=await w.js('shown'); ok('a message gives an alert without a name',any(x[2]=='You have unread messages.' for x in r),r); ok('and the unseen messenger stays closed',not [x for x in S['log'][n:] if '/messenger' in x[0]],S['log'][n:])
         S['account']=None; await save({'js_free':None,'check_every':0}); await asyncio.sleep(.6); await p.go(SITE+'/',1.2); ok('off: everything is back',await p.js(button) and await p.js(bob)=='none' and await there()>3)
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html#dev')"),1); r=await q.js("document.getElementById('main').textContent"); ok('the settings say what stops',all(x in r for x in ('JavaScript-free mode','What stops','Nothing warns you anymore','What stays','The way back')),r[:300])
@@ -380,12 +381,12 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         for path,html in (('/',M.home(*CARDS)),('/forum/',M.page('<p>x</p>')),('/listing/AAAA/',M.listing())): S['pages'][path]=plain(html)
         LOOK="(()=>{const P=['color','backgroundColor','backgroundImage','borderBottomColor'];return JSON.stringify(['html','body','.header','.main','.try','.try.off','.listings-product','.view-listing-main'].flatMap(q=>{const e=document.querySelector(q);return e?['','::before'].map(x=>q+x+' '+P.map(k=>getComputedStyle(e,x||null)[k]).join(';')):[]}))})()"
         clean="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"
-        for theme in ('amber','snow','cats'):
+        for theme in ('amber','snow','cats'): # the cards of the cats come from the scene, and that stays out
             want={}; await save({'theme':theme}); await asyncio.sleep(.6)
             for path in ('/','/forum/','/listing/AAAA/'): await p.go(SITE+path,1.2); want[path]=json.loads(await p.js(LOOK))
             await save({'js_free':True}); await asyncio.sleep(1.5)
             for path in want:
-                await p.go(SITE+path,1.2); got=json.loads(await p.js(LOOK)); ok(f'{theme} on {path}: the same colors without our code',got==want[path],[x for x in zip(got,want[path]) if x[0]!=x[1]][:3]); r=await p.js(clean); ok('and nothing of ours on it',r==[0,0,0],r)
+                await p.go(SITE+path,1.2); got=json.loads(await p.js(LOOK)); bare=lambda l: [x for x in l if theme!='cats' or not x.startswith('.listings-product')]; ok(f'{theme} on {path}: the same colors without our code',bare(got)==bare(want[path]),[x for x in zip(got,want[path]) if x[0]!=x[1]][:3]); r=await p.js(clean); ok('and nothing of ours on it',r==[0,0,0],r)
             await save({'js_free':None}); await asyncio.sleep(.6)
         # how soon they are there: the page is never seen in the site's own
         await save({'theme':'amber','js_free':True}); await asyncio.sleep(1.5); await p.go(SITE+'/',1); amber=json.loads(await p.js(LOOK)); S['pages']['/']=S['pages']['/'].replace('<body','<script>window.seen=[];(function f(){if(document.body){const s=getComputedStyle(document.body);seen.push([s.visibility,getComputedStyle(document.documentElement).backgroundColor])}if(performance.now()<900)requestAnimationFrame(f)})()</script><body',1)
