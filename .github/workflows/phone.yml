@@ -95,6 +95,11 @@ jobs:
           disk-size: 2048M
           emulator-boot-timeout: 240
           script: python3 tests/phone/${{ steps.plan.outputs.file }}.py ${{ steps.plan.outputs.part }}
+      - name: What the computer itself says, in case the whole phone went away
+        if: failure()
+        run: |
+          free -m
+          sudo dmesg | grep -iE 'segfault|oom|killed|trap|qemu' | tail -20 || true
       - name: Was it right?
         if: always() && inputs.judge
         env:
