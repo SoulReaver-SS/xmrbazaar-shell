@@ -177,16 +177,59 @@ var ART = {
     this.piece(g, this.smooth(this.scale([[-1.5, 0], [-1.62, -0.42], [-1.3, -0.92], [-0.6, -1.12], [0.3, -1.0], [1.0, -0.7], [1.3, -0.3], [1.3, 0], [0, 0.04]], r)), k.fur, s, T, chance, { marks: (m) => this.stripes(m, k, [[[-1.15, -1.2], [-1.05, -0.86], [-1.12, -0.6]], [[-0.7, -1.3], [-0.62, -0.9], [-0.7, -0.62]], [[-0.25, -1.3], [-0.18, -0.9], [-0.24, -0.64]]], r, T, chance) });
     this.piece(g, this.strip(this.smooth(this.scale([[0.1, -0.24], [0.16, 0.2], [0.14, 0.62], [0.2, 0.74]], r), true), (t) => r * (0.19 - 0.04 * t)), k.fur, s, T, chance, { shade: 0, lift: 0.6, marks: (m) => { m.fillStyle = k.pale; m.fillRect(-r, 0.56 * r, 3 * r, r); } });
   },
-  /** The paper cat and its outline, which is also the hole it came out of. */
-  SCRUFF: [[-0.5, 0, 1], [-0.58, -0.22, 1], [-0.5, -0.3, 1], [-0.62, -0.5, 1], [-0.48, -0.62, 1], [-0.56, -0.8, 1], [-0.4, -0.92, 1], [-0.66, -0.98, 1], [-0.6, -1.12, 1], [-0.84, -1.2, 1], [-0.68, -1.34, 1], [-0.84, -1.48, 1], [-0.68, -1.6, 1], [-0.66, -2.22, 1], [-0.26, -1.84, 1], [-0.12, -1.92, 1], [0, -1.84, 1], [0.12, -1.94, 1], [0.26, -1.84, 1], [0.7, -2.18, 1], [0.68, -1.6, 1], [0.84, -1.46, 1], [0.68, -1.34, 1], [0.84, -1.18, 1], [0.6, -1.12, 1], [0.64, -0.96, 1], [0.42, -0.92, 1], [0.56, -0.78, 1], [0.5, -0.6, 1], [0.66, -0.42, 1], [1.0, -0.52, 1], [0.94, -0.72, 1], [1.16, -0.78, 1], [1.02, -1.0, 1], [1.26, -1.06, 1], [1.12, -1.3, 1], [1.38, -1.38, 1], [1.5, -1.86, 1], [1.62, -1.4, 1], [1.78, -1.28, 1], [1.62, -1.08, 1], [1.76, -0.9, 1], [1.54, -0.76, 1], [1.6, -0.52, 1], [1.34, -0.42, 1], [1.3, -0.16, 1], [0.92, -0.14, 1], [0.6, 0, 1]],
+  /** The paper cat: folded, so that it stands on its own four points. To its left is the hole it was cut from. Measured from the ground under it. */
+  PAPER: {
+    wide: 5.5, high: 4.15, pelt: [1.27, 2.62], cat: [3.72, 3.72], sheet: [[0.12, 1.02], [2.6, 0.9], [5.34, 1.0], [5.42, 2.6], [5.36, 4.0], [2.8, 4.06], [0.06, 3.98], [0.16, 2.4]],
+    legs: [[[-0.4, -1.25], [0.1, -1.1], [0.34, -0.46], [-0.08, -0.84]], [[0.7, -1.2], [1.16, -1.05], [1.62, -0.1], [1.0, -0.66]]], // those behind, and below those in front
+    front: [[[-1.0, -1.5], [-0.36, -1.1], [-0.74, -0.84], [-1.26, -0.16], [-1.14, -0.86]], [[-0.06, -1.16], [0.66, -1.06], [0.36, -0.52], [-0.1, 0.06], [0.02, -0.62]]],
+    back: [[0.72, -1.62], [0.98, -1.1], [0.3, -0.98], [-0.5, -1.02], [-0.98, -1.34], [-0.9, -1.58]], side: [[1, -1.36], [0.98, -1.05], [0.3, -0.94], [-0.5, -0.98], [-1, -1.36], [-0.4, -1.3]],
+    hole: [[-0.42, -1.2], [-0.5, -1.62], [-0.2, -1.36], [-0.04, -1.5], [0.12, -1.34], [0.42, -1.64], [0.42, -1.2], [0.6, -1.14], [0.46, -0.98], [1.02, -1.08], [0.5, -0.66], [0.42, -0.4], [0.46, -0.16], [1.04, -0.02], [0.48, 0.2], [0.34, 0.32], [0.54, 0.46], [0.4, 0.58], [0.54, 0.8], [0.34, 0.88], [0.42, 1.14], [0.2, 1.16], [0.2, 1.42], [0.04, 1.34], [-0.1, 1.68], [-0.18, 1.34], [-0.4, 1.36], [-0.32, 1.08], [-0.56, 1.0], [-0.38, 0.8], [-0.58, 0.62], [-0.4, 0.5], [-0.52, 0.32], [-0.42, 0.18], [-1.08, 0.12], [-0.48, -0.2], [-0.44, -0.42], [-0.5, -0.62], [-1.1, -0.9], [-0.48, -0.94], [-0.62, -1.08]],
+    head: [[-0.95, 0.1], [-1.16, -0.1], [-0.92, -0.2], [-1.1, -0.48], [-0.84, -0.54], [-0.96, -1.28], [-0.44, -0.84], [-0.26, -1.02], [-0.1, -0.82], [0.12, -0.98], [0.28, -0.8], [0.9, -1.22], [0.86, -0.54], [1.12, -0.42], [0.92, -0.2], [1.16, 0.06], [0.93, 0.12]],
+    face: [0.92, -1.5, 0.66], touch: [[-1.28, -0.1], [-1.05, -1.5], [-1.5, -2.6], [-1.15, -3.6], [-0.5, -3.3], [-0.4, -1.8], [0.3, -2.2], [1.6, -2.4], [1.7, -0.9], [1.65, 0], [-0.1, 0.1]]
+  },
+  /** An edge with spikes, from a to b and wide at a place from 0 to 1, to its left. */
+  spikes(a, b, many, wide, long) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], f = Math.hypot(dx, dy), nx = dy / f, ny = -dx / f, at = (t, w) => [a[0] + dx * t + nx * w, a[1] + dy * t + ny * w], out = [];
+    for (let i = 0; i < many; i++) out.push(at(i / many, wide(i / many)), at((i + 0.86) / many, wide((i + 0.5) / many) + long * (1 - 0.3 * (i % 2))));
+    return out.concat([at(1, wide(1))]);
+  },
+  /** The line of a pen along an edge, one stroke after the other. */
+  penned(g, p, r, wide, T, chance, open) {
+    for (let i = 0; i < p.length - (open ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; T.ink(g, [a, [(a[0] + b[0]) / 2 + (chance() - 0.5) * r * 0.02, (a[1] + b[1]) / 2 + (chance() - 0.5) * r * 0.02], b], Math.max(1.1, r * wide), chance); }
+  },
+  /** All of it but its head. Where it is small it has fewer spikes, and larger ones. */
   scruff(r, s, T, paper, ink) {
-    return this.three(s, T, r * 4.6, r * 3, 61, (g, chance) => {
-      g.translate(-r * 0.45, r * 1.18);
-      const p = this.scale(this.SCRUFF, r);
-      this.piece(g, p, paper, s, T, chance, { rough: 1, lift: Math.min(2, r / 30), rim: 0, shade: 0.5, ink: 'rgba(70,50,30,.3)' });
+    const P = this.PAPER, few = r < 27, o = { rough: 0.5, lift: 0, rim: 0, shade: 0.35, ink: 'rgba(70,50,30,.25)' };
+    return this.three(s, T, r * 3.9, r * 4.6, 61, (g, chance) => {
+      g.translate(r * 0.1, r * 1.9);
+      const part = (p, more = {}) => { const q = this.scale(p, r); this.piece(g, q, paper, s, T, chance, Object.assign({}, o, more)); g.fillStyle = ink; this.penned(g, q, r, 0.055, T, chance); };
+      const dark = (p, much) => { T.shape(g, this.scale(p, r)); g.fillStyle = `rgba(58,40,22,${much})`; g.fill(); };
+      // what it throws on the sheet
+      g.save(); g.filter = `blur(${Math.max(1, r * 0.06)}px)`; dark([[-1.2, -0.1], [-0.6, -0.62], [0.2, -0.5], [1, -0.62], [1.62, -0.2], [1.0, -0.12], [0.5, -0.3], [0.1, 0.12], [-0.3, -0.22]], s.night ? 0.42 : 0.3); g.restore();
+      P.legs.forEach((p) => { part(p); dark(p, 0.16); });
+      // its tail stands up like a brush
+      const broad = (t) => 0.16 + 0.34 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.84)), low = [-0.7, -1.4], tip = [-0.98, -3.28], many = few ? 4 : 7, long = few ? 0.24 : 0.17;
+      part(this.spikes(low, tip, many, broad, long).concat([[-1.06, -3.62], [-0.94, -3.4], [-0.84, -3.58]], this.spikes(low, tip, many, (t) => -broad(t), -long).reverse()));
+      // its back with the spikes, and the fold along it
+      const top = this.spikes([-0.9, -1.58], [0.72, -1.62], few ? 4 : 7, () => 0, few ? 0.26 : 0.2);
+      part(top.concat(P.back.slice(1, -1)), { shade: 0 });
+      dark(P.side, 0.1);
+      P.front.forEach((p) => { part(p); });
       g.fillStyle = ink;
-      for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; T.ink(g, [a, [(a[0] + b[0]) / 2 + chance() - 0.5, (a[1] + b[1]) / 2 + chance() - 0.5], b], r * 0.05, chance); }
-      [[[-0.14, 0], [-0.12, -0.34]], [[0.16, 0], [0.14, -0.34]], [[-0.3, -0.72], [-0.1, -0.64]], [[0.3, -0.72], [0.1, -0.64]], [[-0.1, -1.84], [-0.08, -1.66]], [[0.1, -1.84], [0.08, -1.66]], [[1.14, -0.5], [1.3, -0.62]], [[1.2, -0.86], [1.4, -0.94]], [[1.3, -1.18], [1.5, -1.24]]].forEach(([a, b]) => T.ink(g, this.scale([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], r), r * 0.05, chance));
+      if (!few) [[[-0.9, -1.3], [-1.1, -0.75], [-1.2, -0.3]], [[0.3, -1.02], [0.16, -0.6], [-0.04, -0.12]], [[-0.84, -2.9], [-0.9, -2.62], [-0.86, -2.4]], [[-0.76, -2.1], [-0.8, -1.9], [-0.76, -1.7]]].forEach((l) => T.ink(g, this.scale(l, r), r * 0.03, chance));
+    });
+  },
+  /** Its small head, turned to you. */
+  scowl(r, s, T, paper, ink) {
+    const R = r * this.PAPER.face[2];
+    return this.three(s, T, R * 2.9, R * 2.9, 67, (g, chance) => {
+      const all = this.PAPER.head, side = this.scale(r < 27 ? all.filter((q, i) => ![1, 2, 7, 8].includes(i)) : all, R), jaw = []; // spikes at the sides and on top, and a round jaw
+      for (let i = 1; i < 18; i++) { const a = Math.PI * (0.03 + 0.94 * i / 18); jaw.push([Math.cos(a) * 0.93 * R, (0.08 + Math.sin(a) * 0.66) * R]); }
+      const p = side.concat(jaw);
+      g.save(); g.globalAlpha = 0.5; T.shape(g, p.map(([x, y]) => [x - R * 0.07, y + R * 0.13])); g.fillStyle = 'rgba(50,32,16,.5)'; g.fill(); g.restore();
+      this.piece(g, p, paper, s, T, chance, { rough: 0.5, lift: 0, rim: 0, shade: 0.3, ink: 'rgba(70,50,30,.25)' });
+      g.fillStyle = ink; this.penned(g, side, R, 0.085, T, chance, true); T.ink(g, side.slice(-1).concat(jaw, side.slice(0, 1)), Math.max(1.1, R * 0.085), () => 0.35 + chance() * 0.35);
+      if (r >= 27) [[[-0.72, -0.96], [-0.66, -0.78], [-0.62, -0.66]], [[0.7, -0.94], [0.66, -0.78], [0.6, -0.64]], [[-0.1, -0.72], [-0.06, -0.58], [-0.05, -0.46]], [[0.14, -0.74], [0.12, -0.6], [0.1, -0.48]]].forEach((l) => T.ink(g, this.scale(l, R), R * 0.06, chance));
     });
   },
 
@@ -254,6 +297,170 @@ var ART = {
     }
     return best;
   },
+  // ---- the paper cat comes first
+  /** What lies over the page and doesn't scroll along, in the window: the trollbox, bars, buttons. Not what fills the screen, there is no way around that. */
+  above(T) {
+    const found = [];
+    new Set([...document.body.children, ...document.documentElement.children, ...document.querySelectorAll('.trollbox,.main>*')]).forEach((el) => {
+      if (el === document.body || el.matches('.bz,.header,script,style,dialog') || !el.matches('.trollbox') && !/fixed|sticky/.test(getComputedStyle(el).position)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < T.h && r.width * r.height < T.w * T.h * 0.85) found.push({ x: r.left, y: r.top, r: r.right, b: r.bottom });
+    });
+    return found;
+  },
+  /** Something in front of a place in the window that you can't see through, like the box of a form, or null. least: how wide it has to be to count */
+  cover(x, y, w, h, least = 0) {
+    const seen = new Set();
+    for (let j = 0; j <= 4; j++) for (let i = 0; i <= 8; i++) for (const el of document.elementsFromPoint(x + w * i / 8, y + h * j / 4)) {
+      if (seen.has(el) || el.matches('html,body,.main,.bz')) continue;
+      seen.add(el);
+      const c = getComputedStyle(el);
+      if (c.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0(\.0\d*)?\))$/.test(c.backgroundColor) || el.matches('img,svg,video,canvas,iframe')) { const r = el.getBoundingClientRect(); if (r.width >= least) return r; }
+    }
+    return null;
+  },
+  /** Looks for the best place of a size in a part of the page, in a grid, since a full page has thousands of words. */
+  grid(all, [x0, x1, y0, y1], gap, c = 6) {
+    const W = Math.max(0, Math.floor((x1 - x0) / c)), H = Math.max(0, Math.floor((y1 - y0) / c)), sum = new Int32Array((W + 1) * (H + 1)), cell = new Uint8Array(W * H);
+    all.forEach((a) => {
+      const from = Math.max(0, Math.floor((a.x - gap - x0) / c)), to = Math.min(W, Math.ceil((a.r + gap - x0) / c)), end = Math.min(H, Math.ceil((a.b + gap - y0) / c));
+      for (let y = Math.max(0, Math.floor((a.y - gap - y0) / c)); y < end; y++) if (to > from) cell.fill(1, y * W + from, y * W + to);
+    });
+    for (let y = 0; y < H; y++) for (let x = 0, row = 0; x < W; x++) { row += cell[y * W + x]; sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + row; }
+    return (w, h, good) => {
+      const a = Math.ceil(w / c), b = Math.ceil(h / c); let best = null;
+      for (let y = 0; y + b <= H; y++) for (let x = W - a; x >= 0; x -= 2) {
+        if (sum[(y + b) * (W + 1) + x + a] - sum[y * (W + 1) + x + a] - sum[(y + b) * (W + 1) + x] + sum[y * (W + 1) + x]) continue;
+        const X = x0 + x * c, Y = y0 + y * c, much = good(X, Y);
+        if (!best || much > best[2]) best = [X, Y, much];
+      }
+      return best;
+    };
+  },
+  /** With its hole beside it, or 'below' it where it is narrow. Alone only where nothing else works. */
+  nestOf: (r, hole) => ({ r, hole, wide: r * (hole === true ? 5.5 : 3.55), high: r * (hole === 'below' ? 6.5 : 4.15) }),
+  /** Whether the place it has is still free. */
+  holds(n, all, T) {
+    const X = n.fixed ? 0 : window.scrollX, Y = n.fixed ? 0 : window.scrollY, x = n.x - X, y = n.y - Y, over = (a, by) => a.x < x + n.wide - by && a.r > x + by && a.y < y + n.high - by && a.b > y + by;
+    if (!n.fixed && all.some((a) => a.x < n.x + n.wide && a.r > n.x && a.y < n.y + n.high && a.b > n.y)) return false;
+    // further down or up the page it only goes past what lies over it
+    return n.fixed || Math.abs(Y - this.from) < 4 ? !this.above(T).some((a) => over(a, 0)) && (n.fixed || !this.cover(x, y, n.wide, n.high)) : true;
+  },
+  /** The place of the paper cat: on the page where you see it when it opens, else on the cardboard beside it, else the page makes a little room. band: where the others march, if there is room for both */
+  nest(s, T, all, band) {
+    if (!this.used || this.follows(T)) this.from = window.scrollY; // where the page opened, for a link to a part of it
+    if (s.nest && s.first !== s.nest) { // back to where it was before something got in the way
+      const gap = s.nest.gap && !s.first.gap && this.gap;
+      if (gap) this.roomy();
+      if (this.holds(s.first, gap ? this.taken(T) : all, T)) return (s.nest = s.first);
+      if (gap) { gap.forEach(([el, prop, , much]) => el.style.setProperty(prop, much, 'important')); this.gap = gap; }
+    }
+    if (s.nest && this.holds(s.nest, all, T)) return s.nest;
+    const { phone, w, h } = T, Y = this.from, dy = Y - window.scrollY, over = this.above(T).map((a) => ({ x: a.x, r: a.r, y: a.y + Y, b: a.b + Y }));
+    // those beside the page reach up to where the words begin, and stay there while the page scrolls
+    const x0 = s.k >= 0.6 ? s.clear - 4 : s.wide ? s.edge + 12 : 4, near = phone ? 0.24 : 0.6, side = phone ? 1 : 0.95, part = [x0, w - x0, Y + T.top + 4, Y + Math.min(T.floor, h) - 4];
+    const look = (sizes, busy) => {
+      const room = phone ? [3, 3] : [8, 6]; // on a phone it stands beside a heading, between two rows
+      let grid = this.grid(busy, part, ...room);
+      for (const [r, hole] of sizes) {
+        const n = this.nestOf(r, hole), low = phone && r < 19 ? Y + h * 0.45 : Infinity; // a small one is for the heading, not for a gap further down
+        for (let tries = 0; tries < 9; tries++) {
+          const at = grid(n.wide, n.high, (x, y) => -Math.abs(y - Y + n.high / 2 - near * h) / h - Math.abs(x + n.wide - side * part[1]) / w);
+          if (!at || at[1] + n.high > low) break;
+          const c = dy ? null : this.cover(at[0], at[1] - Y, n.wide, n.high);
+          if (!c) return Object.assign(n, { x: at[0], y: at[1] });
+          busy = busy.concat({ x: c.left, r: c.right, y: c.top + Y, b: c.bottom + Y }); grid = this.grid(busy, part, ...room);
+        }
+      }
+      return null;
+    };
+    const sizes = (phone ? [32, 27, 23, 20, 18, 16, 14.5, 13] : [58 * s.z, 48, 40, 33, 28].filter((r) => r <= 58 * s.z)).map((r) => [r, true]), small = phone ? 12 : 22, busy = all.concat(over);
+    const aside = this.besides(s, T);
+    let n = look(sizes, busy);
+    if (aside && (!n || aside.r > n.r * 1.2)) n = aside; // where it can be larger
+    if (n && !n.fixed && band) { const both = look([[n.r, n.hole]], busy.concat(band)); if (both) n = both; }
+    n = n || this.makeRoom(phone ? 21 : 32, T, (r) => look([[r, true]], this.taken(T).concat(over))) || look([[small, true], [small + 2, 'below'], [small + 4, false], [small, false]], busy);
+    if (!n && s.nest && !this.used && !all.some((a) => a.x < s.nest.x + s.nest.wide && a.r > s.nest.x && a.y < s.nest.y + s.nest.high && a.b > s.nest.y)) n = s.nest; // no place left beside something large. It waits behind it
+    if (n) { s.nest = n; n.gap = !!this.gap; }
+    if (!s.first) s.first = n;
+    return n;
+  },
+  /** On the cardboard beside the page, between those who live there. It stays in view there while the page scrolls. */
+  besides(s, T) {
+    if (!s.wide) return null;
+    const { h } = T, Z = s.k, full = Z >= 0.6, few = T.look.crowd === 'few', above = this.above(T), free = s.edge - 16;
+    for (const right of [true, false]) {
+      let y = T.top + 10, end = h - 10;
+      if (full && right) { if (!few && h > 640 * Z) y = h * 0.335 + 88 * Z; end = h - 345 * Z; }
+      if (full && !right) { if (!few && h > 560 * Z) y = h * 0.34 + 125 * Z; end = h - 335 * Z; }
+      above.forEach((a) => { if (right ? a.r > T.w - s.edge : a.x < s.edge) { if (a.y > (y + end) / 2) end = Math.min(end, a.y - 6); else y = Math.max(y, a.b + 6); } });
+      const [r, hole] = [[5.5, 4.15, true], [3.55, 6.5, 'below']].map(([a, b, how]) => [Math.min(58 * s.z, free / a, (end - y) / b), how]).sort((a, b) => b[0] - a[0])[0];
+      if (r < 20) continue;
+      const n = this.nestOf(r, hole);
+      return Object.assign(n, { fixed: true, x: (right ? T.w - s.edge + 12 : 4) + (free - n.wide) / 2, y: (y + end - n.high) / 2 });
+    }
+    return null;
+  },
+  /** Nothing is free, like among listings on a phone. So a row of the page moves down a little, and the cat stands in front of it. When the cat follows, that is as low as it fits, so that hardly anything moves. */
+  makeRoom(r, T, look) {
+    const main = document.querySelector('.main'), all = this.taken(T), need = this.nestOf(r, true).high + 20, rows = [], Y = window.scrollY, from = this.from + T.top, end = this.from + Math.min(T.floor, T.h) - need, late = this.used && this.follows(T);
+    if (!main || late && /^(INPUT|TEXTAREA)$/.test((document.activeElement || main).tagName)) return null; // not while you write
+    const row = (els, prop) => {
+      const y = Math.min(...els.map((el) => el.getBoundingClientRect().top)) + Y;
+      if (y >= from && y < end && !all.some((a) => a.y < y - 1 && a.b > y + 1)) rows.push({ els, prop, y });
+    };
+    const walk = (el, deep) => {
+      for (const one of el.children) {
+        const c = getComputedStyle(one), b = one.getBoundingClientRect();
+        if (one.matches('.bz,.trollbox') || /fixed|absolute|sticky/.test(c.position) || /^(inline|none|contents)/.test(c.display) || c.float !== 'none' || b.width < T.w * 0.5 || b.height < 2 || b.bottom + Y < from || b.top + Y > end) continue;
+        if (c.display === 'table-row') { row([...one.children], 'padding-top'); continue; }
+        if (!/^table/.test(c.display)) row([one], 'margin-top');
+        if (one.matches('.listings-product,.forum-post')) continue; // never in the middle of one
+        if (late && (/grid/.test(c.display) || /flex/.test(c.display) && c.flexWrap !== 'nowrap')) { // a row of cards moves together
+          const tops = new Map();
+          for (const card of one.children) { const y = Math.round(card.getBoundingClientRect().top); tops.set(y, (tops.get(y) || []).concat(card)); }
+          if (tops.size > 1) tops.forEach((cards) => row(cards, 'margin-top'));
+        } else if (deep < 7 && /^(block|flow-root|table)/.test(c.display)) walk(one, deep + 1);
+      }
+    };
+    walk(main, 0);
+    this.roomy();
+    const card = main.querySelector('.listings-product,.forum-post,.forum-topic'), list = card ? card.getBoundingClientRect().top + Y : 0, at = late ? end : list > from && list < end ? list : this.from + T.h * 0.24; // best right above the first listing
+    const first = rows[0], far = (one) => Math.abs(one.y - at);
+    const some = rows.slice().sort((a, b) => far(a) - far(b)).slice(0, 4).concat(first && !late ? [first] : []); // right below the bar at the top nothing is in the way
+    for (const { els, prop } of some) {
+      this.gap = els.map((el) => [el, prop, el.style.getPropertyValue(prop), (parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0) + need + 'px']);
+      this.gap.forEach(([el, , , much]) => el.style.setProperty(prop, much, 'important'));
+      const n = look(r);
+      if (n) return n;
+      this.roomy();
+    }
+    return null;
+  },
+  /** Gives back the room the page made. */
+  roomy() {
+    (this.gap || []).forEach(([el, prop, was]) => { el.style.removeProperty(prop); if (was) el.style.setProperty(prop, was); });
+    this.gap = null;
+  },
+  /** On a phone the listings fill the whole width, so it stays at the top there. */
+  follows: (T) => T.look.roam === 'follows' && !T.phone,
+  /** You scrolled and stopped, and it comes along. It looks once, and only if it is out of sight or something lies over it. */
+  follow(s, T) {
+    const n = s.nest, Y = window.scrollY, root = document.documentElement;
+    if (n && n.fixed || T.look.box === false || root.classList.contains('bz-chat') || n && n.y - Y >= T.top && n.y + n.high - Y <= Math.min(T.floor, T.h) && this.holds(n, s.all, T)) return;
+    // what you read stays where it is, also when the room further up closes
+    let mark = null;
+    for (let y = T.top + 12; y < T.h * 0.7 && !mark; y += 24) mark = document.elementsFromPoint(T.w / 3, y).find((el) => el.closest('.main') && !el.closest('.bz') && el.offsetHeight < T.h * 0.6);
+    const was = mark && mark.getBoundingClientRect().top;
+    root.style.overflowAnchor = 'none';
+    this.roomy();
+    const closed = mark ? mark.getBoundingClientRect().top - was : 0;
+    if (closed) window.scrollBy({ top: closed, behavior: 'instant' });
+    s.nest = s.first = null;
+    this.settle(s, T);
+    requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
+    s.pads.forEach((p) => this.show(p, this.last || 0, s, T));
+  },
   /** A place as wide as the window without a word in it, for those who march. */
   band(all, T, want) {
     const low = Math.min(T.h * 1.6, document.documentElement.scrollHeight), rows = all.filter((a) => a.b > T.top && a.y < low && !(a.solid && a.r - a.x < T.w * 0.12)).sort((a, b) => a.y - b.y), found = [];
@@ -263,19 +470,19 @@ var ART = {
     return found.sort((a, b) => good(b) - good(a))[0];
   },
   /** A small canvas that lies on the page, behind its words, and scrolls along. draw gets it with 0, 0 in its corner. */
-  pad(x, y, w, h, s, T, draw, ratio = s.ratio) {
-    const el = T.layer('position:absolute;left:0;top:0', 'bz-back'), g = el.getContext('2d');
+  pad(x, y, w, h, s, T, draw, ratio = s.ratio, fixed = false) {
+    const el = T.layer((fixed ? 'position:fixed' : 'position:absolute') + ';left:0;top:0', 'bz-back'), g = el.getContext('2d');
     T.front.before(el); // behind those who stand beside the page
     el.width = w * ratio; el.height = h * ratio; el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.opacity = T.front.style.opacity;
     const r = el.getBoundingClientRect();
-    el.style.left = x - r.left - window.scrollX + 'px'; el.style.top = y - r.top - window.scrollY + 'px';
-    const pad = { el, g, x, y, w, h, draw, ratio, holes: s.all.filter((a) => a.x < x + w && a.r > x && a.y < y + h && a.b > y) };
+    el.style.left = x - r.left - (fixed ? 0 : window.scrollX) + 'px'; el.style.top = y - r.top - (fixed ? 0 : window.scrollY) + 'px';
+    const pad = { el, g, x, y, w, h, draw, ratio, fixed, holes: fixed ? [] : s.all.filter((a) => a.x < x + w && a.r > x && a.y < y + h && a.b > y) };
     s.pads.push(pad);
     return pad;
   },
   /** Draws a pad that is on the screen. Nothing of it may lie behind a word or a card. */
   show(pad, t, s, T) {
-    const g = pad.g, y = pad.y - (pad.stays ? 0 : window.scrollY);
+    const g = pad.g, y = pad.y - (pad.stays || pad.fixed ? 0 : window.scrollY);
     if (T.look.move !== false && (y > T.h || y + pad.h < 0)) return; // without movement it is drawn only once
     g.setTransform(pad.ratio, 0, 0, pad.ratio, 0, 0); g.clearRect(0, 0, pad.w, pad.h);
     g.save(); pad.draw(g, t, s, T); g.restore();
@@ -285,9 +492,19 @@ var ART = {
   settle(s, T) {
     s.pads.forEach((p) => p.el.remove()); s.pads = []; s.giant = null;
     if (T.look.box === false || document.documentElement.classList.contains('bz-chat')) return;
-    const all = s.all = this.taken(T), busy = all.slice(), { look, phone, w, h } = T, crowd = look.crowd, x0 = s.wide ? s.edge + 12 : 4, x1 = s.wide ? w - s.edge - 12 : w - 4, lowest = Math.min(h * 1.5, document.documentElement.scrollHeight - 4);
+    let all = this.taken(T);
+    const inBand = ([a, b]) => ({ x: 0, r: T.w, y: a, b }), tape = T.look.march === 'off' || T.look.march === false ? null : this.band(all, T, T.phone ? 0.58 : 0.84), made = this.gap, cat = this.nest(s, T, all, tape && inBand(tape));
+    if (made !== this.gap) all = this.taken(T); // the page moved
+    s.all = all;
+    const place = cat && { x: cat.x + (cat.fixed ? window.scrollX : 0), y: cat.y + (cat.fixed ? window.scrollY : 0) }, busy = all.slice(), { look, phone, w, h } = T, crowd = look.crowd, x0 = s.wide ? s.edge + 12 : 4, x1 = s.wide ? w - s.edge - 12 : w - 4, lowest = Math.min(h * 1.5, document.documentElement.scrollHeight - 4);
+    // the paper cat next to its hole. Everyone else makes room for it
+    if (cat) { this.paper([cat.x, cat.y], cat.r, cat.wide, cat.high, s, T, cat.hole, cat.fixed); if (!cat.fixed) busy.push({ x: place.x, y: place.y, r: place.x + cat.wide, b: place.y + cat.high }); }
     // marching along a strip of tape
-    const band = s.band = this.band(all, T, phone ? 0.58 : 0.84), many = { off: 0, few: 1, many: 6 }[look.march === false ? 'off' : look.march] ?? 3;
+    let band = this.band(busy, T, phone ? 0.58 : 0.84);
+    for (let i = 0, box; band && i < 4 && (box = this.cover(w * 0.1, band[0] - window.scrollY + 3, w * 0.8, Math.min(band[1] - band[0], 60) - 6, w / 2)); i++) { // like the field of the search
+      busy.push({ x: 0, r: w, y: box.top + window.scrollY, b: box.bottom + window.scrollY }); band = this.band(busy, T, phone ? 0.58 : 0.84);
+    }
+    s.band = band; const many = { off: 0, few: 1, many: 6 }[look.march === false ? 'off' : look.march] ?? 3;
     if (band) {
       const room = band[1] - band[0], r = s.small = Math.max(9, Math.min((room - 14) / 2.3, phone ? 17 : 33)), high = Math.min(room - 2, r * 2.3 + 12), top = s.ledge = Math.min(band[1] - high - 1, band[0] + Math.max(1, (room - high) * 0.8));
       s.ledge = top + high - 8;
@@ -301,14 +518,6 @@ var ART = {
       });
     }
     if (s.band) busy.push({ x: 0, r: w, y: s.ledge - s.small * 2.3, b: s.ledge + 6 });
-    // the paper cat next to its hole
-    for (const r of phone ? [25, 21, 18, 15] : [64 * s.z, 52, 42, 32, 24]) {
-      const wide = r * 5.95, high = r * 2.5, [near, side] = phone ? [0.24, 1] : [0.6, 0.95], place = this.spot(busy, wide, high, [x0, x1, T.top + 4, lowest], (x, y) => -Math.abs(y + high / 2 - near * h) / h - Math.abs(x + wide - side * x1) / w);
-      if (!place) continue;
-      this.paper(place, r, wide, high, s, T);
-      busy.push({ x: place[0], y: place[1], r: place[0] + wide, b: place[1] + high });
-      break;
-    }
     // asleep on a card
     if (crowd !== 'few') for (const size of phone ? [16, 13, 11] : [30 * s.z, 25 * s.z, 20 * s.z]) {
       const wide = size * 3.9, high = size * 1.9, beds = [];
@@ -319,7 +528,7 @@ var ART = {
       });
       if (!beds.length) continue;
       if (!s.letters || s.letters.size !== size) s.letters = Object.assign(this.letters(size, s, T, s.ink), { size });
-      beds.sort((a, b) => a[2] - b[2]).slice(0, crowd === 'many' ? 3 : 1).forEach(([x, y], i) => {
+      beds.sort((a, b) => a[2] - b[2]).filter(([x, y]) => !this.cover(x, y - window.scrollY, wide, high - 3)).slice(0, crowd === 'many' ? 3 : 1).forEach(([x, y], i) => {
         this.pad(x, y - 2, wide, high + 2, s, T, (g, t) => this.asleep(g, t + i * 1.7, size, high, s, T));
         busy.push({ x, y, r: x + wide, b: y + high });
       });
@@ -332,6 +541,7 @@ var ART = {
       this.pad(w - wide, place[1], wide, r * 2.6, s, T, (g, t) => this.peek(g, r * 1.55, r * 1.5, r, this.coat('gray', 6, T), -0.22, t, 1, s, T, [place[0], place[1] - window.scrollY]));
       break;
     }
+    if (cat && cat.fixed) T.front.before(s.pads[0].el); // on the cardboard it lies over the end of the tape
     // tails of those who sit on the bar at the top
     if (look.tails !== false) {
       const list = (phone ? [['ginger', 0.47, 15], ['black', 0.56, 18], ['gray', 0.9, 14], ['cream', 0.7, 16]] : [['ginger', 0.571, 45], ['gray', 0.604, 36], ['black', 0.352, 38], ['cream', 0.76, 42], ['tuxedo', 0.22, 34], ['ginger', 0.66, 30]]).slice(0, crowd === 'few' ? 1 : crowd === 'many' ? 6 : 3);
@@ -353,7 +563,7 @@ var ART = {
     const s = this.now, Y = window.scrollY;
     s.pads.forEach((p) => {
       if (!p.stays) return;
-      const top = p.y + Y, up = s.all.some((a) => !a.solid && a.x < p.x + p.w + 2 && a.r > p.x - 2 && a.y < top + p.h + 10 && a.b > top);
+      const top = p.y + Y, cat = s.nest && !s.nest.fixed ? [{ x: s.nest.x, y: s.nest.y, r: s.nest.x + s.nest.wide, b: s.nest.y + s.nest.high }] : [], up = s.all.concat(cat).some((a) => !a.solid && a.x < p.x + p.w + 2 && a.r > p.x - 2 && a.y < top + p.h + 10 && a.b > top);
       p.el.style.transform = up ? 'translateY(-' + (p.h + 2) + 'px)' : ''; p.el.style.visibility = up ? 'hidden' : '';
     });
   },
@@ -439,47 +649,66 @@ var ART = {
     g.fillStyle = s.ink;
     [0, 8, 16].forEach((o) => { const a = (step + o) % 24 / 24; g.globalAlpha = Math.sin(a * Math.PI) * 0.75; g.font = `700 ${size * (0.42 + a * 0.4)}px Arial,sans-serif`; g.fillText('z', x + size * (1.35 + a * 0.6) + Math.sin(a * 9) * 2, y - size * (0.55 + a * 0.5)); });
   },
-  /** The paper cat and its hole, in a pad of their own. Pet it, and it purrs. Keep on, and it bites. */
-  paper([X, Y], r, wide, high, s, T) {
-    const by = high - r * 0.16, hx = r * 1.78, cx = r * 3.86, art = s.scruff && s.scruff.r === r ? s.scruff : (s.scruff = Object.assign(this.scruff(r, s, T, s.night ? '#F3E8D4' : '#FFFBF0', '#241811'), { r }));
-    const hole = T.stamp(r * 4.4, r * 3, s.ratio, (c) => {
-      const chance = T.seeded(311);
-      c.translate(r * 0.4, r * 1.2); c.rotate(-0.08); c.scale(-0.9, 0.9);
-      const edge = T.torn(this.scale(this.SCRUFF, r), 1, chance);
-      c.save(); T.shape(c, edge); c.clip(); c.fillStyle = T.blend(s.kraft, '#1a0c02', s.night ? 0.35 : 0.14); c.fillRect(-r * 3, -r * 3, r * 6, r * 6);
-      c.fillStyle = 'rgba(60,30,5,.22)'; for (let i = -r * 3; i < r * 3; i += 9) c.fillRect(i, -r * 3, 2.2, r * 6);
-      c.strokeStyle = 'rgba(40,18,2,.55)'; c.lineWidth = r * 0.14; c.translate(-r * 0.05, r * 0.06); T.shape(c, edge); c.stroke(); c.restore();
-      T.shape(c, edge); c.strokeStyle = s.night ? '#5b5070' : '#FFFDF6'; c.lineWidth = Math.max(1, r / 32); c.stroke();
+  /** The sheet with the hole in it. Through the hole you see the cardboard. */
+  pelt(r, hole, s, T, ink) {
+    const P = this.PAPER, { wide, high } = this.nestOf(r, hole), below = hole === 'below', foot = high / r - P.high;
+    return T.stamp(wide, high, s.ratio, (c) => {
+      const chance = T.seeded(311), cut = T.torn(this.scale(P.hole, r), 0.6, chance);
+      c.translate(-wide / 2, -high / 2);
+      const sheet = T.torn(this.scale(P.sheet.map(([x, y]) => [x * wide / (P.wide * r), y + (y > 3 ? foot : y > 2 ? foot / 2 : 0)]), r), r * 0.05, chance);
+      c.save(); c.translate(r * 0.04, r * 0.07); T.shape(c, sheet); c.fillStyle = s.night ? 'rgba(0,0,0,.45)' : 'rgba(62,34,10,.3)'; c.fill(); c.restore();
+      T.shape(c, sheet); c.fillStyle = s.night ? '#A79C8D' : '#FBF5E8'; c.fill();
+      c.save(); c.clip(); c.fillStyle = 'rgba(90,60,30,.1)'; for (let i = 0; i < r * 5; i++) c.fillRect(chance() * wide, chance() * high, 1 + chance() * 4, 0.8); c.restore();
+      c.strokeStyle = s.night ? 'rgba(255,245,225,.35)' : 'rgba(255,255,255,.9)'; c.lineWidth = 1; T.shape(c, sheet); c.stroke();
+      if (!hole) return;
+      if (below) { c.translate(1.72 * r, 5.2 * r); c.scale(1, 0.9); c.rotate(-1.48); c.scale(0.86, 0.94); } else { c.translate(P.pelt[0] * r, P.pelt[1] * r); c.rotate(0.16); c.scale(0.94, 0.86); }
+      c.save(); T.shape(c, cut); c.clip(); c.fillStyle = T.blend(s.kraft, '#1a0c02', s.night ? 0.3 : 0.06); c.fillRect(-r * 3, -r * 3, r * 6, r * 6);
+      c.fillStyle = 'rgba(50,24,4,.22)'; for (let i = -r * 2; i < r * 2; i += Math.max(4, r * 0.16)) c.fillRect(i, -r * 3, Math.max(1, r * 0.04), r * 6);
+      c.filter = `blur(${r * 0.03}px)`; c.strokeStyle = 'rgba(30,12,0,.75)'; c.lineWidth = r * 0.2; c.translate(-r * 0.03, -r * 0.06); T.shape(c, cut); c.stroke(); c.restore(); // the edge of the paper is above the cardboard
+      c.fillStyle = ink; this.penned(c, this.scale(P.hole, r), r, 0.045, T, chance);
     });
-    const inside = this.scale(this.SCRUFF, r, cx, by);
-    const pad = this.pad(X, Y, wide, high, s, T, (g, t) => {
-      const step = Math.floor(t * 7), k = T.pick(step, 3), chance = T.seeded(33 + k), at = [X + cx - window.scrollX, Y + by - r * 1.4 - window.scrollY];
-      this.put(g, hole, hx - r * 0.24, by - r * 1.2, s);
+  },
+  /** The paper cat and its hole, in a pad of their own. Pet it, and it purrs. Keep on, and it bites. */
+  paper([X, Y], r, wide, high, s, T, hole, fixed) {
+    const sx = () => (fixed ? 0 : window.scrollX), sy = () => (fixed ? 0 : window.scrollY), P = this.PAPER, by = P.cat[1] * r, cx = (hole === true ? P.cat[0] : 1.66) * r, ink = '#1d1410', white = s.night ? '#F6EEDF' : '#FFFEFA', R = P.face[2] * r;
+    const art = s.scruff && s.scruff.r === r ? s.scruff : (s.scruff = Object.assign([this.scruff(r, s, T, white, ink), this.scowl(r, s, T, white, ink)], { r })), sheet = this.pelt(r, hole, s, T, ink);
+    const inside = this.scale(P.touch, r, cx, by);
+    const { el } = this.pad(X, Y, wide, high, s, T, (g, t) => {
+      const step = Math.floor(t * 7), k = T.pick(step, 3), chance = T.seeded(33 + k), at = [X + cx + P.face[0] * r - sx(), Y + by + P.face[1] * r - sy()];
+      this.put(g, sheet, wide / 2, high / 2, s);
       // only a dot on the cat itself counts
-      const px = T.finger ? T.finger[0] - (X - window.scrollX) : -1, py = T.finger ? T.finger[1] - (Y - window.scrollY) : -1;
+      const px = T.finger ? T.finger[0] - (X - sx()) : -1, py = T.finger ? T.finger[1] - (Y - sy()) : -1;
       const hit = T.look.petting !== false && !s.nap && s.moved !== undefined && t - s.moved < 0.9 && inside.reduce((odd, a, i) => { const b = inside[(i + 1) % inside.length]; return (a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
       if (hit) s.stroked = step;
       const on = step - s.stroked < 4; // a stroke goes past the edge now and then
       if (step !== s.petAt) { s.petAt = step; s.petted = on ? (s.petted || 0) + 1 : Math.max(0, (s.petted || 0) - 1); if (s.petted > 19 && T.look.petting !== 'purr') { s.bite = step + 8; s.petted = 0; } }
-      const bites = s.bite > step, purrs = on && !bites, shut = purrs || s.nap || (!bites && (step + 55) % 31 < 1), look = this.glance(T, ...at), n = this.neck(s, 'paper', this.sees(s, t, T) && !on ? look : [0, 0], t), turn = n.x * 0.03;
-      g.save(); g.translate(cx + (purrs ? (step % 2 ? 1 : -1) * r * 0.017 : 0), by); g.rotate(turn); g.scale(bites ? 1.05 : 1, purrs ? 0.97 : 1);
-      const neck = (head) => { g.beginPath(); g.rect(-r, -r * 2.6, r * 1.95, r * (head ? 1.7 : 1.66)); if (!head) g.rect(r * 3, -r * 3, -r * 6, r * 4); g.clip('evenodd'); this.put(g, art[k], r * 0.45, -r * 1.18, s); };
-      g.save(); neck(false); g.restore(); g.save(); g.translate(n.x * r * 0.03, -r * 0.94); g.rotate(n.x * 0.15); g.translate(0, r * 0.94); // its head hangs on a hinge
-      g.save(); neck(true); g.restore(); g.translate(n.x * r * 0.09, n.y * r * 0.03);
-      g.fillStyle = '#241811';
-      if (shut) [-1, 1].forEach((d) => this.brush(g, [[d * 0.28 - 0.13, -1.38], [d * 0.28, -1.47], [d * 0.28 + 0.13, -1.38]], r, 0.07, T, chance));
-      else if (bites) [-1, 1].forEach((d) => { T.ink(g, this.scale([[d * 0.44, -1.56], [d * 0.28, -1.5], [d * 0.14, -1.42]], r), r * 0.09, chance); T.dot(g, (d * 0.29 + look[0] * 0.07) * r, -1.37 * r, r * 0.075); });
-      else [-1, 1].forEach((d) => T.dot(g, (d * 0.28 + look[0] * 0.07) * r, (-1.4 + look[1] * 0.05) * r, r * (n.x ? 0.1 : 0.085)));
-      T.shape(g, this.scale([[-0.07, -1.27], [0.07, -1.27], [0, -1.19]], r)); g.fill();
+      const bites = s.bite > step, purrs = on && !bites, shut = purrs || s.nap || (!bites && (step + 55) % 31 < 1), look = this.glance(T, ...at), n = this.neck(s, 'paper', this.sees(s, t, T) && !on ? look : [0, 0], t);
+      g.save(); g.translate(cx + (purrs ? (step % 2 ? 1 : -1) * r * 0.017 : 0), by); if (bites) g.scale(1.05, 1.05);
+      this.put(g, art[0][k], -0.1 * r, -1.9 * r, s);
+      g.translate((P.face[0] + n.x * 0.07) * r, (P.face[1] + n.y * 0.05 + (bites ? -0.06 : 0)) * r); g.rotate(0.07 + n.x * 0.17);
+      this.put(g, art[1][k], 0, 0, s);
+      g.translate(n.x * R * 0.1, 0);
+      g.fillStyle = ink;
+      const stroke = (line, wide) => T.ink(g, this.scale(line, R), Math.max(1.3, R * wide), chance);
+      if (shut) [-1, 1].forEach((d) => stroke([[d * 0.6, -0.1], [d * 0.38, 0.02], [d * 0.16, -0.06]], 0.11));
+      else [-1, 1].forEach((d) => { // slanted, and not amused
+        stroke([[d * 0.68, -0.3], [d * 0.4, -0.16], [d * 0.14, 0.02]], 0.15);
+        T.shape(g, this.scale([[d * 0.6, -0.2], [d * 0.18, 0.02], [d * 0.3, 0.1], [d * 0.52, 0.02]], R)); g.fillStyle = s.night ? '#F6EEDF' : '#FFFEFA'; g.fill(); g.save(); g.clip();
+        g.fillStyle = ink; T.dot(g, (d * 0.38 + look[0] * 0.1) * R, (-0.01 + look[1] * 0.05) * R, R * (bites ? 0.08 : 0.115)); g.restore(); g.fillStyle = ink;
+      });
+      T.shape(g, this.scale([[-0.09, 0.17], [0.09, 0.17], [0, 0.27]], R)); g.fill();
       if (bites) {
-        g.fillStyle = '#7A2A2A'; T.shape(g, this.smooth(this.scale([[-0.2, -1.14], [0.2, -1.14], [0.14, -0.98], [0, -0.94], [-0.14, -0.98]], r))); g.fill();
-        g.fillStyle = '#fff'; [-1, 1].forEach((d) => { T.shape(g, this.scale([[d * 0.15, -1.14], [d * 0.05, -1.14], [d * 0.1, -1.04]], r)); g.fill(); });
-        g.fillStyle = '#241811';
-      } else [-1, 1].forEach((d) => this.brush(g, [[0, -1.19], [d * 0.04, -1.1], [d * 0.16, -1.1]], r, 0.05, T, chance));
-      [-1, 1].forEach((d) => [-0.1, 0, 0.1].forEach((a) => T.ink(g, this.scale([[d * 0.42, -1.2 + a * 0.6], [d * 0.7, -1.2 + a * 1.4], [d, -1.2 + a * 2.3]], r), r * 0.045, chance)));
-      g.restore(); g.restore();
-      if (purrs) { g.fillStyle = s.ink; g.font = `italic 700 ${r * 0.27}px Georgia,serif`; ['prr', 'rrr'].forEach((p, i) => { const a = (step + i * 7) % 15 / 15; g.globalAlpha = Math.sin(a * Math.PI); g.fillText(p, cx + r * (0.8 + i * 0.12), by - r * (1.62 + a * 0.6)); }); }
-    });
+        g.fillStyle = '#7A2A2A'; T.shape(g, this.smooth(this.scale([[-0.3, 0.34], [0.3, 0.34], [0.2, 0.6], [0, 0.66], [-0.2, 0.6]], R))); g.fill();
+        g.fillStyle = '#fff'; [-1, 1].forEach((d) => { T.shape(g, this.scale([[d * 0.24, 0.34], [d * 0.08, 0.34], [d * 0.16, 0.5]], R)); g.fill(); });
+        g.fillStyle = ink;
+      } else if (purrs) [-1, 1].forEach((d) => stroke([[0, 0.3], [d * 0.1, 0.42], [d * 0.26, 0.36]], 0.07));
+      else stroke([[-0.24, 0.43], [0, 0.38], [0.26, 0.44]], 0.08); // a flat mouth
+      if (r >= 27) [-1, 1].forEach((d) => [0.12, 0.28].forEach((y) => stroke([[d * 0.56, y + 0.03], [d * 0.7, y + 0.02], [d * 0.86, y - 0.02]], 0.055)));
+      g.restore();
+      if (purrs) { g.fillStyle = s.ink; g.font = `italic 700 ${r * 0.3}px Georgia,serif`; ['prr', 'rrr'].forEach((p, i) => { const a = (step + i * 7) % 15 / 15; g.globalAlpha = Math.sin(a * Math.PI); g.fillText(p, cx + r * (0.3 + i * 0.5), by - r * (2.5 + a * 0.6)); }); }
+    }, s.ratio, fixed);
+    el.classList.add('bz-paper'); // so that the tests find it
+    el.style.opacity = T.strong; // also where there is much to read, and the rest gets paler
   },
   /** How far the giant one is up, from 0 to 1. Rarely is once an hour at most, and not before you have been on a page for a while. */
   giantUp(t, s, T) {
@@ -594,7 +823,7 @@ var ART = {
   // ---- the picture
   still(c, w, h, s, T) {
     const look = T.look, night = s.night = !T.light, chance = T.seeded(311), old = this.now;
-    if (old) old.pads.forEach((p) => p.el.remove());
+    if (old) { old.pads.forEach((p) => p.el.remove()); this.roomy(); }
     this.now = s; s.pads = []; s.heads = {}; s.all = this.taken(T);
     const hour = new Date().getHours();
     s.nap = !!look.naps && (hour >= 23 || hour < 7);
@@ -623,12 +852,21 @@ var ART = {
     this.shine(T);
     if (!this.watch && window.ResizeObserver) { // more came onto the page, or something opened in it
       let soon, before = '';
-      const again = () => { clearTimeout(soon); soon = setTimeout(() => { const now = this.now, all = this.taken(T), key = all.length + ' ' + all.reduce((n, a) => n + a.x + a.y * 3 + a.r + a.b, 0).toFixed(0); if (key === before) return; before = key; this.settle(now, T); this.page(this.last || 8, now, T); }, 300); };
-      addEventListener('scroll', () => this.lift(), { passive: true });
+      const again = () => { clearTimeout(soon); soon = setTimeout(() => { const now = this.now, all = this.taken(T), key = all.length + ' ' + all.concat(this.above(T)).reduce((n, a) => n + a.x + a.y * 3 + a.r + a.b, 0).toFixed(0); if (key === before) return; before = key; this.settle(now, T); this.page(this.last || 8, now, T); }, 300); };
+      let rest, held = false;
+      const along = () => { clearTimeout(rest); rest = setTimeout(() => (held ? along() : this.follow(this.now, T)), 450); };
+      addEventListener('scroll', () => { this.lift(); if (!this.used) again(); else if (this.follows(T)) along(); }, { passive: true });
+      ['touchstart', 'touchend', 'touchcancel'].forEach((what) => addEventListener(what, (e) => { held = e.touches.length > 0; }, { passive: true, capture: true }));
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((what) => addEventListener(what, () => { this.used = true; }, { passive: true, capture: true })); // from now on you scroll, not the page
       document.documentElement.addEventListener('pointerleave', () => { this.away = true; });
       addEventListener('pointermove', () => { this.away = false; }, { passive: true, capture: true });
       this.watch = new ResizeObserver(again);
-      this.watch.observe(document.querySelector('.main') || document.body);
+      const main = document.querySelector('.main') || document.body, chats = () => document.querySelectorAll('.trollbox').forEach((el) => this.watch.observe(el)); // it opens over the page
+      this.watch.observe(main);
+      chats();
+      const added = new MutationObserver((all) => { if (all.some((m) => !m.target.closest('.bz,.trollbox') && Array.prototype.some.call(m.addedNodes, (n) => n.nodeType === 1 && !n.matches('.bz')))) { chats(); again(); } });
+      added.observe(main, { childList: true, subtree: true });
+      if (main !== document.body) added.observe(document.body, { childList: true });
       if (document.fonts) document.fonts.ready.then(again);
     }
   },

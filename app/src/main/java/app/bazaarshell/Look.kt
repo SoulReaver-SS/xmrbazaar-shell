@@ -186,6 +186,8 @@ enum class Choice(
         listOf("off" to "No cup", "still" to "It stays where it is", "normal" to "Now and then", "often" to "All the time"), "normal", "cats"),
     PETTING("petting", "Petting", "Stroke the paper cat, and it purrs. If you don't stop, it bites.",
         listOf("off" to "Off", "purr" to "It only purrs", "normal" to "It purrs, then it bites"), "normal", "cats"),
+    ROAM("roam", "Paper cat", "Stays at the top of the page, or comes along when you stop scrolling.",
+        listOf("stays" to "Stays", "follows" to "Follows"), "stays", "cats"),
     GIANT("giant", "Giant cat", "Comes up behind the page.", listOf("off" to "Never", "normal" to "Rarely", "often" to "Often"), "normal", "cats"),
     STARE("stare", "They follow the laser", "With their eyes, ears and heads. On a phone that is where you tapped last.", ON_OFF, ON, "cats"),
     LASER("laser", "Laser dot where you tap", "For a moment, and all of them look at it.", ON_OFF, ON, "cats"),

@@ -2,6 +2,7 @@
 
   python themes.py schemes 1/2   the color schemes, here the first half of them
   python themes.py scenes 1/2    the themes with a scene, on a PC and on a phone
+  python themes.py paper 1/2     the paper cat is in view and nothing is in front of it: each kind of page in six sizes, by night or by day
   python themes.py options 1/3   each choice of each theme that only this theme has, and the ones they all have on five of them
 
 What goes wrong on a page ends up in the extension's log, with its cause, so that is where this looks."""
@@ -11,6 +12,16 @@ ALL='amber site-dark site-light paper matrix'.split() # where the options that e
 def ok(name,good,more=''): print(('ok   ' if good else 'FAIL ')+name,'' if good else str(more)[:500],flush=True)
 LOOK="""(()=>{const s=(e)=>e&&getComputedStyle(e),r=document.documentElement,m=document.querySelector('.main');
 return {mode:(r.className.match(/(dark|light)-mode/)||[])[1],wide:r.scrollWidth-innerWidth,font:s(document.querySelector('h2,p,a')||document.body).fontFamily.split(',')[0].replace(/"/g,''),scene:document.querySelectorAll('.bz').length,bg:s(document.body).backgroundColor,ink:s(document.body).color,main:!!m&&m.getClientRects().length>0,button:!!document.getElementById('bazaar-shell-button')}})()"""
+# where the paper cat is, and what of the page or the other cats lies over it
+PAPER="""(()=>{const own=document.querySelector('.bz-paper');if(!own)return {none:true};const b=own.getBoundingClientRect(),hit=[],bar=document.querySelector('.header'),top=bar&&getComputedStyle(bar).position==='fixed'?bar.getBoundingClientRect().bottom:0;
+const over=(r,by=1)=>r.width>1&&r.height>1&&r.left<b.right-by&&r.right>b.left+by&&r.top<b.bottom-by&&r.bottom>b.top+by;
+for(const e of document.querySelectorAll('body *')){const c=getComputedStyle(e),name=e.tagName+'.'+String(e.className).slice(0,30);if(e===own||e.matches('script,style,body,.main')||c.visibility==='hidden'||c.display==='none'||+c.opacity===0)continue;
+if(e.matches('canvas.bz')){if(e.offsetWidth<innerWidth*.9&&over(e.getBoundingClientRect(),3)&&own.compareDocumentPosition(e)&4)hit.push('a canvas of ours');continue}
+if(over(e.getBoundingClientRect())&&(e.matches('img,svg,video,input,textarea,button')||c.backgroundImage!=='none'||!/transparent|, 0\\)/.test(c.backgroundColor)))hit.push(name);
+for(const t of e.childNodes)if(t.nodeType===3&&t.data.trim()){const g=document.createRange();g.selectNodeContents(t);if([...g.getClientRects()].some((r)=>over(r)))hit.push(name+': '+t.data.trim().slice(0,20))}}
+return {at:[b.left,b.top,b.right,b.bottom].map(Math.round),seen:b.top>=top-1&&b.bottom<=innerHeight+1&&b.left>=-1&&b.right<=innerWidth+1,hit:hit.slice(0,4)}})()"""
+OPEN="""(()=>{const t=document.createElement('div'),phone=innerWidth<800;t.className='trollbox trollbox-show';t.dataset.made=1;t.style.cssText='position:fixed;display:block;z-index:90;background:#222;color:#ccc;bottom:0;right:0;width:'+(phone?'100%':'330px')+';height:'+Math.min(440,innerHeight*.5)+'px';t.textContent='Is the honey back in stock?';document.body.append(t);window.dispatchEvent(new Event('resize'));return 0})()"""
+MORE="""(()=>{const all=document.querySelectorAll('.listings-product,.forum-post,.forum-topic');for(const e of [...all].slice(0,12))e.parentNode.append(e.cloneNode(true));const late=document.createElement('div');late.style.cssText='padding:16px;background:#345;color:#fff';late.textContent='A notice that came late.';document.querySelector('.main').prepend(late);return 0})()"""
 def rgb(c): return [int(c[i:i+2],16) for i in (1,3,5)] if c[0]=='#' else [float(x) for x in re.findall(r'[\d.]+',c)][:3]
 def apart(a,b): # how well one color reads on the other, from 1 to 21. The rules for the web ask for 4.5
     l=sorted(sum(w*(v/12.92 if v<=.03928 else ((v+.055)/1.055)**2.4) for w,v in zip((.2126,.7152,.0722),(x/255 for x in rgb(c)))) for c in (a,b)); return (l[1]+.05)/(l[0]+.05)
@@ -50,6 +61,29 @@ async def main():
                     if what=='schemes' and apart(r['bg'],r['ink'])<4.5: bad.append((kind,'hard to read',r['bg'],r['ink'],round(apart(r['bg'],r['ink']),1)))
                     if what=='scenes' and wide and kind=='home' and not r['scene']: bad.append((kind,'no scene'))
             bad+=await wrong(); ok(t['id']+', on each kind of page',not bad,bad)
+    if what=='paper':
+        t=('cats','cats-day')[n-1]; done=0
+        for path,kind in [(v,k) for k,v in KINDS.items() if k!='messages']:
+            bad=[]
+            for w_,h_ in ((360,640),(411,860),(820,1180),(1280,720),(1920,1000),(2560,1300)):
+                follows=w_>=800; await p.cmd('Emulation.setDeviceMetricsOverride',width=w_,height=h_,deviceScaleFactor=1,mobile=False)
+                for roam in ('stays','follows'):
+                    await use(t,{'roam':roam}); await at(path,.5); states=[('when it opens',None)]
+                    if roam=='stays': states+=[('with the trollbox open',OPEN),('with the trollbox closed',"document.querySelector('[data-made]').remove()"),('after more came',MORE)]
+                    elif follows: states+=[('scrolled',700),('at the end',99999)]
+                    else: continue
+                    for state,do in states:
+                        if isinstance(do,str): await p.js(do)
+                        elif do: await p.cmd('Input.dispatchMouseEvent',type='mouseWheel',x=w_//2,y=h_//2,deltaX=0,deltaY=do)
+                        if do: await asyncio.sleep(1)
+                        for _ in range(8): # a busy computer takes its time
+                            r=await p.js(PAPER)
+                            if isinstance(r,dict) and r.get('seen') and not r['hit']: break
+                            await asyncio.sleep(.25)
+                        else: bad.append((f'{w_}x{h_}',roam,state,r))
+                        done+=1
+            ok(f'{t}: the paper cat on {kind}',not bad,bad)
+        bad=await wrong(); ok('no errors meanwhile',not bad,bad); print(done,'views looked at')
     if what=='options':
         shared=[c[0] for c in next(t for t in T if t['id']=='amber')['choices']]+['cursor','hand']
         some=[(t,c) for t in T for c in t['choices'] if c[0] not in shared or t['id'] in ALL]; done=0

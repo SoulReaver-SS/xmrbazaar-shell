@@ -1796,6 +1796,7 @@
         c.style.width = w + 'px'; c.style.height = h + 'px';
         c.getContext('2d').scale(ratio, ratio);
       });
+      T.strong = strong;
       [still, moving].forEach(function (c) { c.style.opacity = strong * (reading() ? 0.6 : 1); });
       state.ratio = ratio;
       ART.still(still.getContext('2d'), w, h, state, T);

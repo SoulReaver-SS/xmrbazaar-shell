@@ -112,7 +112,7 @@ The site has no search for its forum. The app reads the public forum once and se
 </p>
 
 <p align="center">
-<img src="docs/cats.webp" width="98%" alt="Moving picture of Cats at night: a homepage with made up listings in a cardboard box, a cat made of three letters asleep on a card, a paper cat that gets petted next to the hole it was cut from, a black cat that pushes a cup over the edge, and a red laser dot that they all watch">
+<img src="docs/cats.webp" width="98%" alt="Moving picture of Cats at night: a homepage with made up listings in a cardboard box, a cat made of three letters asleep on a card, a white paper cat that stands next to the hole it was cut from and gets petted, a black cat that pushes a cup over the edge, and a red laser dot that they all watch">
 </p>
 
 <p align="center">
