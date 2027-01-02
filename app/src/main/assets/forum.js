@@ -20,9 +20,13 @@
     // The logo and the icons share one line on a phone, and the smallest ones get smaller gaps.
     '@media(max-width:799px){.header{grid-template-columns:auto 1fr!important}}@media(max-width:350px){.header .header-nav-link{margin-right:6px}}' +
     '.bazaar-shell-dot{display:inline-block;width:9px;height:9px;margin:0 7px 2px 0;border-radius:50%;background:#ff2d46;vertical-align:middle}' +
-    '.bazaar-shell-follow{all:unset;box-sizing:border-box;display:inline-block;margin-left:10px;padding:5px 11px;border:1px solid;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;' +
-      'vertical-align:middle;white-space:nowrap;opacity:.8;cursor:pointer}.bazaar-shell-follow:hover,.bazaar-shell-follow:focus-visible{opacity:1}.bazaar-shell-follow:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
-    '.bazaar-shell-follow[aria-pressed=true]{background:' + (paint.fill || '#F25C05') + ';border-color:' + (paint.fill || '#F25C05') + ';color:' + (paint.onFill || '#fff') + ';opacity:1}' +
+    // These have the class of the site's own buttons, so the site and the theme draw them like New Topic next to them, also where
+    // that one changes. Ours are only the outline while it is off, and a width that is the same for both words.
+    '.bazaar-shell-follow{white-space:nowrap}.bazaar-shell-follow::before{content:attr(data-on);display:block;height:0;overflow:hidden;visibility:hidden}' +
+    'html body .main .bazaar-shell-follow[aria-pressed=false]{background:none!important;border-color:currentColor!important;color:inherit!important}' +
+    '.forum-new-topic-button.bazaar-shell-follow{margin-right:10px}.bazaar-shell-follow:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
+    // Next to a title there is no button of the site, so there they are small and no row gets higher.
+    '.bazaar-shell-follow.bazaar-shell-small{vertical-align:middle;margin:0 0 0 10px;padding:5px 11px;font-size:12.5px}' +
     '.bazaar-shell-news{margin:0 0 18px;padding:12px 14px;border:1px solid ' + (paint.border || '#aaa') + ';border-radius:10px}' +
     '.bazaar-shell-news div{display:flex;align-items:center;justify-content:space-between;gap:10px}.bazaar-shell-news h3{margin:0;font-size:16px}.bazaar-shell-news ul{margin:6px 0 0;padding:0;list-style:none}' +
     '.bazaar-shell-news li{padding:5px 0;overflow-wrap:anywhere}.bazaar-shell-news small{display:block;margin-left:16px;font-size:13px;opacity:.75}' +
@@ -148,7 +152,7 @@
     function add(place, id, name) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'bazaar-shell-follow';
+      b.className = 'button bazaar-shell-follow ' + (place.matches('a') ? 'forum-new-topic-button' : 'bazaar-shell-small');
       b.addEventListener('click', function (e) {
         e.preventDefault();
         var on = b.getAttribute('aria-pressed') !== 'true', list = now.sections || [], all = list.indexOf('*') !== -1;
@@ -162,22 +166,24 @@
         drawFollow();
       });
       buttons.push({ b: b, id: id, name: name });
-      place.append(b);
+      if (place.matches('a')) place.before(b); // New Topic, so both stand together and wrap together
+      else place.append(b);
     }
-    var section = (path.match(/^\/forum\/([a-z][a-z-]*)\/?$/) || [])[1], heading = document.querySelector('.forum-main .forum-heading h2');
+    var section = (path.match(/^\/forum\/([a-z][a-z-]*)\/?$/) || [])[1], heading = document.querySelector('.forum-main .forum-heading h2'), fresh = document.querySelector('a.forum-new-topic-button');
     if (/^\/forum\/?$/.test(path) && heading) {
       add(heading, '*', 'the whole forum');
       document.querySelectorAll('.forum-category .forum-category-title').forEach(function (title) {
         var a = title.querySelector('a[href*="/forum/"]'), id = a && (a.pathname.match(/^\/forum\/([a-z][a-z-]*)\/?$/) || [])[1];
         if (id) add(title, id, a.textContent.trim());
       });
-    } else if (section && heading && document.querySelector('.forum-new-topic-button, .forum-main .forum-topic')) add(heading, section, heading.textContent.trim());
+    } else if (section && heading && (fresh || document.querySelector('.forum-main .forum-topic'))) add(fresh || heading, section, heading.textContent.trim());
     drawFollow();
   }
   function drawFollow() {
     buttons.forEach(function (one) {
       var on = one.id === '*' ? followsAll() : follows(one.id);
       one.b.textContent = one.id === '*' ? (on ? 'Following all' : 'Follow all') : on ? 'Following' : 'Follow';
+      one.b.dataset.on = one.id === '*' ? 'Following all' : 'Following';
       one.b.setAttribute('aria-pressed', on);
       one.b.title = (on ? 'Stop following ' : 'Follow ') + one.name + (on ? '' : ' for new threads');
     });
