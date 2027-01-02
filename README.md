@@ -96,7 +96,7 @@ The site has no search for its forum. The app reads the public forum once and se
 
 <p align="center">
 <img src="docs/menu.png" width="32%" align="top" alt="The menu behind the coin button: app settings, themes, the forum, trollbox, forum search and more">
-<img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, Follow and watch, Themes, App icon and more, with a search on top">
+<img src="docs/settings.png" width="32%" align="top" alt="The first page of the app settings, sorted into Alerts, People, Listings, Trollbox, Forum and more, with a search on top">
 <img src="docs/settings-retro.png" width="32%" align="top" alt="The first page of the app settings in the look of an old office computer, gray with a blue title bar">
 </p>
 
