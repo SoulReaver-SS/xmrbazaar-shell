@@ -227,18 +227,23 @@ class InstantListener(private val context: Context, private val brief: Boolean =
         /**
          * Who has written, and with texts also what.
          * @param check whether that made the site count it as read
-         * @param skip people whose texts are left alone
+         * @param skip people whose texts are left alone. Their names stay in the app, because the site's code could read what is asked in
+         * the page: it is asked who wrote, and then only for the texts of the others.
          */
         suspend fun look(context: Context, texts: Boolean, check: Boolean, skip: List<String>): Look? = if (!possible(context)) null else use(context) {
-            ask("__bazaarShellLook", texts, check, skip.joinToString(","))?.let { answer ->
-                val chats = answer.optJSONArray("chats")?.let { all ->
-                    (0 until all.length()).map(all::getJSONObject).map { chat ->
-                        val lines = chat.getJSONArray("texts")
-                        Chat(chat.getString("name"), chat.getString("chat"), chat.getInt("count"), chat.getLong("at"), (0 until lines.length()).map(lines::getString))
-                    }
+            val first = ask("__bazaarShellLook", false, false, "")?.let(::read)
+            val only = if (texts || check) first?.chats.orEmpty().filter { chat -> skip.none { it.equals(chat.name, ignoreCase = true) } } else emptyList()
+            if (only.isEmpty()) first else ask("__bazaarShellLook", texts, check, only.joinToString(",") { it.id })?.let(::read) ?: first
+        }
+
+        private fun read(answer: JSONObject): Look {
+            val chats = answer.optJSONArray("chats")?.let { all ->
+                (0 until all.length()).map(all::getJSONObject).map { chat ->
+                    val lines = chat.getJSONArray("texts")
+                    Chat(chat.getString("name"), chat.getString("chat"), chat.getInt("count"), chat.getLong("at"), (0 until lines.length()).map(lines::getString))
                 }
-                Look(chats, answer.optInt("others"), answer.optString("state") == "setup", if (answer.isNull("marks")) null else answer.optBoolean("marks"))
             }
+            return Look(chats, answer.optInt("others"), answer.optString("state") == "setup", if (answer.isNull("marks")) null else answer.optBoolean("marks"))
         }
 
         /** Tells the site that you have seen a chat. False if it still counts it as unread. */

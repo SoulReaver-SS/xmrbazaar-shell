@@ -113,11 +113,12 @@
     return texts;
   }
 
-  // Who wrote. With texts, also what, except for the names in skip, which stay unread and unopened. With check, whether
+  // Who wrote. With texts, also what, for the chats in only, by their numbers. The others stay unread and unopened, and who
+  // you hide is not said here, where the site's code could listen: the app picks the chats after a first look. With check, whether
   // reading the text made the site count it as read. others counts what is unread in chats without a name, like groups.
-  window.__bazaarShellLook = async function (id, texts, check, skip) {
+  window.__bazaarShellLook = async function (id, texts, check, only) {
     var result = { id: id, state: 'no', chats: null, others: 0, marks: null };
-    var left = String(skip || '').toLowerCase().split(',');
+    var wanted = String(only || '').split(',');
     try {
       result.state = await ready();
       var list = result.state === 'yes' ? await ask('fetch_convos_list') : null;
@@ -128,7 +129,7 @@
         result.chats = found.map(function (c) {
           return { name: c.username, chat: c.partner, count: unread(c), at: parseInt(c.last_updated, 10) || 0, texts: [] };
         });
-        var open = result.chats.filter(function (c) { return left.indexOf(c.name.toLowerCase()) === -1; }).slice(0, 8);
+        var open = result.chats.filter(function (c) { return wanted.indexOf(String(c.chat)) !== -1; }).slice(0, 8);
         for (var i = 0; texts && i < open.length; i++) {
           open[i].texts = await read(open[i].chat, open[i].count);
           if (i > 0 || !check || !open[0].texts.length) continue;
