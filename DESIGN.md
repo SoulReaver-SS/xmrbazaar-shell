@@ -847,7 +847,7 @@ None of this is promised by the site. When something here breaks after a change 
 | `/css/messenger.css`, and the stylesheets that the homepage and the forum link to | colors in JavaScript-free mode |
 | `pwa_globals` on `/about/`, `POST /api/push`, the key in `/service-worker.js` | native notifications. If the site gets a new key, `SITE_KEY` has to change in `NativePush.kt` and `push.js` |
 | `.forum-group`, `.forum-category-title a`, `.forum-topics`, topic numbers that only grow | Follow buttons, red dots, new threads |
-| `a.forum-new-topic-button`, `.button` | the Follow button of a section stands before it and has its classes, so it always looks like it |
+| `a.forum-new-topic-button`, `.button` | the Follow button of a section stands before it and has its classes, so it always looks like it. So do Search the forum and Count the reviews. Follow and Hide are in a closed root that the site's rules don't reach, so `asOnTheSite()` in `people.js` reads the values off a button that is never shown |
 | `/report-listing/ID/`, its reasons and its form | reporting a listing |
 | `/img/listings/default_thumb.jpeg`, `.listings-product-label` | listings without a photo |
 | `JSON.parse('` in the script of `/map/` | the map |

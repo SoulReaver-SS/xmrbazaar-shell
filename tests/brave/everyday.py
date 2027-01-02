@@ -59,6 +59,26 @@ return {off:['height','borderRadius','fontSize','fontWeight','fontFamily','paddi
         for theme,size in (('site-dark',(412,800)),('site-light',(1200,800)),('matrix',(412,800)),('christmas',(360,700)),('cats-day',(1200,800)),('site-dark',(320,640))):
             await save({'theme':theme,'check_every':0}); q=await b.tab(SITE+'/forum/discussion/',1.2,size=size); one=await q.js(LIKE); await q.js("document.querySelector('.bazaar-shell-follow').click()"); await asyncio.sleep(.5); two=await q.js(LIKE)
             ok(f'Follow is a twin of New Topic: {theme}, {size[0]} wide',good(one) and good(two) and one['on']!=two['on'] and one['wide']==two['wide'],(one,two))
+        # Our other buttons beside the site's. Follow and Hide are in a closed part of the page, which only the debugger can look into.
+        BUTTONS="""function(){const g=(e)=>{const c=getComputedStyle(e);return [c.fontSize,c.fontWeight,c.borderRadius,c.borderWidth,c.lineHeight,c.paddingTop,e.offsetHeight]},x=document.createElement('a');x.className='button '+(this.id==='bazaar-shell-forum'?'forum-new-topic-button':'');x.textContent='New Topic';document.querySelector('.main').append(x);const site=g(x);x.remove();
+const c=getComputedStyle(this),r=this.getBoundingClientRect();return {text:this.textContent,same:String(g(this))===String(site),ours:g(this),site,filled:c.backgroundColor!=='rgba(0, 0, 0, 0)',lines:Math.round((r.height-2-2*parseFloat(c.paddingTop))/parseFloat(c.fontSize)),out:r.right-document.documentElement.clientWidth,top:r.top,cut:this.scrollWidth>this.offsetWidth}}"""
+        async def look(q,names):
+            await q.cmd('DOM.enable'); root=(await q.cmd('DOM.getDocument',depth=-1,pierce=True))['root']; found=[]
+            def walk(n):
+                a=n.get('attributes') or []; a=dict(zip(a[::2],a[1::2])); k=(a.get('id','')+' '+a.get('class','')).split()
+                if n['nodeName']=='BUTTON' and any(x in k for x in names): found.append(n['backendNodeId'])
+                for c in (n.get('children') or [])+(n.get('shadowRoots') or []): walk(c)
+            walk(root); out=[]
+            for i in found: o=(await q.cmd('DOM.resolveNode',backendNodeId=i))['object']['objectId']; out.append((await q.cmd('Runtime.callFunctionOn',objectId=o,functionDeclaration=BUTTONS,returnByValue=True))['result']['value'])
+            return out
+        fine=lambda r,n: len(r)==n and all(x['same'] and x['lines']==1 and x['out']<=0 and not x['cut'] for x in r)
+        for theme,size,more in (('site-dark',(412,800),{}),('site-light',(1200,800),{'hidden':'SoulReaver','followed':'Ann'}),('matrix',(320,640),{'hidden':'SoulReaver\nAnn'})):
+            await save({'theme':theme,'check_every':0,'hidden':None,'followed':None}); await save(more)
+            for path,names,n in (('/user/SoulReaver/',('follow','hide'),2),('/listing/TEST/',('follow','hide'),2),('/forum/',('bazaar-shell-forum',),1)):
+                q=await b.tab(SITE+path,1.3,size=size); r=await look(q,names); ok(f"{' and '.join(x['text'] for x in r)}: like the site's buttons, {path} in {theme}, {size[0]} wide",fine(r,n),r)
+                if 'hidden' in more and path.startswith('/user/'): ok('  and filled, since this one is hidden',[x['filled'] for x in r]==[False,True] and r[1]['text']=='Hidden, change',r)
+            q=await b.tab(SITE+'/user/SoulReaver/',1.3,size=size); r=await q.js("(()=>{const x=document.querySelector('#bazaar-shell-reviews button');return [("+BUTTONS+").call(x)]})()"); ok(f'Count the reviews: like them too, in {theme}',fine(r,1) and not r[0]['filled'],r)
+        await save({'hidden':None,'followed':None})
         S['pages']['/forum/long/']=open(site_copy.W+'/section.html',encoding='utf8').read().replace('>Discussion<','>Privacy, Security and Everything Else About Monero<')
         await q.go(SITE+'/forum/long/',1.2); r=await q.js(LIKE); ok('and a long name wraps above both',good(r),r)
         await q.go(SITE+'/forum/',1.2); r=await q.js("[...document.querySelectorAll('.forum-category-title')].map(t=>{const b=t.querySelector('.bazaar-shell-follow'),c=getComputedStyle(b),w=t.offsetHeight;b.style.display='none';const n=t.offsetHeight;b.style.display='';return [c.borderRadius,w-n]})"); ok('small ones have the same corners, and make no row much higher',all(x[0]=='5px' and x[1]<=8 for x in r),r)

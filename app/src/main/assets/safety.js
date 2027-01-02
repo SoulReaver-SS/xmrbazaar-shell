@@ -116,7 +116,8 @@
   function addReviewCheck() {
     var spot = document.querySelector('.view-profile-actions') || document.querySelector('.view-profile-username');
     if (!/^\/user\/[^/]+\/?$/.test(location.pathname) || !spot || !document.querySelector('.review')) return;
-    var box = make('div', '', 'margin:10px 0;text-align:left'), button = make('button', 'Count the reviews', BUTTON);
+    var box = make('div', '', 'margin:10px 0;text-align:left'), button = make('button', 'Count the reviews', 'display:block;background:none!important;border-color:currentColor!important;color:inherit!important');
+    button.className = 'button'; // the site's own, without the filling
     box.id = 'bazaar-shell-reviews';
     button.type = 'button';
     box.append(button);

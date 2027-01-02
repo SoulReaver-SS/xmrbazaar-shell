@@ -36,8 +36,23 @@
     markup.call(root, html);
     return { el: el, root: root, get: function (s) { return query.call(root, s); } };
   }
+  /**
+   * Gives Follow and Hide the size, text and corners of the site's own buttons. Its rules don't reach into a closed root, so this reads them off
+   * one that is never shown. Once more when all has loaded, because its styles may come after this.
+   */
+  var LIKE = { padding: 'paddingTop', size: 'fontSize', weight: 'fontWeight', line: 'lineHeight', corner: 'borderTopLeftRadius', edge: 'borderTopWidth' };
+  function asOnTheSite(el) {
+    var one = document.createElement('a'), look;
+    one.className = 'button';
+    one.style.display = 'none';
+    (document.querySelector('.main') || document.body).append(one);
+    look = getComputedStyle(one);
+    // Without the site's styles a link has no padding, and then the values in STYLE stay.
+    if (parseFloat(look.paddingTop) > 2) Object.keys(LIKE).forEach(function (key) { el.style.setProperty('--' + key, look[LIKE[key]]); });
+    one.remove();
+  }
   var STYLE = '<style>*{box-sizing:border-box}.row{display:flex;gap:8px;flex-wrap:wrap}button{font:600 14px/1.2 inherit;font-family:inherit;padding:11px 14px;border-radius:' + (paint.radius || 5) + 'px;' +
-    'border:1px solid ' + paint.fill + ';background:none;color:' + paint.text + ';flex:1 1 auto;min-width:96px;cursor:var(--bz-hand,pointer)}button.on{background:' + paint.fill + ';color:' + paint.onFill + '}' +
+    'border:1px solid ' + paint.fill + ';background:none;color:' + paint.text + ';flex:1 1 auto;min-width:96px;cursor:var(--bz-hand,pointer)}.row button{padding:var(--padding,10px) 10px;font-size:var(--size,15px);font-weight:var(--weight,700);line-height:var(--line,1);border-width:var(--edge,1px);border-radius:var(--corner,' + (paint.radius || 5) + 'px)}button.on{background:' + paint.fill + ';color:' + paint.onFill + '}' +
     '.note{display:block;width:100%;margin-top:8px;text-align:left;border-color:' + paint.border + ';font-weight:400}.head{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:' + paint.muted + '}' +
     '.head time{margin-left:auto;font-weight:400}.text{display:block;margin-top:5px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}.none{color:' + paint.muted + '}' +
     '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:' + (paint.radius || 5) + 'px;background:' + paint.surface + ';border:1px solid ' + paint.border + ';color:' + paint.text + ';font-size:15px}.bar span{flex:1 1 290px}.bar button{flex:none}' +
@@ -55,6 +70,8 @@
     box.get('.hide').addEventListener('click', send('hide'));
     box.get('.note').addEventListener('click', send('edit'));
     put(box.el);
+    asOnTheSite(box.el);
+    if (document.readyState !== 'complete') window.addEventListener('load', function () { asOnTheSite(box.el); });
     app.postMessage('who:' + name);
   }
   /** Fills them in with what the app knows about this person. */

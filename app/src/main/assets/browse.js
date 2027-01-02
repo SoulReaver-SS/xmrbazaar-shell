@@ -381,9 +381,9 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.id = 'bazaar-shell-forum';
+    button.className = 'button forum-new-topic-button'; // so the site draws it as large as New Topic below it, and only the outline is ours
     button.textContent = 'Search the forum';
-    button.style.cssText = 'display:block;margin:10px 10px 10px auto;padding:9px 14px;background:none;border:1px solid;' +
-      'border-radius:5px;color:inherit;font:inherit;font-size:14px;cursor:pointer';
+    button.style.cssText = 'display:block;margin:10px 10px 10px auto;background:none!important;border-color:currentColor!important;color:inherit!important';
     button.addEventListener('click', function () { app.postMessage('forum'); });
     main.insertBefore(button, main.firstChild);
   }

@@ -556,7 +556,7 @@ Two speech bubbles at the top of every page, right of the bell, open the forum. 
 - **What is new for you:** New threads in the sections you follow, and new forum posts by people you follow. Mentions and topics you subscribed to on the site stay behind the bell, where XmrBazaar puts them.
 - **On the forum:** The topics it is about have a red dot, like chats with something unread. What is not on the front page stands in a short list on top. Opening a topic takes its dot away, and **Clear** takes all of them away.
 - **Without a visit:** Hold the icon, or right click it on a PC, from any page while it has its dot. A small menu says how many things are new, and **Clear** there does the same as on the forum. The next new post or thread brings the dot back. A normal press always opens the forum.
-- **The Follow buttons:** They look like the site's own. Beside New Topic they have its size, its corners and its color in every theme, filled when you follow the section and an outline when you don't.
+- **The Follow buttons:** They look like the site's own. Beside New Topic they have its size, its corners and its color in every theme, filled when you follow the section and an outline when you don't. Follow and Hide on profiles and listings, Count the reviews and Search the forum have the same text, height and corners too.
 - **A link in the row under the search box:** Next to Map, off at first.
 - **Turning it off:** The icon, the dots, the Follow buttons and the link each have a switch under Forum.
 - **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the live forum: the icon and the buttons. The dots, the menu and the new look of the Follow buttons only in the browsers.
