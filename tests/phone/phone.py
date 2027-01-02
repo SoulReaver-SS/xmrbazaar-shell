@@ -97,9 +97,12 @@ def ours(js):
 def tunnel(): # the phone's way to the pretend site. It goes when the connection to an emulator drops for a moment, and doesn't come back by itself
     if REAL or 'tcp:8080' in adb('reverse','--list'): return
     say('  the way to the pretend site was gone, once more'); adb('reverse','tcp:8080','tcp:8080')
-# Why the app's last process ended, as Android noted it, for example "reason=12 (DEPENDENCY DIED) ... description=...".
-def gone():
-    r=sh('dumpsys activity exit-info app.bazaarshell'); return ' '.join((re.search(r'(reason=.*?description=[^\n]*)',r,re.S) or [0,r[:300]])[1].split())
+# Why the app last ended, as Android noted it, for example "04:22:48.120 reason=12 (DEPENDENCY DIED) ... description=...". The
+# processes that only draw pages have entries of their own, and a name with a colon.
+def gone(r=None):
+    r=r or sh('dumpsys activity exit-info app.bazaarshell'); ends=[' '.join(x.split()) for x in r.split('ApplicationExitInfo #')[1:]]
+    main=[x for x in ends if re.search(r'process=app\.bazaarshell(?!\S)',x)]; x=(main or ends or [r[:300]])[0]
+    return ' '.join(re.sub(r'(pid|realUid|packageUid|definingUid|user|pss|rss|state|trace)=\S*','',re.sub(r'^.*?timestamp=\S+ ','',x)).split())
 def view(u,wait=10):
     tunnel()
     if REAL: time.sleep(random.uniform(1,5)) # nobody opens pages like a clock
