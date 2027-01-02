@@ -1179,7 +1179,7 @@ The app is a browser window for the real site. Before a page's own code runs, th
 
 Each feature above has its own line about this, and the [overview](README.md#what-was-tested-and-how) sums it up: what was tried by hand, what only by automated tests, and what not at all. The tests are [in this repository](tests).
 
-An up to date Android System WebView matters. With one from 2020, on an emulated Android 11 phone, the app opens, but the settings, the themes and everything else on the pages do not. The app says so then.
+An up to date Android System WebView matters. With one from 2020, on an emulated Android 11 phone, the app opens, but the settings, the themes and everything else on the pages do not. With version 91, on an emulated Android 12 phone, the settings and alerts work, but the site stays plain, people you hide show, and alerts about messages only say that there is one. The app tells you to update it then.
 
 Everything here depends on the site's page layout. When the site changes, things can break until the app is updated.
 
