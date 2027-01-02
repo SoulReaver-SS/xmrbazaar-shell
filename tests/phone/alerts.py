@@ -71,7 +71,7 @@ if part('asleep'): # Android's deep sleep with its rules for apps. The processor
             if f(): return round(time.time()-t0,1)
             time.sleep(.5)
     def night(more=''):
-        world(unread={},items=[],upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)+B('keep_log','true')+more); view('/',25)
+        world(unread={},items=[],upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)+B('keep_log','true')+more); sh('rm -f /data/data/app.bazaarshell/files/log.txt'); view('/',25) # what the night before wrote is gone
         sh('input keyevent 3; input keyevent 223; dumpsys battery unplug'); time.sleep(2); say(sh('dumpsys deviceidle force-idle').strip()); deep=lambda: sh('dumpsys deviceidle get deep').strip()
         ok('the phone is in deep sleep',deep()=='IDLE',deep()); ok('the app has no exception from it','app.bazaarshell' not in sh('dumpsys deviceidle whitelist')); asked(); time.sleep(190)
         got=asked(); ok('the messenger stayed connected','ws open' not in got and 'ws ping' in got,got); say('sent to',site('/__push',7)); t=until(lambda: any('number one' in str(a) for a in alerts()),90); ok(f'a message alerts after {t} s',t is not None and t<20,alerts())

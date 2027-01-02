@@ -9,8 +9,9 @@ H=os.path.dirname(os.path.abspath(__file__))
 WRONG=r'^(NOT FOUND|NOT ON PAGE|ERROR(?! +\|)|CRASH|NO SETTINGS PAGE|FAIL)|NOT THERE|^(\[?.?)NEVER '
 def wanted(name):
     steps,here,now=[],False,None
-    for line in open(os.path.join(H,'expected.txt'),encoding='utf8'):
-        line=line.rstrip('\n')
+    text=open(os.path.join(H,'expected.txt'),encoding='utf8').read(); own=f"{name} {os.environ.get('API','')}"
+    if f'[{own}]' in text: name=own # an Android version that can do less has a part of its own
+    for line in text.split('\n'):
         if re.fullmatch(r'\[.+\]',line): here=name in [n.strip() for n in line[1:-1].split(',')]; continue
         if not here or not line or line.startswith('#'): continue
         if line.startswith('== '): now=(line[3:],[]); steps.append(now)

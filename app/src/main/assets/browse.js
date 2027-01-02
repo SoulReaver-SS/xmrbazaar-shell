@@ -1,11 +1,11 @@
-// Browsing helpers: hides people, stale listings and the banner, links @mentions and post numbers, and lets you
+// Browsing helpers: hides people, stale listings and the banner, links @mentions, web addresses and post numbers, and lets you
 // copy part of a note. All of that happens on this phone. Two things change something on the site, both by
 // sending the site's own form: clearNotifications, and your votes and subscriptions when you press them.
 //
 // Expects app, the channel to the app, and prefs = {hidden: names by place, onlyHidden: whether what is unread is all from
 // people whose messages you hide, gone, old, bare, flagged: booleans, true hides them, listingWords: lines of words, whose listings go, topOnly: true leaves only Top Sellers, newSellers,
 // mentions, partialCopy, clearButton, forumSearch, readNow, quietVotes, postLinks, tallBox: booleans,
-// on unless false}.
+// on unless false, links: true links web addresses, which needs links.js}.
 (function () {
   'use strict';
   if (window.top !== window || window.__bazaarShellHide) return;
@@ -388,12 +388,12 @@
     main.insertBefore(button, main.firstChild);
   }
 
-  // ---- @mentions -----------------------------------------------------------------------------
+  // ---- @mentions and web addresses -----------------------------------------------------------------------------
   // The site marks some names itself, without making them links. Others are just typed text.
   var POSTS = '.forum-post-message-content, .comment-content, .review-content';
   // Here an @name is often someone's Telegram or X handle. Those stay plain, or the link would lead
   // to a stranger who happens to have the same name on this site.
-  var TEXTS = '.view-listing-description, .view-profile-bio, .msg-message-content';
+  var CHATS = '.msg-message-content, .trollbox-message-content', TEXTS = '.view-listing-description, .view-profile-bio, ' + CHATS;
   var ELSEWHERE = /telegram|\btg\b|t\.me|twitter|\bx\b|x\.com|signal|session|insta|nostr|discord|simplex|matrix|e-?mail|reddit|github|youtube|tiktok|threema|wickr|mastodon|facebook|whatsapp|handle|channel/i;
   /** Your own name, from the link to your profile in the header. */
   function me() {
@@ -409,41 +409,82 @@
     return a;
   }
   var mine = '';
-  /** Turns every @name in the text below root into a link. Links, code and what you are typing are left alone. */
+  /** The pieces of text in a box that may turn into links. Links, code and what you are typing are left alone. */
+  function texts(box, sign) {
+    var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      if (node.data.indexOf(sign) !== -1 && !node.parentElement.closest('a, pre, code, script, style')) nodes.push(node);
+    }
+    return nodes;
+  }
+  /** Turns every @name in a box into a link. */
+  function linkNames(box) {
+    var strict = box.matches(TEXTS);
+    texts(box, '@').forEach(function (node) {
+      if (strict && ELSEWHERE.test(node.data)) return;
+      var parts = node.data.split(/(^|[^\w@./=&#])@([A-Za-z0-9_]{3,20})(?![\w@]|\.\w)/), out = document.createDocumentFragment();
+      if (parts.length < 4) return;
+      for (var i = 0; i < parts.length; i += 3) {
+        out.append(parts[i]);
+        if (i + 2 >= parts.length) break;
+        out.append(parts[i + 1], profileLink(parts[i + 2], '@' + parts[i + 2]));
+      }
+      node.replaceWith(out);
+    });
+  }
+  /** Turns every web address in a box into a link, see links.js. Other sites open beside this one, and don't learn where you came from. */
+  function linkAddresses(box) {
+    texts(box, '.').forEach(function (node) {
+      var found = prefs.addresses(node.data), out = document.createDocumentFragment(), at = 0;
+      if (!found.length) return;
+      found.forEach(function (one) {
+        var a = document.createElement('a');
+        a.href = one[2];
+        a.className = 'bazaar-shell-web';
+        if (a.hostname !== 'xmrbazaar.com') { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; a.referrerPolicy = 'no-referrer'; }
+        a.append(node.data.slice(one[0], one[1]));
+        out.append(node.data.slice(at, one[0]), a);
+        at = one[1];
+      });
+      out.append(node.data.slice(at));
+      node.replaceWith(out);
+    });
+  }
   function linkMentions(root) {
     root.querySelectorAll('.forum-mention, .comment-mention, .review-mention').forEach(function (span) {
       var name = span.textContent.trim().replace(/^@/, '');
       if (NAME.test(name) && !span.closest('a')) { var after = document.createComment(''); span.replaceWith(after); after.replaceWith(profileLink(name, span)); }
     });
-    root.querySelectorAll(POSTS + ', ' + TEXTS).forEach(function (box) {
-      var strict = box.matches(TEXTS), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
-      while (walker.nextNode()) {
-        var node = walker.currentNode;
-        if (node.data.indexOf('@') !== -1 && !node.parentElement.closest('a, pre, code, script, style')) nodes.push(node);
-      }
-      nodes.forEach(function (node) {
-        if (strict && ELSEWHERE.test(node.data)) return;
-        var parts = node.data.split(/(^|[^\w@./])@([A-Za-z0-9_]{3,20})(?![\w@]|\.\w)/), out = document.createDocumentFragment();
-        if (parts.length < 4) return;
-        for (var i = 0; i < parts.length; i += 3) {
-          out.append(parts[i]);
-          if (i + 2 >= parts.length) break;
-          out.append(parts[i + 1], profileLink(parts[i + 2], '@' + parts[i + 2]));
-        }
-        node.replaceWith(out);
-      });
+    root.querySelectorAll(POSTS + ', ' + TEXTS).forEach(linkNames);
+  }
+  var done = new WeakMap();
+  /** Chats and the trollbox, each message once. Addresses come first, because an @name inside of one belongs to it. */
+  function linkChat(el) {
+    (el.matches(CHATS) ? [el] : el.querySelectorAll(CHATS)).forEach(function (box) {
+      var text = box.textContent;
+      if (done.get(box) === text) return;
+      done.set(box, text);
+      if (prefs.links) linkAddresses(box);
+      if (prefs.mentions !== false) linkNames(box);
     });
   }
-  /** The color comes from the theme. */
-  function startMentions() {
+  /** The color comes from the theme. In the trollbox it is the one of the text, because the site colors your own messages there. */
+  function startLinks() {
     mine = me();
     var tone = (prefs.paint || {}).link || 'inherit';
-    sheet().replaceSync('.bazaar-shell-mention{color:' + tone + '!important;text-decoration:underline!important;font-weight:600}' +
-      '.bazaar-shell-me{background:' + tone + '!important;color:' + ((prefs.paint || {}).onLink || '#000') + '!important;border-radius:4px;padding:0 4px;text-decoration:none!important}');
-    linkMentions(document);
-    // Chat messages arrive later.
-    var chat = document.getElementById('messages_container');
-    if (chat) new MutationObserver(function () { linkMentions(chat); }).observe(chat, { childList: true, subtree: true });
+    sheet().replaceSync('.bazaar-shell-mention,.bazaar-shell-web{color:' + tone + '!important;text-decoration:underline!important}.bazaar-shell-mention{font-weight:600}.bazaar-shell-web{overflow-wrap:anywhere}' +
+      '.trollbox-message-content :is(.bazaar-shell-mention,.bazaar-shell-web){color:inherit!important}' +
+      '.bazaar-shell-mention.bazaar-shell-me.bazaar-shell-me{background:' + tone + '!important;color:' + ((prefs.paint || {}).onLink || '#000') + '!important;border-radius:4px;padding:0 4px;text-decoration:none!important}');
+    var chats = [document.getElementById('messages_container'), document.getElementById('trollbox_messages')].filter(Boolean);
+    chats.forEach(linkChat);
+    if (prefs.mentions !== false) linkMentions(document);
+    // Messages arrive later, one by one.
+    chats.forEach(function (chat) {
+      new MutationObserver(function (changes) {
+        changes.forEach(function (c) { c.addedNodes.forEach(function (n) { var el = n.nodeType === 1 ? n : n.parentElement; if (el) linkChat(el.closest(CHATS) || el); }); });
+      }).observe(chat, { childList: true, subtree: true });
+    });
   }
 
   // ---- stale listings ------------------------------------------------------------------------
@@ -717,7 +758,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (prefs.mentions !== false) startMentions();
+    if (prefs.mentions !== false || prefs.links) startLinks();
     if (prefs.clearButton !== false) addClearButton();
     if (prefs.postLinks !== false) linkPosts();
     followChats();

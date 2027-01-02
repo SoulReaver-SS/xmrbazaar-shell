@@ -25,7 +25,7 @@ async def main():
         ts=await b.targets()
         try:
             for x in ts:
-                if x['type']=='service_worker' and 'background.js' in x['url'] and x['targetId']!=w.info['targetId']: got=x
+                if x['type']=='service_worker' and b.id in x['url'] and x['targetId']!=w.info['targetId']: got=x
         except Exception: pass
         if got: break
     t('restarted by itself',bool(got)); await asyncio.sleep(2.5)

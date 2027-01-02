@@ -88,6 +88,30 @@
 + ALERT .*\["Message from Alice"
 + ^left \[\]
 
+# The web view that comes with Android 12 on an emulator, version 91, can't run scripts at the start of a page. So nobody can look into the
+# messenger, and alerts only say that there is a message.
+[alerts stacks 31]
+== three people and three orders and forum posts
++ ALERT .*\["New message", "You have unread messages\."
+- ALERT .*\["Message from
++ ALERT .*\["Orders", "Tap to see them all\."
++ ALERT .*\["Forum", "Tap to see them all\."
+== tapping the stack of messages
+~ NOT FOUND Message from
+~ messages_stack NOT THERE
+== tapping the stack of orders and the one of forum posts
++ ^orders_stack tapped \['/notifications/', 'visible'\]
++ ^forum_stack tapped \['/notifications/', 'visible'\]
++ left \['Messages', 'New message'\]
+== one of each opens itself, and leaves no empty stack behind
+~ NOT FOUND from Bob
+~ one_message NOT THERE
++ ^one_order tapped \['/order/AbCd/', 'visible'\]
++ left \['Messages', 'New message'\]
+== marked as read, the last one takes its stack along
++ ALERT .*\["New message", "You have unread messages\."
+~ NOT FOUND \^Mark as read
+
 [alerts who]
 == only someone you hide writes
 - ALERT

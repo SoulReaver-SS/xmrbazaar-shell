@@ -50,7 +50,7 @@ class Tab:
         c=[c for c in s.b.ctx.get(s.sid,[]) if c.get('auxData',{}).get('type')=='isolated' and 'XmrBazaar' in c['name'] and c['auxData'].get('frameId')==s.info['targetId']]; return c[-1]['id'] if c else None
 # A Brave without a window and with an empty profile of its own. It never touches the one you use.
 class B:
-    def __init__(s): s.n=0; s.wait={}; s.ctx={}; s.errs=[]; s.logs=[]; s.sessions={}
+    def __init__(s): s.id=None; s.n=0; s.wait={}; s.ctx={}; s.errs=[]; s.logs=[]; s.sessions={}
     async def start(s,size=(1920,1080),args=(),profile=None):
         global EXT; EXT=quiet(EXT)
         profile=profile or 'prof'+os.environ.get('PORT','8443')
@@ -95,9 +95,12 @@ class B:
         r=await s.cmd('Target.createTarget',url='about:blank'); t=await s.attach({'targetId':r['targetId'],'type':'page'})
         w,h=size or s.size; await t.cmd('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=False); await t.go(url,wait); return t
     async def worker(s):
+        # Chrome brings extensions of its own, and their background parts have the same file name as ours.
         for _ in range(30):
-            w=[t for t in await s.targets() if t['type']=='service_worker' and 'background.js' in t['url']]
-            if w: s.id=w[0]['url'].split('/')[2]; return await s.attach(w[0])
+            for t in await s.targets():
+                if t['type']!='service_worker' or 'background.js' not in t['url'] or s.id and s.id not in t['url']: continue
+                w=await s.attach(t)
+                if str(await w.js('chrome.runtime.getManifest().name')).startswith('XmrBazaar'): s.id=t['url'].split('/')[2]; return w
             await asyncio.sleep(.2)
         raise SystemExit('extension not loaded: '+str([(t['type'],t['url'][:80]) for t in await s.targets()]))
     def kill(s):

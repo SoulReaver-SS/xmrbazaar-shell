@@ -220,7 +220,8 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Report a listing](FEATURES.md#report-a-listing-with-one-click) with one click and a few seconds to undo it, off at first, automated tests only
 - [The Monero Map](FEATURES.md#the-monero-map) works when the site's own page stays blank, automated tests only
 - [Full width](FEATURES.md#full-width) on a PC, for the parts of the site you pick, automated tests only
-- [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings and chats <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
+- [@names are links](FEATURES.md#linked-mentions) in posts, comments, listings, chats and the trollbox <sup>[forum](https://xmrbazaar.com/forum/topic/406/)</sup>
+- [Web addresses are links](FEATURES.md#links-for-web-addresses) in the trollbox and in private messages, off at first, automated tests only
 
 **Alerts**
 - [Messages, orders, reviews and forum replies](FEATURES.md#notifications-that-arrive), checked every 5 to 60 minutes, with quiet hours and reminders

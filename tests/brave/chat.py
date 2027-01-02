@@ -6,6 +6,7 @@ messages. Each switch off and on, while a page is open and after it loads again.
   python chat.py saved    fingerprints or the messages themselves, how long, search, file, deleting, and what 100,000 messages take
   python chat.py alerts   words you watch for: one alert for a message, and none for your own, hidden people or hidden messages
   python chat.py people   people you follow there: one alert for each, which grows, and nothing from before you ticked it
+  python chat.py links    @names and web addresses as links, there and in private messages, and what must not become one
   python chat.py box      see-through, left, middle and right, over the whole screen, and what worked before still works with all of it on
 """
 import asyncio,sys,json,time,browser,site_copy,made_up as M
@@ -26,10 +27,10 @@ async def main():
     p=await b.tab('about:blank',.1); await p.cmd('Page.bringToFront'); held=[]
     CARDS=[M.card('AAAA','Laptop','Alice'),M.card('BBBB','Radio','Bob'),M.card('CCCC','Honey','Carol','verified_seller')]
     OPEN=M.TROLL_REAL.replace('trollbox-hide" id','trollbox-show" id'); CLOSED=M.TROLL_REAL
-    def box(*all,open=True,at='/'):
+    def box(*all,open=True,me='Me'):
         '''The page, with these messages in its box as soon as it loads, like after the site's own question.'''
-        held[:]=all; troll=(OPEN if open else CLOSED)+'<script>tb.add(%s)</script>'%json.dumps(list(all))
-        S['pages'].update({'/':M.home(*CARDS,troll=troll),'/search/':M.search(*CARDS,troll=troll),'/listing/AAAA/':M.listing(troll=troll)})
+        held[:]=all; troll=(OPEN if open else CLOSED)+'<script>tb.add(%s)</script>'%json.dumps(list(all)).replace('</','<\\/')
+        S['pages'].update({'/':M.home(*CARDS,troll=troll,me=me),'/search/':M.search(*CARDS,troll=troll),'/listing/AAAA/':M.listing(troll=troll)})
     async def load(at='/',wait=.9): await p.go(SITE+at,wait)
     add=lambda *all: p.js('tb.add(%s)'%json.dumps(list(all)))
     seen=lambda: p.js("[...document.querySelectorAll('.trollbox-message')].filter(e=>e.offsetHeight&&getComputedStyle(e).visibility==='visible').map(e=>+e.dataset.msgId)")
@@ -143,6 +144,37 @@ async def main():
         # the backup keeps it, and stopping ends it
         r=await w.js("Shell.load().then(s=>{const f=Shell.readBackup(JSON.stringify(Shell.backup(s)));return [f.follow_trollbox,'state_chat_since' in f]})"); ok('a backup has it',r==['Bob',False],r)
         await ticks([]); n=asks(); await again(); r=await w.js("Shell.load().then(s=>[s.lines('follow_trollbox'),s.followed])"); ok('no longer followed: nothing left to look for',r==[[],['Kim']] and asks()==n,[r,n,asks()])
+    if what=='links':
+        LINKS="[...document.querySelectorAll('.trollbox-message-content a,.msg-message-content a')].map(a=>[a.textContent,a.href,a.target,a.rel])"
+        new=lambda text,to: [text,to,'_blank','noopener noreferrer nofollow']; own=lambda text,to: [text,to,'','']; name=lambda n: own('@'+n,SITE+'/user/'+n+'/')
+        said_=lambda: p.js("[...document.querySelectorAll('.trollbox-message-content,.msg-message-content')].map(e=>e.innerText)")
+        A=[m(1,'Ann','thanks @Bob, and @Mona too'),m(2,'Bob','find me on telegram @bobby'),m(3,'Cy','mail cy@example.com'),m(4,'Dee','see example.com/a, or\nhttps://xmrbazaar.com/listing/AAAA/.'),m(5,'Eve','https://nitter.example.net/@Ann/1 by @Ann'),m(6,'Me','my own one, www.example.org',True)]
+        box(*A,me='Mona'); await load(); await now(); r=await p.js(LINKS); ok('names link to the profile without anything turned on',r==[name('Bob'),name('Mona'),name('Ann')],r)
+        ok('your own name stands out',await p.js("[...document.querySelectorAll('.bazaar-shell-me')].map(a=>a.textContent)")==['@Mona'])
+        before=await said_(); await add(m(10,'Fay','hi @Cy, 2 letters are no name'),m(0,'Gil','an older one for @Dee')); await now(); r=[x[0] for x in await p.js(LINKS)]; ok('messages that come later, and older ones',r==['@Dee','@Bob','@Mona','@Ann'],r)
+        await save(link_mentions=False); await load(); await now(); ok('with the switch off there are none',await p.js(LINKS)==[],await p.js(LINKS)); plain=await said_()
+        # web addresses, alone and together with names
+        WEB=[new('example.com/a','https://example.com/a'),own('https://xmrbazaar.com/listing/AAAA/',SITE+'/listing/AAAA/'),new('https://nitter.example.net/@Ann/1','https://nitter.example.net/@Ann/1'),new('www.example.org','https://www.example.org/')]
+        await set_(link_addresses=True); await now(); r=await p.js(LINKS); ok('web addresses alone',r==WEB,r); ok('the text is the same to the letter',await said_()==plain,[await said_(),plain])
+        await set_(link_mentions=None); await now(); r=await p.js(LINKS); ok('with names: an @name in an address belongs to it',r==[name('Bob'),name('Mona')]+WEB[:3]+[name('Ann')]+WEB[3:],r); ok('and still the same text',await said_()==plain)
+        await add(m(11,'Hal','now example.net')); await now(); r=(await p.js(LINKS))[-1]; ok('in a message that comes later',r==new('example.net','https://example.net/'),r); await p.shot('chat_links.png')
+        # nasty ones
+        BAD=['javascript:alert(1)','<a href="javascript:alert(1)">example.com</a>','<img src=x onerror=window.__hit=1> https://example.com/"onmouseover="window.__hit=1','https://xmrbazaar.com@evil.com','https://xmrb\u0430zaar.com','data:text/html,<script>window.__hit=1</script>','https://example.com/'+'a'*230]
+        box(*[m(i+1,'Mal',t) for i,t in enumerate(BAD)]); await load(); await now(); r=await p.js(LINKS); ok('only plain web addresses lead anywhere, and no HTML gets in',[x[1] for x in r]==['https://example.com/','https://example.com/','https://example.com/'+'a'*230] and not await p.js('!!window.__hit') and await p.js("document.querySelectorAll('.trollbox-message-content img,.trollbox-message-content script').length")==0,r)
+        r=await p.js("(e=>e.scrollWidth<=e.clientWidth)(document.querySelector('#trollbox_messages'))"); ok('a very long one breaks, and the box stays as wide',r,r)
+        # where it opens. The other site hears nothing about this one.
+        S['log'].clear(); box(m(1,'Ann','https://example.com/hello')); await load(); await now(); had=len([x for x in await b.targets() if x['type']=='page']); q=await p.js("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('.bazaar-shell-web').getBoundingClientRect())"); await p.click(*q); await asyncio.sleep(1); t=[x for x in await b.targets() if x['url'].startswith('https://example.com') or x.get('openerId')]; ok('another site opens in a tab of its own, and this page stays',len([x for x in await b.targets() if x['type']=='page'])==had+1 and await p.js('location.pathname')=='/',t); await p.cmd('Page.bringToFront')
+        box(m(1,'Ann',SITE+'/search/')); await load(); await now(); q=await p.js("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('.bazaar-shell-web').getBoundingClientRect())"); await p.click(*q); await asyncio.sleep(1); ok('a page of this site opens right here',await p.js('location.pathname')=='/search/',await p.js('location.href'))
+        # with the rest of what the box can do
+        await set_(trollbox_words='casino',hide_repeats=True,hidden='Mal'); AD='Honey for sale at example.com/honey, ask @Ann'; box(m(1,'Mal','hi'),m(2,'Cy',AD),m(3,'Cy',AD),m(4,'Dee','casino at example.com'),m(5,'Eve','ask @Mal')); await load(); r=await now(); ok('hidden people, words and repeats stay hidden, and somebody who only names one of them shows',r==[[2,5],'2 hidden. Show'],r); await save(trollbox_words=None,hide_repeats=None,hidden=None)
+        # many
+        box(*[m(i,'Ann',f'message {i} for @Bob at example.com/{i} and more') for i in range(1,1001)]); await load(wait=1.5); r=await p.js("(()=>{const n=[...document.querySelectorAll('.bazaar-shell-web')].length,k=[...document.querySelectorAll('.bazaar-shell-mention')].length;return [n,k]})()"); ok('1,000 messages, each with both',r==[1000,1000],r)
+        r=await p.js("(async()=>{const t=performance.now();await tb.add(Array.from({length:200},(_,i)=>({id:5000+i,username:'Ann',content:'later '+i+' @Bob example.com',date:1}))); await new Promise(r=>setTimeout(r));return performance.now()-t})()"); ok('200 more on top of them are quick',r<1500,r)
+        # private messages
+        S['pages']['/messenger/Alice/']=M.page('<div id="messenger_main"><div id="messages_container">'+''.join(f'<div class="msg-message msg-{w}"><div class="msg-message-body"><div class="msg-message-content">{t}</div></div></div>' for w,t in (('partner','look at example.com/x'),('mine','ok, and @Bob')))+'</div></div>')
+        await load('/messenger/Alice/'); r=await p.js(LINKS); ok('private messages',r==[new('example.com/x','https://example.com/x'),name('Bob')],r)
+        await p.js("(c=>{c.innerHTML='';const d=document.createElement('div');d.className='msg-message msg-partner';const t=document.createElement('div');t.className='msg-message-content';c.append(d);d.append(t);t.innerText='another chat, xmrbazaar.com'})(document.querySelector('#messages_container'))"); await asyncio.sleep(.3); r=await p.js(LINKS); ok('and after switching to another chat',r==[own('xmrbazaar.com',SITE+'/')],r)
+        await save(link_addresses=None); await load('/messenger/Alice/'); r=await p.js(LINKS); ok('off again: only the name',r==[name('Bob')],r)
     if what=='box':
         ALL=dict(hide_repeats=True,trollbox_words='casino',chat_plain=True,searches='nick_me',words_trollbox='nick_me',trollbox_clear=60); A=[m(1,'Ann','Hello from the box, @Bob'),m(2,'Bob','casino'),m(3,'Ann','hello from the BOX @Bob'),m(4,'Me','mine',True)]; await save(**ALL); box(*A)
         alpha=lambda q: p.js("(c=>{const m=/rgba?\\(([^)]+)\\)/.exec(c)[1].split(',');return m.length>3?+m[3]:1})(getComputedStyle(document.querySelector(%s)).backgroundColor)"%json.dumps(q)); rect=lambda q: p.js("(r=>[Math.round(r.left),Math.round(r.top),Math.round(document.documentElement.clientWidth-r.right),Math.round(innerHeight-r.bottom)])(document.querySelector(%s).getBoundingClientRect())"%json.dumps(q))

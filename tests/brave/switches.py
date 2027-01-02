@@ -8,7 +8,7 @@ def ok(name,good,more=''): print(('ok   ' if good else 'FAIL ')+name,'' if good 
 has=lambda q: '!!document.querySelector(%s)'%json.dumps(q)
 seen=lambda q: '[...document.querySelectorAll(%s)].some(e=>e.getClientRects().length>0)'%json.dumps(q)
 gone=lambda q: '!'+seen(q)+'&&'+has(q) # still in the page, but not to be seen
-CHAT=M.page('''<div id="messenger" class="msg-page"><div id="messenger_main"><div id="messages_container"><div class="msg-message"><div class="msg-message-content">Hello</div></div></div>
+CHAT=M.page('''<div id="messenger" class="msg-page"><div id="messenger_main"><div id="messages_container"><div class="msg-message"><div class="msg-message-content">Hello example.com</div></div></div>
 <form id="send_message_form"><textarea id="message_content"></textarea><input type="submit" id="send_button" value=""></form></div></div>''')
 NOTE=M.page('<div class="order-page-attribute"><pre class="pgp-message" id="note" style="user-select:all">Please ship to 12 Example Street</pre><pre id="code" style="user-select:all">84Abc</pre></div>')
 WRITE=M.page('<form method="post" action="https://xmrbazaar.com/forum/topic/5/"><textarea class="input" id="content" name="content"></textarea><button type="submit">Reply</button></form>')
@@ -29,6 +29,7 @@ ON_PAGES=[
   ('access','/messenger/Bob/',"!!document.querySelector('#message_content').getAttribute('aria-label')"),
   ('partial_copy','/order/AbCd/',PRESS),
   ('link_mentions','/listing/TEST/',has('a.bazaar-shell-mention')),
+  ('link_addresses','/messenger/Bob/',has('a.bazaar-shell-web')),
   ('forum_search','/forum/',has('#bazaar-shell-forum')),
   ('forum_icon','/',has('.bazaar-shell-forum-icon')),
   ('forum_follow','/forum/',has('.bazaar-shell-follow')),

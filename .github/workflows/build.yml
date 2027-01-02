@@ -63,6 +63,8 @@ jobs:
         run: node tests/loading.mjs
       - name: Look-alike names get their warning, and no others
         run: node tests/names.mjs
+      - name: Web addresses in a text become links, and nothing else does
+        run: node tests/links.mjs
       - name: The unseen messenger says it is still there, and nothing else
         run: node tests/instant.mjs
       - name: The unseen messenger hears nothing about who you hide
@@ -146,7 +148,7 @@ jobs:
           "features pages 35 test",
           "features pages 36.1 test",
           "features chat 35 test",
-          "features looks 31 test",
+          "features looks 34 test",
           "features before 35 test",
           "features wall 35 test",
           "features wall 37.2 test",

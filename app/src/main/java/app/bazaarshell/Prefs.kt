@@ -797,6 +797,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
     var showReplies by flag("show_replies")
     var reconnect by flag("reconnect", account = true)
     var linkMentions by flag("link_mentions")
+
+    /** In the trollbox and in private messages, see links.js. */
+    var linkAddresses by flag("link_addresses", usual = false)
     var partialCopy by flag("partial_copy")
     var clearButton by flag("clear_button", account = true)
     var readNow by flag("read_now", account = true)
@@ -1048,7 +1051,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "js_free", "instant_old")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "link_addresses", "js_free", "instant_old")
 
         /** How the wall starts. This is the only place that says so. It is on because the phone tests ran it without a fault. */
         private const val WALL = true

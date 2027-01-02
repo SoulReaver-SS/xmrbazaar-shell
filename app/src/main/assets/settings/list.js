@@ -26,7 +26,7 @@ Shell.list = function (s, ui, host) {
    */
   const STOPS = {
     'What message alerts say': 'They only say that there is a message.', ...(APP || FIREFOX ? {} : { 'Native notifications': 'Checks by the clock take over, at least once an hour.', 'Signed up': '', 'Signing up...': '', 'Backup check': '' }), 'Auto reply': '',
-    hide_flagged: '', show_notes: 'Your notes stay in the list below.', look_alikes: '', show_people: APP ? 'On a profile you find them in the menu of the line above the page.' : '', link_mentions: '',
+    hide_flagged: '', show_notes: 'Your notes stay in the list below.', look_alikes: '', show_people: APP ? 'On a profile you find them in the menu of the line above the page.' : '', link_mentions: '', link_addresses: '',
     'Pictures for listings without a photo': '', new_sellers: '', review_check: '', hide_gone: '', hide_old: '', 'Listings with words you pick': '', top_only: '', hide_no_photo: '', report_cards: '', report_black: '', report_page: '', 'Time to undo': '', keep_photos: '', fit_photos: '',
     Trollbox: '', Position: '', Transparency: '', trollbox_full: '', hide_repeats: '', 'Messages with words you pick': '',
     forum_icon: '', forum_dots: '', forum_follow: 'Under Alerts you can still follow sections.', forum_link: '', forum_search: '', quiet_votes: '', post_links: '', bb_buttons: '', tall_box: '', keep_drafts: '',
@@ -231,7 +231,8 @@ Shell.list = function (s, ui, host) {
     ] },
     { title: 'On the pages', items: [
       flag('show_people', 'Follow, hide and note on profiles', 'Three buttons', 'Puts these buttons and your private note right on people\'s profiles and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. ' + (APP ? 'Off: they are in the coin menu and when you hold a username.' : 'They are always there when you right click a username.'), { words: 'buttons' }),
-      flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings and chats. Your own name is highlighted.', { words: 'mention' }),
+      flag('link_mentions', 'Link @names', 'They open the profile', 'Turns @names into links to their profile, in forum posts, comments, reviews, listings, chats and the trollbox. Your own name is highlighted.', { words: 'mention trollbox' }),
+      flag('link_addresses', 'Link web addresses', 'In the trollbox and in private messages', 'Turns web addresses that people write there into links, with or without https in front, like xmrbazaar.com. The text stays as it was written, so you see where a link leads, and nothing loads before you {tap}. Anybody can write there, so be careful with sites you don\'t know, and never enter your login or recovery code on one.', { untested: true, words: 'url hyperlink clickable website http trollbox messages chat' }),
     ] },
   ];
   /** A page of its own, grouped by what is hidden, so each place stands there once. */

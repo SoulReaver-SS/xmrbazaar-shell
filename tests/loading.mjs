@@ -94,7 +94,7 @@ const ALWAYS = ['words.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'p
 const USUAL = ['names.js', 'safety.js', 'drafts.js', 'listing.js', 'photos.js'];
 /** Each of these alone brings the file when everything else is off. */
 const BRINGS = {
-  keep_log: 'problems.js', bb_buttons: 'write.js', report_cards: 'report.js', report_page: 'report.js', look_alikes: 'names.js', chat_warnings: 'safety.js', review_check: 'safety.js', scam_report: 'safety.js',
+  link_addresses: 'links.js', keep_log: 'problems.js', bb_buttons: 'write.js', report_cards: 'report.js', report_page: 'report.js', look_alikes: 'names.js', chat_warnings: 'safety.js', review_check: 'safety.js', scam_report: 'safety.js',
   hide_repeats: 'repeats.js', chat_plain: 'repeats.js', keep_drafts: 'drafts.js', keep_photos: 'listing.js', fit_photos: 'listing.js', access: 'access.js', reconnect: 'reconnect.js', read_now: 'read.js', map_fix: 'map.js',
 };
 const PAGES = ['/', '/forum/', '/forum', '/messenger/', '/messenger/Alice/', '/map/', '/listing/AAAA/', '/user/Alice/', '/new-listing/', '/order/AAAA/', '/about/'];

@@ -7,7 +7,7 @@ An app like this was also asked for in [Mobile App for XmrBazaar](https://xmrbaz
 - **Alerts:** [Notifications that arrive](#notifications-that-arrive), [Native notifications](#native-notifications), [The log](#the-log), [Alerts that say who and what](#alerts-that-say-who-and-what), [Alert speed by the hour](#alert-speed-by-the-hour), [Buttons on alerts](#buttons-on-alerts), [Tell me when alerts stop](#tell-me-when-alerts-stop), [Check for updates](#check-for-updates), [Instant messages](#instant-messages), [Auto reply](#auto-reply), [Words you watch for](#words-you-watch-for), [Follow people](#follow-people), [New forum threads](#new-forum-threads), [Price drops on your wishlist](#price-drops-on-your-wishlist), [Home screen widget](#home-screen-widget)
 - **Messenger:** [Reconnect](#reconnect), [The red dot](#the-red-dot), [Fullscreen trollbox](#fullscreen-trollbox), [Trollbox where you want it](#trollbox-where-you-want-it), [Hide repeats and words in the trollbox](#hide-repeats-and-words-in-the-trollbox), [The saved trollbox chat](#the-saved-trollbox-chat), [Names for screen readers](#names-for-screen-readers), [Saved replies](#saved-replies), [Save the key backup](#save-the-key-backup)
 - **People:** [Hide people](#hide-people), [Buttons on profiles](#buttons-on-profiles), [Private notes](#private-notes), [Look-alike names](#look-alike-names), [Warnings in chats](#warnings-in-chats), [Count the reviews](#count-the-reviews), [Report a scam](#report-a-scam), [Hide comments from flagged people](#hide-comments-from-flagged-people)
-- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Hide listings by words](#hide-listings-by-words), [New sellers](#new-sellers), [Only Top Sellers](#only-top-sellers), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
+- **Browsing:** [Hide sellers gone for 30 days](#hide-sellers-gone-for-30-days), [Hide listings older than 30 days](#hide-listings-older-than-30-days), [Hide listings without a photo](#hide-listings-without-a-photo), [Hide listings by words](#hide-listings-by-words), [New sellers](#new-sellers), [Only Top Sellers](#only-top-sellers), [Forum icon and red dots](#forum-icon-and-red-dots), [Forum search](#forum-search), [Linked @mentions](#linked-mentions), [Links for web addresses](#links-for-web-addresses), [Votes and subscriptions in place](#votes-and-subscriptions-in-place), [Links on post numbers](#links-on-post-numbers), [Clear notifications](#clear-notifications), [Copy part of an order note](#copy-part-of-an-order-note), [Hide parts of the homepage](#hide-parts-of-the-homepage), [Drawings for listings without a photo](#drawings-for-listings-without-a-photo), [Report a listing with one click](#report-a-listing-with-one-click), [The Monero Map](#the-monero-map), [Instant back](#instant-back), [Pull down to refresh](#pull-down-to-refresh), [When a page does not load](#when-a-page-does-not-load)
 - **Writing and selling:** [Keep listing photos](#keep-listing-photos), [Photos that fit](#photos-that-fit), [Drafts](#drafts), [Bigger writing box](#bigger-writing-box), [Buttons for BBCode](#buttons-for-bbcode)
 - **On a PC:** [Browser extension](#browser-extension), [Full width](#full-width), [Cursors](#cursors), [In Firefox](#in-firefox)
 - **Looks:** [Themes](#themes), [Your own picture, fonts and music](#your-own-picture-fonts-and-music), [Share a theme](#share-a-theme), [Snow and rain](#snow-and-rain), [App icons](#app-icons), [Backup](#backup), [The settings](#the-settings)
@@ -584,13 +584,28 @@ Search every topic and post, best match or newest first. It forgives typos, and 
 
 ### Linked @mentions
 
-@Name opens their profile, in forum posts, comments, reviews, listings, profiles and chats. Your own name is highlighted.
+@Name opens their profile, in forum posts, comments, reviews, listings, profiles, chats and the trollbox. Your own name is highlighted.
 
 - **Why:** Checking someone meant copying the name by hand.
 - **Asked for by:** SoulReaver in [Hyperlink @mentions to user profiles](https://xmrbazaar.com/forum/topic/406/).
-- **How it works:** Turns typed names into links, and also the names that the site itself marks as mentions without linking them. The trollbox already has links of its own. In descriptions, profile texts and chats, a name next to a word like Telegram, X or Signal stays plain text, because there it is often someone else on XmrBazaar.
-- **Tested:** On an emulated Android 15 phone all 35 names in one forum topic became links, both the typed ones and those the site marks itself. Listings, comments and chats were only tested on copies.
+- **How it works:** Turns typed names into links, and also the names that the site itself marks as mentions without linking them. In descriptions, profile texts, chats and the trollbox, a name next to a word like Telegram, X or Signal stays plain text, because there it is often someone else on XmrBazaar.
+- **Tested:** On an emulated Android 15 phone all 35 names in one forum topic became links, both the typed ones and those the site marks itself. Listings, comments and chats were only tested on copies. The trollbox too, with 1,000 messages in it, and messages that come later. **Automated tests only** there.
 - **Code:** [browse.js](app/src/main/assets/browse.js)
+
+### Links for web addresses
+
+*Automated tests only*
+
+Web addresses that people write in the trollbox and in private messages become links. Off until you turn it on, under Settings > People, right below Link @names.
+
+- **Why:** The site shows them as plain text there, so you had to copy them.
+- **Asked for by:** SoulReaver.
+- **How it works:** With or without `https://` or `www.` in front, like xmrbazaar.com. Without them, the ending has to be one of the common ones. The text stays as it was written, so the address you read is where the link leads. Pages of XmrBazaar open right here, others in a new tab or in your phone's browser.
+- **What stays plain text:** mail addresses, file names and version numbers, numbers in place of a name, and everything that could pass for another address: one with a login in it, like `xmrbazaar.com@example.com`, or letters of other alphabets that look like Latin ones.
+- **What the other site learns:** nothing before you press the link, and then not where you came from.
+- **Be careful anyway.** Anybody can write in the trollbox. Never enter your login or recovery code on a page that a message sent you to.
+- **Tested:** In Chromium on made up pages: 90 texts, nasty ones among them, messages that come later, 1,000 messages at once, with @names and together with hiding.
+- **Code:** [links.js](app/src/main/assets/links.js), [browse.js](app/src/main/assets/browse.js), [links.mjs](tests/links.mjs)
 
 ### Votes and subscriptions in place
 

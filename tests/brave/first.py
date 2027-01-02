@@ -23,7 +23,7 @@ async def main():
         q=await b.tab(await w.js("chrome.runtime.getURL('settings.html')"),1.2); before=w.info['targetId']; await q.js("setTimeout(()=>chrome.runtime.reload(),100);0")
         for _ in range(50): # the browser takes a while to start it again
             await asyncio.sleep(.4)
-            new=[x for x in await b.targets() if x['type']=='service_worker' and 'background.js' in x['url'] and x['targetId']!=before]
+            new=[x for x in await b.targets() if x['type']=='service_worker' and b.id in x['url'] and x['targetId']!=before]
             if new: await asyncio.sleep(1.5); return await b.attach(new[0])
         raise SystemExit('did not start again: '+str([(x['type'],x['url'][:80]) for x in await b.targets()]))
     w=await update('0.1.98'); t('updated: still the default',(await theme())[0],'site-dark')

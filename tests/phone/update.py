@@ -15,6 +15,7 @@ if PART=='published':
     @step('the version that people have')
     def _(): # without a network, because this one only knows the real site, and no build goes there
         sh('svc wifi disable; svc data disable'); time.sleep(3); say(version()); put(''.join(B(k,str(v).lower()) if isinstance(v,bool) else I(k,v) if isinstance(v,int) else S(k,v) for k,v in HAD.items()))
+        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(8) # only then does it plan its checks
         settings('alerts'); shot('before'); settings('hidden'); r=inside('document.body.innerText'); ok('it has our settings','Mallory' in r and 'Zed' in r,r[:400]); ok('nothing changed by looking at them',not kept(),kept()); ok('checks are planned',planned()>0)
     @step('the new one over it')
     def _():
@@ -24,7 +25,7 @@ if PART=='published':
         settings('alerts'); r=inside("document.documentElement.className+document.body.innerText.slice(0,600)"); shot('alerts'); ok('and how often it checks','15' in r,r); ok('checks are still planned',planned()>0); ok('nothing was lost on the way',not kept(),kept())
     @step('it opens')
     def _():
-        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(8); r=texts(); shot('open'); ok('without a network it says so, and does not crash',any(re.search("No internet|didn't load",t) for t in r),r[:10])
+        sh('am start -W -n app.bazaarshell/app.bazaarshell.MainActivity'); time.sleep(4); r=until("No internet|didn't load",30); shot('open'); ok('without a network it says so, and does not crash',isinstance(r,list),[r,texts()[:10]]) # the page in it takes a moment to tell Android what it says
     done(); sys.exit()
 
 def shade(): sh('cmd statusbar expand-notifications'); time.sleep(2)
@@ -65,7 +66,7 @@ else:
         say('open again',tap('^Updated to version',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
     @step('the button in the new version')
     def _():
-        sh('cmd statusbar collapse'); press("document.querySelector('#bazaar-shell-button')",3); say('menu',texts('update|settings|reload')); shot('menu'); fresh(); go('SettingsActivity','--es page ABOUT'); time.sleep(3); screen('about'); shot('about'); say(tap('^Check for updates$',3,6)); screen('newest'); shot('newest')
+        sh('cmd statusbar collapse'); press("document.querySelector('#bazaar-shell-button')",3); say('menu',texts('update|settings|reload')); shot('menu'); fresh(); go('SettingsActivity','--es page about'); time.sleep(3); screen('about'); shot('about'); say(tap('^Check for updates$',3,6)); screen('newest'); shot('newest')
         world(tag='v0.1.12-alpha',moved=True); tap('^Look again$',0,5); screen('newer again'); shot('newer')
     @step('works with the daily check off')
     def _(): put(S('theme','amber')+EVERY+B('new_version','false')); asked(); view('/',9); say('daily',[l for l in asked() if 'latest' in l]); show('off'); go('UpdateActivity'); time.sleep(5); screen('button'); say('asked',[l for l in asked() if 'latest' in l])

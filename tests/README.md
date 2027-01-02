@@ -27,6 +27,7 @@ You can run all of it in your own copy: fork the repository and open **Actions**
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
 - [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
 - [names.mjs](names.mjs) gives [names.js](../app/src/main/assets/names.js) 3,000 made up names and checks who gets the warning about look-alikes. By hand: `node tests/names.mjs`.
+- [links.mjs](links.mjs) gives [links.js](../app/src/main/assets/links.js) texts with and without web addresses, nasty ones among them, and checks what becomes a link and where it leads. By hand: `node tests/links.mjs`.
 - [instant.mjs](instant.mjs) runs [listen.js](../app/src/main/assets/listen.js) with a made up connection and checks that it asks the site for a sign of life, tells the app about the answer only after every message, and sends nothing else. By hand: `node tests/instant.mjs`.
 - [messenger.mjs](messenger.mjs) plays the site's messenger that the alerts ask unseen: who wrote and what, and that nobody you hide is named to it. By hand: `node tests/messenger.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
@@ -137,7 +138,8 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Only Top Sellers](../FEATURES.md#only-top-sellers) | `additions.py sellers` | `features pages`. Real site: `live safe` |  |
 | [Forum icon and red dots](../FEATURES.md#forum-icon-and-red-dots) | `everyday.py forum` | `features pages`, `features wall` |  |
 | [Forum search](../FEATURES.md#forum-search) | `search.py` | unit tests. Real site: `live forum`, `live search` |  |
-| [Linked @mentions](../FEATURES.md#linked-mentions) | `page.py` | real site: `live people` |  |
+| [Linked @mentions](../FEATURES.md#linked-mentions) | `page.py`, `chat.py links` | `features pages`, real site: `live people` |  |
+| [Links for web addresses](../FEATURES.md#links-for-web-addresses) | `chat.py links`, `../links.mjs` | `features pages` |  |
 | [Votes and subscriptions in place](../FEATURES.md#votes-and-subscriptions-in-place) | `votes.py` |  | with a real account |
 | [Links on post numbers](../FEATURES.md#links-on-post-numbers) | `votes.py`, `parts.py` | real site: `live extras` |  |
 | [Clear notifications](../FEATURES.md#clear-notifications) | `switches.py` |  | with a real account |

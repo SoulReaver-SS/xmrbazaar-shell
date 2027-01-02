@@ -56,6 +56,7 @@ chat.py repeats
 chat.py saved
 chat.py alerts
 chat.py people
+chat.py links
 chat.py box
 alerts.py
 drafts.py

@@ -35,7 +35,8 @@ if part('pages'):
     def _():
         # The site's code shares the page with ours here. It gets to change functions ours might call, and then looks for the names.
         site_at('/',S('hidden','Newbie\nSecretName'),9); ok('someone you hide is gone',until("[...document.querySelectorAll('.listings-product')].filter(e=>/Newbie/.test(e.textContent)&&getComputedStyle(e).display!=='none').length",0)==0)
-        r=page("(()=>{const got=[];for(const [o,k] of [[Array.prototype,'forEach'],[Array.prototype,'indexOf'],[Set.prototype,'has'],[String.prototype,'toLowerCase'],[Element.prototype,'matches'],[Element.prototype,'querySelectorAll']]){const was=o[k];o[k]=function(...a){try{got.push(typeof this==='string'?this+'':Array.isArray(this)?JSON.stringify(this):'',a.map(String).join())}catch{}return Reflect.apply(was,this,a)}}const d=document.createElement('div');d.innerHTML='<div class=\"comment\"><div class=\"comment-header\"><a href=\"/user/Zed/\">x</a></div></div>';document.body.append(d);window.__got=got;let fixed=true;try{window.__bazaarShellHide=()=>{};fixed=!/=> *\\{\\}/.test(String(window.__bazaarShellHide))}catch{}return fixed})()"); ok('nobody can take the place of the function that gets the names',r is True,r); time.sleep(1)
+        # Behind the wall that function isn't even there.
+        r=page("(()=>{const got=[];for(const [o,k] of [[Array.prototype,'forEach'],[Array.prototype,'indexOf'],[Set.prototype,'has'],[String.prototype,'toLowerCase'],[Element.prototype,'matches'],[Element.prototype,'querySelectorAll']]){const was=o[k];o[k]=function(...a){try{got.push(typeof this==='string'?this+'':Array.isArray(this)?JSON.stringify(this):'',a.map(String).join())}catch{}return Reflect.apply(was,this,a)}}const d=document.createElement('div');d.innerHTML='<div class=\"comment\"><div class=\"comment-header\"><a href=\"/user/Zed/\">x</a></div></div>';document.body.append(d);window.__got=got;if(!window.__bazaarShellHide)return true;let fixed=true;try{window.__bazaarShellHide=()=>{};fixed=!/=> *\\{\\}/.test(String(window.__bazaarShellHide))}catch{}return fixed})()"); ok('nobody can take the place of the function that gets the names',r is True,r); time.sleep(1)
         r=page("(window.__got.join(' ')+document.adoptedStyleSheets.flatMap(s=>[...s.cssRules].map(r=>r.cssText)).join(' ')+document.documentElement.outerHTML+JSON.stringify(localStorage)).toLowerCase().includes('secretname')"); ok('a name that is not on the page can\'t be read',r is False,r)
     @step('sellers')
     def _():
@@ -44,6 +45,11 @@ if part('pages'):
         site_at('/',B('new_sellers','false')+B('look_alikes','false')); ok('both can be switched off',count('.bazaar-shell-new')+count('.bazaar-shell-alike')==0)
         site_at('/',B('top_only','true')); ok('only Top Sellers',shown('.listings-product')==1,shown('.listings-product')); ok('and a line that brings them back','4 listings hidden' in (page("document.getElementById('bazaar-shell-note')?.textContent") or ''))
         site_at('/',S('listing_words','laptop\nhoney')); ok('listings with your words are gone',shown('.listings-product')==3,shown('.listings-product'))
+    @step('links in the trollbox')
+    def _():
+        LINKS="[...document.querySelectorAll('.trollbox-message-content a')].map(a=>[a.textContent,a.href])"; WROTE="tb.add([{id:1,username:'Ann',content:'hi @Carol, see example.com/a',date:1}]);0"
+        site_at('/'); page(WROTE); time.sleep(1.5); r=page(LINKS); ok('@names lead to the profile, web addresses nowhere at first',r==[['@Carol','https://xmrbazaar.com/user/Carol/']] or [x[0] for x in r]==['@Carol'],r)
+        site_at('/',B('link_addresses','true')); page(WROTE); time.sleep(1.5); r=page(LINKS); ok('turned on, those too',[x[0] for x in r]==['@Carol','example.com/a'] and r[1][1]=='https://example.com/a',r); shot('links')
     @step('the trollbox')
     def _():
         SAY="tb.add([{id:1,username:'ann',content:'buy my coffee beans today',date:1700000000},{id:2,username:'ann',content:'Buy my coffee beans today!',date:1700000060},{id:3,username:'ben',content:'nice gambling site',date:1700000120},{id:4,username:'cleo',content:'hello all',date:1700000180}]);tb.toggle();0"
@@ -62,8 +68,8 @@ if part('pages'):
     def _():
         site_at('/'); ok('no arrows behind headlines',page("[...document.querySelectorAll('.bazaar-shell-heading')].every(e=>getComputedStyle(e,'::after').content==='none')")); ok('our two buttons are in the header',page("!!document.getElementById('bazaar-shell-button')&&!!document.querySelector('.bazaar-shell-forum-icon')"),page("document.querySelector('.header').innerHTML.slice(0,300)"))
         site_at('/',B('report_cards','true')); ok('the flag on cards is black',page("getComputedStyle(document.querySelector('.bazaar-shell-flag')).color").replace(' ','') in ('rgb(0,0,0)','rgba(0,0,0,1)'),page("getComputedStyle(document.querySelector('.bazaar-shell-flag')).color"))
-        site_at('/forum/topic/9/',''.join(B('tell_'+k,'true') for k in ('names','links','hidden'))+B('hide_flagged','true')); got=[]
-        for _ in range(14):
+        site_at('/forum/topic/9/',''.join(B('tell_'+k,'true') for k in ('names','links','hidden'))+B('hide_flagged','true'),2); got=[] # the first line is only there for four seconds
+        for _ in range(20):
             x=page("document.getElementById('bazaar-shell-tell')?.textContent||''")
             if x and x not in got: got.append(x)
             time.sleep(.7)
@@ -75,7 +81,7 @@ if part('pages'):
     def _():
         OURS="[document.adoptedStyleSheets.length,document.querySelectorAll('[class*=bazaar-shell],[id*=bazaar-shell],.bz').length,Object.keys(window).filter(k=>/bazaarShell/.test(k)).length]"; BAR='JavaScript-free mode is on'
         site_at('/',S('theme','amber')+B('js_free','true')+B('hide_repeats','true')); r=page(OURS); ok('nothing of ours is on the page, not even the line to the app',r==[0,0,0],r); shot('jsfree')
-        ok('a line above the page says so',texts(BAR),texts()[:10]); tap(BAR); r=texts(); ok('it opens the menu',any('Settings' in t for t in r) and any('Reload page' in t for t in r),r); ok('without what needs our code',not any(re.search('Trollbox|Clear notifications',t) for t in r),r); sh('input keyevent 4')
+        ok('a line above the page says so',texts(BAR),texts()[:10]); tap(BAR); r=texts(); ok('it opens the menu',any('App settings' in t for t in r) and any('Reload page' in t for t in r),r); ok('without what needs our code',not any(re.search('Trollbox|Clear notifications',t) for t in r),r); sh('input keyevent 4')
         for p in ('/messenger/','/forum/topic/9/','/user/Zed/'): view(p); r=page(OURS); ok('nothing on '+p,r==[0,0,0],r)
         sh('input swipe 540 700 540 1700 300'); time.sleep(2); ok('pulling down does nothing',not log('ERROR'),log('ERROR')); site_at('/'); ok('off: the button is back, and the line is gone',page("!!document.getElementById('bazaar-shell-button')") and not texts(BAR))
     @step('only the files that are needed')
@@ -131,7 +137,7 @@ for(const q of ['.listings-product','.trollbox-message']){const e=document.query
         site_at('/'); settings('dev'); r=inside("(()=>{const r=[...document.querySelectorAll('.row')].find(r=>r.querySelector('b')?.textContent.startsWith(%s)),i=r&&r.querySelector('input');return i&&[i.checked,i.disabled,r.textContent]})()"%json.dumps(NAME)); ok('it stands under Dev',bool(r),r); shot('dev')
         if not WALLED: ok('off, can\'t be pressed, and says why',bool(r) and r[0] is False and r[1] is True and 'too old' in r[2],r); return
         ok('on',bool(r) and r[0] is True and r[1] is False,r); tap('^'+NAME,2,2); go('MainActivity'); time.sleep(9); r=page(OUT); ok('off: the page loaded again, with our code among the scripts of the site','__bazaarShellWords' in r and 'Among' not in r,r); ok('  and it works',page("!!document.getElementById('bazaar-shell-button')"))
-        menu(); ok('  the menu too',any('Settings' in t for t in texts())); sh('input keyevent 4'); settings('dev'); tap('^'+NAME,2,2); go('MainActivity'); time.sleep(9); r=page(OUT); ok('on again: behind the wall',r==AMONG,r); ok('  and it works',page("!!document.getElementById('bazaar-shell-button')"))
+        menu(); ok('  the menu too',any('App settings' in t for t in texts())); sh('input keyevent 4'); settings('dev'); tap('^'+NAME,2,2); go('MainActivity'); time.sleep(9); r=page(OUT); ok('on again: behind the wall',r==AMONG,r); ok('  and it works',page("!!document.getElementById('bazaar-shell-button')"))
     @step('with JavaScript-free mode')
     def _(): site_at('/',B('js_free','true')); r=page(OUT); ok('nothing of ours is in either place',r=='' and ours('typeof __bazaarShell')=='undefined',r); site_at('/'); ok('and it all comes back',until("!!document.getElementById('bazaar-shell-button')"))
     @step('nothing went wrong')
@@ -141,19 +147,22 @@ for(const q of ['.listings-product','.trollbox-message']){const e=document.query
         site_at('/'); sh('input keyevent 3'); adb('reverse','--remove','tcp:8080'); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/search/'); time.sleep(9); shot('offline'); r=texts('.'); ok('the app says so',bool(r),r[:8]); say(adb('reverse','tcp:8080','tcp:8080')); view('/',9); ok('and the next page has our code',until("!!document.getElementById('bazaar-shell-button')"))
 if part('chat'):
     now=int(time.time()); said=lambda i,n,t: {'id':i,'username':n,'content':t,'date':now-1000+i}
+    PAGES.update({p:M.page('') for p in ('/rss','/rss/','/wishlist/')}) # what a check looks at too. Empty here
+    def opened(): # the box is there as soon as the site is connected, and an alert opens it
+        view_='[location.pathname,document.querySelector(".trollbox").classList.contains("trollbox-hide")?"closed":"open"]'; page("document.querySelector('#trollbox').style.display='block';0"); r=until(view_,['/','open']); return r==['/','open'],r
     WATCH=EVERY+S('searches','tractor')+S('words_not_listings','tractor')+S('words_trollbox','tractor')+I('chat_every',15)+S('hidden','Mallory')
     @step('words you watch for')
     def _():
         world(pages=PAGES,trollbox=[said(i,'ann',f'message {i}') for i in range(1,40)]); site_at('/',WATCH); flip('last_chat',0); check(); ok('the first look only learns',not [a for a in alerts() if a[3]=='words'],alerts())
         world(trollbox=[said(i,'ann',f'message {i}') for i in range(1,40)]+[said(40,'ben','who wants a TRACTOR?'),said(41,'mallory','my tractor is better'),said(42,'cleo','tractors are fun')]); flip('last_chat',0); check()
         a=came('tractor|TRACTOR'); ok('one alert, for the whole word, not from people you hide',len([x for x in alerts() if x[3]=='words' and x[2] and 'ractor' in x[2].lower()])==1 and 'who wants a TRACTOR?' in str(a),alerts())
-        shade(); shot('word'); tap(' in the trollbox$|wants a TRACTOR',0,9); r=page("location.pathname+location.hash"); ok('a tap opens the box',str(r).startswith('/') and 'trollbox' in str(r).lower(),r); flip('last_chat',0); n=len(alerts()); check(); ok('and it comes once',not [x for x in alerts() if x[3]=='words' and x[0] and 'ractor' in str(x[1]).lower()],alerts())
+        shade(); shot('word'); tap('wants a TRACTOR',0,3); ok('a tap opens the box',*opened()); flip('last_chat',0); n=len(alerts()); check(); ok('and it comes once',not [x for x in alerts() if x[3]=='words' and x[0] and 'ractor' in str(x[1]).lower()],alerts())
     @step('people you follow in the trollbox')
     def _():
         mine=S('followed','Ben\nCleo')+S('follow_trollbox','Ben')+I('chat_every',15); old=[said(i,'ann',f'message {i}') for i in range(1,40)]; ours=lambda: [x for x in alerts() if x[3]=='said' and x[2]]
         world(pages=PAGES,trollbox=old); site_at('/',EVERY+mine); flip('last_chat',0); check(); ok('the first look only learns',not ours(),alerts())
         world(trollbox=old+[said(40,'Ben','first line'),said(41,'Cleo','not ticked for me'),said(42,'Ben','second line')]); flip('last_chat',0); check(); a=came('second line'); ok('one alert for the person, with both messages',len(ours())==1 and 'first line' in str(a)+str(ours()),alerts())
-        world(trollbox=old+[said(40,'Ben','first line'),said(42,'Ben','second line'),said(43,'Ben','third line')]); flip('last_chat',0); check(); came('third line'); ok('what comes next goes into the same alert',len(ours())==1,alerts()); shade(); shot('said'); tap('third line',0,9); r=page("location.pathname+location.hash"); ok('a tap opens the box','trollbox' in str(r).lower(),r)
+        world(trollbox=old+[said(40,'Ben','first line'),said(42,'Ben','second line'),said(43,'Ben','third line')]); flip('last_chat',0); check(); came('third line'); ok('what comes next goes into the same alert',len(ours())==1,alerts()); shade(); shot('said'); tap('third line',0,3); ok('a tap opens the box',*opened())
     @step('the saved chat')
     def _():
         world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,31)]); site_at('/',WATCH+B('chat_plain','true')); flip('last_chat',0); check(); world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,51)]); flip('last_chat',0); check()

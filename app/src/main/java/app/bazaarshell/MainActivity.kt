@@ -578,6 +578,7 @@ class MainActivity : AppCompatActivity() {
             .put("replies", prefs.showReplies)
             .put("reconnect", prefs.reconnect)
             .put("mentions", prefs.linkMentions)
+            .put("links", prefs.linkAddresses)
             .put("partialCopy", prefs.partialCopy)
             .put("clearButton", prefs.clearButton)
             .put("readNow", prefs.readNow)
@@ -642,6 +643,7 @@ class MainActivity : AppCompatActivity() {
             "quiet.js".takeIf { prefs.quietSocket && prefs.reconnect },
             "read.js".takeIf { prefs.readNow },
             "layout.js",
+            "links.js".takeIf { prefs.linkAddresses },
             "browse.js",
             "forum.js",
             "write.js".takeIf { prefs.bbButtons },

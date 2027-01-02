@@ -145,6 +145,7 @@ class R(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p=self.path.split('?')[0]
         if p in ('/ws/msg/','/ws/tb/') and self.headers.get('Upgrade'): return self.ws()
+        if p.startswith('/wishlist/') and '/wishlist/' in S.get('pages',{}): p='/wishlist/' # whoever it belongs to
         if p in S.get('pages',{}): # pages that a test made up, see features.py
             S['log'].append('GET '+p+('' if self.headers.get('Cookie') else ' guest')); body=S['pages'][p].replace(LIVE,SITE)
             return self.send(200,body.replace('class="dark-mode"','class="light-mode"') if 'dark_mode=light' in (self.headers.get('Cookie') or '') else body)
