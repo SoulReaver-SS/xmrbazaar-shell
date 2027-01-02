@@ -3,16 +3,17 @@
 //
 // Expects prefs = {log: whether you keep a log}. Without one this does nothing.
 // Other files say what they caught with the event bazaarshell-problem, detail: 'what|message'.
-// Sends problem:{what, name, text, line, column} and missing:what.
+// In the app, among.js sends bazaarshell-error, detail: 'line|column|message', for the files that run among the site's scripts.
+// Sends problem:{what, name, text, line, column, site: the line counts in those files} and missing:what.
 (function () {
   'use strict';
   if (!app || !prefs.log || window.top !== window || window.__bazaarShellProblems) return;
   window.__bazaarShellProblems = true;
   /** In the app all of our code is one script that goes by this name. The extension hears of its own errors itself, see log.js. */
   var OURS = /bazaar-shell\.js:(\d+):(\d+)/;
-  function tell(what, error, text, line, column) {
+  function tell(what, error, text, line, column, site) {
     var at = OURS.exec(String(error && error.stack || '')) || [0, line || 0, column || 0];
-    app.postMessage('problem:' + JSON.stringify({ what: what, name: String(error && error.name || 'Error').slice(0, 40), text: String(error && error.message || text || '').slice(0, 300), line: +at[1], column: +at[2] }));
+    app.postMessage('problem:' + JSON.stringify({ what: what, name: String(error && error.name || 'Error').slice(0, 40), text: String(error && error.message || text || '').slice(0, 300), line: +at[1], column: +at[2], site: !!site }));
   }
   window.addEventListener('error', function (e) {
     if (/bazaar-shell\.js/.test(e.filename || '')) tell('an error', e.error, e.message, e.lineno, e.colno);
@@ -25,6 +26,11 @@
   document.addEventListener('bazaarshell-problem', function (e) {
     var said = String(e.detail).split('|');
     tell(said.shift().slice(0, 60), null, said.join('|'));
+  });
+
+  document.addEventListener('bazaarshell-error', function (e) {
+    var said = String(e.detail).split('|');
+    tell('an error among the scripts of the site', null, said.slice(2).join('|'), +said[0] || 0, +said[1] || 0, true);
   });
 
   /** Where: [what the page needs]. With a second part, only if that is there. */

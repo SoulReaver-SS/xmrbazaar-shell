@@ -75,6 +75,11 @@ small.full { display: block; margin-top: 3px }
 .note { margin: 10px 4px 0; color: var(--muted); font-size: 14px }
 .note.first { margin: 0 4px 14px }
 .warn { border-left: 3px solid var(--careful); padding-left: 12px }
+.warn.first { margin: 0 4px 14px; font-size: 14px }
+.jsfree { color: var(--muted); font-size: 14px }
+.jsfree h3 { margin: 12px 0 4px; color: var(--text); font-size: 15px }
+.jsfree p { margin: 0 0 6px }
+.jsfree b { color: var(--text) }
 p.end { text-align: right; max-width: none; margin: 12px 0 0 }
 .row.here { animation: here 2.4s ease-out }
 @keyframes here { 0%, 40% { background: var(--fill); color: var(--onFill) } }

@@ -176,13 +176,14 @@
   }
   /** @param rich in the look with pictures, and in the retro ones */
   function setting(i, rich) {
-    const held = i.account && s.accountOff, id = slug(i), title = el('b', { id: 't-' + id }, i.title), off = held || i.locked, tag = label(i);
+    const rests = s.on('js_free') && i.rests, out = i.account && s.accountOff, held = out || rests?.stops, id = slug(i), title = el('b', { id: 't-' + id }, i.title), off = held || i.locked, tag = label(i);
     const name = i.kind === 'choice' && !i.faded ? i.options.find(([v]) => v === i.now)?.[1] || i.short : i.short;
     const text = i.text || (rich ? '' : i.short), short = rich ? (i.kind === 'choice' && !i.pic && !i.faded ? name : i.short || i.text) : '', opened = spread.has(id);
     const full = (hidden) => (text || tag) && el('small.full', { id: 'd-' + id, hidden }, tag && el('b.trial', {}, tag + '. '), text);
     const act = off ? null : { switch: () => i.set(!i.on), choice: () => choose(i.title, i.options, i.now, i.set, i.previews, i.look), open: i.run, set: null, slider: null }[i.kind];
     const more = rich && (tag || (i.text && i.text !== short)); // nothing to read behind it, no question mark
-    const words = el('div.words', {}, title, rich ? short && el('small', {}, short) : full(false), held && el('small.why', {}, 'Off, because you keep your account out of this. ', el('a', { href: '#dev' }, 'The switch is under Dev')));
+    const words = el('div.words', {}, title, rich ? short && el('small', {}, short) : full(false), (held || rests) && el('small.why', { id: 'w-' + id }, `${!held ? rests.text + ' That is JavaScript-free mode.' : `Off, because ${[out && 'you keep your account out of this', rests?.stops && 'JavaScript-free mode is on'].filter(Boolean).join(' and ')}.${rests?.text ? ' ' + rests.text : ''}`} `,
+      el('a', { href: '#dev' }, out && rests ? 'Both switches are under Dev' : 'The switch is under Dev')));
     const box = el('input.switch', { type: 'checkbox', role: 'switch', checked: !!i.on && !held, disabled: !!off, 'aria-labelledby': 't-' + id, onchange: (e) => i.set(e.target.checked) });
     const side = el('div.side', {},
       i.extra?.map(([t, run]) => button(t, run)),
@@ -191,6 +192,8 @@
       i.kind === 'choice' && !(rich && i.pic) && (rich ? el('button.go', { type: 'button', disabled: !!off, 'aria-label': `${i.title}: ${name}`, onclick: act }, Shell.icon('go')) : picker(i.title, name, act, i.previews?.(i.now))),
       i.kind === 'open' && act && (rich ? el('button.go', { type: 'button', 'aria-label': `${i.verb}: ${i.title}`, onclick: act }, Shell.icon('go')) : button(i.verb, act)),
       i.kind === 'slider' && slider(i));
+    // Whoever can't see that it is dimmed hears why it can't be pressed.
+    side.querySelectorAll('button:not(.help), input').forEach((x) => { if (held) x.disabled = true; if (held || rests) x.setAttribute('aria-describedby', 'w-' + id); });
     const row = el('div.row' + (i.faded ? '.faded' : '') + (held ? '.held' : '') + (act || i.kind === 'switch' ? '.can' : '') + (i.wide ? '.tall' : ''), { id: 's-' + id,
       onclick: (e) => { if (act && !e.target.closest('button, input, select, a, textarea, .full') && !String(getSelection())) act(); } }, words, side);
     const pic = rich && i.pic && !held && i.pic(act);
@@ -274,19 +277,21 @@
     input.click();
   }
   /** Your own picture, cursor and music. They stay on this device and are part of no backup and no shared theme. */
+  /** In JavaScript-free mode only the colors of a theme and the shapes that come with them stay, see colors.js. In the app not even those, but the text size does. */
+  const AS_CSS = APP ? ['size'] : ['corners', 'borders', 'bar'], STOPS = { stops: true, text: '' };
   function own(t, change, option) {
     const slot = t.slot, there = s.pictureOf(t), it = APP ? 'phone' : 'computer', out = [], rich = s.look !== 'text', c = (key) => t.choices.find((x) => x.key === key);
-    out.push(setting({ kind: 'open', title: 'Your own picture', short: there ? 'On this ' + it : 'None yet', verb: there ? 'Change' : 'Choose a picture', extra: there ? [['Remove', async () => { await Shell.removePicture(slot); }]] : [],
+    out.push(setting({ kind: 'open', title: 'Your own picture', rests: STOPS, short: there ? 'On this ' + it : 'None yet', verb: there ? 'Change' : 'Choose a picture', extra: there ? [['Remove', async () => { await Shell.removePicture(slot); }]] : [],
       text: `Any picture from this ${it} behind the page${t.season === 'zone' ? ', in place of the wallpaper picked above' : ''}. A copy of it stays ${APP ? 'in this app' : 'in this browser'} and is not part of a backup.`,
       run: () => file('image/*', async (f) => { await Shell.savePicture(slot, f); if (c('picture') && !t.look().picture) await change('picture', 'normal'); toast('This is your background now'); }, 'That picture could not be opened') }, rich));
     if (there) out.push(option(c('picture')), option(c('picture_fit')));
-    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
+    for (const [key, title, done] of [['cursor', 'Your cursor', 'This is your cursor now'], ['hand', 'Your hand over links', 'This is your hand now']]) if (!APP && c(key) && t.changes[key] === 'own') out.push(setting({ kind: 'open', title, rests: STOPS, short: s.fileOf(key, t) ? 'On this computer' : 'None yet, so you see the one of the theme', verb: 'Choose a file', text: 'A small picture with its tip in the upper left corner. It stands still, also if the file moves.',
       run: () => file('image/*', async (f) => { await Shell.saveCursor(t.id, f, key); toast(done); }, 'That file could not be opened') }, rich));
     const music = s.fileOf('music', t);
-    out.push(setting({ kind: 'open', title: 'Your own music', short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
+    out.push(setting({ kind: 'open', title: 'Your own music', rests: STOPS, short: music ? music.name : 'None yet', verb: music ? 'Change' : 'Choose a file', extra: music ? [['Remove', () => host.removeMusic(t.id)]] : [],
       text: `A music file from this ${it}, on repeat while XmrBazaar is in front. A small speaker on the page stops and starts it. It stays ${APP ? 'in this app' : 'in this browser'}, and nothing is loaded from elsewhere.`,
       run: () => (APP ? host.act('music', t.id) : file('audio/*', async (f) => { await host.saveMusic(t.id, f); toast('Added. It plays on XmrBazaar.'); }, 'That file could not be opened')) }, rich));
-    if (music) out.push(setting({ kind: 'slider', title: 'Volume', now: Number(t.changes.volume ?? 30), set: (v) => change('volume', String(v)) }, rich));
+    if (music) out.push(setting({ kind: 'slider', title: 'Volume', rests: STOPS, now: Number(t.changes.volume ?? 30), set: (v) => change('volume', String(v)) }, rich));
     return out;
   }
   /** The options of one theme, with a small preview. */
@@ -300,9 +305,9 @@
         el('input', { type: 'color', value: now.toLowerCase(), title: 'Any other color', 'aria-label': title + ', any color', onchange: (e) => change(key, e.target.value.toUpperCase()) }))));
     };
     const option = (c) => c && setting(c.options
-      ? { kind: 'choice', title: c.title, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
+      ? { kind: 'choice', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
         look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => Shell.fontOf(v) && `font-family:${Shell.fontOf(v)}` } : undefined }
-      : { kind: 'switch', title: c.title, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
+      : { kind: 'switch', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
     const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && !(c.key === 'roam' && Math.max(innerWidth, screen.width) < 800) && test(c)).map(option), text = part((c) => !c.season);
     // A theme with this many options has them under more than one heading.
     const MORE = { 'How it moves': ['march', 'cup', 'petting', 'roam', 'giant', 'stare', 'laser', 'spot', 'tempo', 'bars', 'laptop', 'passing', 'move', 'opening'], 'Print and paper': ['dots', 'edges', 'copied', 'specks', 'shift', 'tone', 'footage', 'glass'], 'Day and night': ['naps', 'dusk', 'light_from', 'dark_from'] }, split = t.choices.some((c) => c.key === 'specks' || c.key === 'crowd');
@@ -411,8 +416,10 @@
     $('nav').replaceChildren(...list.pages.filter((p) => p.block).map((p, i, all) => el(i && all[i - 1].block !== p.block ? 'a.gap' : 'a', { href: '#' + p.id, onclick: () => { $('find').value = asked = ''; if (location.hash === '#' + p.id) draw(); }, ...(p.id === up && !searching ? { 'aria-current': 'page' } : {}) }, p.title, el('small', {}, p.state))));
     $('nav').scrollTop = nav;
     const parts = searching ? results() : !page ? overview() : editing ? editTheme(editing) : page.id === 'themes' ? themes() : page.id === 'icon' ? icons() : page.groups().filter(Boolean).map((g) => group(g, s.look !== 'text'));
+    // The settings themselves say what rests. These two pages have no rows for that.
+    const rests = s.on('js_free') && !searching && { themes: APP ? 'The pages of the site only take light or dark from your theme.' : 'The pages of the site only take the colors of your theme, without its font, scene and cursor.', hidden: 'People you hide show up on the pages again.' }[page?.id];
     main.replaceChildren(...[blocked && el('div.card', {}, setting({ kind: 'open', title: 'Not allowed on xmrbazaar.com', short: 'Firefox keeps this extension away from the site, so nothing here works.', text: '', verb: 'Allow', run: () => host.allowSite() }, false)),
-      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), parts].flat(9).filter(Boolean));
+      page?.in && !APP && el('p', {}, el('a', { href: '#' + page.in }, list.pages.find((p) => p.id === page.in).title)), !editing && !APP && el('h1', {}, title), rests && el('p.warn.first', {}, `JavaScript-free mode is on. ${rests} `, el('a', { href: '#dev' }, 'The switch is under Dev')), parts].flat(9).filter(Boolean));
     if (same && at >= 0) spots()[at]?.focus({ preventScroll: true });
     if (!same) { scrollTo(0, 0); if (drawn !== null && !searching) main.focus({ preventScroll: true }); }
     drawn = where;

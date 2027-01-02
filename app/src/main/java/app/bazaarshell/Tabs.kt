@@ -24,8 +24,15 @@ class Tab {
 
     /** The app's line into the page. */
     var line: JavaScriptReplyProxy? = null
-    var scripts: ScriptHandler? = null
+    var scripts = emptyList<ScriptHandler>()
     var installed: String? = null
+
+    /** Where our code runs in this web view, and where it finds the line to the app. NONE in JavaScript-free mode. */
+    enum class Way { NONE, AMONG, WALL }
+    var way = Way.NONE
+
+    /** A page began to load that has to say something from behind the wall. */
+    var expects = false
 
     /** Who the page is about, empty for nobody. */
     var person = ""
@@ -56,6 +63,8 @@ class Tabs(
     private val build: (Tab) -> WebView,
     private val cookies: () -> String,
     private val shown: (Tab) -> Unit,
+    /** For a page that was still there and didn't load. */
+    private val kept: (Tab) -> Unit,
 ) {
     private val stack = ArrayList<Tab>()
     private var coming: Tab? = null
@@ -123,17 +132,17 @@ class Tabs(
         if (stack.size < 2) return false
         val left = stack.removeAt(stack.lastIndex)
         val tab = current
-        val kept = tab.web
-        if (kept == null) {
+        val there = tab.web
+        if (there == null) {
             val state = tab.state
             val web = wake(tab)
             if (state == null || web.restoreState(state) == null) web.loadUrl(tab.url)
         } else {
-            kept.visibility = View.VISIBLE
-            kept.onResume()
+            there.visibility = View.VISIBLE
+            there.onResume()
             // Prices, badges and the like should not get too old, and a page from before you logged in is wrong.
-            if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) kept.reload()
-            else kept.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('back', 'This page was still there, nothing was loaded.')", null)
+            if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) there.reload()
+            else kept(tab)
         }
         sleep(left)
         tab.web?.requestFocus()
@@ -165,7 +174,7 @@ class Tabs(
         tab.state = Bundle().also { web.saveState(it) }
         tab.web = null
         tab.line = null
-        tab.scripts = null
+        tab.scripts = emptyList()
         tab.installed = null
         frame.removeView(web)
         web.destroy()

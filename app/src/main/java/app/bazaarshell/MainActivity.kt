@@ -62,6 +62,7 @@ import kotlin.math.roundToInt
 class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var noteBar: TextView
+    private lateinit var modeBar: TextView
     private lateinit var pull: PullLayout
     private lateinit var pages: FrameLayout
     private lateinit var tabs: Tabs
@@ -107,7 +108,9 @@ class MainActivity : AppCompatActivity() {
         pages = FrameLayout(this)
         // Pages you came through wait in memory, fewer of them on small phones.
         val keep = if (getSystemService(ActivityManager::class.java).isLowRamDevice) 1 else 2
-        tabs = Tabs(pages, keep, ::createWeb, { CookieManager.getInstance().getCookie(Alerts.SITE).orEmpty() }, ::onShown)
+        tabs = Tabs(pages, keep, ::createWeb, { CookieManager.getInstance().getCookie(Alerts.SITE).orEmpty() }, ::onShown) {
+            inPage("window.__bazaarShellTell && __bazaarShellTell('back', 'This page was still there, nothing was loaded.')", it)
+        }
         pull = PullLayout(this).apply {
             addView(pages, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             setOnChildScrollUpCallback { _, _ -> !canPull() }
@@ -122,8 +125,18 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
             setOnClickListener { editNote(tabs.current.person) }
         }
+        // Without our code no page has the button for the menu.
+        modeBar = TextView(this).apply {
+            val pad = (12 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+            textSize = 14f
+            text = "JavaScript-free mode is on. Tap here for the menu and the settings."
+            visibility = View.GONE
+            setOnClickListener { showMenu() }
+        }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            addView(modeBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(noteBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(pull, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
@@ -175,11 +188,7 @@ class MainActivity : AppCompatActivity() {
             tabs.discard(tab)
             download(url, disposition, mime)
         }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(this, "bazaarShell", setOf(Alerts.SITE)) { _, message, _, isMainFrame, line ->
-                if (isMainFrame) heard(tab, message.data.orEmpty(), line)
-            }
-        }
+        tab.way = Tab.Way.NONE
         setBackgroundColor(prefs.theme.bg)
         installScripts(tab, this)
     }
@@ -204,7 +213,7 @@ class MainActivity : AppCompatActivity() {
             "cleared" -> cleared(data.removePrefix("cleared:"))
             "save" -> saveFile(data.removePrefix("save:"))
             "unread" -> chatsShown(data.removePrefix("unread:"))
-            "dot" -> lifecycleScope.launch { if (Alerts.onlyHidden(applicationContext)) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot(false)", null) }
+            "dot" -> lifecycleScope.launch { if (Alerts.onlyHidden(applicationContext)) inPage("window.__bazaarShellDot && __bazaarShellDot(false)", tab) }
             "copy" -> copyPostLink(data.removePrefix("copy:"))
             "section" -> followSection(data.removePrefix("section:"))
             "topic" -> data.removePrefix("topic:").substringBefore(',').toIntOrNull()?.let { id ->
@@ -247,14 +256,14 @@ class MainActivity : AppCompatActivity() {
         if (tab.leftAt > 0) forumChanged()
         // You came back to a page from before you read your messages, or before a new one came.
         val (at, unread) = chats ?: return
-        if (tab.leftAt in 1 until at) tab.web?.evaluateJavascript("window.__bazaarShellDot && __bazaarShellDot($unread)", null)
+        if (tab.leftAt in 1 until at) inPage("window.__bazaarShellDot && __bazaarShellDot($unread)", tab)
     }
 
     /** What is on top closes first: the full trollbox, then this page, then the app goes to the background instead of closing. */
     private fun goBack() {
         val tab = tabs.current
         when {
-            tab.full -> web.evaluateJavascript("window.__bazaarShellTrollbox && __bazaarShellTrollbox(false)", null)
+            tab.full -> inPage("window.__bazaarShellTrollbox && __bazaarShellTrollbox(false)")
             tab.fromSearch && !web.canGoBack() -> {
                 tab.fromSearch = false // this page stays when none is behind it, and Back must not lead to the search forever
                 tabs.back()
@@ -277,13 +286,13 @@ class MainActivity : AppCompatActivity() {
         pull.isRefreshing = false
     }
 
-    /** Chats scroll by themselves, and pulling down there would throw away an unsent message. */
-    private fun canPull() = prefs.pullRefresh && !tabs.isEmpty && tabs.current.run { pulls && !full } && web.scrollY == 0 &&
+    /** Chats scroll by themselves, and pulling down there would throw away an unsent message. Without our code nobody knows about either. */
+    private fun canPull() = prefs.pullRefresh && !prefs.jsFree && !tabs.isEmpty && tabs.current.run { pulls && !full } && web.scrollY == 0 &&
         !web.url.orEmpty().startsWith("${Alerts.SITE}/messenger")
 
     /** Never at the cost of something you typed. */
-    private fun refresh() = web.evaluateJavascript("!!window.__bazaarShellTyped && __bazaarShellTyped()") { typed ->
-        if (typed != "true") return@evaluateJavascript web.reload()
+    private fun refresh() = inPage("!!window.__bazaarShellTyped && __bazaarShellTyped()") { typed ->
+        if (typed != "true") return@inPage web.reload()
         pull.isRefreshing = false
         Sheet(this)
             .setTitle("Refresh this page?")
@@ -319,7 +328,7 @@ class MainActivity : AppCompatActivity() {
         root.postDelayed(hourly, untilNextHour())
         resumed = true
         Alerts.onTell = { kind, text ->
-            runOnUiThread { web.evaluateJavascript("window.__bazaarShellTell && __bazaarShellTell('$kind', ${JSONObject.quote(text)})", null) }
+            runOnUiThread { inPage("window.__bazaarShellTell && __bazaarShellTell('$kind', ${JSONObject.quote(text)})") }
         }
         Alerts.onChecked = { found ->
             prefs.tell("checks", "Checked at $found")
@@ -329,6 +338,7 @@ class MainActivity : AppCompatActivity() {
         Logbook.add(this, "you are on the site, on ${Logbook.page(web.url.orEmpty())}")
         trackMessenger(web.url)
         showNoteBar() // it may have changed in the settings
+        modeBar.visibility = if (prefs.jsFree) View.VISIBLE else View.GONE
     }
 
     override fun onStart() {
@@ -422,6 +432,8 @@ class MainActivity : AppCompatActivity() {
         root.setBackgroundColor(theme.bg)
         noteBar.setBackgroundColor(theme.surface)
         noteBar.setTextColor(theme.text)
+        modeBar.setBackgroundColor(theme.surface)
+        modeBar.setTextColor(theme.text)
         pull.setColorSchemeColors(theme.accent)
         pull.setProgressBackgroundColorSchemeColor(theme.surface)
         StatusWidget.update(this)
@@ -435,14 +447,76 @@ class MainActivity : AppCompatActivity() {
     /** Your phone's own text size counts, and what you picked for the theme comes on top. */
     private fun textZoom(theme: ShellTheme = prefs.theme) = (100 * resources.configuration.fontScale * theme.textSize / 100).roundToInt()
 
-    /** Puts the app's code into a page. Takes effect from its next load. */
+    /**
+     * Runs something of ours on a page, the open one if none is named. Every call into a page of the site goes through here, so that
+     * JavaScript-free mode really leaves the pages alone. The answer is null then. Only ErrorPage has its own way: it writes on Android's page.
+     */
+    private fun inPage(code: String, tab: Tab = tabs.current, done: (String?) -> Unit = {}) {
+        val page = tab.web
+        val line = tab.line
+        when {
+            prefs.jsFree -> done(null)
+            page == null -> Unit
+            tab.way != Tab.Way.WALL -> page.evaluateJavascript(code) { done(it) }
+            // Nothing of ours is there: Android's error page, or a page that only begins.
+            line == null || tab.failure != null -> done(null)
+            else -> Wall.run(page, line, code, done)
+        }
+    }
+
+    /**
+     * The line our code talks to the app over, in the world our code runs in. Not there in JavaScript-free mode, where the site's own code
+     * would be the only one to find it.
+     */
+    private fun connect(tab: Tab, web: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        val way = if (prefs.jsFree) Tab.Way.NONE else if (Wall.isUp(prefs)) Tab.Way.WALL else Tab.Way.AMONG
+        if (tab.way == way) return
+        when (tab.way) {
+            Tab.Way.AMONG -> WebViewCompat.removeWebMessageListener(web, LINE)
+            Tab.Way.WALL -> WebViewCompat.removeWebMessageListener(web, Wall.world(web), LINE)
+            Tab.Way.NONE -> Unit
+        }
+        tab.line = null
+        tab.expects = false
+        val listener = WebViewCompat.WebMessageListener { _, message, _, isMainFrame, line -> if (isMainFrame) heard(tab, message.data.orEmpty(), line) }
+        when (way) {
+            Tab.Way.AMONG -> WebViewCompat.addWebMessageListener(web, LINE, setOf(Alerts.SITE), listener)
+            Tab.Way.WALL -> WebViewCompat.addWebMessageListener(web, LINE, setOf(Alerts.SITE), Wall.world(web), listener)
+            Tab.Way.NONE -> Unit
+        }
+        tab.way = way
+    }
+
+    /** Puts the app's code into a page, or in JavaScript-free mode takes it out. Takes effect from its next load. */
     private fun installScripts(tab: Tab, web: WebView) {
         web.settings.textZoom = textZoom()
         web.setBackgroundColor(prefs.theme.bg)
+        connect(tab, web)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        tab.scripts?.remove()
-        tab.scripts = WebViewCompat.addDocumentStartJavaScript(web, pageScripts(live = true), setOf(Alerts.SITE))
+        tab.scripts.forEach { it.remove() }
+        val site = setOf(Alerts.SITE)
+        tab.scripts = when {
+            prefs.jsFree -> emptyList()
+            tab.way == Tab.Way.WALL -> {
+                val start = WebViewCompat.INJECTION_EVENT_DOCUMENT_START
+                listOf(
+                    WebViewCompat.addJavaScriptOnEvent(web, pageScripts(live = true), start, site, Wall.world(web)),
+                    WebViewCompat.addDocumentStartJavaScript(web, siteScript(), site),
+                )
+            }
+            else -> listOf(WebViewCompat.addDocumentStartJavaScript(web, pageScripts(live = true), site))
+        }
         tab.installed = pageScripts()
+    }
+
+    /** A page is there, and not a word came from behind the wall. Our code must not go missing over this, least of all the way to the settings, so it goes on without the wall. */
+    private fun withoutWall(tab: Tab, web: WebView) {
+        Wall.failed = true
+        Logbook.wrong(this, "nothing of ours ran behind the wall, so until the app starts again it runs among the scripts of the site")
+        tabs.dropKept()
+        installScripts(tab, web)
+        web.reload()
     }
 
     /** An error in our own code on a page, see problems.js. */
@@ -450,19 +524,27 @@ class MainActivity : AppCompatActivity() {
         val problem = runCatching { JSONObject(said) }.getOrNull() ?: return
         Logbook.wrong(
             this, "${Faults.words(problem.optString("what"))} on a page of the site (${Logbook.page(tab.web?.url.orEmpty())}): ${Faults.clean(problem.optString("name"))}: " +
-                Faults.words(problem.optString("text")) + problem.optInt("line").let { if (it > 0) ", " + Faults.place(starts, it, problem.optInt("column")) else "" }
+                Faults.words(problem.optString("text")) + problem.optInt("line").let { if (it > 0) ", " + Faults.place(starts(if (problem.optBoolean("site")) siteFiles() else ourFiles()), it, problem.optInt("column")) else "" }
         )
     }
 
-    /** Where each of our files begins in the script that goes into a page. */
-    private var starts = emptyList<Pair<String, Int>>()
+    /** Our files for a page in one text, by which ones those are. Reading them takes much longer than the rest, and they only change with your settings. */
+    private val codes = object : LinkedHashMap<List<String>, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<String>, String>) = size > 2 // with the wall there are two scripts
+    }
+
+    private fun code(files: List<String>) = codes.getOrPut(files) { files.joinToString("\n") { ShellTheme.asset(this, it) } }
+
+    /** Where each of these files begins in the script that goes into a page, for the log. */
+    private fun starts(files: List<String>): List<Pair<String, Int>> = files.zip(files.runningFold(2) { line, file -> line + ShellTheme.asset(this, file).count { it == '\n' } + 1 })
 
     /**
      * One closure around all of the app's code. The channel to the app and everything it knows, like who
      * you hide or wrote a note about, exist only in there and are gone from the page before its own code runs.
-     * @param live with what is new on the forum, too. Without it this only changes with your settings, which is when a page loads again.
+     * @param live the script itself, with what is new on the forum. Without it only what it is made from, to compare: that changes with your settings, which is when a page loads again.
      */
     private fun pageScripts(live: Boolean = false, theme: ShellTheme = prefs.theme): String {
+        if (prefs.jsFree) return ""
         val values = JSONObject()
             .put("hidden", hiddenByPlace())
             .put("notes", marks())
@@ -524,15 +606,58 @@ class MainActivity : AppCompatActivity() {
             .put("picture", theme.pictureKeys.firstNotNullOfOrNull { OwnFiles.address(this, it) })
             .put("font", theme.chosen(Choice.FONT))
             .put("music", JSONObject().put("on", !prefs.musicOff).takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } })
-        val files = listOfNotNull(
-            "problems.js", "words.js", "map.js", "theme.js".takeIf { theme.recolor }, "font.js", "tell.js", "shell.js", "reconnect.js", "quiet.js", "read.js", "layout.js", "browse.js", "forum.js", "write.js", "report.js", "people.js", "names.js", "safety.js", "trollbox.js", "repeats.js", "drafts.js", "listing.js",
-            "photos.js", "access.js", "player.js",
-            theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() }, "season.js".takeIf { theme.busy },
+        val rest = "$values, ${theme.values() ?: "null"}"
+        if (!live) return "${ourFiles(theme)}, ${siteFiles(theme)}, $rest"
+        // The first word tells the app which page it talks to. With the wall it has no other way to reach one.
+        return "(function (app, prefs, theme) { delete window.bazaarShell; ${if (Wall.isUp(prefs)) "app.postMessage('here');" else ""}\n${code(ourFiles(theme))}\n})(window.bazaarShell, $rest);\n//# sourceURL=bazaar-shell.js"
+    }
+
+    private fun ourFiles(theme: ShellTheme = prefs.theme) = if (Wall.isUp(prefs)) files(theme) - Wall.AMONG else files(theme)
+
+    /** The ones that run among the site's scripts although our other code is behind the wall. */
+    private fun siteFiles(theme: ShellTheme = prefs.theme) = if (Wall.isUp(prefs)) listOf("among.js") + files(theme).filter { it in Wall.AMONG } else emptyList()
+
+    /** Those in one script. The site's code could look into this one, so it gets no line to the app and knows nothing but its own four switches. */
+    private fun siteScript(): String {
+        val values = JSONObject().put("reconnect", prefs.reconnect).put("quietSocket", prefs.quietSocket).put("readNow", prefs.readNow).put("map", prefs.mapFix)
+        return "(function (app, prefs, theme) {\n${code(siteFiles())}\n})(null, $values, null);\n//# sourceURL=bazaar-shell-site.js"
+    }
+
+    /**
+     * Only what your settings need, by the same rules as parts.js in the extension. Each file also looks at its own settings, so one
+     * too many does no harm, and one too few would take a feature away.
+     */
+    private fun files(theme: ShellTheme): List<String> {
+        return listOfNotNull(
+            "problems.js".takeIf { prefs.keepLog },
+            "words.js",
+            "map.js".takeIf { prefs.mapFix },
+            "theme.js".takeIf { theme.recolor },
+            "font.js".takeIf { theme.chosen(Choice.FONT) != "site" },
+            "tell.js".takeIf { Prefs.TELLS.any { prefs.tells(it) } },
+            "shell.js",
+            "save.js",
+            "reconnect.js".takeIf { prefs.reconnect },
+            "quiet.js".takeIf { prefs.quietSocket && prefs.reconnect },
+            "read.js".takeIf { prefs.readNow },
+            "layout.js",
+            "browse.js",
+            "forum.js",
+            "write.js".takeIf { prefs.bbButtons },
+            "report.js".takeIf { prefs.reportCards || prefs.reportPage },
+            "people.js",
+            "names.js".takeIf { prefs.lookAlikes },
+            "safety.js".takeIf { prefs.chatWarnings || prefs.reviewCheck || prefs.scamReport },
+            "trollbox.js",
+            "repeats.js".takeIf { prefs.hideRepeats || prefs.keepChat || prefs.trollboxWords.isNotEmpty() || prefs.alertsOn && prefs.searchesFor(Prefs.Where.TROLLBOX).isNotEmpty() },
+            "drafts.js".takeIf { prefs.keepDrafts },
+            "listing.js".takeIf { prefs.keepPhotos || prefs.fitPhotos },
+            "photos.js".takeIf { prefs.noPhoto != "site" },
+            "access.js".takeIf { prefs.access },
+            "player.js".takeIf { theme.musicKeys.any { OwnFiles.file(this, it) != null } },
+            theme.season?.let { "art-$it.js" }?.takeIf { it in assets.list("").orEmpty() },
+            "season.js".takeIf { theme.busy },
         )
-        val code = files.map { ShellTheme.asset(this, it) }
-        starts = files.zip(code.runningFold(2) { line, text -> line + text.count { it == '\n' } + 1 })
-        return "(function (app, prefs, theme) { delete window.bazaarShell;\n" + code.joinToString("\n") +
-            "\n})(window.bazaarShell, $values, ${theme.values() ?: "null"});\n//# sourceURL=bazaar-shell.js"
     }
 
     /** What forum.js needs to know about what is new. */
@@ -545,7 +670,7 @@ class MainActivity : AppCompatActivity() {
     /** Brings the red dots and the Follow buttons up to date, on this page and on the next one you open. */
     private fun forumChanged() {
         if (tabs.isEmpty) return
-        web.evaluateJavascript("window.__bazaarShellForum && __bazaarShellForum(${forumState()})", null)
+        inPage("window.__bazaarShellForum && __bazaarShellForum(${forumState()})")
         installScripts(tabs.current, web)
     }
 
@@ -578,7 +703,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Puts it into the message box. Sending is up to you. */
     private fun insertReply(text: String) =
-        web.evaluateJavascript("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})", null)
+        inPage("window.__bazaarShellReply && __bazaarShellReply(${JSONObject.quote(text)})")
 
     /** @param state of the messenger page: 0 when nothing is unread, 1 when something is, 2 when all of it is from people whose messages you hide */
     private fun chatsShown(state: String) {
@@ -707,7 +832,7 @@ class MainActivity : AppCompatActivity() {
     /** Brings an open page up to date with who you hide, follow or wrote about, without loading it again. */
     private fun refreshPeople(tab: Tab) {
         val web = tab.web ?: return
-        web.evaluateJavascript("window.__bazaarShellHide && __bazaarShellHide(${hiddenByPlace()})", null)
+        inPage("window.__bazaarShellHide && __bazaarShellHide(${hiddenByPlace()})", tab)
         installScripts(tab, web)
         send(tab, JSONObject().put("marks", marks()))
         if (tab.person.isNotEmpty()) tell(tab, tab.person)
@@ -731,8 +856,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Behind the coin. */
     private fun showMenu() {
-        // These three are buttons on the profile itself, unless you turned that off.
-        val person = if (prefs.showPeople) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
+        // These three are buttons on the profile itself, unless you turned that off or no code of ours is there.
+        val person = if (prefs.showPeople && !prefs.jsFree) null else web.url?.let { PROFILE.find(it) }?.groupValues?.get(1)
         val actions = listOfNotNull<Pair<Sheet.Item, () -> Unit>>(
             Sheet.Item(getString(R.string.settings), "Alerts, people, listings, backup", R.drawable.ic_gear) to { SettingsActivity.open(this) },
             Sheet.Item("Themes", prefs.theme.name, R.drawable.ic_drop) to {
@@ -742,9 +867,9 @@ class MainActivity : AppCompatActivity() {
             person?.let { Sheet.Item(if (prefs.isHidden(it)) "Change what is hidden of $it" else "Hide $it", icon = R.drawable.ic_eye) to { askToHide(it) } },
             person?.let { Sheet.Item(if (prefs.noteOn(it) == null) "Write a private note on $it" else "Change your note on $it", icon = R.drawable.ic_page) to { editNote(it) } },
             Sheet.Item("Forum", "The forum of the site", R.drawable.ic_page) to { openLink("${Alerts.SITE}/forum/") },
-            Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
+            if (prefs.jsFree) null else Sheet.Item("Trollbox", "Over the whole screen", R.drawable.ic_chat) to ::openTrollbox,
             Sheet.Item(getString(R.string.forum_search), "Every topic and post", R.drawable.ic_search) to { startActivity(Intent(this, ForumSearchActivity::class.java)) },
-            Sheet.Item("Clear notifications", "Marks all of them as read", R.drawable.ic_bell) to { web.evaluateJavascript("window.__bazaarShellClear && __bazaarShellClear()", null) },
+            if (prefs.jsFree) null else Sheet.Item("Clear notifications", "Marks all of them as read", R.drawable.ic_bell) to { inPage("window.__bazaarShellClear && __bazaarShellClear()") },
             Sheet.Item("Reload page", icon = R.drawable.ic_reload) to { web.reload() },
             Sheet.Item("Share link", icon = R.drawable.ic_share) to {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url)
@@ -758,7 +883,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Over the whole screen, from any page that has it. */
-    private fun openTrollbox() = web.evaluateJavascript("!!window.__bazaarShellTrollbox && __bazaarShellTrollbox(true)") {
+    private fun openTrollbox() = inPage("!!window.__bazaarShellTrollbox && __bazaarShellTrollbox(true)") {
         if (it != "true") toast("There is no trollbox here, or it is not connected. Try it from the homepage.")
     }
 
@@ -844,6 +969,7 @@ class MainActivity : AppCompatActivity() {
             tab.pulls = true
             tab.full = false
             tab.failure = null
+            tab.expects = tab.way == Tab.Way.WALL && isOwn(Uri.parse(url.orEmpty()))
             if (!tabs.isEmpty && tab === tabs.current) showNoteBar()
         }
 
@@ -854,6 +980,7 @@ class MainActivity : AppCompatActivity() {
         override fun onPageFinished(view: WebView, url: String?) {
             val failure = tab.failure
             if (failure == null) visible() else explain(view, failure)
+            if (failure == null && tab.expects && tab.line == null) withoutWall(tab, view)
         }
 
         /** Writes our page over Android's. That one counts as finished before anything is in it, so this waits for it, two seconds at most. */
@@ -917,6 +1044,8 @@ class MainActivity : AppCompatActivity() {
         /** The link comes from the forum search, and Back should lead there again. */
         const val FROM_SEARCH = "from_search"
         private const val TRAIL = "trail"
+        /** What the line to the app is called on a page, until our code has taken it away from there. */
+        private const val LINE = "bazaarShell"
         /** What the site allows as a username. Anything else a page sends is dropped. */
         private val NAME = Regex("[A-Za-z0-9_]{1,40}")
         private val PROFILE = Regex("^https://xmrbazaar\\.com/user/([A-Za-z0-9_]{1,40})/?(?:[?#].*)?$")

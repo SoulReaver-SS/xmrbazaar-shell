@@ -1,4 +1,4 @@
-"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, taps, stacks, who."""
+"""Alerts on the phone, from the pretend site with made up people. Parts: alerts, modes, say, instant, asleep, taps, stacks, who."""
 from phone import *
 
 if part('alerts'):
@@ -54,6 +54,38 @@ if part('instant'):
     @step('and with something unread from before')
     def _():
         world(unread={'aliceguid':2,'bobguid':1},items=['new'],last={'aliceguid':1004,'bobguid':1005},upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)); asked(); view('/',25); say('asked',asked()); show('before'); sh('input keyevent 3'); time.sleep(2); say('sent to',site('/__push',7)); time.sleep(7); show('after'); say('asked',asked())
+    @step('staying connected, the new way and the old one')
+    def _():
+        world(unread={},items=[],upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)+B('keep_log','true')); asked(); view('/',25); sh('input keyevent 3')
+        def look(way):
+            asked(); time.sleep(130); pings=[a for a in asked() if a.startswith('ws ')]; say(way,'sent to the messenger',pings)
+            say('sent to',site('/__push',7 if way=='new' else 8)); time.sleep(7); show(way); settings('dev'); switch('Instant messages the old way'); say(way,'now',pref('instant_old')); sh('input keyevent 3'); time.sleep(65)
+            for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines():
+                if 'instant messages' in l: say(way,'LOG',l[24:])
+        look('new'); look('old')
+if part('asleep'): # Android's deep sleep with its rules for apps. The processor of an emulator never really stops, so the battery and a page's own clock need a real phone.
+    def lines(p): return [l[24:] for l in sh('cat /data/data/app.bazaarshell/files/log.txt').splitlines() if re.search(p,l)]
+    def until(f,most): # seconds until something is there, or None
+        t0=time.time()
+        while time.time()-t0<most:
+            if f(): return round(time.time()-t0,1)
+            time.sleep(.5)
+    def night(more=''):
+        world(unread={},items=[],upto=6); put(S('theme','amber')+B('instant','true')+I('check_every',5)+B('keep_log','true')+more); view('/',25)
+        sh('input keyevent 3; input keyevent 223; dumpsys battery unplug'); time.sleep(2); say(sh('dumpsys deviceidle force-idle').strip()); deep=lambda: sh('dumpsys deviceidle get deep').strip()
+        ok('the phone is in deep sleep',deep()=='IDLE',deep()); ok('the app has no exception from it','app.bazaarshell' not in sh('dumpsys deviceidle whitelist')); asked(); time.sleep(190)
+        got=asked(); ok('the messenger stayed connected','ws open' not in got and 'ws ping' in got,got); say('sent to',site('/__push',7)); t=until(lambda: any('number one' in str(a) for a in alerts()),90); ok(f'a message alerts after {t} s',t is not None and t<20,alerts())
+        site('/__hangup',1); t=until(lambda: 'ws open' in asked(),200); ok(f'after the site hung up it is connected again in {t} s',t is not None and t<150); time.sleep(8)
+        say('sent to',site('/__push',8)); t=until(lambda: any('number two' in str(a) for a in alerts()),90); ok(f'and the next message alerts after {t} s',t is not None and t<20,alerts())
+        until(lambda: lines('way: woke up'),240); l=lines('way: woke up|connection was lost'); [say('LOG',x) for x in l]
+        m=re.search(r'woke up (\d+) times, (\d+) of them in deep sleep, at most (\d+) s apart',' '.join(l)); ok('it woke up every minute, in deep sleep too',m and int(m[2])>=3 and int(m[3])<=75,l)
+        ok('still in deep sleep at the end',deep()=='IDLE',deep()); sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent 224'); sh('wm dismiss-keyguard'); time.sleep(2)
+    @step('before')
+    def _(): begin()
+    @step('instant messages in deep sleep, the new way')
+    def _(): night()
+    @step('instant messages in deep sleep, the old way')
+    def _(): night(B('instant_old','true'))
 if part('taps'):
     @step('an order, opened up')
     def _():

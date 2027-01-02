@@ -286,6 +286,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         prefs.pushes.let { all.put("state_pushes", JSONObject().put("came", it.came).put("pushed", it.pushed).put("missed", it.missed)) }
         all.put("state_info", JSONObject()
+            .put("wall", prefs.wall).put("wallPossible", Wall.possible()).put("wallFailed", Wall.failed).put("webView", WebView.getCurrentWebViewPackage()?.versionName.orEmpty().substringBefore('.'))
             .put("instant", InstantListener.supported()).put("serviceShown", Alerts.serviceNotificationShown(this)).put("exempt", Watchdog.isExempt(this)).put("signingUp", signingUp)
             .put("textMarksRead", prefs.textMarksRead == true).put("orderMarksRead", prefs.orderMarksRead == true)
             .put("autoReplied", prefs.lastAutoReply).put("logLines", Logbook.lines(this)).put("icon", name(icon))
@@ -494,7 +495,7 @@ class SettingsActivity : AppCompatActivity() {
         private const val HOME = "https://appassets.androidplatform.net/"
 
         /** Settings that decide when the next check is. */
-        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "words_not_listings", "words_forum", "words_trollbox", "chat_every", "followed", "forum_sections", "thread_alerts", "watch_prices", "watchdog")
+        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "words_not_listings", "words_forum", "words_trollbox", "chat_every", "followed", "forum_sections", "thread_alerts", "watch_prices", "watchdog", "js_free", "instant_old")
 
         /** @param page one of the pages in list.js, or null for the first one */
         fun open(context: Context, page: String? = null) = context.startActivity(Intent(context, SettingsActivity::class.java).putExtra(PAGE, page))

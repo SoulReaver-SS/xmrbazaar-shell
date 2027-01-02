@@ -24,8 +24,9 @@ Shell.push = {
     const push = s.native && (await state('push'));
     return !!push && !!push.who && !push.trouble;
   },
-  /** Whether looking by the clock can wait. Not while the messenger is open in a tab: the site sends nothing about messages then. */
-  async works(s) { return (await this.signedUp(s)) && !(await this.messengerTab()); },
+  /** Whether looking by the clock can wait. Not while the messenger is open in a tab: the site sends nothing about messages then. And not in
+   *  JavaScript-free mode, which can't renew the sign-up. */
+  async works(s) { return !s.on('js_free') && (await this.signedUp(s)) && !(await this.messengerTab()); },
   messengerTab: async () => (await chrome.tabs.query({ url: SITE + '/messenger/*', discarded: false })).length > 0,
   /**
    * Tells the site that this browser is still here, or signs it up when it is not: the site forgets everyone when its push
@@ -33,7 +34,7 @@ Shell.push = {
    * needed. Does nothing while the last time is recent enough.
    */
   async renew(s) {
-    if (!s.native) return;
+    if (!s.native || s.on('js_free')) return; // signup.js is a script on a page of the site too
     if (this.signing) return this.signing; // two at once would sign up twice, and the site would greet you twice
     const { asked = 0, trouble, sure } = (await state('push')) || {};
     if (Date.now() - asked >= (trouble ? SIGN_UP_AGAIN : !sure ? SURE_AFTER : (Math.max(60, s.number('backup_every') || RENEW_ALONE) - 5) * 60000)) await this.signUp();

@@ -165,6 +165,9 @@ class Prefs private constructor(private val store: SharedPreferences) {
             checkEvery = Schedule.period(value)
         }
 
+    /** Stay connected for that the way it was at first, see FastCheckService.stayConnected. */
+    var instantOld by flag("instant_old", usual = false)
+
     /** Use the rows below instead of one speed for the whole day. */
     var bySchedule: Boolean
         get() = store.getBoolean("by_schedule", false)
@@ -412,6 +415,12 @@ class Prefs private constructor(private val store: SharedPreferences) {
 
     /** Never open an order for an alert, only read your lists. To compare, see Alerts.order. */
     var simpleOrders by flag("simple_orders", account = true, usual = false)
+
+    /** No script of ours on any page of the site, also not on the unseen messenger. The site's own scripts are not touched by this. */
+    var jsFree by flag("js_free", usual = false)
+
+    /** Our code on the pages runs apart from the site's, where the web view can do that, see Wall. */
+    var wall by flag("wall", usual = WALL)
 
     var lastAlert: Long
         get() = store.getLong("last_alert", 0)
@@ -1021,10 +1030,13 @@ class Prefs private constructor(private val store: SharedPreferences) {
         )
 
         /** Newer ones that are off until turned on. */
-        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only")
+        private val OFF = setOf("hide_no_photo", "hide_new_listing", "hide_stats", "hide_browse", "forum_link", "report_cards", "report_page", "hide_repeats", "chat_plain", "simple_orders", "top_only", "js_free", "instant_old")
+
+        /** How the wall starts. This is the only place that says so. It is on because the phone tests ran it without a fault. */
+        private const val WALL = true
 
         /** The settings page can change these too, but they stay on this phone. */
-        private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every")
+        private val HERE = setOf("auto_reply", "native_push", "keep_log", "backup_every", "wall")
         private val YOURS = FLAGS + OFF + setOf(
             "theme", "theme_changes", "theme_copies", "check_every", "instant", "by_schedule", "schedule", "remind_every", "quiet_from", "quiet_to",
             "searches", "followed", "hidden", "hide_gone", "hide_old", "hide_flagged", "hide_banner", "hide_featured", "hide_categories",

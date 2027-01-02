@@ -23,6 +23,10 @@ None of them logs in to XmrBazaar or sends anything there. Accounts, messages, o
 You can run all of it in your own copy: fork the repository and open **Actions**.
 
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
+- [loading.mjs](loading.mjs) looks which scripts a page of the site gets: for every theme, every switch by itself, every kind of page, JavaScript-free mode, and after an update, a restart and a browser that forgot everything. It runs the extension's background part with a stand-in for the browser, and has a limit for the size. By hand: `python extension/build.py`, then `node tests/loading.mjs`.
+- [names.mjs](names.mjs) gives [names.js](../app/src/main/assets/names.js) 3,000 made up names and checks who gets the warning about look-alikes. By hand: `node tests/names.mjs`.
+- [instant.mjs](instant.mjs) runs [listen.js](../app/src/main/assets/listen.js) with a made up connection and checks that it asks the site for a sign of life, tells the app about the answer only after every message, and sends nothing else. By hand: `node tests/instant.mjs`.
+- [messenger.mjs](messenger.mjs) plays the site's messenger that the alerts ask unseen: who wrote and what, and that nobody you hide is named to it. By hand: `node tests/messenger.mjs`.
 - The unit tests are in [app/src/test](../app/src/test/java/app/bazaarshell). By hand: `gradle testReleaseUnitTest`.
 
 ## In a browser
@@ -55,7 +59,7 @@ Each test has a phone of its own, an emulator that GitHub starts for it. [build.
 - The tests write what they see into `shots/log.txt` and take pictures. You find both at the bottom of the finished run.
 - [judge.py](phone/judge.py) compares that with [expected.txt](phone/expected.txt): `+` has to be there, `-` must not be, for each step of the test. A crash, an error, or a button that was not found is always wrong.
 - Newer tests like [features.py](phone/features.py) judge by themselves with `ok()`.
-- The list of every build is in [build.yml](../.github/workflows/build.yml). An entry like `alerts taps 35 test` is the file, the part, the Android version and the version of the app.
+- The list of every build is in [build.yml](../.github/workflows/build.yml). An entry like `alerts taps 35 test` is the file, the part, the Android version and the version of the app. `test` only knows the pretend site, `published` starts with the latest release and puts the app of the same run over it, `app` is for the real site.
 - **phone tests by hand** has three sets, `pushes`, `looks` and `pictures`, or you name single ones: `"alerts taps 31 test", "features chat 36.1 test"`.
 
 On your own machine: `build.sh` changes the code in place, so use a copy. Start an emulator without the Play Store, run `python tests/standin.py`, copy `apks/test.apk` to `app-release.apk`, run `python tests/phone/alerts.py taps`, and then `python tests/phone/judge.py alerts taps`.
@@ -98,8 +102,8 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Alert speed by the hour](../FEATURES.md#alert-speed-by-the-hour) | `alerts.py`, `settings.py save` | unit tests |  |
 | [Buttons on alerts](../FEATURES.md#buttons-on-alerts) |  | `alerts alerts`, `alerts modes` |  |
 | [Tell me when alerts stop](../FEATURES.md#tell-me-when-alerts-stop) | `alerts.py`, when you are logged out | unit tests for the timing | the alert about a phone that stopped the checks |
-| [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask` |  |
-| [Instant messages](../FEATURES.md#instant-messages) |  | `alerts instant` | battery use |
+| [Check for updates](../FEATURES.md#check-for-updates) | `version.py` | `update silent`, `update ask`, and `update published`: this build over the version people have now, with all its settings |  |
+| [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, and `alerts asleep` in Android's deep sleep, both with each way of staying connected | battery use, and whether the connection holds while a real phone sleeps for hours, once with each way |
 | [Auto reply](../FEATURES.md#auto-reply) |  | unit tests for its rules | everything else, because it writes to real people |
 | [Words you watch for](../FEATURES.md#words-you-watch-for) | `chat.py alerts`, `additions.py words` | `features chat` |  |
 | [Follow people](../FEATURES.md#follow-people) | `alerts.py`, `everyday.py follow`, `additions.py small` | real site: `live follow` |  |
@@ -115,10 +119,10 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Names for screen readers](../FEATURES.md#names-for-screen-readers) | `switches.py` |  | with TalkBack |
 | [Saved replies](../FEATURES.md#saved-replies) | `messenger.py`, `switches.py` |  |  |
 | [Save the key backup](../FEATURES.md#save-the-key-backup) |  | `features pages` | with your real keys |
-| [Hide people](../FEATURES.md#hide-people) | `hiding.py`, `who.py` | `alerts who`. Real site: `live hide` |  |
+| [Hide people](../FEATURES.md#hide-people) | `hiding.py`, `who.py`, `../messenger.mjs` | `alerts who`. Real site: `live hide` |  |
 | [Buttons on profiles](../FEATURES.md#buttons-on-profiles) | `page.py`, `everyday.py follow` | real site: `live people` |  |
 | [Private notes](../FEATURES.md#private-notes) | `notes.py` | real site: `live people` |  |
-| [Look-alike names](../FEATURES.md#look-alike-names) | `additions.py sellers` | `features pages`. Real site: `live safe` |  |
+| [Look-alike names](../FEATURES.md#look-alike-names) | `additions.py sellers`, `../names.mjs` | `features pages`. Real site: `live safe` |  |
 | [Warnings in chats](../FEATURES.md#warnings-in-chats) | `additions.py deals` | `features pages` |  |
 | [Count the reviews](../FEATURES.md#count-the-reviews) | `additions.py sellers`, `switches.py` | real site: `live safe` |  |
 | [Report a scam](../FEATURES.md#report-a-scam) | `additions.py deals` | `features pages` |  |
@@ -148,7 +152,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Drafts](../FEATURES.md#drafts) | `drafts.py`, `switches.py` |  |  |
 | [Bigger writing box](../FEATURES.md#bigger-writing-box) | `parts.py`, `switches.py` |  |  |
 | [Buttons for BBCode](../FEATURES.md#buttons-for-bbcode) | `everyday.py write` |  |  |
-| [Themes](../FEATURES.md#themes) | `themes.py`: every theme on ten kinds of page, every option, and `themes.py paper`, whether the paper cat is in view with nothing over it | `features looks`. Real site: `live new`, `live scenes` | whether it looks good |
+| [Themes](../FEATURES.md#themes) | `themes.py`: every theme on ten kinds of page, every option, and `themes.py paper`, whether the paper cat is in view with nothing over it. `additions.py rest`: the pictures of The Zone | `features looks`. Real site: `live new`, `live scenes` | whether it looks good |
 | [Your own picture, fonts and music](../FEATURES.md#your-own-picture-fonts-and-music) | `picture.py`, `additions.py fonts`, `switches.py` | real site: `live picture`, `live added`, `fonts` | the sound |
 | [Share a theme](../FEATURES.md#share-a-theme) | `everyday.py look` |  |  |
 | [Snow and rain](../FEATURES.md#snow-and-rain) | `dev.py` | real site: `live snow`, `live weather` | whether it runs smoothly on your phone |
@@ -156,6 +160,8 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Backup](../FEATURES.md#backup) | `dev.py`, `additions.py rest`, `tests/same.py` | `features before` |  |
 | [The settings](../FEATURES.md#the-settings) | `settings.py`: every page in every look | `features before` |  |
 | [Keep every feature that touches my account off](../FEATURES.md#keep-every-feature-that-touches-my-account-off) | `dev.py`, `additions.py unplug` | `alerts who` |  |
+| [JavaScript-free mode](../FEATURES.md#javascript-free-mode) | `additions.py jsfree` and `colors`, `../loading.mjs` | `features pages` |  |
+| [A wall between our code and the site's](../FEATURES.md#a-wall-between-our-code-and-the-sites) | `../loading.mjs`: which files stay out there, and with what | `features wall` on Android 15 without the wall and on 17 with it, `features pages`, `looks` and `chat`, `alerts who` and `chats read` on 17. Real site: `live troll` | whether it holds for days on your phone |
 | [See what the app does](../FEATURES.md#see-what-the-app-does) | `additions.py tells` | `features pages` |  |
 | [Browser extension](../FEATURES.md#browser-extension) | all of it |  |  |
 | [Full width](../FEATURES.md#full-width) | `everyday.py look` |  |  |

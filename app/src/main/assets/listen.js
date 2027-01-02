@@ -13,6 +13,7 @@
   window.addEventListener('visibilitychange', function (e) { e.stopImmediatePropagation(); }, true);
 
   var Native = window.WebSocket, socket = null, heard = 0;
+  var asked = null, busy = 0; // for __bazaarShellPing: the one without an answer yet, and how many new messages are still on their way to the app
   /** Stands in for the browser's WebSocket, to hear when a message arrives. */
   function Listening(url, protocols) {
     var ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
@@ -21,14 +22,25 @@
       heard = Date.now();
       ws.addEventListener('message', function (e) {
         heard = Date.now();
+        if (asked && asked.ws === ws) asked.answered = true;
         var data;
-        try { data = JSON.parse(e.data); } catch (err) { return; }
+        try { data = JSON.parse(e.data); } catch (err) { return pong(); }
         // 999999 marks something pushed live; everything else answers a request of the page itself.
         var message = data && data.id == 999999 && data.sender !== 'server' && data.message;
-        if (message && typeof message === 'object' && message.sender) setTimeout(report, 1500, message);
+        if (message && typeof message === 'object' && message.sender) {
+          busy++;
+          setTimeout(function () { report(message).catch(function () {}).then(function () { busy--; pong(); }); }, 1500);
+        }
+        pong();
       });
     }
     return ws;
+  }
+  /** Tells the app that the site answered its ping, but only after every message that came before, so the phone doesn't sleep on one. */
+  function pong() {
+    if (!asked || !asked.answered || busy) return;
+    app.postMessage('pong:' + asked.number);
+    asked = null;
   }
   Listening.prototype = Native.prototype;
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { Listening[k] = Native[k]; });
@@ -101,11 +113,12 @@
     return texts;
   }
 
-  // Who wrote. With texts, also what, except for the names in skip, which stay unread and unopened. With check, whether
+  // Who wrote. With texts, also what, for the chats in only, by their numbers. The others stay unread and unopened, and who
+  // you hide is not said here, where the site's code could listen: the app picks the chats after a first look. With check, whether
   // reading the text made the site count it as read. others counts what is unread in chats without a name, like groups.
-  window.__bazaarShellLook = async function (id, texts, check, skip) {
+  window.__bazaarShellLook = async function (id, texts, check, only) {
     var result = { id: id, state: 'no', chats: null, others: 0, marks: null };
-    var left = String(skip || '').toLowerCase().split(',');
+    var wanted = String(only || '').split(',');
     try {
       result.state = await ready();
       var list = result.state === 'yes' ? await ask('fetch_convos_list') : null;
@@ -116,7 +129,7 @@
         result.chats = found.map(function (c) {
           return { name: c.username, chat: c.partner, count: unread(c), at: parseInt(c.last_updated, 10) || 0, texts: [] };
         });
-        var open = result.chats.filter(function (c) { return left.indexOf(c.name.toLowerCase()) === -1; }).slice(0, 8);
+        var open = result.chats.filter(function (c) { return wanted.indexOf(String(c.chat)) !== -1; }).slice(0, 8);
         for (var i = 0; texts && i < open.length; i++) {
           open[i].texts = await read(open[i].chat, open[i].count);
           if (i > 0 || !check || !open[0].texts.length) continue;
@@ -165,6 +178,19 @@
   // The site pings every 50 seconds and gets an answer, so five silent minutes means a dead line.
   window.__bazaarShellAlive = function () {
     return !!socket && socket.readyState === 1 && Date.now() - heard < 300000;
+  };
+
+  // The site's own ping, sent right now instead of every 50 seconds, because that clock stands still while the phone sleeps. The server
+  // answers everything, so whatever arrives after it is a sign of life. Nothing comes back when it can't be sent.
+  window.__bazaarShellPing = async function (number) {
+    try {
+      var me = messenger_globals, ws = socket;
+      if (!me.prepared_private_key) return; // the recovery code comes first
+      var packed = await pgp_prepare_server_message({ sender: me.user_guid, recipient: 'server', content: 'ping' }, { sender_prv: me.prepared_private_key });
+      if (!packed || ws !== socket || ws.readyState !== 1) return;
+      asked = { number: number, ws: ws, answered: false };
+      ws.send(JSON.stringify(packed));
+    } catch (e) { console.warn('Ping: ' + e.message); }
   };
 
   app.postMessage('here'); // from now on the app can ask

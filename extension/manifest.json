@@ -13,25 +13,5 @@
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "XmrBazaar Shell++" },
   "options_ui": { "page": "settings.html", "open_in_tab": true },
-  "content_scripts": [
-    {
-      "matches": ["https://xmrbazaar.com/*"],
-      "js": ["data.js", "themes.js", "schedule.js", "prefs.js", "log.js", "ui.js", "parser.js", "site.js", "dialogs.js", "page.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["https://xmrbazaar.com/messenger/*"],
-      "js": ["listen.js"],
-      "run_at": "document_start",
-      "all_frames": true,
-      "world": "MAIN"
-    },
-    {
-      "matches": ["https://xmrbazaar.com/about/*"],
-      "js": ["signup.js"],
-      "run_at": "document_end",
-      "all_frames": true
-    }
-  ],
   "web_accessible_resources": [{ "resources": ["note.html"], "matches": ["https://xmrbazaar.com/*"] }]
 }

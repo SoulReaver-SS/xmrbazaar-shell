@@ -379,7 +379,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         for(let x=Math.ceil(h.left);x<h.right;x++){const e=document.elementFromPoint(x,y),n=!e?'-':e.closest('#bazaar-shell-full')?'grow':e.closest('.trollbox-close')?'X':e.closest('.trollbox-header')?'bar':e.className||e.tagName;if(!out.length||out[out.length-1][0]!==n)out.push([n,x,x]);out[out.length-1][2]=x}
         const c=document.querySelector('.trollbox-close').getBoundingClientRect();return {row:out,x:[c.left,c.top,c.width,c.height].map(Math.round),wide:innerWidth}})()""")
     def hidden(name): v=page(LIVE).get(name); return 'gone' if v is None else f'{sum(v)} of {len(v)} still show'
-    def rules(): return page("document.adoptedStyleSheets.flatMap(s=>[...s.cssRules]).filter(r=>/^\\.trollbox-message:has/.test(r.selectorText||'')).length"),'rules for',len([l for l in html.unescape(pref('hidden')[2] or '').split() if l]),'people'
+    def rules(): return page("document.querySelectorAll('[data-bazaar-shell-off]').length"),'marked, with a list of',len([l for l in html.unescape(pref('hidden')[2] or '').split() if l]),'people'
     def pick(k): # someone with several messages who is not hidden yet
         m={n:v for n,v in page(LIVE).items() if all(v)}; return sorted(m,key=lambda n:-len(m[n]))[k]
     def link(name): page('window.__who='+json.dumps(name)); return "[...document.querySelectorAll('.trollbox-message-username a')].filter(a=>a.textContent===window.__who&&a.offsetParent).pop()"
@@ -391,7 +391,7 @@ if part('troll'): # closing the trollbox with a finger, and hiding people in it.
         for full in (False,True):
             for dx in (0,-5,5,8):
                 opened()
-                if (box()[1]=='full')!=full: page("window.__bazaarShellTrollbox("+('true' if full else 'false')+")"); time.sleep(1.2)
+                if (box()[1]=='full')!=full: ours("window.__bazaarShellTrollbox("+('true' if full else 'false')+")"); time.sleep(1.2)
                 c=page("(()=>{const c=document.querySelector('.trollbox-close').getBoundingClientRect();return [c.left+c.width/2,c.top+c.height/2]})()")
                 was=box(); finger(c[0]+dx,c[1]); time.sleep(1.3); say('  tap',dx,'beside the X:',was,'->',box())
         opened(); shot('header')

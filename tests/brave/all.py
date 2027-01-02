@@ -44,6 +44,9 @@ additions.py sellers
 additions.py deals
 additions.py tells
 additions.py rest
+additions.py loading
+additions.py jsfree
+additions.py colors
 chat.py words
 chat.py repeats
 chat.py saved
@@ -53,6 +56,7 @@ alerts.py
 drafts.py
 first.py
 hiding.py places
+hiding.py reach
 hiding.py dialog
 hiding.py settings
 notes.py

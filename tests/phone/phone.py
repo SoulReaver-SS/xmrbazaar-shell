@@ -80,6 +80,20 @@ def shown(t):
 def page(js):
     ts=pages(); t=([t for t in ts if shown(t)] or ts)[0]
     with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws: return ev(ws,js)
+# The same where our own code runs: behind the wall on a phone that has one, and among the site's scripts on any other.
+def ours(js):
+    ts=pages(); t=([t for t in ts if shown(t)] or ts)[0]
+    with connect(t['webSocketDebuggerUrl'].replace('localhost','127.0.0.1'),max_size=None,open_timeout=15) as ws:
+        def call(method,**params):
+            ws.send(json.dumps({'id':9000,'method':method,'params':params})); heard=[]
+            while True:
+                r=json.loads(ws.recv(timeout=20)); heard.append(r)
+                if r.get('id')==9000: return r,heard
+        worlds=[r['params']['context'] for r in call('Runtime.enable')[1] if r.get('method')=='Runtime.executionContextCreated']
+        for w in worlds:
+            if call('Runtime.evaluate',expression='typeof __bazaarShell',contextId=w['id'],returnByValue=True)[0].get('result',{}).get('result',{}).get('value')=='boolean':
+                r=call('Runtime.evaluate',expression=js,contextId=w['id'],returnByValue=True,awaitPromise=True)[0]['result']; return r.get('result',{}).get('value',r)
+        return ev(ws,js)
 def view(u,wait=10):
     if REAL: time.sleep(random.uniform(1,5)) # nobody opens pages like a clock
     go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}{u}'); time.sleep(wait); calm()
@@ -138,7 +152,7 @@ def tidy():
     for c in ('enter','clock -e hhmm 1200','battery -e level 100 -e plugged false','network -e wifi show -e level 4 -e mobile hide','notifications -e visible false'): sh('am broadcast -a com.android.systemui.demo -e command '+c)
 AIR="[...document.querySelectorAll('canvas.bz')].find(c=>getComputedStyle(c).zIndex==='96')"
 def falling(name):
-    r=page("(async()=>{const c="+AIR+";const o={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,season:!!window.__bazaarShellSeason,canvas:!!c,path:location.pathname,hidden:document.hidden};if(!c)return o;const g=()=>{const d=c.getContext('2d').getImageData(0,Math.floor(c.height*.12),c.width,Math.floor(c.height*.5)).data;let n=0,h=0;for(let i=3;i<d.length;i+=20)if(d[i]>60){n++;h=(h*31+i)%1000003}return [n,h]};const a=g();await new Promise(r=>setTimeout(r,1500));const b=g();o.flakes=[a[0],b[0]];o.moved=a[1]!==b[1];return o})()")
+    r=ours("(async()=>{const c="+AIR+";const o={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,season:!!window.__bazaarShellSeason,canvas:!!c,path:location.pathname,hidden:document.hidden};if(!c)return o;const g=()=>{const d=c.getContext('2d').getImageData(0,Math.floor(c.height*.12),c.width,Math.floor(c.height*.5)).data;let n=0,h=0;for(let i=3;i<d.length;i+=20)if(d[i]>60){n++;h=(h*31+i)%1000003}return [n,h]};const a=g();await new Promise(r=>setTimeout(r,1500));const b=g();o.flakes=[a[0],b[0]];o.moved=a[1]!==b[1];return o})()")
     say(name,r)
 def scale(v):
     for k in ('window_animation_scale','transition_animation_scale','animator_duration_scale'): sh(f'settings put global {k} {v}')
@@ -230,5 +244,6 @@ def done():
 # Starts the phone. This comes last, because it already uses what stands above.
 adb('root'); time.sleep(4); adb('wait-for-device')
 say(adb('install','-r','app-release.apk')); sh('pm grant app.bazaarshell android.permission.POST_NOTIFICATIONS'); say(adb('reverse','tcp:8080','tcp:8080'))
-say(sh('dumpsys package com.google.android.webview | grep versionName')); adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
+WEBVIEW=sh('dumpsys package com.google.android.webview | grep versionName'); say(WEBVIEW); WALLED=int((re.search(r'versionName=(\d+)',WEBVIEW) or [0,0])[1])>145 # Chromium has what the wall needs in every version after this one
+adb('logcat','-G','16M'); adb('logcat','-b','crash','-c'); adb('logcat','-c'); say('permission',sh('dumpsys package app.bazaarshell | grep -m2 POST_NOTIFICATIONS'))
 time.sleep(20); sh('input keyevent 3'); calm()

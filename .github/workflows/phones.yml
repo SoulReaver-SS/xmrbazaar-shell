@@ -34,6 +34,6 @@ jobs:
       judge: ${{ inputs.only != '' || inputs.which != 'pictures' }}
       tests: >-
         ${{ inputs.only && format('[{0}]', inputs.only)
-        || inputs.which == 'pictures' && '["pictures alerts 35 test", "pictures update 35 old", "pictures settings 35 released", "pictures pages 35 released", "pictures themes 35 released", "pictures search 35 released"]'
+        || inputs.which == 'pictures' && '["pictures alerts 35 test", "pictures update 35 old", "pictures settings 35 app", "pictures pages 35 app", "pictures themes 35 app", "pictures search 35 app"]'
         || inputs.which == 'looks' && '["chats chat 35 test", "fonts chats 35 test", "update real 34 real", "update silent 36.1 old"]'
         || '["native push 35 test", "native push 31 test", "native push 36.1 test", "native log 35 test"]' }}

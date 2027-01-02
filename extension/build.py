@@ -22,8 +22,11 @@ KOTLIN = ROOT / 'app/src/main/java/app/bazaarshell'
 BRAVE = ROOT / 'build/extension', ROOT / 'build/xmrbazaar-shell-brave.zip', 'xmrbazaar-shell-brave/'
 FIREFOX = ROOT / 'build/firefox', ROOT / 'build/xmrbazaar-shell-firefox.zip', ''
 
-# In the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
-PAGE = ['problems.js', 'words.js', 'theme.js', 'font.js', 'tell.js', 'shell.js', 'layout.js', 'browse.js', 'forum.js', 'write.js', 'report.js', 'people.js', 'names.js', 'safety.js', 'trollbox.js', 'repeats.js', 'drafts.js', 'listing.js', 'photos.js', 'access.js', 'player.js', 'season.js']
+# The page scripts, in the order they run. Reconnecting and the map need the site's own functions, so they go in separately.
+PAGE = re.findall(r"^    '([\w-]+\.js)': \{", (HERE / 'parts.js').read_text(encoding='utf8'), re.M)
+
+# The drawings of each theme that has some of its own.
+ARTS = sorted(path.name for path in ASSETS.glob('art-*.js'))
 
 # Where the app's wording speaks of a phone.
 WORDS = {
@@ -91,35 +94,25 @@ def options():
     return {'shades': shades, 'picks': picks, 'choices': choices}
 
 
-# The scripts that run on the site are the app's own files. Here they only get what the app would have given them.
+# The scripts that run on the site are the app's own files, each in a function that gets what the app would have given it. That
+# begins on the file's first line, so that the log names the right one. A browser may start one that is registered by itself, like
+# write.js, before those that come with page.js, so none relies on what is there already.
 def page_code():
-    parts = ['// Put together by build.py from the code the Android app adds to a page: app/src/main/assets.', 'var Shell = globalThis.Shell || (globalThis.Shell = {});', 'Shell.page = {}; Shell.art = {};']
-    starts = []  # where each file begins in the whole, so that the log can say which one an error is in
-
-    def begin(name):
-        starts.append([name, sum(part.count('\n') + 1 for part in parts) + 2])
-
-    for name in PAGE:
-        begin(name)
-        parts.append(f'Shell.page[{json.dumps(name)}] = function (app, prefs, theme, ART) {{\n{read(ASSETS / name)}\n}};')
-    for path in sorted(ASSETS.glob('art-*.js')):
-        begin(path.name)
-        parts.append(f'Shell.art[{json.dumps(path.stem[4:])}] = function () {{\n{read(path)}\nreturn ART;\n}};')
-    parts.append(f'Shell.starts = {json.dumps(starts)};')
-    code = '\n'.join(parts) + '\n'
-    for phone, computer in PAGE_WORDS.items():
-        assert phone in code, f'no longer in the app: {phone}'
-        code = code.replace(phone, computer)
-    return code
+    made, left = {}, dict(PAGE_WORDS)
+    for name in PAGE + ARTS:
+        code = read(ASSETS / name)
+        for phone in [phone for phone in left if phone in code]:
+            code = code.replace(phone, left.pop(phone))
+        made['page/' + name] = f'var Shell = globalThis.Shell || (globalThis.Shell = {{}}); (Shell.page ||= {{}})[{json.dumps(name)}] = function (app, prefs, theme, ART) {{ {code}\n{"return ART;" if name in ARTS else ""}}};\n'
+    assert not left, f'no longer in the app: {list(left)}'
+    return made
 
 
 def firefox(manifest):
     """The same manifest for Firefox. Its background part is a page, so it has the files of the unseen one as well."""
     del manifest['key'], manifest['minimum_chrome_version']
     manifest['permissions'].remove('offscreen')
-    manifest['content_scripts'] = [c for c in manifest['content_scripts'] if c['js'] != ['signup.js']]  # Firefox has no push for extensions
-    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'background.js']}
-    manifest['content_scripts'].append({'matches': ['https://xmrbazaar.com/messenger/*'], 'js': ['frame.js'], 'run_at': 'document_start', 'all_frames': True})
+    manifest['background'] = {'scripts': ['data.js', 'themes.js', 'schedule.js', 'prefs.js', 'log.js', 'news.js', 'words.js', 'chat.js', 'parser.js', 'store.js', 'copy.js', 'messenger.js', 'music.js', 'sound.js', 'parts.js', 'colors.js', 'page/theme.js', 'background.js']}
     manifest['action']['default_area'] = 'navbar'  # otherwise it goes into the menu behind the puzzle piece
     manifest['browser_specific_settings'] = {'gecko': {
         'id': 'xmrbazaar-shell@soulreaver-ss.github.io', 'strict_min_version': '140.0',
@@ -145,7 +138,7 @@ def messenger_code(manifest):
         'const home = window.parent;\n'
         'window.bazaarShell = { framed: true, postMessage: (text) => home.postMessage(text, HOME) };\n'
         "window.addEventListener('message', (e) => {\n"
-        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.skip));\n'
+        '  if (e.source === home && e.origin === HOME && e.data) window.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.only || ""));\n'
         f'}});\n{read(ASSETS / "listen.js")}\n}})();\n')
 
 
@@ -176,17 +169,18 @@ def build(version, browser):
         firefox(manifest)
     wide = [re.search(r'(?:var|const) WIDE = (.*?);\n', read(ASSETS / name))[1] for name in ('font.js', 'settings/themes.js')]
     assert wide[0] == wide[1], 'run tools/fonts.py'
-    data = json.dumps(themes() | options(), ensure_ascii=False, indent=1)
+    data = json.dumps(themes() | options() | {'arts': [name[4:-3] for name in ARTS]}, ensure_ascii=False, indent=1)
     made = {
         'manifest.json': json.dumps(manifest, indent=2) + ('' if browser is FIREFOX else '\n'), # Mozilla writes it anew, without the last line break
         'data.js': (
             '// Put together by build.py from the Android app: ShellTheme.kt and Look.kt.\nvar Shell = globalThis.Shell || (globalThis.Shell = {});\n'
             f'Shell.firefox = {json.dumps(browser is FIREFOX)};\nShell.data = {data};\n'),
-        'site.js': page_code(),
+        **page_code(),
         'words.js': read(ASSETS / 'words.js'),
         **{name: f'(function (prefs) {{\n{read(ASSETS / name)}\n}})({{}});\n' for name in ('reconnect.js', 'read.js', 'quiet.js', 'map.js')},  # among the site's own scripts
         'listen.js': messenger_code(manifest),
     }
+    (out / 'page').mkdir()
     for name, text in made.items():
         (out / name).write_text(text, encoding='utf8', newline='\n')
     pack(*browser)

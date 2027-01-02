@@ -58,7 +58,15 @@ jobs:
       - name: The refresh of the Top Sellers, on a made up site
         run: python3 tests/top_sellers_test.py
       - run: python3 extension/build.py "0.1.${{ github.run_number }}"
-      - run: for f in build/extension/*.js build/firefox/*.js; do node --check "$f"; done
+      - run: for f in build/extension/*.js build/extension/page/*.js build/firefox/*.js build/firefox/page/*.js; do node --check "$f"; done
+      - name: Each page gets the scripts it needs and no others
+        run: node tests/loading.mjs
+      - name: Look-alike names get their warning, and no others
+        run: node tests/names.mjs
+      - name: The unseen messenger says it is still there, and nothing else
+        run: node tests/instant.mjs
+      - name: The unseen messenger hears nothing about who you hide
+        run: node tests/messenger.mjs
       - name: What Mozilla checks before signing
         run: npx --yes web-ext@10.10.0 lint --self-hosted --source-dir build/firefox
       - uses: actions/upload-artifact@v7
@@ -117,7 +125,7 @@ jobs:
             tests/brave/out/*.png
 
   phones:
-    needs: scripts
+    needs: [scripts, apk]
     uses: ./.github/workflows/phone.yml
     with:
       tests: >-
@@ -126,6 +134,7 @@ jobs:
           "alerts modes 35 test",
           "alerts say 34 test",
           "alerts instant 35 test",
+          "alerts asleep 35 test",
           "alerts taps 35 test",
           "alerts stacks 35 test",
           "alerts stacks 31 test",
@@ -133,11 +142,19 @@ jobs:
           "chats read 35 test",
           "update silent 35 old",
           "update ask 30 old",
+          "update published 35 published",
           "features pages 35 test",
           "features pages 36.1 test",
           "features chat 35 test",
           "features looks 31 test",
-          "features before 35 test"
+          "features before 35 test",
+          "features wall 35 test",
+          "features wall 37.2 test",
+          "features pages 37.2 test",
+          "features looks 37.2 test",
+          "features chat 37.2 test",
+          "alerts who 37.2 test",
+          "chats read 37.2 test"
         ]
 
   # One place to look at, and the one that has to be green before a release.

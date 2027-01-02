@@ -138,6 +138,26 @@
 == and with something unread from before
 - ALERT before .*(Alice|Bob)
 + ALERT after \["Message from Alice", "Live message number one"
+== staying connected, the new way and the old one
++ ^new sent to the messenger .*ws ping
+- UNSIGNED|mark_as_read
++ ALERT new \["Message from Alice", "Live message number one"
++ ^new now .*true
++ ^new LOG .*new way: woke up [2-9] times, .*site answered [1-9]
++ ALERT old .*"Live message number two"
++ ^old now .*false
++ ^old LOG .*old way: woke up [2-9] times, .*kept awake 5\.0 s each, .*connection open [1-9]
+- connection was lost
+
+[alerts asleep]
+== before
++ ^messenger ready True
+== instant messages in deep sleep, the new way
++ ^LOG .*new way: woke up .*site answered [1-9]
+- UNSIGNED|mark_as_read
+== instant messages in deep sleep, the old way
++ ^LOG .*old way: woke up .*connection open [1-9]
+- UNSIGNED|mark_as_read
 
 [chats read]
 == read everything, then go back
@@ -247,3 +267,13 @@
 + You have the newest version, 0\.1\.9\.
 == works with the daily check off
 + ^asked \['latest xmrbazaar-shell'\]
+
+# The update from the version people have. Its checks are in update.py itself.
+[update published]
+== the version that people have
++ ^ok   it has our settings
+== the new one over it
++ ^ok   it installs over the old one
++ ^ok   nothing was lost on the way
+== it opens
++ ^ok   without a network

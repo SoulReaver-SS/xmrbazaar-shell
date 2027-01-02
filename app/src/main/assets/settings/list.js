@@ -18,7 +18,31 @@ Shell.list = function (s, ui, host) {
 
   // ---- pieces ------------------------------------------------------------------------------------
   /** more: words (what else people may call it), untested, account, faded, pic (for the look with pictures), body (below the row in every look) */
-  const item = (kind, title, short, text, more) => ({ kind, title, short: say(short), text: say(text), ...more });
+  const item = (kind, title, short, text, more) => ({ kind, title, short: say(short), text: say(text), rests: rest(more?.key || title), ...more });
+  /**
+   * What JavaScript-free mode does to each setting, by its key, or by its title if it has none. STOPS: it does nothing then, so it is dimmed,
+   * and a text says what happens instead. PARTLY: it goes on, with less. STAYS: as always. tests/loading.mjs says when a setting is on none
+   * of these lists, and the text under the switch itself is jsFree() below.
+   */
+  const STOPS = {
+    'What message alerts say': 'They only say that there is a message.', ...(APP || FIREFOX ? {} : { 'Native notifications': 'Checks by the clock take over, at least once an hour.', 'Signed up': '', 'Signing up...': '', 'Backup check': '' }), 'Auto reply': '',
+    hide_flagged: '', show_notes: 'Your notes stay in the list below.', look_alikes: '', show_people: APP ? 'On a profile you find them in the menu of the line above the page.' : '', link_mentions: '',
+    'Pictures for listings without a photo': '', new_sellers: '', review_check: '', hide_gone: '', hide_old: '', 'Listings with words you pick': '', top_only: '', hide_no_photo: '', report_cards: '', report_black: '', report_page: '', 'Time to undo': '', keep_photos: '', fit_photos: '',
+    Trollbox: '', Position: '', Transparency: '', trollbox_full: '', hide_repeats: '', 'Messages with words you pick': '',
+    forum_icon: '', forum_dots: '', forum_follow: 'Under Alerts you can still follow sections.', forum_link: '', forum_search: '', quiet_votes: '', post_links: '', bb_buttons: '', tall_box: '', keep_drafts: '',
+    reconnect: '', quiet_socket: '', read_now: '', clear_button: '', partial_copy: '', access: '', chat_warnings: '', scam_report: '', show_replies: '',
+    'Parts of the homepage': '', hide_new_listing: '', hide_stats: '', hide_banner: '', hide_categories: '', hide_buttons: '', hide_ad: '', hide_featured: '', hide_subtitles: '', hide_browse: '', heading_links: '', 'Full width': '', pull_refresh: 'Reload page is in the menu.', map_fix: '', instant_old: '', wall: '',
+  };
+  const PARTLY = {
+    ...(APP && s.speeds.includes(Time.INSTANT) ? { 'How often to check': 'Instant messages become a check every 5 minutes.' } : {}), show_count: 'The number only changes with a check.',
+    'Hidden people': 'They show up on the pages again. The list stays, and alerts about listings and the forum go by it.', chat_plain: 'Only what checks find is saved, not what a page shows.',
+  };
+  const STAYS = ['How often to check', 'Different speeds by the hour', 'Native notifications', 'Signed up', 'Signing up...', 'Backup check', 'check_after', 'Add hours', 'full_alerts', 'Remind me until I read it', 'Quiet hours', 'watchdog', 'Allow background use', 'Words you watch for', 'watch_prices', 'Sections of the forum', 'thread_alerts',
+    'New listings', 'Forum', 'Wishlist prices', 'Check now', 'Send a test alert', 'When an alert does not come', 'Sounds and muting', 'Home screen widget', 'Follow someone', 'Your notes', 'Keep it for', 'Delete what is saved', 'Search the saved chat', 'Save the chat as a file', 'Search the forum', 'forum_daily', 'Save the forum as a file', 'Edit saved replies',
+    'keep_pages', 'Save a backup', 'Restore a backup', 'Look of the settings', 'Transparency of the question marks', 'Keep every feature that touches my account off', 'js_free', 'simple_orders', 'Keep a log', 'Copy the log', 'Share the log', 'Save the log as a file', 'Empty the log',
+    'Check for updates', 'New versions come by themselves', 'new_version', 'Check the code', 'Artwork and fonts', 'Add words', 'Add a reply', 'Hide someone', 'Write a note'];
+  /** As settings.js takes it: whether it stops, and what to say. Nothing for one that stays, null for one nobody thought of. */
+  const rest = (name) => (name in PARTLY ? { stops: false, text: PARTLY[name] } : name in STOPS ? { stops: true, text: STOPS[name] } : name.startsWith('tell_') ? { stops: true, text: '' } : STAYS.includes(name) ? undefined : null);
   /** A switch for one of the saved settings. */
   const flag = (key, title, short, text, more = {}) => item('switch', title, short, text, {
     key, on: s.picked(key), set: async (on) => { await save({ [key]: on }); await more.then?.(on); }, account: Shell.ACCOUNT.includes(key), ...more,
@@ -132,7 +156,7 @@ Shell.list = function (s, ui, host) {
         toggle('Quiet hours', quiet ? `${Time.clock(quiet.from)} to ${Time.clock(quiet.to)}` : 'Off', FIREFOX ? 'Firefox can\'t show an alert without a sound. So in these hours alerts wait, and come when the hours are over, if it is still unread then.' : 'Alerts still arrive in these hours, without a sound. To not check at all then, use different speeds by the hour.', !!quiet,
           (on) => save(on ? { quiet_from: 23 * 60, quiet_to: 8 * 60 } : { quiet_from: null, quiet_to: null }), { untested: true, words: 'night silent mute sound do not disturb', body: quiet && (() => ui.times(quiet)) }),
         APP && flag('watchdog', 'Tell me when alerts stop', 'If your phone blocks the checks', 'Some phones quietly stop apps in the background. If no check ran for several hours although one should have, you get an alert about that, with a button that fixes it.', { words: 'killed blocked' }),
-        APP && !info.exempt && open('Allow background use', 'So your phone does not pause the checks', 'Stops Android from pausing the checks to save battery. Tap, then choose Allow.', 'Allow', () => host.act('battery'), { words: 'battery optimization' }),
+        APP && !info.exempt && open('Allow background use', 'So your phone does not pause the checks', 'Stops Android from pausing the checks to save battery. Tap, then choose Allow. On Android 11 and older instant messages need this: without it they can come up to 9 minutes late while the phone sleeps.', 'Allow', () => host.act('battery'), { words: 'battery optimization' }),
       ] },
       !s.alertsOn && { note: 'Alerts are off, so what follows here does not run. Pick how often to check first.', warn: true },
       ...watching(),
@@ -383,6 +407,27 @@ Shell.list = function (s, ui, host) {
     ] },
   ];
   const LOOKS = [['pictures', 'Pictures'], ['text', 'Text'], ['office', 'Office PC'], ['setup', 'PC setup screen'], ['desktop', 'Black and white desktop'], ['handheld', 'Handheld game']];
+  /** What JavaScript-free mode takes away and what it leaves, as [title, text]. Always there to read, because it is a lot. */
+  const jsFree = () => {
+    const stops = [
+      ['Safety', 'Nothing warns you anymore: no marks at look-alike names, no warnings above chats, no count of reviews, no help with a scam report.'],
+      ['Look', (APP ? 'Themes, colors, fonts,' : 'Fonts,') + ' scenes and cursors, full width, drawings for listings without a photo, and hiding parts of the homepage.'],
+      ['People', 'People you hide show up again on every page, and so do their chats. Your notes and the buttons to follow, hide and note are not on the pages.'],
+      ['Listings', 'Hiding old, dead and other listings, the mark for new sellers, report flags, and keeping and fitting your photos.'],
+      ['Forum and writing', 'The forum icon, red dots, Follow buttons, voting in place, BBCode buttons, the bigger box, drafts, and links on @names and post numbers.'],
+      ['Chats and trollbox', 'Reconnecting, saved replies, reporting messages as read, names for screen readers, hiding repeats and words, fullscreen, the side it is on, and saving what a page shows.'],
+      ['Alerts', 'They still come, but for a message they only say that there is one, not who wrote or what. That goes for people you hide too.' + (APP
+        ? ' Instant messages become a check every 5 minutes, and auto reply sends nothing.' : FIREFOX ? '' : ' Native notifications rest, and checks by the clock take over, at least once an hour.')],
+      ['Also', (APP ? 'Saving the messenger\'s key backup, so turn this off for that. Pulling down to refresh, the' : 'The') + ' repaired map, Clear notifications and your own music.'],
+    ], stays = [
+      ...(APP ? [] : [['Your colors', 'The colors of your theme are made in the background and put on the page as a plain stylesheet.']]),
+      ['Still works', `Alerts for orders, reviews, the forum, prices, and the people and words you follow. The forum search, your lists and notes here in the settings, and backups.${APP ? ' Going back without loading, and the text size.' : ''}`],
+      ['Still JavaScript', `The site\'s own, which its messenger, trollbox and map need. ${APP ? 'And these settings, which are a page inside the app.' : 'And the parts of this extension outside of the site: these settings and the alerts in the background. Browsers run nothing else there.'}`],
+      ['The way back', APP ? 'The button at the top right of the site is gone. Tap the line above the page instead, or hold the app\'s icon and pick App settings.' : 'The button at the top right of the site is gone. Click the icon of this extension while you are on the site, and the settings open.'],
+    ];
+    const lines = (all) => all.map(([title, text]) => el('p', {}, el('b', {}, title + ': '), text));
+    return el('div.jsfree', {}, el('h3', {}, 'What stops'), lines(stops), el('h3', {}, 'What stays'), lines(stays));
+  };
   function dev() {
     const tell = (key, title, short, text) => flag('tell_' + key, title, short, text), lines = APP ? info.logLines || 0 : (raw.state_log || []).length, logs = raw.keep_log === true;
     return [
@@ -394,8 +439,20 @@ Shell.list = function (s, ui, host) {
         toggle('Keep every feature that touches my account off', 'Themes, hiding and search still work', 'If you would rather not have this {it} do anything with your account. No alerts about messages and orders, no reconnecting chats, nothing read or sent with your login. You can still enjoy better browsing: themes, hiding people, notes, old listings, drafts, the forum search and alerts for people and listings you follow.', s.accountOff,
           (on) => host.accountOff(on), { words: 'privacy login leave alone disable', always: true }),
       ], note: s.accountOff ? 'What this turns off is dimmed in the other settings, and comes back the way you had it.' : '' },
+      { title: 'JavaScript', items: [
+        flag('js_free', 'JavaScript-free mode', 'Turns off our own JavaScript on the site\'s pages. The site\'s own, like the messenger\'s, keeps running.',
+          'For everyone who wants as little JavaScript as possible. This {it} then adds none to any page of the site, and the pages come as the site made them. Everything you set up stays saved and comes back when you turn this off. Pages that are open change when they load again. To turn off the site\'s own JavaScript too, use a browser that can do that. Its messenger, trollbox and map stop working then.',
+          { body: jsFree, words: 'script javascript js free noscript disable no code private' }),
+      ] },
       { title: 'To try out', items: [
         flag('simple_orders', 'Simple order alerts', 'From your lists, no order is opened', `For order alerts the {it} opens the page of the order, and the first time it looks whether that took the notification off the bell. With this on it never opens an order by itself. The person, item, price and status then come from your lists of sales and purchases, and the payment and order note stay out. The log says which way each alert took.`, { account: true, faded: !s.on('full_alerts'), untested: true, words: 'bell read notification page' }),
+        APP && flag('instant_old', 'Instant messages the old way', 'Keeps the phone awake 5 seconds every minute', 'To stay connected, the app wakes the phone once a minute. With this off it asks the site for a sign of life and lets the phone sleep as soon as that is there, which should save battery. With this on it stays awake for 5 seconds each time, as in earlier versions. Turn it on if instant messages come late or not at all. Nothing else changes. The log says which way was in use and how it went.', { faded: !s.speeds.includes(Time.INSTANT), untested: true, words: 'battery connection ping awake sleep' }),
+        // How it starts is up to the phone and to Prefs.kt, so the app says it. It is not in a backup either.
+        APP && flag('wall', 'Wall between our code and the site\'s', !info.wallPossible ? 'Your phone\'s web view is too old for it' : info.wallFailed ? 'It did not work on this phone' : 'The site can\'t look into the app\'s code',
+          !info.wallPossible ? `This takes an Android System WebView newer than version 145${info.webView ? `, and yours is ${info.webView}` : ''}. It usually updates in the Play Store. Without it everything works as before.`
+            : 'The app adds its own code to the pages of the site. With this on, that code runs in a space of its own, like a browser extension. Then the site\'s code can\'t read who you hide, follow or wrote a note about, or which words you filter. Without it that takes some effort, but it is possible. All features stay the same. If something on the pages stops working, turn this off. Pages that are open load again.'
+              + (info.wallFailed ? ' Here our code did not start behind the wall, so it runs the old way until the app starts again.' : ''),
+          { on: !!(info.wall && info.wallPossible), locked: !info.wallPossible, faded: !info.wallPossible, untested: true, words: 'isolated world privacy security javascript script' }),
       ] },
       { title: say('Show what the {it} is doing'), note: 'Each puts a short line at the bottom left of the page when it happens, so you can see what helps you. They only say how many and what, never a name or a text. What you press yourself, and what you can see anyway, like a theme, has none.', items: [
         tell('checks', 'Checks', 'When one ran and what it found', 'When a check for news ran, and what it found.'),
@@ -490,7 +547,7 @@ Shell.list = function (s, ui, host) {
       { id: 'themes', block: 3, title: 'Themes', groups: null, state: s.theme.name + (s.theme.season ? ', with a scene' : ', a color scheme') },
       ...(APP ? [{ id: 'icon', block: 3, title: 'App icon', groups: null, state: info.icon || '' }] : []),
       { id: 'backup', block: 4, title: 'Backup', groups: backup, state: 'Save or restore everything you set up' },
-      { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
+      { id: 'dev', block: 4, title: 'Dev', groups: dev, state: s.on('js_free') ? 'JavaScript-free mode is on' : s.accountOff ? 'Features that touch your account are off' : raw.keep_log ? 'The log is on' : 'Look, account switch, log' },
       { id: 'about', block: 4, title: 'About', groups: about, state: raw.state_version ? `Version ${raw.state_version} is out` : 'Version ' + host.version },
       { id: 'words', in: 'alerts', title: 'Words you watch for', groups: wordList }, { id: 'chat', in: 'trollbox', title: 'Search the saved chat', groups: chatSearch },
       { id: 'hidden', in: 'people', title: 'Hidden people', groups: hidden }, { id: 'notes', in: 'people', title: 'Your notes', groups: noteList },
