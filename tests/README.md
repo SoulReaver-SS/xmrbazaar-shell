@@ -133,7 +133,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Hide listings by words](../FEATURES.md#hide-listings-by-words) | `chat.py words`, `additions.py words` | `features pages` |  |
 | [New sellers](../FEATURES.md#new-sellers) | `additions.py sellers` | `features pages`. Real site: `live safe` |  |
 | [Only Top Sellers](../FEATURES.md#only-top-sellers) | `additions.py sellers` | `features pages`. Real site: `live safe` |  |
-| [Forum icon and red dots](../FEATURES.md#forum-icon-and-red-dots) | `everyday.py forum` | `features pages` |  |
+| [Forum icon and red dots](../FEATURES.md#forum-icon-and-red-dots) | `everyday.py forum` | `features pages`, `features wall` |  |
 | [Forum search](../FEATURES.md#forum-search) | `search.py` | unit tests. Real site: `live forum`, `live search` |  |
 | [Linked @mentions](../FEATURES.md#linked-mentions) | `page.py` | real site: `live people` |  |
 | [Votes and subscriptions in place](../FEATURES.md#votes-and-subscriptions-in-place) | `votes.py` |  | with a real account |
