@@ -7,7 +7,7 @@
   const HOME = new URL(chrome.runtime.getURL('')).origin, site = window.wrappedJSObject;
   document.addEventListener('bazaar-shell', (e) => { if (typeof e.detail === 'string' && e.detail.startsWith('answer:')) window.parent.postMessage(e.detail, HOME); });
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.origin === HOME && e.data) site.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.skip || ''));
+    if (e.source === window.parent && e.origin === HOME && e.data) site.__bazaarShellLook(e.data.id, e.data.texts === true, e.data.check === true, String(e.data.only || ''));
   });
   document.addEventListener('DOMContentLoaded', () => { if (typeof site.__bazaarShellLook === 'function') window.parent.postMessage('here', HOME); });
 })();
