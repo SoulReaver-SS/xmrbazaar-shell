@@ -148,8 +148,12 @@ def part(n): return PART==n
 
 P='/data/data/app.bazaarshell/shared_prefs'
 def put(m):
-    fresh(); open('p.xml','w').write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>"+m+'</map>'); adb('push','p.xml','/data/local/tmp/p.xml')
-    sh(f'mkdir -p {P}; cp /data/local/tmp/p.xml {P}/shell.xml; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {P}; chmod 771 {P}; chmod 660 {P}/shell.xml; restorecon -R {P}')
+    open('p.xml','w').write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>"+m+'</map>')
+    for _ in range(3):
+        fresh(); adb('push','p.xml','/data/local/tmp/p.xml')
+        sh(f'mkdir -p {P}; cp /data/local/tmp/p.xml {P}/shell.xml; U=$(stat -c %u /data/data/app.bazaarshell); chown -R $U:$U {P}; chmod 771 {P}; chmod 660 {P}/shell.xml; restorecon -R {P}')
+        if not sh('pidof app.bazaarshell').strip() and sh(f'cmp /data/local/tmp/p.xml {P}/shell.xml && echo same').strip()=='same': return
+        say('  the app was back before its settings were written, once more') # a job of Android can start it, and then it goes on with the old ones
 def version(): return sh('dumpsys package app.bazaarshell | grep -E "versionName|versionCode"').split()
 def tidy():
     sh('settings put global sysui_demo_allowed 1')

@@ -67,7 +67,10 @@ else:
         say('open again',tap('^Updated to version',0,12)); shot('opened'); say(re.findall(r'topResumedActivity=.*',sh('dumpsys activity activities'))[:1])
     @step('the button in the new version')
     def _():
-        sh('cmd statusbar collapse'); press("document.querySelector('#bazaar-shell-button')",3); say('menu',texts('update|settings|reload')); shot('menu'); fresh(); go('SettingsActivity','--es page about'); time.sleep(3); screen('about'); shot('about'); say(tap('^Check for updates$',3,6)); screen('newest'); shot('newest')
+        sh('cmd statusbar collapse'); press("document.querySelector('#bazaar-shell-button')",3); say('menu',texts('update|settings|reload')); shot('menu'); fresh()
+        if PART=='ask': go('UpdateActivity'); time.sleep(6) # its web view is too old for the settings, and they say so
+        else: go('SettingsActivity','--es page about'); time.sleep(3); screen('about'); shot('about'); say(tap('^Check for updates$',3,6))
+        screen('newest'); shot('newest')
         world(tag='v0.1.12-alpha',moved=True); tap('^Look again$',0,5); screen('newer again'); shot('newer')
     @step('works with the daily check off')
     def _(): put(S('theme','amber')+EVERY+B('new_version','false')); asked(); view('/',9); say('daily',[l for l in asked() if 'latest' in l]); show('off'); go('UpdateActivity'); time.sleep(5); screen('button'); say('asked',[l for l in asked() if 'latest' in l])

@@ -147,7 +147,7 @@ for(const q of ['.listings-product','.trollbox-message']){const e=document.query
         site_at('/'); sh('input keyevent 3'); adb('reverse','--remove','tcp:8080'); go('MainActivity',f'-a android.intent.action.VIEW -d {SITE}/search/'); time.sleep(9); shot('offline'); r=texts('.'); ok('the app says so',bool(r),r[:8]); say(adb('reverse','tcp:8080','tcp:8080')); view('/',9); ok('and the next page has our code',until("!!document.getElementById('bazaar-shell-button')"))
 if part('chat'):
     now=int(time.time()); said=lambda i,n,t: {'id':i,'username':n,'content':t,'date':now-1000+i}
-    PAGES.update({p:M.page('') for p in ('/rss','/rss/','/wishlist/')}) # what a check looks at too. Empty here
+    PAGES.update({p:M.page('') for p in ('/rss','/rss/','/wishlist/','/forum/')}) # what a check looks at too. Empty here
     def opened(): # the box is there as soon as the site is connected, and an alert opens it
         view_='[location.pathname,document.querySelector(".trollbox").classList.contains("trollbox-hide")?"closed":"open"]'; page("document.querySelector('#trollbox').style.display='block';0"); r=until(view_,['/','open']); return r==['/','open'],r
     WATCH=EVERY+S('searches','tractor')+S('words_not_listings','tractor')+S('words_trollbox','tractor')+I('chat_every',15)+S('hidden','Mallory')
@@ -182,6 +182,9 @@ if part('looks'):
     world(pages=PAGES)
     @step('the new themes')
     def _():
+        put(BASE)
+        try: view('/',9); page('1')
+        except Exception as e: say('once more after',repr(e)); time.sleep(25) # as in begin(): a new emulator updates itself and takes the app down
         for th,light in (('cryptonote',1),('solarpunk',1),('lunarpunk',0),('citizenfour',1),('cats',0),('cats-day',1),('zone',0)):
             put(S('theme',th)+B('keep_log','true')); view('/',10); r=page(SCENE); ok(th,isinstance(r,dict) and r['n']>0 and r['mode']==('light' if light else 'dark') and r['wide']<=0,r); shot(th); r=log('ERROR'); ok('  without an error',not r,r[:3]); ok('  and the app is still there',bool(sh('pidof app.bazaarshell').strip()))
     @step('a theme that changes by the hour')
