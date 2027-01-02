@@ -323,7 +323,7 @@ Keeps what was said in the trollbox on your device, so you can search it and sav
 - **As a file:** A text file with a line for each message: when, who and what.
 - **Deleting it:** One button deletes everything that is saved. Going back to only the numbers deletes the messages too.
 - **Where it stays:** In the app in a database of its own, and in the browser in the extension's own storage, where the site can't read it. It is not in a backup.
-- **Speed:** With 100,000 made up messages in Chromium on a server, looking up the 90 messages of a page took 3 to 22 milliseconds, one new message under 1, saving 90 took 3, and a search took at most 0.15 seconds. In the app, on an emulated Android 15 phone, the newest 200 showed after about 0.02 seconds, and a search took 0.1 to 0.8 seconds. Saving 30 took 28 milliseconds.
+- **Speed:** With 100,000 made up messages in Chromium on a server, looking up the 90 messages of a page took 3 to 22 milliseconds, one new message under 1, saving 90 took 3, and a search took at most 0.15 seconds. Every build tests that a search stays under 2. In the app, on an emulated Android 15 phone, the newest 200 showed after about 0.02 seconds, and a search took 0.1 to 0.8 seconds. Saving 30 took 28 milliseconds.
 - **Tested:** In Chromium on made up pages: saving each message once, the search, the file, and deleting.
 - **Code:** [ChatStore.kt](app/src/main/java/app/bazaarshell/ChatStore.kt), [chat.js](extension/chat.js), [repeats.js](app/src/main/assets/repeats.js)
 
