@@ -3,7 +3,8 @@
 //
 // prints: a number for each text that showed (see print in words.js), to find repeats. The number is the key, so a lookup takes
 // the same few steps however many there are.
-// said: the messages themselves, only if you turned that on.
+// said: the messages themselves, only if you turned that on. 200 numbers of messages share one entry, because a browser takes about as
+// long to read a small entry as a large one, and a search for a rare word reads them all.
 var Shell = globalThis.Shell || (globalThis.Shell = {});
 (function () {
   'use strict';
@@ -13,7 +14,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     const request = indexedDB.open('trollbox', 1);
     request.onupgradeneeded = () => {
       request.result.createObjectStore('prints', { keyPath: 'print' }).createIndex('at', 'at'); // {print, id: of the copy that showed, at: when, in seconds}
-      request.result.createObjectStore('said', { keyPath: 'id' }).createIndex('at', 'at'); // {id, at: when it was sent, name, text}
+      request.result.createObjectStore('said', { keyPath: 'block' }).createIndex('at', 'at'); // {block, at: of its oldest message, list: [{id, at: when it was sent, name, text}], the oldest first}
     };
     request.onsuccess = () => done(request.result);
     request.onerror = () => { db = null; fail(request.error); };
@@ -28,6 +29,10 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       all.onabort = () => fail(all.error);
     });
   }
+  const BLOCK = 200, blockOf = (id) => Math.floor(id / BLOCK);
+  /** Puts a list back, or takes its entry out when nothing is left. */
+  const keep = (said, block, list) => (list.length ? said.put({ block, at: Math.min(...list.map((m) => m.at)), list: list.sort((a, b) => a.id - b.id) }) : said.delete(block));
+  const all = (stores, read) => use(stores, 'readonly', (found, store) => { read(store).onsuccess = (e) => { found.is = e.target.result; }; });
   const since = (days) => (days ? now() - days * DAY : 0);
 
   Shell.chat = {
@@ -53,21 +58,30 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     /** The ones that are not saved yet. */
     async missing(ids) {
       if (!ids.length) return ids;
-      const there = new Set(await use(['said'], 'readonly', (found, said) => { said.getAllKeys(IDBKeyRange.bound(Math.min(...ids), Math.max(...ids))).onsuccess = (e) => { found.is = e.target.result; }; }));
+      const there = new Set(await use(['said'], 'readonly', (found, said) => {
+        found.is = [];
+        new Set(ids.map(blockOf)).forEach((block) => { said.get(block).onsuccess = (e) => { if (e.target.result) found.is.push(...e.target.result.list.map((m) => m.id)); }; });
+      }));
       return ids.filter((id) => !there.has(id));
     },
     /** @param messages [{id, at, name, text}] */
-    save: (messages) => (messages.length ? use(['said'], 'readwrite', (_, said) => messages.forEach((one) => said.put(one))) : undefined),
+    save: (messages) => (messages.length ? use(['said'], 'readwrite', (_, said) => {
+      const blocks = new Map();
+      messages.forEach((one) => { const block = blockOf(one.id); if (!blocks.has(block)) blocks.set(block, new Map()); blocks.get(block).set(one.id, one); });
+      blocks.forEach((fresh, block) => { said.get(block).onsuccess = (e) => keep(said, block, [...(e.target.result?.list || []).filter((m) => !fresh.has(m.id)), ...fresh.values()]); });
+    }) : undefined),
     /** Takes out what is over. Once a day is enough, because what is over doesn't count anyway. */
-    sweep: (days) => (days ? use(['prints', 'said'], 'readwrite', (_, ...stores) => stores.forEach((store) => {
-      store.index('at').getAllKeys(IDBKeyRange.upperBound(since(days), true)).onsuccess = (e) => e.target.result.forEach((key) => store.delete(key));
-    })) : undefined),
+    sweep: (days) => (days ? use(['prints', 'said'], 'readwrite', (_, prints, said) => {
+      const over = IDBKeyRange.upperBound(since(days), true);
+      prints.index('at').getAllKeys(over).onsuccess = (e) => e.target.result.forEach((key) => prints.delete(key));
+      said.index('at').getAll(over).onsuccess = (e) => e.target.result.forEach(({ block, list }) => keep(said, block, list.filter((m) => m.at >= since(days))));
+    }) : undefined),
     /** The newest messages with these words, in the text or the name. @param hidden people whose messages stay out */
     async search(typed, hidden, most = 200) {
-      const found = [], not = hidden.map((n) => n.toLowerCase()), STEP = 4000;
-      const keys = await use(['said'], 'readonly', (all, said) => { said.getAllKeys().onsuccess = (e) => { all.is = e.target.result; }; });
+      const found = [], not = hidden.map((n) => n.toLowerCase()), STEP = 20;
+      const keys = await all(['said'], (said) => said.getAllKeys());
       for (let end = keys.length; end > 0 && found.length < most; end -= STEP) {
-        const some = await use(['said'], 'readonly', (all, said) => { said.getAll(IDBKeyRange.bound(keys[Math.max(0, end - STEP)], keys[end - 1])).onsuccess = (e) => { all.is = e.target.result; }; });
+        const some = (await all(['said'], (said) => said.getAll(IDBKeyRange.bound(keys[Math.max(0, end - STEP)], keys[end - 1])))).flatMap((one) => one.list);
         for (let i = some.length - 1; i >= 0 && found.length < most; i--) {
           const one = some[i];
           if ((!typed.trim() || rules.fits(one.name + ' ' + one.text, typed)) && !not.includes(one.name.toLowerCase())) found.push(one);
@@ -76,13 +90,13 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
       return found;
     },
     /** How many messages and how many prints there are. */
-    count: () => use(['said', 'prints'], 'readonly', (found, said, prints) => { found.is = [0, 0]; [said, prints].forEach((store, i) => { store.count().onsuccess = (e) => { found.is[i] = e.target.result; }; }); }),
+    count: async () => [(await all(['said'], (said) => said.getAll())).reduce((sum, one) => sum + one.list.length, 0), await all(['prints'], (prints) => prints.count())],
     /** @param all also what finds the repeats */
     clear: (all) => use(['said', 'prints'], 'readwrite', (_, said, prints) => { said.clear(); if (all) prints.clear(); }),
     /** One line for each message, the oldest first. */
     async export() {
-      const all = await use(['said'], 'readonly', (found, said) => { said.getAll().onsuccess = (e) => { found.is = e.target.result; }; }), two = (n) => String(n).padStart(2, '0');
-      return all.map(({ at, name, text }) => { const d = new Date(at * 1000); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())} ${name}: ${text.replace(/\s*\n\s*/g, ' ')}\n`; }).join('');
+      const said = (await all(['said'], (store) => store.getAll())).flatMap((one) => one.list), two = (n) => String(n).padStart(2, '0');
+      return said.map(({ at, name, text }) => { const d = new Date(at * 1000); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())} ${name}: ${text.replace(/\s*\n\s*/g, ' ')}\n`; }).join('');
     },
   };
 })();
