@@ -400,7 +400,7 @@ Nearly all of this would work better as a part of XmrBazaar. If they build somet
 
 Quite a lot, and that is not ideal. Less of it would be easier to check, and some people keep JavaScript off for good reasons.
 
-- **Every page:** only what your settings need. In the extension that is about 300 KB as it comes, its own files included, and it was 780 before. A theme that moves adds between 130 and 210 KB. The site's own: two small files, for the trollbox and its push notifications.
+- **Every page:** only what your settings need. In the extension that is about 300 KB as it comes, its own files included, and it was 780 before. A theme that moves adds between 130 and 240 KB. The site's own: two small files, for the trollbox and its push notifications.
 - **Messenger:** the same, and 9 KB that read who wrote. The site's own: all of it, because it encrypts and decrypts your chats on your device.
 - **Alerts, forum search:** none in the app, where these are Kotlin. In the extension everything is JavaScript, because browsers allow nothing else.
 - **Settings:** one page that the app and the extension share. It is not part of the site, and nothing in it comes from the internet.

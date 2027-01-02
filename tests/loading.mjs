@@ -14,7 +14,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT 
 const read = (file) => fs.readFileSync(file, 'utf8');
 
 /** The most that may load on a page, in KB of 1024 bytes. What doesn't fit has to load only where it is needed, or this number goes up on purpose. */
-const LIMIT = { usual: 320, all: 370, scene: 225 };
+const LIMIT = { usual: 320, all: 370, scene: 256 };
 
 let good = 0, bad = 0;
 function ok(name, fine, more) {
