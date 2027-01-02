@@ -15,10 +15,11 @@ on=set(names('FLAGS')); every=on|set(names('SWITCHES'))|set(names('TELLS'))
 both=sorted(every&set(app)); ok(f'{len(both)} switches are in both',len(both)>60,len(both))
 ok('and start the same way',not [k for k in both if app[k]!=(k in on)],[k for k in both if app[k]!=(k in on)])
 ok('the ones that start on are in the app',on-set(app)<={'show_count'},on-set(app)) # a number on the icon is a thing of browsers
-# new in the release after 0.1.108, as it was decided
+# new in the release after 0.1.106, as it was decided
 NEW={**dict.fromkeys('look_alikes chat_warnings review_check scam_report new_sellers fit_photos report_black quiet_socket watch_prices'.split(),True),**dict.fromkeys('hide_repeats top_only chat_plain simple_orders instant_old hide_gone hide_old hide_no_photo hide_flagged forum_daily report_cards report_page forum_link'.split(),False)}
 ok('what starts on and off is what was decided',not [k for k,v in NEW.items() if (k in on)!=v],[k for k,v in NEW.items() if (k in on)!=v])
 tells=names('TELLS'); ok(f'all {len(tells)} small texts about what the app does start off',not set(tells)&on,set(tells)&on)
+ok('the wall is up from the start','val WALL = true' in prefs)
 kept=prefs[prefs.index('"message_detail", "icon_on_alerts"')-6000:]; lost=[k for k in both if f'"{k}"' not in kept and not k.startswith('tell_')]; ok('each is in a backup of the app',not lost,lost)
 # icons
 manifest=read('app/src/main/AndroidManifest.xml'); icons=re.findall(r'^    (\w+)\((SITE|PARROT|PIRATE), "([^"]+)", R\.mipmap\.(\w+)',read(K+'AppIcon.kt'),re.M); ok('31 app icons, the ones like the website first and the pirate logo last',len(icons)==31 and [i[1] for i in icons]==['SITE']*12+['PARROT']*16+['PIRATE']*3,len(icons))

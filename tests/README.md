@@ -161,6 +161,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [The settings](../FEATURES.md#the-settings) | `settings.py`: every page in every look | `features before` |  |
 | [Keep every feature that touches my account off](../FEATURES.md#keep-every-feature-that-touches-my-account-off) | `dev.py`, `additions.py unplug` | `alerts who` |  |
 | [JavaScript-free mode](../FEATURES.md#javascript-free-mode) | `additions.py jsfree` and `colors`, `../loading.mjs` | `features pages` |  |
+| [A wall between our code and the site's](../FEATURES.md#a-wall-between-our-code-and-the-sites) | `../loading.mjs`: which files stay out there, and with what | `features wall` on Android 15 without the wall and on 17 with it, `features pages`, `looks` and `chat`, `alerts who` and `chats read` on 17. Real site: `live troll` | whether it holds for days on your phone |
 | [See what the app does](../FEATURES.md#see-what-the-app-does) | `additions.py tells` | `features pages` |  |
 | [Browser extension](../FEATURES.md#browser-extension) | all of it |  |  |
 | [Full width](../FEATURES.md#full-width) | `everyday.py look` |  |  |

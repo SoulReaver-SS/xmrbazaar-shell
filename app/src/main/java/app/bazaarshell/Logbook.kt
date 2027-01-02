@@ -121,6 +121,7 @@ object Logbook {
         return buildString {
             appendLine("XmrBazaar Shell++ ${Updates.mine(context)}, log taken out ${time(now)}, times are this phone's")
             appendLine("phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT}), web view ${WebView.getCurrentWebViewPackage()?.versionName}, Play services ${packageVersion("com.google.android.gms")}")
+            appendLine("our code on the pages: ${if (prefs.jsFree) "none, JavaScript-free mode is on" else if (Wall.isUp(prefs)) "behind the wall" else "among the site's scripts, the wall is ${if (!Wall.possible()) "not possible here" else if (Wall.failed) "down because it did not work" else "off"}"}")
             appendLine("alerts allowed: ${yes(NotificationManagerCompat.from(context).areNotificationsEnabled())}, kinds switched off in Android: ${muted.ifEmpty { listOf("none") }.joinToString()}")
             append("battery: app may run in the background: ${yes(Watchdog.isExempt(context))}, battery saver: ${yes(power.isPowerSaveMode)}")
             if (Build.VERSION.SDK_INT >= 28) {

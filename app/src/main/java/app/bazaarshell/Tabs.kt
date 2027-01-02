@@ -24,11 +24,15 @@ class Tab {
 
     /** The app's line into the page. */
     var line: JavaScriptReplyProxy? = null
-    var scripts: ScriptHandler? = null
+    var scripts = emptyList<ScriptHandler>()
     var installed: String? = null
 
-    /** Whether this web view has the line to the app, which only our code may use. */
-    var connected = false
+    /** Where our code runs in this web view, and where it finds the line to the app. NONE in JavaScript-free mode. */
+    enum class Way { NONE, AMONG, WALL }
+    var way = Way.NONE
+
+    /** A page began to load that has to say something from behind the wall. */
+    var expects = false
 
     /** Who the page is about, empty for nobody. */
     var person = ""
@@ -60,7 +64,7 @@ class Tabs(
     private val cookies: () -> String,
     private val shown: (Tab) -> Unit,
     /** For a page that was still there and didn't load. */
-    private val kept: (WebView) -> Unit,
+    private val kept: (Tab) -> Unit,
 ) {
     private val stack = ArrayList<Tab>()
     private var coming: Tab? = null
@@ -138,7 +142,7 @@ class Tabs(
             there.onResume()
             // Prices, badges and the like should not get too old, and a page from before you logged in is wrong.
             if (SystemClock.elapsedRealtime() - tab.leftAt > FRESH || tab.cookies != cookies()) there.reload()
-            else kept(there)
+            else kept(tab)
         }
         sleep(left)
         tab.web?.requestFocus()
@@ -170,7 +174,7 @@ class Tabs(
         tab.state = Bundle().also { web.saveState(it) }
         tab.web = null
         tab.line = null
-        tab.scripts = null
+        tab.scripts = emptyList()
         tab.installed = null
         frame.removeView(web)
         web.destroy()

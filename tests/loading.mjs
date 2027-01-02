@@ -246,11 +246,17 @@ for (const browser of ['brave', 'firefox']) {
 
 // ---- the app has the same rules -----------------------------------------------------------------------------------------
 {
-  const source = read(path.join(ROOT, 'app/src/main/java/app/bazaarshell/MainActivity.kt')), list = source.match(/val files = listOfNotNull\(([\s\S]*?)\n        \)/)[1];
+  const source = read(path.join(ROOT, 'app/src/main/java/app/bazaarshell/MainActivity.kt')), wall = read(path.join(ROOT, 'app/src/main/java/app/bazaarshell/Wall.kt')), list = source.match(/return listOfNotNull\(([\s\S]*?)\n        \)/)[1];
   const app = [...list.matchAll(/^\s*"([\w-]+\.js)"(\.takeIf)?/gm)].map((m) => [m[1], !!m[2]]), parts = read(path.join(ROOT, 'extension/parts.js')), here = [...parts.matchAll(/^    '([\w-]+\.js)': \{(.*)\},$/gm)].map((m) => [m[1], /needs/.test(m[2])]);
-  const among = ['map.js', 'reconnect.js', 'quiet.js', 'read.js'];
-  ok('the app loads the same files, in the same order, and the same ones only when needed', same(app.filter(([f]) => !among.includes(f)), here), [app, here]);
+  const among = ['map.js', 'reconnect.js', 'quiet.js', 'read.js'], alone = 'save.js'; // a browser saves files by itself
+  ok('the app loads the same files, in the same order, and the same ones only when needed', same(app.filter(([f]) => !among.includes(f) && f !== alone), here), [app, here]);
   ok('and these four only when needed', among.every((f) => app.some(([name, when]) => name === f && when)));
+  // With the wall, these run among the site's scripts, as in the extension, and everything else behind it.
+  const stays = [...wall.match(/val AMONG = setOf\((.*?)\)/)[1].matchAll(/"([\w-]+\.js)"/g)].map((m) => m[1]);
+  ok('the same four, the one that saves files and the one that reports errors stay out there', same(stays.slice().sort(), ['among.js', alone, ...among].sort()), stays);
+  const site = source.match(/private fun siteScript\(\): String \{([\s\S]*?)\n    \}/)[1];
+  ok('those get no line to the app, and only their own four switches', /\}\\n\}\)\(null, \$values, null\);/.test(site) && same([...site.matchAll(/\.put\("(\w+)"/g)].map((m) => m[1]), ['reconnect', 'quietSocket', 'readNow', 'map']), site);
+  for (const f of stays) ok(`${f} asks for nothing else`, [...read(path.join(ROOT, 'app/src/main/assets', f)).replace(/^\s*\/\/.*$/gm, '').matchAll(/\bprefs\.(\w+)|\b(app|theme)\./g)].every((m) => ['reconnect', 'quietSocket', 'readNow', 'map'].includes(m[1])), f);
 }
 console.log(good, 'ok', bad, 'bad');
 process.exit(bad ? 1 : 0);

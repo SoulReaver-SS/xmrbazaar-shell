@@ -96,15 +96,6 @@
   };
 
   // ---- saving files ----------------------------------------------------------------------------
-  // The messenger hands its key backup to saveAs(), which a web view cannot save. The app can.
-  function save(blob, name) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      app.postMessage('save:' + JSON.stringify({ name: String(name || 'download.txt'), data: String(reader.result).split(',')[1] || '' }));
-    };
-    reader.readAsDataURL(blob);
-  }
-  if (app) {
-    Object.defineProperty(window, 'saveAs', { configurable: true, get: function () { return save; }, set: function () { /* the site's own version */ } });
-  }
+  // What save.js caught. The app asks you where to put it, and writes nothing before that.
+  if (app) document.addEventListener('bazaarshell-save', function (e) { if (typeof e.detail === 'string') app.postMessage('save:' + e.detail); });
 })();

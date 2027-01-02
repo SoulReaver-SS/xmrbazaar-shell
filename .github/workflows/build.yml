@@ -147,7 +147,14 @@ jobs:
           "features pages 36.1 test",
           "features chat 35 test",
           "features looks 31 test",
-          "features before 35 test"
+          "features before 35 test",
+          "features wall 35 test",
+          "features wall 37.2 test",
+          "features pages 37.2 test",
+          "features looks 37.2 test",
+          "features chat 37.2 test",
+          "alerts who 37.2 test",
+          "chats read 37.2 test"
         ]
 
   # One place to look at, and the one that has to be green before a release.

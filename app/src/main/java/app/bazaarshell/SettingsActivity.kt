@@ -286,6 +286,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         prefs.pushes.let { all.put("state_pushes", JSONObject().put("came", it.came).put("pushed", it.pushed).put("missed", it.missed)) }
         all.put("state_info", JSONObject()
+            .put("wall", prefs.wall).put("wallPossible", Wall.possible()).put("wallFailed", Wall.failed).put("webView", WebView.getCurrentWebViewPackage()?.versionName.orEmpty().substringBefore('.'))
             .put("instant", InstantListener.supported()).put("serviceShown", Alerts.serviceNotificationShown(this)).put("exempt", Watchdog.isExempt(this)).put("signingUp", signingUp)
             .put("textMarksRead", prefs.textMarksRead == true).put("orderMarksRead", prefs.orderMarksRead == true)
             .put("autoReplied", prefs.lastAutoReply).put("logLines", Logbook.lines(this)).put("icon", name(icon))

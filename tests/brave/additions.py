@@ -1,4 +1,4 @@
-"""What came with the release after 0.1.108, on made up pages (made_up.py). Nothing here reaches the real site.
+"""What came with the release after 0.1.106, on made up pages (made_up.py). Nothing here reaches the real site.
 
   python additions.py small    Follow asks what to follow, the trollbox stays see-through, one line under the header, colors of the icons, the black flag
   python additions.py trollbox repeats and words that don't show, the saved chat, its search and file, what happens over time
