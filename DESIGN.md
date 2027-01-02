@@ -7,7 +7,7 @@ This is for anyone who wants to check this code, change it, or take it over. It 
 - How to install it, and its limits: [README.md](README.md)
 - How to run the tests: [tests/README.md](tests/README.md)
 
-It describes version 0.1.106 of December 2026. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
+It describes version 0.1.125 of January 2027. Please keep it true: whoever changes how something works changes the part about it here in the same commit.
 
 **Contents**
 
@@ -958,8 +958,8 @@ Please keep it that way. If the site ever says no, respect it.
 ### Build
 
 ```
-python extension/build.py 0.1.106                                   # Brave, Chrome and Firefox, into build/
-GITHUB_RUN_NUMBER=106 gradle testReleaseUnitTest assembleRelease    # the app, JDK 17, Gradle 8.11
+python extension/build.py 0.1.125                                   # Brave, Chrome and Firefox, into build/
+GITHUB_RUN_NUMBER=125 gradle testReleaseUnitTest assembleRelease    # the app, JDK 17, Gradle 8.11
 ```
 
 The number of the GitHub build is the last part of the version, and the version code. Without the signing secrets the app gets a throwaway key.
