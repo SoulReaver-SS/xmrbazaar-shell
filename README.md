@@ -28,7 +28,7 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 <p align="center">
 <img src="docs/hide.png" width="32%" align="top" alt="The question when hiding someone, with a box for everything, the trollbox, the forum, comments and reviews, their listings and private messages">
 <img src="docs/hidden.png" width="32%" align="top" alt="The list of hidden people, grouped by what is hidden of them">
-<img src="docs/profile.png" width="32%" align="top" alt="Follow, Hide and a private note on a profile">
+<img src="docs/profile.png" width="32%" align="top" alt="Follow, Hide, a private note and the button Count the reviews on a profile">
 </p>
 
 - **[Hide](FEATURES.md#hide-people):** Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.
@@ -84,7 +84,7 @@ The site has no search for its forum. The app reads the public forum once and se
 
 <p align="center">
 <img src="docs/search.png" width="32%" align="top" alt="Forum search with the best match first and the found words marked">
-<img src="docs/forum.png" width="32%" align="top" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic">
+<img src="docs/forum.png" width="32%" align="top" alt="The forum with the speech bubbles at the top, the button Search the forum, and Follow buttons next to the sections">
 <img src="docs/bbcode.png" width="32%" align="top" alt="The box for a forum post with the buttons B, U, Link, Picture and Preview above it, and the preview of the post below">
 </p>
 

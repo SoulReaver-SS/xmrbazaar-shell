@@ -387,7 +387,7 @@ Pressing Hide asks where, with a box for each place: the trollbox, forum topics 
 Follow, Hide and your private note, right on the profile and beside the seller of a listing. In a chat they are behind the ⋯ next to the name. Holding a name anywhere, or a right click on it, offers the same. In the browser's own menu that is **Follow, hide or write a note**. A switch under People takes the buttons away, and then the coin menu has them while you are on a profile.
 
 <p align="center">
-<img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide and a private note on a profile">
+<img src="docs/profile.png" width="46%" align="top" alt="Follow, Hide, a private note and the button Count the reviews on a profile">
 </p>
 
 - **Why:** So they are where you look at someone.
@@ -551,7 +551,7 @@ Hides every listing whose seller doesn't have the site's Top Seller badge. Off a
 Two speech bubbles at the top of every page, right of the bell, open the forum. They get a red dot when there is something new for you in it.
 
 <p align="center">
-<img src="docs/forum.png" width="46%" align="top" alt="The forum with the speech bubbles at the top, Follow buttons next to the sections and a red dot at a new topic">
+<img src="docs/forum.png" width="46%" align="top" alt="The forum with the speech bubbles at the top, the button Search the forum, and Follow buttons next to the sections">
 </p>
 
 - **What is new for you:** New threads in the sections you follow, and new forum posts by people you follow. Mentions and topics you subscribed to on the site stay behind the bell, where XmrBazaar puts them.
