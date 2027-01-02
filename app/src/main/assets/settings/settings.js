@@ -306,7 +306,7 @@
     };
     const option = (c) => c && setting(c.options
       ? { kind: 'choice', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, options: c.options, now: t.chosen(c), set: (v) => change(c.key, v === t.usual(c) ? null : v), extra: undo(c.key) || [], faded: c.key === 'pile_list' && !t.look().pile,
-        look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => Shell.fontOf(v) && `font-family:${Shell.fontOf(v)}` } : undefined }
+        look: c.key === 'font' ? { group: Shell.fontGroup, style: (v) => `font-family:${Shell.fontOf(v) || 'Helvetica, Arial, sans-serif'}` } : undefined }
       : { kind: 'switch', title: c.title, rests: !AS_CSS.includes(c.key) && STOPS, short: '', text: c.detail, on: t.chosen(c) !== 'off', set: (on) => change(c.key, on === (t.usual(c) !== 'off') ? null : on ? 'on' : 'off'), extra: undo(c.key) || [] }, rich);
     const part = (test) => t.choices.filter((c) => !['picture', 'picture_fit'].includes(c.key) && !(c.key === 'roam' && Math.max(innerWidth, screen.width) < 800) && test(c)).map(option), text = part((c) => !c.season);
     // A theme with this many options has them under more than one heading.

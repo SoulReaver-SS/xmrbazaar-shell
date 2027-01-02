@@ -12,7 +12,7 @@
   var ICON = '<svg class="header-nav-link-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
     '<path d="M15.500 2H3.500A1.500 1.500 0 0 0 2 3.500v13l3.500-3.200h10A1.500 1.500 0 0 0 17 11.800V3.500A1.500 1.500 0 0 0 15.500 2z"/><path d="M20.500 8A1.500 1.500 0 0 1 22 9.500V22l-3.500-3.200H10a1.500 1.500 0 0 1-1.400-1"/></svg>';
   var path = location.pathname, onForum = /^\/forum(\/|$)/.test(path);
-  var paint = prefs.paint || {}, item = null, box = null, buttons = [];
+  var paint = prefs.paint || {}, item = null, box = null, menu = null, buttons = [];
   var sheet = new CSSStyleSheet();
   sheet.replaceSync(
     '.bazaar-shell-forum-icon{position:relative}.bazaar-shell-forum-icon svg{display:inline-block}' +
@@ -27,6 +27,11 @@
     '.forum-new-topic-button.bazaar-shell-follow{margin-right:10px}.bazaar-shell-follow:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
     // Next to a title there is no button of the site, so there they are small and no row gets higher.
     '.bazaar-shell-follow.bazaar-shell-small{vertical-align:middle;margin:0 0 0 10px;padding:5px 11px;font-size:12.5px}' +
+    // Over everything on the page, like a menu of the browser.
+    '.bazaar-shell-menu{position:fixed;z-index:2147483000;box-sizing:border-box;width:max-content;min-width:170px;max-width:calc(100vw - 12px);padding:6px;border:1px solid ' + (paint.border || '#aaa') + ';border-radius:8px;' +
+      'background:' + (paint.surface || 'Canvas') + ';color:' + (paint.text || 'CanvasText') + ';box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:15px;line-height:1.3;text-align:left;text-shadow:none}' +
+    '.bazaar-shell-menu span,.bazaar-shell-menu button,.bazaar-shell-menu a{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px}.bazaar-shell-menu span{padding-bottom:7px;font-size:13px;opacity:.8}' +
+    '.bazaar-shell-menu button,.bazaar-shell-menu a{border-radius:5px;cursor:pointer}.bazaar-shell-menu :is(button,a):is(:hover,:focus-visible){outline:0;background:' + (paint.fill || '#F25C05') + ';color:' + (paint.onFill || '#fff') + '}' +
     '.bazaar-shell-news{margin:0 0 18px;padding:12px 14px;border:1px solid ' + (paint.border || '#aaa') + ';border-radius:10px}' +
     '.bazaar-shell-news div{display:flex;align-items:center;justify-content:space-between;gap:10px}.bazaar-shell-news h3{margin:0;font-size:16px}.bazaar-shell-news ul{margin:6px 0 0;padding:0;list-style:none}' +
     '.bazaar-shell-news li{padding:5px 0;overflow-wrap:anywhere}.bazaar-shell-news small{display:block;margin-left:16px;font-size:13px;opacity:.75}' +
@@ -50,6 +55,14 @@
     item = document.createElement('li');
     item.className = 'header-nav-link bazaar-shell-forum-icon';
     item.innerHTML = '<a href="/forum/" title="Forum" aria-label="Forum">' + ICON + '</a>';
+    item.firstChild.draggable = false; // or holding it would pick it up
+    item.addEventListener('contextmenu', function (e) {
+      if (!app || !news().length) return; // nothing to clear, so the browser's own menu
+      e.preventDefault();
+      openMenu();
+    });
+    // On some phones letting go after holding is a press too. That must not open the forum under the menu.
+    item.addEventListener('click', function (e) { if (menu && menu.held) e.preventDefault(); });
     // The site's own items have a space between them.
     if (bell) bell.after(' ', item); else if (signup) signup.before(item, ' '); else row.append(' ', item);
   }
@@ -93,15 +106,76 @@
     now.news = list.concat(now.news || []);
     app.postMessage('threads:' + JSON.stringify(list));
   }
-  function highest() { return listed().reduce(function (top, t) { return Math.max(top, t.id); }, now.newest || 0); }
+  /** The newest topic known here. Away from the forum no page lists any, so what is marked as new counts too, or it would be found again. */
+  function highest() {
+    return listed().map(function (t) { return t.id; }).concat((now.news || []).map(function (n) { return +n.topic || 0; })).reduce(function (top, id) { return Math.max(top, id); }, now.newest || 0);
+  }
+  function clearAll() {
+    var top = highest();
+    app.postMessage('forumclear:' + top);
+    now.newest = top;
+    now.news = [];
+    draw();
+  }
+
+  // ---- the menu of the icon ---------------------------------------------------------------------
+  // A press on the icon always opens the forum. While its dot is on, the right mouse button, the menu key or a finger that rests on it
+  // opens this instead of the browser's menu, to take the dot away without a visit.
+  function closeMenu(back) {
+    if (!menu) return;
+    menu.remove();
+    menu = null;
+    if (back === true) item.firstChild.focus();
+  }
+  function openMenu() {
+    closeMenu();
+    var count = news().length, words = document.createElement('span'), clear = document.createElement('button'), open = document.createElement('a');
+    menu = document.createElement('div');
+    menu.className = 'bazaar-shell-menu';
+    menu.held = true;
+    menu.setAttribute('role', 'menu');
+    words.textContent = count === 1 ? '1 thing is new for you' : count + ' things are new for you';
+    menu.setAttribute('aria-label', 'Forum, ' + words.textContent);
+    clear.type = 'button';
+    clear.textContent = 'Clear';
+    open.href = '/forum/';
+    open.textContent = 'Open forum';
+    [clear, open].forEach(function (one) { one.setAttribute('role', 'menuitem'); one.tabIndex = -1; });
+    words.setAttribute('role', 'presentation');
+    clear.addEventListener('click', function () { clearAll(); closeMenu(true); });
+    menu.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') (document.activeElement === clear ? open : clear).focus();
+      else if (e.key === 'Home') clear.focus();
+      else if (e.key === 'End') open.focus();
+      else if (e.key === 'Escape') closeMenu(true);
+      else { if (e.key === 'Tab') closeMenu(true); return; }
+      e.preventDefault();
+    });
+    menu.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    menu.append(words, clear, open);
+    document.body.append(menu);
+    var at = item.getBoundingClientRect(), wide = menu.offsetWidth, page = document.documentElement.clientWidth;
+    menu.style.left = Math.max(6, Math.min(page - wide - 6, (at.left + at.right - wide) / 2)) + 'px';
+    menu.style.top = at.bottom + 6 + 'px';
+    clear.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (!menu) return;
+    menu.held = false;
+    if (!menu.contains(e.target)) closeMenu();
+  }, true);
+  window.addEventListener('resize', closeMenu);
+  window.addEventListener('blur', closeMenu);
 
   /** The icon, the dots on this page, and a list of what is not on it. */
   function draw() {
     var all = news();
+    if (!all.length) closeMenu(); // cleared in another tab
     if (item) {
       item.classList.toggle('bazaar-shell-new', all.length > 0);
-      item.firstChild.title = all.length ? 'Forum, something new for you' : 'Forum';
-      item.firstChild.setAttribute('aria-label', item.firstChild.title);
+      var name = all.length ? 'Forum, something new for you' : 'Forum';
+      item.firstChild.setAttribute('aria-label', name);
+      item.firstChild.title = name + (!all.length || !app ? '' : matchMedia('(pointer:coarse)').matches ? '. Hold to clear it.' : '. Right click to clear it.');
     }
     if (!onForum) return;
     document.querySelectorAll('.bazaar-shell-dot').forEach(function (dot) { dot.remove(); });
@@ -125,7 +199,7 @@
     clear.type = 'button';
     clear.textContent = 'Clear';
     clear.title = 'Take all red dots away';
-    clear.addEventListener('click', function () { app.postMessage('forumclear:' + highest()); now.newest = highest(); now.news = []; draw(); });
+    clear.addEventListener('click', clearAll);
     head.append(title, clear);
     rest.slice(0, 20).forEach(function (n) {
       var li = document.createElement('li'), a = document.createElement('a'), by = document.createElement('small');

@@ -33,7 +33,7 @@ enum class Choice(
 ) {
     FONT("font", "Font", "Comes along, so nothing is loaded from elsewhere. Addresses, codes and keys keep the site's font.",
         listOf(
-            "site" to "As on the site", "inter" to "Plain", "literata" to "Book", "courier" to "Typewriter", "dossier" to "Dossier", "patrick" to "Handwriting", "comic" to "Comic",
+            "site" to "Helvetica, as on the site", "inter" to "Plain", "literata" to "Book", "courier" to "Typewriter", "dossier" to "Dossier", "patrick" to "Handwriting", "comic" to "Comic",
             "jetbrains" to "Code", "terminal" to "Terminal", "tech" to "Tech", "mainframe" to "Mainframe", "space" to "Space", "hardware" to "Hardware", "cyberpunk" to "Cyberpunk",
             "pixel" to "Pixels", "computer" to "Home computer", "arcade" to "Arcade", "dots" to "Dot matrix"
         ), "site"),

@@ -119,6 +119,13 @@ for(const q of ['.listings-product','.trollbox-message']){const e=document.query
     def _():
         site_at('/forum/topic/9/'); page('window.__stay=1'); p=phone.at("document.querySelector('#post_2 .forum-post-username a')"); time.sleep(.5); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); shot('person'); tap('^Hide$',0,1.5); tap('^Hide$',0,2)
         r=until("getComputedStyle(document.getElementById('post_2')).display",'none'); ok('their post is gone at once',r=='none',(r,pref('hidden'))); ok('without loading the page again',page('window.__stay')==1); ok('the others stay',shown('.forum-post')==1,shown('.forum-post'))
+    @step('holding the forum icon')
+    def _():
+        NEWS=[dict(topic=9001,title='Brand new',section='discussion',who='',page=1,post=0,thread=True,at=2),dict(topic=8,title='Old one',section='help',who='Sam',page=1,post=99,thread=False,at=1)]; ICON="document.querySelector('.bazaar-shell-forum-icon a')"; MENU="[...document.querySelectorAll('.bazaar-shell-menu>*')].map(e=>e.textContent)"
+        site_at('/',S('forum_new',json.dumps(NEWS))); ok('the icon has its dot',until("!!document.querySelector('.bazaar-shell-forum-icon.bazaar-shell-new')")); p=phone.at(ICON); sh(f'input swipe {p[0]} {p[1]} {p[0]} {p[1]} 900'); time.sleep(1.5); shot('forum_menu')
+        r=page(MENU); ok('a small menu, and the page stays',r==['2 things are new for you','Clear','Open forum'] and page('location.pathname')=='/',(r,page('location.pathname')))
+        p=phone.at("document.querySelector('.bazaar-shell-menu button')"); sh(f'input tap {p[0]} {p[1]}'); time.sleep(2); r=[page(MENU),shown('.bazaar-shell-forum-icon.bazaar-shell-new'),pref('forum_new'),page('location.pathname')]; ok('Clear takes the dot away',r[0]==[] and r[1]==0 and 'Brand new' not in str(r[2]) and r[3]=='/',r)
+        p=phone.at(ICON); sh(f'input tap {p[0]} {p[1]}'); r=until('location.pathname','/forum/'); ok('a tap opens the forum',r=='/forum/',r)
     @step('the switch')
     def _():
         site_at('/'); settings('dev'); r=inside("(()=>{const r=[...document.querySelectorAll('.row')].find(r=>r.querySelector('b')?.textContent.startsWith(%s)),i=r&&r.querySelector('input');return i&&[i.checked,i.disabled,r.textContent]})()"%json.dumps(NAME)); ok('it stands under Dev',bool(r),r); shot('dev')

@@ -555,9 +555,11 @@ Two speech bubbles at the top of every page, right of the bell, open the forum. 
 
 - **What is new for you:** New threads in the sections you follow, and new forum posts by people you follow. Mentions and topics you subscribed to on the site stay behind the bell, where XmrBazaar puts them.
 - **On the forum:** The topics it is about have a red dot, like chats with something unread. What is not on the front page stands in a short list on top. Opening a topic takes its dot away, and **Clear** takes all of them away.
+- **Without a visit:** Hold the icon, or right click it on a PC, from any page while it has its dot. A small menu says how many things are new, and **Clear** there does the same as on the forum. The next new post or thread brings the dot back. A normal press always opens the forum.
+- **The Follow buttons:** They look like the site's own. Beside New Topic they have its size, its corners and its color in every theme, filled when you follow the section and an outline when you don't.
 - **A link in the row under the search box:** Next to Map, off at first.
 - **Turning it off:** The icon, the dots, the Follow buttons and the link each have a switch under Forum.
-- **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the live forum: the icon and the buttons. The dots only in the browsers.
+- **Tested:** In Brave and Firefox on copies of the forum, and on an emulated Android 15 phone with the live forum: the icon and the buttons. The dots, the menu and the new look of the Follow buttons only in the browsers.
 - **Code:** [forum.js](app/src/main/assets/forum.js)
 
 ### Forum search
@@ -911,13 +913,13 @@ Any theme or color scheme takes a picture of yours as its background, another fo
 </p>
 
 - **Picture:** As one large picture or as a pattern, and you set how strong it shows. The app looks how bright it is and darkens it until the text on it is easy to read, more so in posts, listings and chats. A smaller copy without the photo's own details stays on your device.
-- **Fonts:** 17 of them, or as on the site, and each name in the list shows its font:
-  - Plain: Plain and Book.
+- **Fonts:** Helvetica, which the site itself comes with, or one of 17 others, and each name in the list shows its font:
+  - Plain: Helvetica, Plain and Book.
   - Writing: Typewriter, Dossier, Handwriting and Comic.
   - Hacker: Code, Terminal, Tech, Mainframe, Space, Hardware and Cyberpunk.
   - Pixels: Pixels, Home computer, Arcade and Dot matrix. The last three are hard to read when they are small.
 - **Nothing breaks in another font:** Letters get the size at which a line of text is as long as in the site's own font, and lines stay as high. So buttons, cards and menus keep their place. Addresses, keys and codes keep the site's font, so that no letter can be taken for another.
-- **Themes with a font of their own:** Green terminal, Amber terminal, Matrix and Hacker Manifesto come in Terminal. Cypherpunk 1993 comes in Mainframe, and Ring signatures in Space. Cyberpunk, Neon noir and Replicant come in Cyberpunk, and The grid, Ghost and Black wall in Hardware. Mr. Robot, Anonymous and Darknet come in Tech, The Zone in Dossier, Citizenfour in Typewriter, and Sovereign Individual and CryptoNote in Book. If you picked a font yourself, yours stays, and **As on the site** is still in the list.
+- **Themes with a font of their own:** Green terminal, Amber terminal, Matrix and Hacker Manifesto come in Terminal. Cypherpunk 1993 comes in Mainframe, and Ring signatures in Space. Cyberpunk, Neon noir and Replicant come in Cyberpunk, and The grid, Ghost and Black wall in Hardware. Mr. Robot, Anonymous and Darknet come in Tech, The Zone in Dossier, Citizenfour in Typewriter, and Sovereign Individual and CryptoNote in Book. If you picked a font yourself, yours stays, and **Helvetica, as on the site** is still in the list.
 - **Where the fonts are from:** They come with the app, and nothing is loaded from elsewhere. They are Inter, Literata, Courier Prime, Special Elite, Patrick Hand, Comic Neue, JetBrains Mono, VT323, Share Tech Mono, IBM Plex Mono, Space Mono, Tektur, Chakra Petch, Pixelify Sans, Sixtyfour, Silkscreen and Doto. Special Elite is under the Apache License 2.0 and the others under the SIL Open Font License, [see here](app/src/main/assets/fonts/LICENSE.txt).
 - **Music:** You add a file once, up to 60 MB. It plays over and over while XmrBazaar is in front, goes on from page to page, and a small button at the bottom of the page stops it. Off at first, with its own volume. There is no music in the app itself.
 - **Yours stays yours:** Pictures, cursors and music are part of no backup and no shared theme.
