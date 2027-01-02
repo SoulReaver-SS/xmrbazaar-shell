@@ -658,12 +658,12 @@ var ART = {
       c.translate(-wide / 2, -high / 2);
       const sheet = T.torn(this.scale(P.sheet.map(([x, y]) => [x * wide / (P.wide * r), y + (y > 3 ? foot : y > 2 ? foot / 2 : 0)]), r), r * 0.05, chance);
       c.save(); c.translate(r * 0.04, r * 0.07); T.shape(c, sheet); c.fillStyle = s.night ? 'rgba(0,0,0,.45)' : 'rgba(62,34,10,.3)'; c.fill(); c.restore();
-      T.shape(c, sheet); c.fillStyle = s.night ? '#A79C8D' : '#FBF5E8'; c.fill();
+      T.shape(c, sheet); c.fillStyle = s.night ? '#39323F' : '#FBF5E8'; c.fill();
       c.save(); c.clip(); c.fillStyle = 'rgba(90,60,30,.1)'; for (let i = 0; i < r * 5; i++) c.fillRect(chance() * wide, chance() * high, 1 + chance() * 4, 0.8); c.restore();
-      c.strokeStyle = s.night ? 'rgba(255,245,225,.35)' : 'rgba(255,255,255,.9)'; c.lineWidth = 1; T.shape(c, sheet); c.stroke();
+      c.strokeStyle = s.night ? 'rgba(255,245,225,.28)' : 'rgba(255,255,255,.9)'; c.lineWidth = 1; T.shape(c, sheet); c.stroke();
       if (!hole) return;
       if (below) { c.translate(1.72 * r, 5.2 * r); c.scale(1, 0.9); c.rotate(-1.48); c.scale(0.86, 0.94); } else { c.translate(P.pelt[0] * r, P.pelt[1] * r); c.rotate(0.16); c.scale(0.94, 0.86); }
-      c.save(); T.shape(c, cut); c.clip(); c.fillStyle = T.blend(s.kraft, '#1a0c02', s.night ? 0.3 : 0.06); c.fillRect(-r * 3, -r * 3, r * 6, r * 6);
+      c.save(); T.shape(c, cut); c.clip(); c.fillStyle = s.night ? '#9C7347' : T.blend(s.kraft, '#1a0c02', 0.06); c.fillRect(-r * 3, -r * 3, r * 6, r * 6);
       c.fillStyle = 'rgba(50,24,4,.22)'; for (let i = -r * 2; i < r * 2; i += Math.max(4, r * 0.16)) c.fillRect(i, -r * 3, Math.max(1, r * 0.04), r * 6);
       c.filter = `blur(${r * 0.03}px)`; c.strokeStyle = 'rgba(30,12,0,.75)'; c.lineWidth = r * 0.2; c.translate(-r * 0.03, -r * 0.06); T.shape(c, cut); c.stroke(); c.restore(); // the edge of the paper is above the cardboard
       c.fillStyle = ink; this.penned(c, this.scale(P.hole, r), r, 0.045, T, chance);
