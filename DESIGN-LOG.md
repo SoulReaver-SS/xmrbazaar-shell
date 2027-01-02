@@ -8,8 +8,6 @@ This is an app for a marketplace. What it was supposed to do is tell you that so
 
 So how did we end up in the fog? This is the story of that, in broad strokes. [DESIGN.md](DESIGN.md) says how everything works. This one says how often we were wrong first. The pictures are sketches and earlier versions from along the way, with a few of how it came out. The links lead to the changes themselves.
 
-*What is marked with a star is not in the version you can install today. It comes with the next release, and details can still change.*
-
 ---
 
 ## Guests
@@ -35,7 +33,7 @@ We [left the bell alone](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit
 
 The app's icon was a parrot. A pirate parrot, to be fair. Whenever we wanted more choice, we added a parrot, until the list was mostly one bird in different paint.
 
-So we drew other things.\* A moon. A doubloon. A neon sign. Then it got complicated, because we also wanted icons that look like the website's own logo, and this app is not official. People should see what it belongs to. They should also see that it doesn't.
+So we drew other things. A moon. A doubloon. A neon sign. Then it got complicated, because we also wanted icons that look like the website's own logo, and this app is not official. People should see what it belongs to. They should also see that it doesn't.
 
 How do you draw that?
 
@@ -61,7 +59,7 @@ After that there was no stopping it. The camels of Silk Road learned [to walk](h
 <br><em>With the monitor, and without. On the left, look at the first letter of "Browse".</em>
 </p>
 
-## The film\*
+## The film
 
 Two of the new themes, Solarpunk and Lunarpunk, come from an essay and the film somebody made of it. We had an idea for them early on. Desert plants. Solar panels. Mushrooms that glow in the dark. It was a good idea.
 
@@ -87,7 +85,7 @@ There was also a red blanket with somebody typing under it. It was open at the f
 <br><em>Our first sketch, and the blanket now.</em>
 </p>
 
-## The cats\*
+## The cats
 
 In this one, the page lies in a cardboard box, and cats have moved in.
 
@@ -109,10 +107,10 @@ And now that the dot was right, the cats were wrong. Only their eyes went after 
 
 <p align="center">
 <img src="docs/log-cats.webp" width="90%" alt="The homepage in dark purple inside a cardboard box at night. Paper cats on the edges follow a red dot with their heads, and below they are shown up close">
-<br><em>Cats at night, and the same cats up close. It comes with the next release. The listings are made up.</em>
+<br><em>Cats at night, and the same cats up close. The listings are made up.</em>
 </p>
 
-## The icicle\*
+## The icicle
 
 Christmas night had a candy cane for a pointer, and it was clumsy. We drew four others and liked the icicle. It did look a little like a paper plane. So we improved it. We gave it snow, and more icicles.
 
@@ -129,16 +127,16 @@ Our settings explained everything, at length. All of it was true, and together i
 
 So we made [a second look](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/d2052db), with short lines and small drawings, and hid it [in a corner for the curious](https://github.com/SoulReaver-SS/xmrbazaar-shell/commit/e4ef9bb). With the next release it is the one everybody starts with.
 
-Short lines need somewhere to put the rest, and that is the little question mark beside them. Then we looked at the page, and the question marks stood out more than the settings. We set them next to each other at 60 and 70 percent see-through. We took 70.\* We also added a slider, in case we are wrong about that too.
+Short lines need somewhere to put the rest, and that is the little question mark beside them. Then we looked at the page, and the question marks stood out more than the settings. We set them next to each other at 60 and 70 percent see-through. We took 70. We also added a slider, in case we are wrong about that too.
 
 <p align="center">
 <img src="docs/log-marks.webp" width="55%" alt="A question mark in a circle beside a switch, three times on light and three times on dark, fainter each time">
 <br><em>As it was, 60 percent, and 70.</em>
 </p>
 
-And once, we put small arrows behind the headings of the homepage, to show that you can press them. Nobody had asked for arrows. They are gone.\* The headings still work.
+And once, we put small arrows behind the headings of the homepage, to show that you can press them. Nobody had asked for arrows. They are gone. The headings still work.
 
-## Guessing\*
+## Guessing
 
 Some of what we built is about scams, and there the easy thing is to build something that points at people.
 
@@ -150,7 +148,7 @@ To warn you about copied names, it has to know the real ones. There was a plan f
 
 In the end it came down to one line. What tells you something is on. What hides something is off, until you turn it on.
 
-## The embarrassing part\*
+## The embarrassing part
 
 People who care about privacy like to keep JavaScript off. We add quite a lot of it. So we went through all of it, file by file, and asked each one what it was doing there.
 
@@ -160,7 +158,7 @@ It was about 780 KB. Now it is under 300, and nothing looks different.
 
 There is also a switch for those who want none of ours. We called it script-free mode, and then wondered who would read that and know which scripts. It is called JavaScript-free mode, and it says right there what stops working.
 
-## Back to the fog\*
+## Back to the fog
 
 Which leaves the wheel, the truck and the forest.
 
@@ -181,7 +179,7 @@ Then somebody asked what it looks like on a computer. A computer screen is wide,
 
 <p align="center">
 <img src="docs/log-zone-now.webp" width="90%" alt="The Zone on a phone, with the wheel, the truck and the forest below each other, and on a wide screen, where the wheel, the truck and the forest take turns">
-<br><em>How it came out, with the next release. On the right, somebody keeps refreshing. The listings are made up. Pictures: GSC Game World.</em>
+<br><em>How it came out. On the right, somebody keeps refreshing. The listings are made up. Pictures: GSC Game World.</em>
 </p>
 
 It would be nice to say that we had a method. Looking back, it is mostly the same thing over and over. We have an idea. We draw it. We add to it. Then we look at the real thing, or just look again, and take something away.
