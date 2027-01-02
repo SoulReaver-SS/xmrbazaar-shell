@@ -92,6 +92,7 @@ read.py
 who.py ONLY=people
 who.py ONLY=number
 '''.split('\n')[1:-1]
+ALONE=['chat.py saved'] # says how fast something is, so it waits until the others are done
 def picked(args):
     if 'messenger' in args: return MESSENGER
     share=next((a for a in args if re.fullmatch(r'\d+/\d+',a)),None); words=[a for a in args if a!=share]; some=[t for t in TESTS if all(any(x in t for x in w.split(',')) for w in words)]
@@ -115,7 +116,10 @@ async def main():
         port=await free.get()
         try: return await one(t,port)
         finally: free.put_nowait(port)
-    done=await asyncio.gather(*map(turn,tests)); checks=sum(g for _,g,_ in done); failed=[(t,b) for t,_,b in done if b]
+    done=await asyncio.gather(*[turn(t) for t in tests if t not in ALONE])
+    for t in tests:
+        if t in ALONE: done.append(await turn(t))
+    checks=sum(g for _,g,_ in done); failed=[(t,b) for t,_,b in done if b]
     line=f'{checks} checks in {len(done)} tests of the extension, '+(f'{len(failed)} of them failed' if failed else 'all fine'); print('\n'+line)
     if os.environ.get('GITHUB_STEP_SUMMARY'): # the page of the run says it without opening a log
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as f: f.write(f"{'❌' if failed else '✅'} {line}\n\n"+''.join(f'- **{t}**\n'+''.join(f'  - `{l[:300]}`\n' for l in b) for t,b in failed)+'\n')

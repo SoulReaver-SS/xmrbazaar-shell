@@ -35,6 +35,12 @@ async def main():
     add=lambda *all: p.js('tb.add(%s)'%json.dumps(list(all)))
     seen=lambda: p.js("[...document.querySelectorAll('.trollbox-message')].filter(e=>e.offsetHeight&&getComputedStyle(e).visibility==='visible').map(e=>+e.dataset.msgId)")
     line=lambda: p.js("(e=>e&&e.offsetHeight?e.textContent:'')(document.querySelector('#bazaar-shell-said-line'))"); press=lambda: p.js("document.querySelector('#bazaar-shell-said-line').click()")
+    async def until(f,want,seconds=5): # True, or what was there instead. A page that just loaded gets a moment
+        for _ in range(seconds*10):
+            r=await f()
+            if r==want: return True
+            await asyncio.sleep(.1)
+        return r
     async def now(): await asyncio.sleep(.45); return [await seen(),await line()]
     async def set_(**o): # while the page is open, which loads again by itself
         await p.js('window.__old=1'); await save(**o)
@@ -58,7 +64,7 @@ async def main():
         await set_(listing_words='gift card\nköln\nphone -case\n\nКАРТ'); left=['Phone case','My gift card','Lamp']
         for at in ('/search/','/'): await load(at); r=await titles(); ok(f'listings {at}: by words in the title, not your own',r==left,r)
         await load('/search/'); r=await p.js("[...document.querySelectorAll('button,a')].filter(e=>/hidden/.test(e.textContent)&&e.offsetHeight).map(e=>(e.click(),e.textContent))"); await asyncio.sleep(.3); ok('listings: the line above them shows them again',await titles()==every,[r,await titles()])
-        await set_(listing_words='gift'); ok('listings: words taken out bring theirs back',await titles()==['Köln mug','Phone','Phone case','карта мира','My gift card','Lamp'],await titles()); await set_(listing_words=None); ok('listings: and an empty list all of them',await titles()==every,await titles())
+        await set_(listing_words='gift'); r=await until(titles,['Köln mug','Phone','Phone case','карта мира','My gift card','Lamp']); ok('listings: words taken out bring theirs back',r is True,r); await set_(listing_words=None); r=await until(titles,every); ok('listings: and an empty list all of them',r is True,r)
     if what=='repeats':
         AD='Selling gift cards, 10% off! Write me'; A=[m(1,'Ann',AD),m(2,'Bob','gm'),m(3,'Bob','Is anyone from Lisbon here?'),m(4,'Ann','SELLING  gift cards 10% off,\nwrite me \U0001f525'),m(5,'Cy',AD),m(6,'Bob','gm'),m(7,'Ann',AD.replace('10','20')),m(8,'Me',AD,True),m(9,'Me',AD,True),m(10,'ANN',AD)]
         show=[1,2,3,5,6,7,8,9]; box(*A); await load(); r=await now(); ok('off at first',r==[list(range(1,11)),''],r)
@@ -101,7 +107,8 @@ async def main():
         # 100,000 messages: time, room and memory
         await w.js("globalThis.big=async(n)=>{const W='monero coffee radio laptop seeds honey Lisbon trade escrow wallet node coin market stamp letter paper'.split(' '),t0=Math.floor(Date.now()/1000)-n*5;for(let i=0;i<n;i+=5000){const some=Array.from({length:5000},(_,j)=>{const k=i+j;return {id:k+1,at:t0+k*5,name:'user'+k%900,text:Array.from({length:6+k%12},(_,x)=>W[(k*7+x*x*3)%16]).join(' ')+' '+k}});await Shell.chat.save(some);await Shell.chat.repeats(some.map(m=>[m.id,rules.print(m.name,m.text)]),0)}};globalThis.timed=async(f)=>{const t=performance.now();await f();return Math.round(performance.now()-t)};0")
         heap=lambda: w.cmd('Runtime.getHeapUsage'); await save(chat_keep=0,chat_plain=True,hide_repeats=True); await w.cmd('HeapProfiler.collectGarbage'); h0=(await heap())['usedSize']; await w.js('big(100000)'); await w.cmd('HeapProfiler.collectGarbage'); h1=(await heap())['usedSize']; room=await w.js('navigator.storage.estimate().then(e=>e.usage)')
-        r={k:await w.js(f'timed(()=>{e})') for k,e in {'a page with 90 messages':"Shell.chat.repeats(Array.from({length:90},(_,i)=>[i+1,i*7919+5]),7)",'search coffee':"Shell.chat.search('coffee',[])",'search a word nobody wrote':"Shell.chat.search('zebra',[])",'file':"Shell.chat.export()"}.items()}; print('     100,000 messages:',r,f'ms, {room/1e6:.0f} MB on disk, {(h1-h0)/1e6:+.1f} MB in memory afterwards'); ok('100,000 messages: a page waits under 0.1 seconds, a search under 2, and nothing stays in memory',r['a page with 90 messages']<100 and max(r.values())<2000 and h1-h0<5e6,[r,h0,h1])
+        # Each three times, and the middle one counts, because the browser still tidies up behind 100,000 messages.
+        r={k:sorted([await w.js(f'timed(()=>{e})') for _ in range(3)])[1] for k,e in {'a page with 90 messages':"Shell.chat.repeats(Array.from({length:90},(_,i)=>[i+1,i*7919+5]),7)",'search coffee':"Shell.chat.search('coffee',[])",'search a word nobody wrote':"Shell.chat.search('zebra',[])",'file':"Shell.chat.export()"}.items()}; print('     100,000 messages:',r,f'ms, {room/1e6:.0f} MB on disk, {(h1-h0)/1e6:+.1f} MB in memory afterwards'); ok('100,000 messages: a page waits under 0.1 seconds, a search under 2, and nothing stays in memory',r['a page with 90 messages']<100 and max(r.values())<2000 and h1-h0<5e6,[r,h0,h1])
         box(*[m(200000+i,'Ann',f'message number {i} about something') for i in range(90)]); await load(wait=1.2); r=await now(); ok('100,000 messages: the page shows its 90',len(r[0])==90,len(r[0]))
     if what=='alerts':
         await w.js('globalThis.shown=[];{const o=chrome.notifications.create.bind(chrome.notifications);chrome.notifications.create=(id,a)=>{shown.push([id,a.title,a.message]);return o(id,a)}};0')
