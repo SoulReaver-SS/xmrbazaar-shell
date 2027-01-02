@@ -51,6 +51,7 @@ object Alerts {
     private const val CHANNEL_FORUM = "forum"
     private const val CHANNEL_LISTINGS = "listings"
     private const val CHANNEL_FOLLOWED = "followed"
+    private const val CHANNEL_SAID = "said"
     private const val CHANNEL_THREADS = "threads"
     private const val CHANNEL_WORDS = "words"
     private const val CHANNEL_OTHER = "other"
@@ -92,6 +93,7 @@ object Alerts {
             Triple(CHANNEL_LISTINGS, "New listings and prices", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_FOLLOWED, "Forum posts by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_THREADS, "New forum threads", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple(CHANNEL_SAID, "Trollbox messages by people you follow", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_WORDS, "Words you watch for on the forum and in the trollbox", NotificationManager.IMPORTANCE_DEFAULT),
             Triple(CHANNEL_OTHER, "Everything else", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { (id, name, importance) -> manager.createNotificationChannel(NotificationChannel(id, name, importance)) }
@@ -685,6 +687,15 @@ object Alerts {
     fun fromTrollbox(context: Context, said: ChatStore.Said) =
         show(context, CHANNEL_WORDS, "trollbox:${said.id}".hashCode(), "${said.name} in the trollbox", said.text, TROLLBOX)
 
+    /** One alert for each person you follow there. While it is still there, what they say next goes below. */
+    fun fromTrollbox(context: Context, name: String, texts: List<String>) {
+        val id = "trollbox:by:$name".hashCode()
+        val old = context.getSystemService(NotificationManager::class.java).activeNotifications.find { it.id == id }
+            ?.notification?.extras?.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT)?.lines().orEmpty()
+        val all = (old + texts.map { it.replace(Regex("\\s+"), " ").trim() }).takeLast(5)
+        show(context, CHANNEL_SAID, id, "$name in the trollbox", all.joinToString("\n"), TROLLBOX, short = all.last())
+    }
+
     /** Looks for forum posts of people you follow or with words you watch for, and for new threads in the sections you follow. Returns how many there are. */
     private suspend fun checkForum(context: Context, prefs: Prefs): Int {
         val people = prefs.followedFor(Prefs.Follow.FORUM)
@@ -848,7 +859,7 @@ object Alerts {
         CHANNEL_MESSAGES -> "$SITE/messenger/"
         CHANNEL_LISTINGS -> "$SITE/whats-new/"
         CHANNEL_FOLLOWED, CHANNEL_THREADS -> "$SITE/forum/"
-        CHANNEL_WORDS -> TROLLBOX
+        CHANNEL_WORDS, CHANNEL_SAID -> TROLLBOX
         else -> "$SITE/notifications/"
     }
 

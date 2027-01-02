@@ -25,7 +25,7 @@ object Trollbox {
             try {
                 val from = JSONObject(data)
                 from.optJSONArray("hits")?.let { hits ->
-                    val found = hits.rows().map { Hit(ChatStore.Said(it.getLong(0), 0, it.getString(1).take(40), it.getString(2).take(500)), it.getLong(3)) }
+                    val found = hits.rows().map { Hit(ChatStore.Said(it.getLong(0), it.optLong(4), it.getString(1).take(40), it.getString(2).take(500)), it.getLong(3)) }
                     alert(context, prefs, found, seen = from.optBoolean("front"), newest = from.optLong("newest"))
                 }
                 if (prefs.keepChat) from.optJSONArray("save")?.let { all ->
@@ -55,10 +55,28 @@ object Trollbox {
 
     private class Hit(val said: ChatStore.Said, val print: Long)
 
-    /** Reads what is new in the trollbox, saves it if you want that, and alerts about words you watch for. Returns how many there were. */
+    enum class Why { PERSON, WORD }
+
+    /**
+     * Why a message is worth an alert, the strongest reason first: who wrote it, then a word in it. whyTold() in the extension is the same.
+     * @param first the first look. Then only what someone said after you ticked the trollbox for them counts
+     * @param people who you follow there, by their names in small letters, with the time in seconds you ticked it, 0 when that is not known
+     * @param not words you hide there
+     */
+    fun why(said: ChatStore.Said, first: Boolean, people: Map<String, Long>, words: List<String>, not: List<String>): Why? {
+        fun any(lines: List<String>) = lines.any { WordList.fits(said.text, it, whole = true) }
+        val since = people[said.name.lowercase()]
+        return when {
+            since == null && words.isEmpty() || any(not) -> null
+            since != null && said.at >= since && (!first || since > 0) -> Why.PERSON
+            !first && any(words) -> Why.WORD
+            else -> null
+        }
+    }
+
+    /** Reads what is new in the trollbox, saves it if you want that, and alerts about people you follow and words you watch for. Returns how many there were. */
     suspend fun check(context: Context, prefs: Prefs): Int {
-        val words = prefs.searchesFor(Prefs.Where.TROLLBOX)
-        if (words.isEmpty()) {
+        if (prefs.searchesFor(Prefs.Where.TROLLBOX).isEmpty() && prefs.followedFor(Prefs.Follow.TROLLBOX).isEmpty()) {
             prefs.chatNewest = null // start fresh next time, instead of alerting about everything since
             prefs.lastChat = 0
             return 0
@@ -78,22 +96,26 @@ object Trollbox {
         return lock.withLock {
             withContext(Dispatchers.IO) { if (prefs.keepChat) ChatStore.of(context).save(fresh) }
             prefs.log("trollbox as a guest: ${fresh.size} new messages, read in ${read - now} ms${if (prefs.keepChat) ", saved in ${System.currentTimeMillis() - read} ms" else ""}")
-            val hits = if (known == null) emptyList() else fresh.filter { one ->
-                one.name != prefs.username && words.any { WordList.fits(one.text, it, whole = true) } && prefs.trollboxWords.none { WordList.fits(one.text, it, whole = true) }
-            }
-            val told = alert(context, prefs, hits.map { Hit(it, WordList.print(it.name, it.text)) }, seen = false, newest = fresh.lastOrNull()?.id ?: 0)
+            val told = alert(context, prefs, fresh.filter { it.name != prefs.username }.map { Hit(it, WordList.print(it.name, it.text)) }, seen = false, newest = fresh.lastOrNull()?.id ?: 0)
             fresh.lastOrNull()?.let { prefs.chatNewest = maxOf(it.id, prefs.chatNewest ?: 0) }
             told
         }
     }
 
     /**
+     * @param all what is new, whether it is worth an alert or not
      * @param seen you had the box open in front of you, so there is nothing to tell
      * @param newest the newest message anyone knows of now, for when this is the first look
      */
-    private fun alert(context: Context, prefs: Prefs, hits: List<Hit>, seen: Boolean, newest: Long): Int {
+    private fun alert(context: Context, prefs: Prefs, all: List<Hit>, seen: Boolean, newest: Long): Int {
         if (!prefs.alertsOn) return 0
-        val known = prefs.chatNewest ?: return 0.also { if (newest > 0) prefs.chatNewest = newest }
+        val known = prefs.chatNewest
+        if (known == null && newest > 0) prefs.chatNewest = newest
+        val since = prefs.chatSince
+        val people = prefs.followedFor(Prefs.Follow.TROLLBOX).associate { name -> name.lowercase().let { it to (since[it] ?: 0L) } }
+        val words = prefs.searchesFor(Prefs.Where.TROLLBOX)
+        val not = prefs.trollboxWords
+        val byPerson = LinkedHashMap<String, MutableList<String>>()
         val told = prefs.chatTold.toMutableList()
         val repeats = prefs.hideRepeats
         var count = 0
@@ -101,8 +123,13 @@ object Trollbox {
         var hides = 0
         var twice = 0
         var onScreen = 0
-        for ((said, print) in hits.map { it.said to it.print }.sortedBy { it.first.id }) {
-            if (said.id <= known || told.any { it.first == said.id }) {
+        var over = 0
+        for (hit in all.sortedBy { it.said.id }) {
+            val said = hit.said
+            val print = hit.print
+            val at = if (seen) said.at + 59 else said.at // a page only knows the minute, and what you saw is never news
+            val reason = why(said.copy(at = at), first = known == null, people, words, not) ?: continue
+            if (known != null && said.id <= known || told.any { it.first == said.id }) {
                 old++
                 continue
             }
@@ -113,14 +140,22 @@ object Trollbox {
             val again = repeats && print != 0L && (told.any { it.second == print } || ChatStore.of(context).isRepeat(said.id, print, prefs.chatDays))
             told += said.id to print
             if (seen) onScreen++ else if (again) twice++
-            if (seen || again || count >= 5) continue
-            Alerts.fromTrollbox(context, said)
-            count++
+            if (seen || again) continue
+            val more = byPerson[said.name].takeIf { reason == Why.PERSON }
+            when {
+                more != null -> more += said.text
+                count >= 5 -> over++
+                else -> {
+                    if (reason == Why.PERSON) byPerson[said.name] = mutableListOf(said.text) else Alerts.fromTrollbox(context, said)
+                    count++
+                }
+            }
         }
+        byPerson.forEach { (name, texts) -> Alerts.fromTrollbox(context, name, texts) }
         prefs.chatTold = told
         prefs.held(
-            "words in the trollbox", "told already" to old, "by people you hide there" to hides, "on your screen" to onScreen, "a repeat" to twice,
-            "more than fit in one go" to hits.size - old - hides - onScreen - twice - count,
+            "in the trollbox", "told already" to old, "by people you hide there" to hides, "on your screen" to onScreen, "a repeat" to twice,
+            "more than fit in one go" to over,
         )
         return count
     }

@@ -20,6 +20,8 @@ None of them logs in to XmrBazaar or sends anything there. Accounts, messages, o
 | by hand, **the real site** | whether the pages of xmrbazaar.com are still built the way the code expects | says so, with an overview of pictures |
 | on your own PC | the same browser tests, also in Firefox | says so by itself |
 
+**After a small change** run only the tests it touches. [The table below](#every-feature-and-its-test) names them for each feature, and `all.py` takes those names, like `python tests/brave/all.py everyday,chat`. The full round is for once before a release.
+
 You can run all of it in your own copy: fork the repository and open **Actions**.
 
 - [same.py](same.py) compares the app with the extension: every switch starts the same way in both and is part of a backup, all icons are there, the list in FEATURES is the one in the code, and every feature stands in [the table below](#every-feature-and-its-test).
@@ -106,7 +108,7 @@ Names with a part are in [brave](brave) for the browser and in [phone](phone) fo
 | [Instant messages](../FEATURES.md#instant-messages) | `../instant.mjs` | `alerts instant`, and `alerts asleep` in Android's deep sleep, both with each way of staying connected | battery use, and whether the connection holds while a real phone sleeps for hours, once with each way |
 | [Auto reply](../FEATURES.md#auto-reply) |  | unit tests for its rules | everything else, because it writes to real people |
 | [Words you watch for](../FEATURES.md#words-you-watch-for) | `chat.py alerts`, `additions.py words` | `features chat` |  |
-| [Follow people](../FEATURES.md#follow-people) | `alerts.py`, `everyday.py follow`, `additions.py small` | real site: `live follow` |  |
+| [Follow people](../FEATURES.md#follow-people) | `alerts.py`, `everyday.py follow`, `chat.py people`, `additions.py small` | `features chat`, real site: `live follow` |  |
 | [New forum threads](../FEATURES.md#new-forum-threads) | `alerts.py`, `everyday.py forum` | unit tests |  |
 | [Price drops on your wishlist](../FEATURES.md#price-drops-on-your-wishlist) | `alerts.py` | unit tests | with a real account |
 | [Home screen widget](../FEATURES.md#home-screen-widget) |  |  | all of it |

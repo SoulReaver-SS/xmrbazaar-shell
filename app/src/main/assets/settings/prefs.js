@@ -27,10 +27,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   ];
   const EVERYWHERE = PLACES.map((p) => p.id), FOLLOWED = ['forum', 'listings']; // what following someone tells you about
   const shown = (place) => place + '_shown';
-  /** What following someone tells you about. Everyone you follow counts for all of it, except the ones on the list of that name. */
+  /** What following someone tells you about. Everyone you follow counts for it, except the ones on its list. With picked it is the other way
+   *  around: only the ones on the list. That is for what came later, so that nobody hears more from people they follow already. */
   const FOLLOWS = [
-    { id: 'listings', not: 'follow_not_listings', title: 'New listings', inText: 'listings', does: 'post a new listing', detail: 'When they offer something new.' },
-    { id: 'forum', not: 'follow_not_forum', title: 'Forum posts', inText: 'forum posts', does: 'write on the forum', detail: 'When they start a topic or write in one. Comments on listings are not included.' },
+    { id: 'listings', names: 'follow_not_listings', title: 'New listings', inText: 'listings', does: 'post a new listing', detail: 'When they offer something new.' },
+    { id: 'forum', names: 'follow_not_forum', title: 'Forum posts', inText: 'forum posts', does: 'write on the forum', detail: 'When they start a topic or write in one. Comments on listings are not included.' },
+    { id: 'trollbox', names: 'follow_trollbox', picked: true, title: 'Trollbox messages', inText: 'trollbox messages', does: 'write in the trollbox', detail: 'These come with the next check.' },
   ];
   /** Where words can be watched for. Words from before there were places are about listings only. */
   const WHERE = [
@@ -43,7 +45,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   /** The parts of the site that can go as wide as the window. */
   const WIDE = [['home', 'Homepage'], ['search', 'Search and categories'], ['user', 'Profiles'], ['listing', 'Offers'], ['forum', 'Forum']];
   const LOOKS = ['pictures', 'text', 'office', 'setup', 'desktop', 'handheld'], SIDES = ['left', 'middle', 'right'];
-  const TEXTS = ['forum_sections', 'wide', 'trollbox_place', 'settings_look', ...FOLLOWS.map((f) => f.not), 'theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'trollbox_words', 'listing_words', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
+  const TEXTS = ['forum_sections', 'wide', 'trollbox_place', 'settings_look', ...FOLLOWS.map((f) => f.names), 'theme', 'theme_changes', 'theme_copies', 'schedule', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'trollbox_words', 'listing_words', 'followed', 'hidden', ...EVERYWHERE.map(shown), 'notes', 'replies', 'auto_reply_text', 'no_photo'];
   /** Pictures for listings that have none. The first is how it comes, the last is the site's own gray picture. */
   const NO_PHOTO = ['mini_dark', 'mini_light', 'dark', 'light', 'cameras', 'cameras_dark', 'black', 'static', 'site'];
   const YOURS = [...SWITCHES, ...Object.keys(NUMBERS), ...TEXTS];
@@ -88,7 +90,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     /** Days, 0 is forever. */
     get chatDays() { return CHAT_DAYS.includes(this.raw.chat_keep) ? this.raw.chat_keep : 7; }
     /** What repeats.js takes. */
-    get chat() { return { repeats: this.on('hide_repeats'), words: this.lines('trollbox_words'), save: this.on('chat_plain'), watch: this.alertsOn ? this.searchesFor('trollbox') : [] }; }
+    get chat() { return { repeats: this.on('hide_repeats'), words: this.lines('trollbox_words'), save: this.on('chat_plain'), watch: this.alertsOn ? this.searchesFor('trollbox') : [], follows: this.alertsOn && this.followedFor('trollbox').length > 0 }; }
     isHidden(name) { return this.hidden.some((n) => same(n, name)); }
     hiddenIn(place) { const still = this.lines(shown(place)); return this.hidden.filter((n) => !still.some((o) => same(o, n))); }
     isHiddenIn(name, place) { return this.hiddenIn(place).some((n) => same(n, name)); }
@@ -98,8 +100,8 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     get hiddenByPlace() { return Object.fromEntries(EVERYWHERE.map((place) => [place, this.hiddenIn(place)])); }
     isFollowed(name) { return this.followed.some((n) => same(n, name)); }
     /** What you get about someone you follow. follow_forum was one switch for everyone, up to version 0.1.98. */
-    followsFor(name) { return !this.isFollowed(name) ? [] : FOLLOWS.filter((f) => (f.id !== 'forum' || this.picked('follow_forum')) && !this.lines(f.not).some((n) => same(n, name))).map((f) => f.id); }
-    /** Everyone whose new listings, or forum posts, you get. */
+    followsFor(name) { return !this.isFollowed(name) ? [] : FOLLOWS.filter((f) => (f.id !== 'forum' || this.picked('follow_forum')) && this.lines(f.names).some((n) => same(n, name)) === !!f.picked).map((f) => f.id); }
+    /** Everyone whose new listings, forum posts or trollbox messages you get. */
     followedFor(what) { return this.followed.filter((n) => this.followsFor(n).includes(what)); }
     /** The forum's sections whose new threads you get, as in its addresses. A * is all of them, and then a - takes one out. */
     get sections() { return this.lines('forum_sections'); }
@@ -167,12 +169,12 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
   });
   Shell.setHidden = async (name, places) => {
     const s = await Shell.load();
-    await Shell.save({ ...hiding(s, name, places), state_quiet: null, ...(FOLLOWED.every((p) => places.includes(p)) ? { followed: listed(s, 'followed', name, false) } : {}) });
+    await Shell.save({ ...hiding(s, name, places), state_quiet: null, ...(FOLLOWED.every((p) => places.includes(p)) && (places.includes('trollbox') || !s.followsFor(name).includes('trollbox')) ? { followed: listed(s, 'followed', name, false) } : {}) });
   };
   Shell.unhideAll = () => Shell.save(Object.fromEntries(['hidden', 'state_quiet', ...EVERYWHERE.map(shown)].map((key) => [key, null])));
   Shell.setFollowed = async (name, follow) => {
     const s = await Shell.load();
-    await Shell.save({ followed: listed(s, 'followed', name, follow), ...(follow ? {} : Object.fromEntries(FOLLOWS.map((f) => [f.not, listed(s, f.not, name, false)]))),
+    await Shell.save({ followed: listed(s, 'followed', name, follow), ...(follow ? {} : Object.fromEntries(FOLLOWS.map((f) => [f.names, listed(s, f.names, name, false)]))),
       ...(follow && s.isHidden(name) ? hiding(s, name, whenFollowed(s.placesHidden(name))) : {}) });
   };
   /** @param what of FOLLOWS. None stops following them. */
@@ -180,8 +182,10 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     await Shell.setFollowed(name, what.length > 0);
     if (!what.length) return;
     const s = await Shell.load(), off = !s.picked('follow_forum'); // the old switch turns into a choice for each person
-    await Shell.save({ follow_forum: null, ...Object.fromEntries(FOLLOWS.map((f) => [f.not,
-      [...(f.id === 'forum' && off ? s.followed : s.lines(f.not)).filter((n) => !same(n, name)), ...(what.includes(f.id) ? [] : [name])].join('\n')])) });
+    const since = { ...s.raw.state_chat_since }, key = name.toLowerCase(); // what they said in the trollbox before that is not news
+    if (!what.includes('trollbox')) delete since[key]; else if (!s.followsFor(name).includes('trollbox')) since[key] = Math.floor(Date.now() / 1000);
+    await Shell.save({ follow_forum: null, state_chat_since: since, ...Object.fromEntries(FOLLOWS.map((f) => [f.names,
+      [...(f.id === 'forum' && off ? s.followed : s.lines(f.names)).filter((n) => !same(n, name)), ...(what.includes(f.id) === !!f.picked ? [name] : [])].join('\n')])) });
   };
   /** @param old the line as it was, empty for a new one @param line what it is now, empty deletes it @param where the places it counts in */
   Shell.setWords = async (old, line, where) => {
@@ -191,6 +195,10 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     await Shell.save({ searches: all.join('\n') || null, words_not_listings: list('words_not_listings', !where.includes('listings')), words_forum: list('words_forum', where.includes('forum')), words_trollbox: list('words_trollbox', where.includes('trollbox')) });
   };
   Shell.whereText = (where) => WHERE.filter((w) => where.includes(w.id)).map((w, i) => (i ? w.title.toLowerCase() : w.title)).join(', ');
+  /** What is ticked in the question about someone you don't follow yet. */
+  Shell.followsFirst = FOLLOWS.filter((f) => !f.picked).map((f) => f.id);
+  /** For what happens now: "post a new listing, write on the forum or write in the trollbox". */
+  Shell.followsDo = (what) => FOLLOWS.filter((f) => what.includes(f.id)).map((f) => f.does).join(', ').replace(/, ([^,]*)$/, ' or $1');
   Shell.followsText = (what) => (what.length ? FOLLOWS.filter((f) => what.includes(f.id)).map((f) => f.inText).join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Nothing');
   /** @param id of a section, or * for the whole forum */
   Shell.setSection = async (id, on) => {
@@ -290,7 +298,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
         /^(\*|-?[a-z0-9-]{1,60})?(\n(\*|-?[a-z0-9-]{1,60}))*$/.test(from.forum_sections ?? '') && (from.remind_every ?? 0) >= 0 && [0, 1, 2].includes(from.message_detail ?? 0) &&
         CHAT_DAYS.includes(from.chat_keep ?? 7) && ['words_not_listings', 'words_forum', 'words_trollbox', 'trollbox_words', 'listing_words'].every((k) => String(from[k] || '').split('\n').every((l) => l.length <= 500)) &&
         ['listings_every', 'forum_every', 'prices_every', 'chat_every', 'backup_every'].every((k) => !(k in from) || (k === 'backup_every' && from[k] === 0) || (from[k] >= 15 && from[k] <= 1440)) &&
-        ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...FOLLOWS.map((f) => f.not), ...EVERYWHERE.map(shown)].every(names) &&
+        ['quiet_from', 'quiet_to'].every((k) => !(k in from) || minute(from[k])) && ['hidden', 'followed', ...FOLLOWS.map((f) => f.names), ...EVERYWHERE.map(shown)].every(names) &&
         all('replies', [], (r) => typeof r === 'string') && all('notes', {}, (n) => typeof n.name === 'string' && NAME.test(n.name) && typeof n.text === 'string') &&
         all('schedule', [], (s) => minute(s.from) && minute(s.to) && s.days in Shell.schedule.DAYS && Number.isInteger(s.speed) && s.speed >= -1 && s.speed <= 60) &&
         all('theme_changes', {}, (c) => isObject(c) && Object.values(c).every((v) => typeof v === 'string')) &&

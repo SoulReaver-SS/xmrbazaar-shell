@@ -554,7 +554,8 @@ class MainActivity : AppCompatActivity() {
             .put("old", prefs.hideOld)
             .put("listingWords", JSONArray(prefs.listingWords))
             .put("chat", JSONObject().put("repeats", prefs.hideRepeats).put("words", JSONArray(prefs.trollboxWords)).put("save", prefs.keepChat)
-                .put("watch", JSONArray(if (prefs.alertsOn) prefs.searchesFor(Prefs.Where.TROLLBOX) else emptyList<String>())))
+                .put("watch", JSONArray(if (prefs.alertsOn) prefs.searchesFor(Prefs.Where.TROLLBOX) else emptyList<String>()))
+                .put("follows", prefs.alertsOn && prefs.followedFor(Prefs.Follow.TROLLBOX).isNotEmpty()))
             .put("bare", prefs.hideNoPhoto)
             .put("flagged", prefs.hideFlagged)
             .put("newListing", prefs.hideNewListing)
@@ -649,7 +650,7 @@ class MainActivity : AppCompatActivity() {
             "names.js".takeIf { prefs.lookAlikes },
             "safety.js".takeIf { prefs.chatWarnings || prefs.reviewCheck || prefs.scamReport },
             "trollbox.js",
-            "repeats.js".takeIf { prefs.hideRepeats || prefs.keepChat || prefs.trollboxWords.isNotEmpty() || prefs.alertsOn && prefs.searchesFor(Prefs.Where.TROLLBOX).isNotEmpty() },
+            "repeats.js".takeIf { prefs.hideRepeats || prefs.keepChat || prefs.trollboxWords.isNotEmpty() || prefs.alertsOn && (prefs.searchesFor(Prefs.Where.TROLLBOX).isNotEmpty() || prefs.followedFor(Prefs.Follow.TROLLBOX).isNotEmpty()) },
             "drafts.js".takeIf { prefs.keepDrafts },
             "listing.js".takeIf { prefs.keepPhotos || prefs.fitPhotos },
             "photos.js".takeIf { prefs.noPhoto != "site" },
@@ -746,7 +747,7 @@ class MainActivity : AppCompatActivity() {
     private fun askAbout(name: String) {
         val follows = prefs.followsFor(name)
         val choices = mutableListOf(
-            if (follows.isEmpty()) Sheet.Item("Follow", "Alerts you when they post a new listing or write on the forum.", R.drawable.ic_star) to { askWhatToFollow(name) }
+            if (follows.isEmpty()) Sheet.Item("Follow", "Alerts you when they post a new listing, write on the forum or write in the trollbox. You pick which.", R.drawable.ic_star) to { askWhatToFollow(name) }
             else Sheet.Item("Unfollow", "No more alerts about what they post.", R.drawable.ic_star) to { setFollows(name, emptySet()) },
             Sheet.Item("Private note", prefs.noteOn(name)?.text.orEmpty().take(120).ifEmpty { "Only you can read it. Shows on their profile, listings and chat." }, R.drawable.ic_page) to { editNote(name) },
         )
@@ -781,7 +782,7 @@ class MainActivity : AppCompatActivity() {
     private fun askWhatToFollow(name: String) {
         val all = Prefs.Follow.entries
         val before = prefs.followsFor(name)
-        val picked = (if (before.isEmpty()) all else before).toMutableSet() // someone new starts with everything ticked
+        val picked = before.ifEmpty { Prefs.Follow.FIRST }.toMutableSet()
         var main: Button? = null
         val space = (18 * resources.displayMetrics.density).toInt()
         val boxes = LinearLayout(this).apply {
@@ -815,7 +816,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 what.isEmpty() -> "You no longer follow $name"
                 !prefs.alertsOn -> "Following $name. Turn on alerts in the app settings to hear from them."
-                else -> "Following $name. You get an alert when they ${Prefs.Follow.entries.filter { it in what }.joinToString(" or ") { it.does }}."
+                else -> "Following $name. You get an alert when they ${Prefs.Follow.does(what)}."
             } + if (what.isNotEmpty() && prefs.isHidden(name)) " What you hide of them stays hidden, without alerts." else ""
         )
     }

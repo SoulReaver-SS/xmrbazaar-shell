@@ -506,9 +506,10 @@ function around(text, lines, most) {
 }
 
 // ---- the trollbox ------------------------------------------------------------------------------------------
-// A word you watch for can also be said there. So a check asks for the newest messages, the way the site's own page does as a guest:
+// A word you watch for can also be said there, and someone you follow can write there. So a check asks for the newest messages, the way the site's own page does as a guest:
 // it says nothing about you. And repeats.js on a page hands on what it sees, so with the site open you hear of it at once.
 // state_chat_newest: number of the newest message the checks know. state_chat_told: [[number, print]] you were told about or saw on the page.
+// state_chat_since: {name in small letters: seconds}, when you ticked the trollbox for someone. What they said before is not news.
 const TROLLBOX = SITE + '/#trollbox'; // trollbox.js opens the box there
 /** The messages since the one you know, the oldest first. After a long break that can take a few more questions. @param known null asks once, to learn where things are */
 async function trollbox(known) {
@@ -534,37 +535,51 @@ async function trollbox(known) {
   return [...found.values()].filter((m) => known === null || m.id > known).sort((a, b) => a.id - b.id);
 }
 async function trollboxWords(s, now, speed, me) {
-  const words = s.searchesFor('trollbox');
-  if (!words.length) { await remember({ chat_newest: null, chat: null }); return 0; } // starts fresh next time
+  if (!s.searchesFor('trollbox').length && !s.followedFor('trollbox').length) { await remember({ chat_newest: null, chat: null }); return 0; } // starts fresh next time
   if (!Shell.schedule.isDue(now, await state('chat', 0), s.number('chat_every'), speed)) return 0;
   await remember({ chat: now }); // first, so a trollbox that fails is not asked again at every check
   const known = await state('chat_newest'), from = Date.now(), fresh = await trollbox(known), read = Date.now();
   if (s.on('chat_plain')) await Shell.chat.save(fresh);
   await Shell.log(`trollbox as a guest: ${fresh.length} new messages, read in ${read - from} ms${s.on('chat_plain') ? `, saved in ${Date.now() - read} ms` : ''}`);
-  const any = (m, lines) => lines.some((l) => rules.fits(m.text, l, true)), hits = known === null ? [] : fresh.filter((m) => m.name !== me && any(m, words) && !any(m, s.lines('trollbox_words')));
-  const told = await inTurn(() => tellTrollbox(s, hits.map((m) => [m.id, m.name, m.text, rules.print(m.name, m.text)]), false, fresh.at(-1)?.id));
+  const told = await inTurn(() => tellTrollbox(s, fresh.filter((m) => m.name !== me).map((m) => [m.id, m.name, m.text, rules.print(m.name, m.text), m.at]), false, fresh.at(-1)?.id));
   if (fresh.length) await remember({ chat_newest: Math.max(fresh.at(-1).id, await state('chat_newest', 0)) });
   return told;
 }
-/** @param hits [[number, name, text, print]] @param seen you had the box open in front of you, so there is nothing to tell
+/** Why a message is worth an alert, the strongest reason first: who wrote it, then a word in it. Trollbox.why() in the app is the same.
+ *  @param known null at the first look. Then only what someone said after you ticked the trollbox for them counts. */
+function whyTold(s, known, [, name, text, , at]) {
+  const any = (lines) => lines.some((l) => rules.fits(text, l, true)), since = s.raw.state_chat_since?.[name.toLowerCase()] || 0;
+  if (any(s.lines('trollbox_words'))) return ''; // you don't see those in the trollbox either
+  if (s.followsFor(name).includes('trollbox') && at >= since && (known !== null || since)) return 'person';
+  return known !== null && any(s.searchesFor('trollbox')) ? 'word' : '';
+}
+/** @param said [[number, name, text, print, seconds]], what is new @param seen you had the box open in front of you, so there is nothing to tell
  *  @param newest the newest message anyone knows of now, for when this is the first look */
-async function tellTrollbox(s, hits, seen, newest) {
+async function tellTrollbox(s, said, seen, newest) {
   const known = await state('chat_newest');
-  if (known === null) { if (newest) await remember({ chat_newest: newest }); return 0; }
-  const told = await state('chat_told', []), repeats = s.on('hide_repeats');
+  if (known === null && newest) await remember({ chat_newest: newest });
+  const told = await state('chat_told', []), repeats = s.on('hide_repeats'), people = new Map();
   let count = 0;
   const why = { 'told already': 0, 'by people you hide there': 0, 'on your screen': 0, 'a repeat': 0, 'more than fit in one go': 0 };
-  for (const [id, name, text, print] of [...hits].sort((a, b) => a[0] - b[0])) {
+  for (const one of [...said].sort((a, b) => a[0] - b[0])) {
+    const [id, name, text, print, at] = one, reason = whyTold(s, known, seen ? [id, name, text, print, at + 59] : one); // a page only knows the minute, and what you saw is never news
+    if (!reason) continue;
     if (id <= known || told.some((t) => t[0] === id)) { why['told already']++; continue; }
     if (s.isHiddenIn(name, 'trollbox')) { why['by people you hide there']++; continue; }
     const again = repeats && print && (told.some((t) => t[1] === print) || (await Shell.chat.isRepeat(id, print, s.chatDays)));
     told.push([id, print]);
+    if (!seen && !again && reason === 'person' && people.has(name)) { people.get(name).push(text); continue; }
     if (seen || again || count >= 5) { why[seen ? 'on your screen' : again ? 'a repeat' : 'more than fit in one go']++; continue; }
-    await show(s, 'trollbox:' + id, `${name} in the trollbox`, text, TROLLBOX);
+    if (reason === 'person') people.set(name, [text]); else await show(s, 'trollbox:' + id, `${name} in the trollbox`, text, TROLLBOX);
     count++;
   }
+  // One alert for each person. While it is still there, what they say next goes below.
+  for (const [name, texts] of people) {
+    const id = 'trollbox:by:' + name, there = id in (await chrome.notifications.getAll()) || (await chrome.alarms.get(LATER + id)), old = there ? (await state('alerts', {}))[id]?.message.split('\n') || [] : [];
+    await show(s, id, `${name} in the trollbox`, [...old, ...texts.map((t) => t.replace(/\s+/g, ' ').trim())].slice(-5).join('\n'), TROLLBOX);
+  }
   await remember({ chat_told: told.slice(-60) });
-  await held('words in the trollbox', why);
+  await held('in the trollbox', why);
   return count;
 }
 let turn = Promise.resolve();
@@ -573,7 +588,7 @@ const inTurn = (work) => (turn = turn.then(work, work));
 /** Something from repeats.js. Answers with what the page wants to know, if anything. */
 async function onSaid({ look, have, save, hits, front, newest }) {
   const s = await Shell.load();
-  if (Array.isArray(hits) && s.alertsOn) await tellTrollbox(s, hits.slice(0, 200).filter((h) => Number.isInteger(h[0]) && Shell.isName(h[1])).map(([id, name, text, print]) => [id, name, String(text).slice(0, 500), print]), front === true, newest);
+  if (Array.isArray(hits) && s.alertsOn) await tellTrollbox(s, hits.slice(0, 200).filter((h) => Number.isInteger(h[0]) && Shell.isName(h[1])).map(([id, name, text, print, at]) => [id, name, String(text).slice(0, 500), print, Number(at) || 0]), front === true, newest);
   if (Array.isArray(save) && s.on('chat_plain')) await Shell.chat.save(save.slice(0, 1000).filter((m) => Number.isInteger(m[0]) && Shell.isName(m[2])).map(([id, at, name, text]) => ({ id, at: Number(at) || 0, name, text: String(text).slice(0, 1000) })));
   if (Array.isArray(look)) return { asked: look.map(([id]) => id), repeats: await Shell.chat.repeats(look, s.chatDays) };
   return Array.isArray(have) && s.on('chat_plain') ? { need: await Shell.chat.missing(have) } : null;
@@ -969,7 +984,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 chrome.storage.onChanged.addListener(async (changes) => {
   // Which setting, and what a switch or a number is now. Never words, names or anything else you typed.
   for (const [key, { newValue: to }] of Object.entries(changes)) if (!/^state_|^keep_log$/.test(key)) Shell.log(`setting: ${/^(file|own|picture|music)/.test(key) ? 'a file of yours' : key} ${typeof to === 'boolean' || typeof to === 'number' ? to : to == null ? 'as it comes' : 'changed'}`);
-  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'forum_sections', 'js_free'].some((k) => k in changes)) await plan();
+  if (['check_every', 'by_schedule', 'schedule', 'backup_every', 'state_push', 'account_off', 'searches', 'words_not_listings', 'words_forum', 'words_trollbox', 'chat_every', 'followed', 'follow_trollbox', 'forum_sections', 'js_free'].some((k) => k in changes)) await plan();
   if (Object.keys(changes).some((key) => !key.startsWith('state_'))) { await scripts(); await redress().catch((e) => Shell.problem('when making the colors', e)); } // they compare, and mostly nothing changes
   if ('account_off' in changes) await leaveAccount(changes.account_off.newValue === true);
   if ('messages_shown' in changes || 'hidden' in changes) await remember({ quiet: null }); // someone else counts now

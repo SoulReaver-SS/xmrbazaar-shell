@@ -33,7 +33,7 @@ Hide someone, and their trollbox messages, chats, listings, posts and comments n
 
 - **[Hide](FEATURES.md#hide-people):** Everything, or only in the places you tick. Someone who is just a nuisance in the trollbox can be hidden only there.
 - **[Hidden people](FEATURES.md#hide-people):** Everyone you hide, grouped by what is hidden of them. Press a name to change it, or show one or all of them again.
-- **[Profiles](FEATURES.md#buttons-on-profiles):** Follow, Hide and a [private note](FEATURES.md#private-notes) that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. [Following](FEATURES.md#follow-people) someone gets you alerts about their new listings and forum posts.
+- **[Profiles](FEATURES.md#buttons-on-profiles):** Follow, Hide and a [private note](FEATURES.md#private-notes) that only you see. A small icon marks people you wrote about: good, careful, avoid, or AI account. [Following](FEATURES.md#follow-people) someone gets you alerts about their new listings and forum posts, and what they write in the trollbox if you tick that.
 
 ## Inactive listings
 
@@ -233,7 +233,7 @@ Automated tests only means that it went through tests on emulated phones and in 
 - [Mark as read or remind me later](FEATURES.md#buttons-on-alerts) on the alert, automated tests only
 - [A warning when alerts stop](FEATURES.md#tell-me-when-alerts-stop), automated tests only
 - [Your words](FEATURES.md#words-you-watch-for) in new listings, on the forum and in the trollbox, also your own nick, automated tests only
-- [New listings and forum posts of people you follow](FEATURES.md#follow-people), or only one of the two
+- [New listings and forum posts of people you follow](FEATURES.md#follow-people), their trollbox messages too, or only some of it
 - [New forum threads](FEATURES.md#new-forum-threads), in the whole forum or some of its sections, automated tests only
 - [Price drops](FEATURES.md#price-drops-on-your-wishlist) on your wishlist, automated tests only
 - [Home screen widget](FEATURES.md#home-screen-widget) with unread messages and orders, automated tests only

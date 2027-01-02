@@ -41,7 +41,7 @@ var Shell = globalThis.Shell || (globalThis.Shell = {});
     'names.js': { needs: (now) => now.lookAlikes },
     'safety.js': { needs: (now) => now.chatWarnings || now.reviewCheck || now.scamReport },
     'trollbox.js': {},
-    'repeats.js': { needs: ({ chat }) => chat.repeats || chat.save || chat.words.length || chat.watch.length },
+    'repeats.js': { needs: ({ chat }) => chat.repeats || chat.save || chat.words.length || chat.watch.length || chat.follows },
     'drafts.js': { needs: (now) => now.drafts },
     'listing.js': { needs: (now) => now.keepPhotos || now.fitPhotos },
     'photos.js': { needs: (now) => now.noPhoto !== 'site' },

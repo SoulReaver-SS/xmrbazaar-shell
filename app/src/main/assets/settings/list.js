@@ -177,7 +177,7 @@ Shell.list = function (s, ui, host) {
   // ---- what alerts can watch for besides your account -------------------------------------------------
   const RHYTHMS = [15, 30, 60, 180, 360, 720, 1440];
   function watching() {
-    const words = (where) => s.searchesFor(where).length > 0, listings = words('listings') || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length || words('forum');
+    const words = (where) => s.searchesFor(where).length > 0, listings = words('listings') || s.followedFor('listings').length, forum = s.sections.length || s.followedFor('forum').length || words('forum'), trollbox = words('trollbox') || s.followedFor('trollbox').length;
     const known = raw.state_sections || Shell.SECTIONS, followed = known.filter(([id]) => s.followsSection(id)), all = s.sections.includes('*') && followed.length === known.length;
     const sections = [['*', 'Whole forum', all], ...known.map(([id, name]) => [id, name, s.followsSection(id)])];
     const each = ([id, name, on]) => toggle(name, '', '', on, (v) => Shell.setSection(id, v), { unlisted: id !== '*' });
@@ -192,10 +192,10 @@ Shell.list = function (s, ui, host) {
         items: sections.map(each), pic: () => ui.chips(sections, Shell.setSection) },
         flag('thread_alerts', 'Alerts for new threads too', 'Off only shows the red dots', 'An alert with the section, the title, who wrote it and the first lines. Off, a new thread only makes the forum icon red.', { untested: true, faded: !s.sections.length }),
       ] },
-      (listings || forum || words('trollbox') || s.on('watch_prices')) && { title: 'How often to look', items: [
+      (listings || forum || trollbox || s.on('watch_prices')) && { title: 'How often to look', items: [
         listings && every('listings_every', 'New listings', speedName(s.number('listings_every')), 'By people you follow, or with words you watch for. The site\'s list goes back about three days, so once a day misses nothing.', RHYTHMS),
         forum && every('forum_every', 'Forum', speedName(s.number('forum_every')), 'Posts by people you follow or with words you watch for, and new threads. Whenever you open the forum yourself, it looks right away.', RHYTHMS),
-        words('trollbox') && every('chat_every', 'Trollbox', speedName(s.number('chat_every')), 'For words you watch for. It reads what was said since the last look, so nothing is missed in between. With a page of the site open you hear of it at once.', RHYTHMS),
+        trollbox && every('chat_every', 'Trollbox', speedName(s.number('chat_every')), 'For words you watch for and people you follow. It reads what was said since the last look, so nothing is missed in between. With a page of the site open you hear of it at once.', RHYTHMS),
         s.on('watch_prices') && every('prices_every', 'Wishlist prices', speedName(s.number('prices_every')), '', RHYTHMS.slice(2)),
       ], note: 'This is part of the normal checks, so it is never more often than your alert speed.' },
     ];
@@ -215,7 +215,7 @@ Shell.list = function (s, ui, host) {
   const people = () => [
     { title: 'People you follow', items: [
       ...s.followed.map((name) => open(name, Shell.followsText(s.followsFor(name)), '', 'Change', () => ui.follow(name), { unlisted: true })),
-      open('Follow someone', 'Type a username, then pick what', 'You get an alert when they post a new listing or write on the forum, whichever you pick. There is a Follow button on every profile too.', 'Follow', () => ui.person('Follow', (name) => ui.follow(name)), { words: 'seller user favorite' }),
+      open('Follow someone', 'Type a username, then pick what', 'You get an alert when they post a new listing, write on the forum or write in the trollbox, whichever you pick. There is a Follow button on every profile too.', 'Follow', () => ui.person('Follow', (name) => ui.follow(name)), { words: 'seller user favorite' }),
     ] },
     !s.alertsOn && s.followed.length > 0 && { note: 'Alerts are off, so you hear nothing from them. Turn them on under Alerts.', warn: true },
     { title: 'Hide', items: [
@@ -310,7 +310,7 @@ Shell.list = function (s, ui, host) {
         plain && open('Search the saved chat', 'By word or name', 'Finds words and names in the messages that are saved here.', 'Open', page('chat'), { words: 'find history' }),
         plain && open('Save the chat as a file', 'Everything that is saved', 'A text file with a line for each message: when, who and what.', 'Save', () => host.chat('export'), { words: 'export download' }),
         open('Delete what is saved', 'Messages and fingerprints', 'Every text counts as new again.', 'Delete', () => ui.ask('Delete what is saved of the trollbox?', ['The saved messages and fingerprints. This cannot be undone. In the trollbox itself nothing changes.'], 'Delete', async () => { await host.chat('clear', 'all'); ui.toast('Deleted'); }), { words: 'clear cache reset' }),
-      ], note: `All of it stays on this ${WORDS.device}. ${plain ? 'Saved is what the trollbox showed on pages you opened' + (s.searchesFor('trollbox').length ? ', and what the checks for your words found in between.' : '. To fill the gaps in between, watch for a word in the trollbox under Alerts.') : ''}` },
+      ], note: `All of it stays on this ${WORDS.device}. ${plain ? 'Saved is what the trollbox showed on pages you opened' + (s.searchesFor('trollbox').length || s.followedFor('trollbox').length ? ', and what the checks found in between.' : '. To fill the gaps in between, watch for a word in the trollbox under Alerts.') : ''}` },
     ];
   }
 

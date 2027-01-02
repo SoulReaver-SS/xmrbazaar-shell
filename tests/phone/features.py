@@ -148,6 +148,12 @@ if part('chat'):
         world(trollbox=[said(i,'ann',f'message {i}') for i in range(1,40)]+[said(40,'ben','who wants a TRACTOR?'),said(41,'mallory','my tractor is better'),said(42,'cleo','tractors are fun')]); flip('last_chat',0); check()
         a=came('tractor|TRACTOR'); ok('one alert, for the whole word, not from people you hide',len([x for x in alerts() if x[3]=='words' and x[2] and 'ractor' in x[2].lower()])==1 and 'who wants a TRACTOR?' in str(a),alerts())
         shade(); shot('word'); tap(' in the trollbox$|wants a TRACTOR',0,9); r=page("location.pathname+location.hash"); ok('a tap opens the box',str(r).startswith('/') and 'trollbox' in str(r).lower(),r); flip('last_chat',0); n=len(alerts()); check(); ok('and it comes once',not [x for x in alerts() if x[3]=='words' and x[0] and 'ractor' in str(x[1]).lower()],alerts())
+    @step('people you follow in the trollbox')
+    def _():
+        mine=S('followed','Ben\nCleo')+S('follow_trollbox','Ben')+I('chat_every',15); old=[said(i,'ann',f'message {i}') for i in range(1,40)]; ours=lambda: [x for x in alerts() if x[3]=='said' and x[2]]
+        world(pages=PAGES,trollbox=old); site_at('/',EVERY+mine); flip('last_chat',0); check(); ok('the first look only learns',not ours(),alerts())
+        world(trollbox=old+[said(40,'Ben','first line'),said(41,'Cleo','not ticked for me'),said(42,'Ben','second line')]); flip('last_chat',0); check(); a=came('second line'); ok('one alert for the person, with both messages',len(ours())==1 and 'first line' in str(a)+str(ours()),alerts())
+        world(trollbox=old+[said(40,'Ben','first line'),said(42,'Ben','second line'),said(43,'Ben','third line')]); flip('last_chat',0); check(); came('third line'); ok('what comes next goes into the same alert',len(ours())==1,alerts()); shade(); shot('said'); tap('third line',0,9); r=page("location.pathname+location.hash"); ok('a tap opens the box','trollbox' in str(r).lower(),r)
     @step('the saved chat')
     def _():
         world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,31)]); site_at('/',WATCH+B('chat_plain','true')); flip('last_chat',0); check(); world(trollbox=[said(i,'ann','coffee' if i%2 else f'tea {i}') for i in range(1,51)]); flip('last_chat',0); check()

@@ -495,7 +495,7 @@ class SettingsActivity : AppCompatActivity() {
         private const val HOME = "https://appassets.androidplatform.net/"
 
         /** Settings that decide when the next check is. */
-        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "words_not_listings", "words_forum", "words_trollbox", "chat_every", "followed", "forum_sections", "thread_alerts", "watch_prices", "watchdog", "js_free", "instant_old")
+        private val RHYTHM = setOf("check_every", "instant", "by_schedule", "schedule", "backup_every", "remind_every", "searches", "words_not_listings", "words_forum", "words_trollbox", "chat_every", "followed", "follow_trollbox", "forum_sections", "thread_alerts", "watch_prices", "watchdog", "js_free", "instant_old")
 
         /** @param page one of the pages in list.js, or null for the first one */
         fun open(context: Context, page: String? = null) = context.startActivity(Intent(context, SettingsActivity::class.java).putExtra(PAGE, page))

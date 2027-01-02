@@ -91,12 +91,12 @@ Shell.dialogs = function (paint) {
         main = buttons(box, [...(places.length ? [{ label: 'Stop hiding', run: () => set([]) }] : []), { label: 'Cancel' }, { label: places.length ? 'Save' : 'Hide', run: () => set(picked), main: true }]).querySelector('.main');
       });
     },
-    /** What to hear about from someone. Everything is ticked at first, or what you follow now. */
+    /** What to hear about from someone. Someone new starts with Shell.followsFirst ticked, otherwise it is what you follow now. */
     follow(name, now, set) {
       dialog(now.length ? `Following ${name}` : `Follow ${name}?`, (box) => {
         let picked = [], main = null;
         box.append(make('p', 'Tick what you want to hear about. They are not told.'),
-          Shell.boxes(Shell.FOLLOWS, now.length ? now : Shell.FOLLOWS.map((f) => f.id), (ticked) => { picked = ticked; if (main) main.disabled = !ticked.length; }));
+          Shell.boxes(Shell.FOLLOWS, now.length ? now : Shell.followsFirst, (ticked) => { picked = ticked; if (main) main.disabled = !ticked.length; }));
         main = buttons(box, [...(now.length ? [{ label: 'Unfollow', run: () => set([]) }] : []), { label: 'Cancel' }, { label: now.length ? 'Save' : 'Follow', run: () => set(picked), main: true }]).querySelector('.main');
       });
     },

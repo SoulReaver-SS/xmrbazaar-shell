@@ -72,7 +72,7 @@
       b.watch(box.querySelector('.buttons').lastChild);
     },
     follow(name) {
-      const now = s.followsFor(name), b = boxes('', 'Tick what you want to hear about.', Shell.FOLLOWS, now.length ? now : Shell.FOLLOWS.map((f) => f.id));
+      const now = s.followsFor(name), b = boxes('', 'Tick what you want to hear about.', Shell.FOLLOWS, now.length ? now : Shell.followsFirst);
       const box = dialog(s.isFollowed(name) ? `Following ${name}` : `Follow ${name}?`, b.body, [...(s.isFollowed(name) ? [['Unfollow', () => Shell.setFollowed(name, false)]] : []), ['Cancel'],
         [s.isFollowed(name) ? 'Save' : 'Follow', async () => { await Shell.setFollows(name, b.get()); await host.allow(); }, true]]);
       b.watch(box.querySelector('.buttons').lastChild);

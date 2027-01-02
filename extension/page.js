@@ -61,7 +61,9 @@
 
   const marks = () => (s.on('show_notes') ? Object.fromEntries(Object.entries(s.notes).map(([name, n]) => [name, n.kind || 'plain'])) : {});
   const made = Shell.made;
-  const now = made(s), stamp = JSON.stringify(now);
+  /** To see whether the page has to load again. Following someone in the trollbox is no reason: until the next page, the checks look there. */
+  const print = (from) => JSON.stringify(made(from), (key, value) => (key === 'follows' ? undefined : value));
+  const now = made(s), stamp = print(s);
   /** What is new on the forum, for forum.js. */
   const forumState = () => ({ sections: s.sections, news: s.raw.state_forum_new || [], opened: s.raw.state_forum_opened || [],
     newest: Math.max(s.raw.state_forum_from || 0, ...Object.keys(s.raw.state_forum?.topics || {}).map(Number)) });
@@ -139,7 +141,7 @@
   function askAbout(name) {
     const follows = s.followsFor(name), followed = follows.length > 0;
     ui.menu(name, [
-      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : 'Alerts you when they post a new listing or write on the forum.', run: () => (followed ? follow(name, []) : askToFollow(name)) },
+      { title: followed ? 'Unfollow' : 'Follow', detail: followed ? 'No more alerts about what they post.' : 'Alerts you when they post a new listing, write on the forum or write in the trollbox. You pick which.', run: () => (followed ? follow(name, []) : askToFollow(name)) },
       ...(followed ? [{ title: 'Change what you follow', detail: Shell.followsText(follows) + '.', run: () => askToFollow(name) }] : []),
       { title: 'Private note', detail: s.noteOn(name)?.text.slice(0, 120) || 'Only you can read it. Shows on their profile, listings and chat.', run: () => edit(name) },
       ...(!s.isHidden(name) ? [{ title: 'Hide', detail: 'Everywhere, or only in places you pick. They are not told, and they can still see and message you.', run: () => askToHide(name) }] : [
@@ -161,7 +163,7 @@
     await Shell.setFollows(name, what);
     const on = what.length > 0, rest = on && (await Shell.load()).isHidden(name) ? ' What you hide of them stays hidden, without alerts.' : '';
     ui.toast(!on ? `You no longer follow ${name}` : !s.alertsOn ? `Following ${name}. Turn on alerts in the settings to hear from them.`
-      : `Following ${name}. You get an alert when they ${Shell.FOLLOWS.filter((f) => what.includes(f.id)).map((f) => f.does).join(' or ')}.${rest}`);
+      : `Following ${name}. You get an alert when they ${Shell.followsDo(what)}.${rest}`);
   }
   const forumPage = (what) => chrome.runtime.sendMessage({ forumPage: what }).catch(() => {});
   /** @param what the section, 1 or 0, and the highest topic number on the page, like questions,1,353 */
@@ -240,7 +242,7 @@
     const { time } = s; // a theme that goes dark at dusk waits for the next page
     try { s = await Shell.load(); } catch { return; } // the extension was updated or removed
     s.time = time;
-    if (JSON.stringify(made(s)) === stamp) {
+    if (print(s) === stamp) {
       window.__bazaarShellHide?.(s.hiddenByPlace);
       window.__bazaarShellForum?.(forumState());
       send({ marks: marks() });

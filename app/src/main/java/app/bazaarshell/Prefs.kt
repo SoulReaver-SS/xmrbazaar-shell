@@ -459,8 +459,8 @@ class Prefs private constructor(private val store: SharedPreferences) {
         get() = store.getString("followed", null).orEmpty().lines().filter { it.isNotBlank() }
         private set(value) = store.edit { putString("followed", value.joinToString("\n")) }
 
-    /** Everyone whose new listings, or forum posts, you get. Whoever you follow counts for both, except the ones on the list of that name. */
-    fun followedFor(what: Follow): List<String> = if (what == Follow.FORUM && !followForum) emptyList() else lines(what.not).let { not -> followed.filterNot { name -> not.any { it.equals(name, ignoreCase = true) } } }
+    /** Everyone whose new listings, forum posts or trollbox messages you get, see [Follow.names]. */
+    fun followedFor(what: Follow): List<String> = if (what == Follow.FORUM && !followForum) emptyList() else lines(what.names).let { on -> followed.filter { name -> on.any { it.equals(name, ignoreCase = true) } == what.picked } }
 
     fun followsFor(name: String): Set<Follow> = Follow.entries.filter { what -> followedFor(what).any { it.equals(name, ignoreCase = true) } }.toSet()
 
@@ -468,26 +468,44 @@ class Prefs private constructor(private val store: SharedPreferences) {
     fun setFollows(name: String, what: Set<Follow>) {
         setFollowed(name, what.isNotEmpty())
         if (what.isEmpty()) return
+        if (Follow.TROLLBOX !in what) chatSince -= name.lowercase() else if (Follow.TROLLBOX !in followsFor(name)) chatSince += name.lowercase() to System.currentTimeMillis() / 1000
         val off = !followForum // the old switch turns into a choice for each person
-        val not = Follow.entries.associateWith { one ->
-            (if (one == Follow.FORUM && off) followed else lines(one.not)).filterNot { it.equals(name, ignoreCase = true) } + listOfNotNull(name.takeIf { one !in what })
+        val lists = Follow.entries.associateWith { one ->
+            (if (one == Follow.FORUM && off) followed else lines(one.names)).filterNot { it.equals(name, ignoreCase = true) } + listOfNotNull(name.takeIf { (one in what) == one.picked })
         }
         store.edit {
             remove("follow_forum")
-            not.forEach { (one, names) -> putString(one.not, names.joinToString("\n")) }
+            lists.forEach { (one, names) -> putString(one.names, names.joinToString("\n")) }
         }
     }
 
     private fun lines(key: String) = store.getString(key, null).orEmpty().lines().filter { it.isNotBlank() }
 
-    /** What following someone tells you about. */
-    enum class Follow(val key: String, val title: String, val inText: String, val does: String, val detail: String) {
+    /**
+     * What following someone tells you about.
+     * @param picked only for the people you ticked it for. That is for what came later, so that nobody hears more from people they follow already.
+     */
+    enum class Follow(val key: String, val title: String, val inText: String, val does: String, val detail: String, val picked: Boolean = false) {
         LISTINGS("listings", "New listings", "listings", "post a new listing", "When they offer something new."),
-        FORUM("forum", "Forum posts", "forum posts", "write on the forum", "When they start a topic or write in one. Comments on listings are not included.");
+        FORUM("forum", "Forum posts", "forum posts", "write on the forum", "When they start a topic or write in one. Comments on listings are not included."),
+        TROLLBOX("trollbox", "Trollbox messages", "trollbox messages", "write in the trollbox", "These come with the next check.", picked = true);
 
-        /** The setting with the people you follow, but not for this. */
-        val not get() = "follow_not_$key"
+        /** The setting with the people you follow, but not for this. With [picked], the ones you do follow for it. */
+        val names get() = if (picked) "follow_$key" else "follow_not_$key"
+
+        companion object {
+            /** What is ticked in the question about someone you don't follow yet. */
+            val FIRST = entries.filterNot { it.picked }.toSet()
+
+            /** For what happens now: "post a new listing, write on the forum or write in the trollbox". */
+            fun does(what: Set<Follow>) = entries.filter { it in what }.map { it.does }.let { if (it.size < 2) it.joinToString() else it.dropLast(1).joinToString() + " or " + it.last() }
+        }
     }
+
+    /** When you ticked the trollbox for someone, in seconds, by their name in small letters. What they said before is not news. */
+    var chatSince: Map<String, Long>
+        get() = lines("chat_since").associate { it.substringBefore(' ') to it.substringAfter(' ').toLong() }
+        private set(value) = store.edit { putString("chat_since", value.entries.joinToString("\n") { "${it.key} ${it.value}" }) }
 
     /** The forum's sections whose new threads you get, as in its addresses. A * is all of them, and then a - takes one out. */
     val sections: List<String> get() = lines("forum_sections")
@@ -511,7 +529,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
     fun setFollowed(name: String, follow: Boolean) {
         val others = followed.filterNot { it.equals(name, ignoreCase = true) }
         followed = if (follow) others + name else others
-        if (!follow) store.edit { Follow.entries.forEach { one -> putString(one.not, lines(one.not).filterNot { it.equals(name, ignoreCase = true) }.joinToString("\n")) } }
+        if (!follow) store.edit { Follow.entries.forEach { one -> putString(one.names, lines(one.names).filterNot { it.equals(name, ignoreCase = true) }.joinToString("\n")) } }
         if (follow && isHidden(name)) setHidden(name, Place.whenFollowed(placesHidden(name)))
     }
 
@@ -616,7 +634,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             }
             askWhoAgain()
         }
-        if (places.containsAll(Place.FOLLOWED)) setFollowed(name, false)
+        if (places.containsAll(Place.FOLLOWED) && (Place.TROLLBOX in places || Follow.TROLLBOX !in followsFor(name))) setFollowed(name, false)
     }
 
     fun unhideAll() {
@@ -996,7 +1014,7 @@ class Prefs private constructor(private val store: SharedPreferences) {
             check(listOf(trial.listingsEvery, trial.forumEvery, trial.pricesEvery, trial.chatEvery).all { it in 15..1440 })
             check(trial.messageDetail in THAT..WHAT)
             check(trial.chatDays in CHAT_DAYS && (Where.entries.flatMap(trial::searchesFor) + trial.trollboxWords + trial.listingWords).none { it.length > 500 })
-            check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed + Follow.entries.flatMap { trial.lines(it.not) }).all { it.matches(Regex("\\w{1,40}")) })
+            check((trial.hidden + Place.entries.flatMap(trial::shownIn) + trial.followed + Follow.entries.flatMap { trial.lines(it.names) }).all { it.matches(Regex("\\w{1,40}")) })
             fill(store)
         }.also { scratch.edit { clear() } }.getOrNull()
     }
@@ -1044,6 +1062,6 @@ class Prefs private constructor(private val store: SharedPreferences) {
             "replies", "auto_reply_text", "trollbox_full", "forum_daily", "listings_every", "forum_every", "prices_every",
             "message_detail", "icon_on_alerts", "forum_newest", "forum_sections", "wide", "trollbox_place", "trollbox_clear", "report_wait", "settings_look", "help_clear",
             "words_not_listings", "words_forum", "words_trollbox", "trollbox_words", "listing_words", "chat_keep", "chat_every",
-        ) + Follow.entries.map { it.not } + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
+        ) + Follow.entries.map { it.names } + Place.entries.map { it.shown } + TELLS.map { "tell_$it" }
     }
 }

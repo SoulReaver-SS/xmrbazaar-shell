@@ -40,7 +40,7 @@ async def main():
     CARDS=[M.card('AAAA','Laptop','Alice'),M.card('BBBB','Radio','Bob',photo=False),M.card('CCCC','Honey','Carol','verified_seller')]
     if what=='small':
         S['pages']['/user/Alice/']=M.profile('Alice'); await p.go(SITE+'/user/Alice/',1.2)
-        ok('Follow on a profile asks',await press('Follow') and 'Follow Alice?' in await words(),await words()); r=await ticked(); ok('everything is ticked at first',len(r)==3 and set(r.values())=={'true'},r); await p.shot('add_follow.png')
+        ok('Follow on a profile asks',await press('Follow') and 'Follow Alice?' in await words(),await words()); r=await ticked(); ok('listings and forum posts are ticked at first, the trollbox is not',[r.get('New listings'),r.get('Forum posts'),[v for k,v in r.items() if k.startswith('Trollbox messages')]]==['true','true',['false']],r); await p.shot('add_follow.png')
         ok('nobody is followed before you say so',await load('s.followed')==[]); await press('Forum posts','checkbox'); await press('Follow'); await asyncio.sleep(.3)
         r=await load("[s.followed,s.followsFor('Alice')]"); ok('only what is ticked',r in ([['Alice'],['listings']],),r)
         ok('Following opens it again',await press('Following') and 'Following Alice' in await words(),await words()); r=await ticked(); ok('the way it is',r.get('New listings')=='true' and r.get('Forum posts')=='false',r)
@@ -327,7 +327,7 @@ t.objectStore('topics').put({id:7,title:'Shipping tips',starter:'Ann',section:'h
         # settings of the last release, every one of them changed from how it came
         OLD=json.load(open('../settings_before.json',encoding='utf8')); await w.js("chrome.storage.local.clear()"); await w.js("chrome.storage.local.set(%s)"%json.dumps(OLD['stored'])); await asyncio.sleep(.8)
         r=await w.js("Shell.load().then(s=>{const o=%s;return [Object.entries(o.switches).filter(([k,v])=>s.picked(k)!==v).map(x=>x[0]),Object.entries(o.numbers).filter(([k,v])=>s.number(k)!==v).map(x=>x[0]),Object.entries(o.texts).filter(([k,v])=>s.raw[k]!==v).map(x=>x[0])]})"%json.dumps(OLD)); ok(f"{len(OLD['stored'])} settings from before all stay as they were",r==[[],[],[]],r)
-        r=await w.js("Shell.load().then(s=>[s.look,s.theme.name,s.followed,s.hidden.length,s.noPhoto])"); ok('and mean the same',r[0]=='office' and r[1] and r[2]==['Sam','Kim'] and r[3]==3 and r[4]=='cameras',r)
+        r=await w.js("Shell.load().then(s=>[s.look,s.theme.name,s.followed,s.hidden.length,s.noPhoto])"); ok('nobody you followed before gets followed in the trollbox',await w.js("Shell.load().then(s=>s.followedFor('trollbox').length)")==0); ok('and mean the same',r[0]=='office' and r[1] and r[2]==['Sam','Kim'] and r[3]==3 and r[4]=='cameras',r)
         r=await w.js("(()=>{try{const f=Shell.readBackup(%s);return Object.keys(f).length}catch(e){return e.message}})()"%json.dumps(json.dumps({'app':'xmrbazaar-shell','format':1,'settings':OLD['stored']}))); ok('a backup of that version loads',isinstance(r,int) and r>=len(OLD['stored']),r)
         await w.js("chrome.storage.local.clear()"); await save({'theme':'site-dark','check_every':0})
         # the site's own warning about someone is never covered or taken away by ours

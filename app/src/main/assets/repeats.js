@@ -1,15 +1,17 @@
 // The trollbox without what you don't want to read: messages with words you hide, and the same person posting the same text
-// again. And it hands on what is new: to the saved chat, and for an alert when a message has a word you watch for.
+// again. And it hands on what is new: to the saved chat, and for an alert when a message has a word you
+// watch for or is by someone you follow there.
 //
 // Nothing is thrown away. A line above the messages says how many are hidden, and one press shows them. What counts as a
 // repeat is remembered outside of the page, as a number for each text (see words.js). The page asks with those numbers, in one
-// go for everything that arrived together. With the box closed it does nothing, unless you save the chat or watch for words.
+// go for everything that arrived together. With the box closed it does nothing, unless you save the chat or wait for an alert.
 //
 // Expects app, the channel to the app, and prefs = {chat: {repeats: boolean, words: lines to hide, save: whether messages are
-// saved, watch: lines to alert about}, isHidden: from browse.js}.
+// saved, watch: lines to alert about, follows: whether you follow someone here. Who that is
+// stays out of the page, so then every new message goes to the app, which knows}, isHidden: from browse.js}.
 (function () {
   'use strict';
-  var want = prefs.chat || {}, hides = want.repeats || (want.words || []).length > 0, hands = want.save || (want.watch || []).length > 0;
+  var want = prefs.chat || {}, hides = want.repeats || (want.words || []).length > 0, hands = want.save || want.follows || (want.watch || []).length > 0;
   if (window.top !== window || window.__bazaarShellRepeats || !app || !(hides || hands)) return;
   window.__bazaarShellRepeats = true;
   var rules = globalThis.__bazaarShellWords, HIDDEN = 'bazaar-shell-said', WAITS = 'bazaar-shell-waits', ALL = 'bazaar-shell-said-all', WAIT = 800;
@@ -83,9 +85,9 @@
     if (!hands) return;
     var fresh = all.filter(function (m) { return !handed.has(m.id) && handed.add(m.id); });
     if (!fresh.length) return;
-    var hits = fresh.filter(function (m) { return !m.mine && fits(m.text, want.watch) && !fits(m.text, want.words); });
+    var hits = fresh.filter(function (m) { return !m.mine && (want.follows || fits(m.text, want.watch)) && !fits(m.text, want.words); }).slice(-200);
     if (hits.length) app.postMessage('said:' + JSON.stringify({ front: inFront, newest: Math.max.apply(null, fresh.map(function (m) { return m.id; })),
-      hits: hits.map(function (m) { return [m.id, m.name, m.text, rules.print(m.name, m.text)]; }) }));
+      hits: hits.map(function (m) { return [m.id, m.name, m.text, rules.print(m.name, m.text), when(m.el)]; }) }));
     if (!want.save) return;
     // After a page loaded, most of it is saved already. So first only the numbers go.
     if (fresh.length > 8) app.postMessage('said:' + JSON.stringify({ have: fresh.map(function (m) { return m.id; }) })); else save(fresh);
