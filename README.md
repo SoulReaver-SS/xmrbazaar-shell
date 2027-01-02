@@ -300,7 +300,7 @@ You don't need to trust us with any of these files: read the code and build them
 
 ## Build it yourself
 
-[DESIGN.md](DESIGN.md) explains how the code fits together and why it was built this way, for anyone who wants to check it or keep working on it.
+[DESIGN.md](DESIGN.md) explains how the code fits together and why it was built this way, for anyone who wants to check it or keep working on it. [DESIGN-LOG.md](DESIGN-LOG.md) tells how the designs came to be.
 
 The extension: `python extension/build.py`. It takes the page code and the themes from the app and puts the results in `build/extension` for Brave and Chrome, and `build/firefox`.
 

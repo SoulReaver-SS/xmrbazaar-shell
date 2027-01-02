@@ -3,6 +3,7 @@
 This is for anyone who wants to check this code, change it, or take it over. It says how the parts fit together, why they are the way they are, what is easy to break, and how to build, test and release it.
 
 - What each feature does for people, and where the wish for it came from: [FEATURES.md](FEATURES.md)
+- How the designs came to be, what was tried and what was dropped: [DESIGN-LOG.md](DESIGN-LOG.md)
 - How to install it, and its limits: [README.md](README.md)
 - How to run the tests: [tests/README.md](tests/README.md)
 
